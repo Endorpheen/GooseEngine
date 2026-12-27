@@ -1,5 +1,5 @@
 // Each vane has a convex spine and a curved, split trailing edge.
-fn quill(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,widthQ:f64,curl:f64,heat:f64){
+fn vane(worker:bool,x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,widthQ:f64,curl:f64,heat:f64){
     let invLen=widthQ/sqrt(dx*dx+dy*dy+0.001);
     let wx= -dy*invLen;let wy=dx*invLen;
     var px=x;var py=y;var pz=z;var pw:f64=0.16;
@@ -10,21 +10,21 @@ fn quill(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,widthQ:f64,curl:f64,heat:f64){
         let qw=sqrt(maxf(0.0,4.0*bow))*(1.15-t*0.57);
         let coal=0.23+0.46*t+0.33*heat;
         let glow=heat*t*t;
-        material(coal+glow*0.61,coal*0.47+0.08,coal*0.21+0.09,0.19);
-        if glow>0.63 {material(2.14,0.44+0.47*heat,0.057,0.06);}
+        batchMaterial(worker,coal+glow*0.61,coal*0.47+0.08,coal*0.21+0.09,0.19);
+        if glow>0.63 {batchMaterial(worker,2.14,0.44+0.47*heat,0.057,0.06);}
         var side:f64= -1.0;
         while side<=1.0{
             let a=px+side*pw*wx;let b=py+side*pw*wy;
             let c=qx+side*qw*wx;let d=qy+side*qw*wy;
             let l=0.78+0.18*side;
-            point(px,py,pz-0.042*pw,0.0,t-0.1667,l);point(a,b,pz,side,t-0.1667,0.52);point(qx,qy,qz-0.042*qw,0.0,t,l);
-            point(qx,qy,qz-0.042*qw,0.0,t,l);point(a,b,pz,side,t-0.1667,0.52);point(c,d,qz,side,t,0.67);
+            batchPoint(worker,px,py,pz-0.042*pw,0.0,t-0.1667,l);batchPoint(worker,a,b,pz,side,t-0.1667,0.52);batchPoint(worker,qx,qy,qz-0.042*qw,0.0,t,l);
+            batchPoint(worker,qx,qy,qz-0.042*qw,0.0,t,l);batchPoint(worker,a,b,pz,side,t-0.1667,0.52);batchPoint(worker,c,d,qz,side,t,0.67);
             side+=2.0;
         }
         px=qx;py=qy;pz=qz;pw=qw;i+=1;
     }
 }
-fn wings(x:f64,y:f64,z:f64,t:f64){
+fn wings(x:f64,y:f64,z:f64,t:f64,worker:bool){
     var side:f64= -1.0;
     while side<=1.0{
         var wave=sin(t*4.2+side*0.13)*0.38;if state==3{wave+=0.71;}if state==4{wave-=1.12;}
@@ -41,10 +41,12 @@ fn wings(x:f64,y:f64,z:f64,t:f64){
                 let lift=(0.06+2.57*s+wave*b+0.17*noiseA)*(1.0-a*0.144);
                 let root=0.23+0.48*s;
                 let qx=x+side*root;let qy=y+0.06+s*0.32;let qz=z+0.15-0.116*a;
-                surfaceMode=1.0;
-                quill(qx,qy,qz,side*(out-root),lift-0.22,0.36-0.66*s,0.168-a*0.014,-1.62+0.38*a,hl+0.15-0.066*a);
-                surfaceMode=0.0;
-                if layer==0 && i%2==0{
+                if worker || !geometryRunning{
+                if !worker{surfaceMode=1.0;}
+                vane(worker,qx,qy,qz,side*(out-root),lift-0.22,0.36-0.66*s,0.168-a*0.014,-1.62+0.38*a,hl+0.15-0.066*a);
+                if !worker{surfaceMode=0.0;}
+                }
+                if !worker && layer==0 && i%2==0{
                     flame(x+side*out*0.94,qy+lift-0.47,qz+0.38-0.66*s,0.155,0.39+0.42*hl,side*(0.14+wave*0.1));
                 }
                 i+=1;
@@ -83,7 +85,8 @@ fn bird(t:f64){
     let hit=maxf(0.0,actors[0].life)*0.59;
     let bob=sin(t*3.1)*0.056;
     let neck=x-0.46;let head=y+1.81+bob;
-    wings(x,y,z,t);
+    if geometryRunning{wingY=y;wingTime=t;reserveGeometry(10944);}
+    wings(x,y,z,t,false);
     var side:f64= -1.0;
     while side<=1.0{
         let a=x+side*0.31;let step=maxf(0.0,side*sin(t*6.2))*0.11;
@@ -210,4 +213,20 @@ fn flushFire(){
         let p=plumes[..][i];emitFlame(p.x,p.y,p.z,p.r,p.h,p.b);i+=1;
     }
     plumeCount=0;
+}
+fn quill(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,widthQ:f64,curl:f64,heat:f64){
+    vane(false,x,y,z,dx,dy,dz,widthQ,curl,heat);
+}
+var wingY:f64=0.0;var wingTime:f64=0.0;
+export fn featherJob(ctx:c_ptr<void>)->c_ptr<void>{
+    while true{
+        waitSignal(geometryQueue);
+        let count=get(geometryQueue+80);
+        if count==0{break;}
+        let start=geometryOutput;
+        wings(geometryX,wingY,geometryZ,wingTime,true);
+        if geometryOutput-start!=count*48 || geometryUsed!=0{finish(91);}
+        sem_post(addr(geometryQueue+32));
+    }
+    return ctx;
 }

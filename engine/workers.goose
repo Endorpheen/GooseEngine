@@ -23,7 +23,7 @@ export fn mixWorker(ctx:c_ptr<void>)->c_ptr<void>{
     return ctx;
 }
 fn startWorker(){
-    if option("GOOSE_THREADS\0",2)<2{return;}
+    if option("GOOSE_THREADS\0",3)<2{return;}
     mixQueue=record(0);
     if sem_init(addr(mixQueue),0,0)!=0{return;}
     if sem_init(addr(mixQueue+32),0,0)!=0{sem_destroy(addr(mixQueue));return;}

@@ -36,7 +36,7 @@ fn main(){
         var k:i64=3;while k<=7{settings[k]=option("GOOSE_QUALITY\0",2);k+=1;}
     }
     bossOnly=bench>0 && (option("GOOSE_BOSS\0",0)!=0 || (shot>=2 && shot<=8));
-    openSound();startWorker();if bench>0{initMetrics();}savedCursor=cursor;
+    openSound();startWorker();startGeometry(unsafe_c_callback<MixerEntry>(featherJob));if bench>0{initMetrics();}savedCursor=cursor;
     if option("GOOSE_PLAY\0",0)!=0 || (bench!=0 && shot!=1 && option("GOOSE_MENU\0",0)==0){startGame(false);}
     startGraphics();
     let reel=option("GOOSE_FILM\0",0);
@@ -92,7 +92,7 @@ fn main(){
         floatAt(matrix+76,ambient);
         camera();
         if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);movingEnd=countV;detonation(ambient);interface(ambient);}
-        floatAt(matrix+124,curtain);flushFire();mark(4);draw();mark(5);
+        floatAt(matrix+124,curtain);flushFire();joinGeometry();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
         if n==1 || clock-last>=0.5 {
             fpsValue=((interval as f64)/(clock-last)) as i64;frameTenths=((clock-last)*10000.0/(interval as f64)) as i64;
@@ -147,5 +147,5 @@ fn main(){
         logNum("End Z mm %ld\n\0",(eyeZ*1000.0) as i64);logNum("Yaw mrad %ld\n\0",(yaw*1000.0) as i64);
         if bench>0{reportMetrics();packetStats();memoryReport();}
     }
-    saveGame();stopGraphics();stopWorker();closeSound();finish(0);
+    saveGame();stopGraphics();stopGeometry();stopWorker();closeSound();finish(0);
 }

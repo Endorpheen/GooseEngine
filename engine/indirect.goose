@@ -89,8 +89,10 @@ fn packetShader()->i64{
         let row=pushRow(i);let id=fresh();op(5,148);word(3);word(id);word(row);word(center);
         coord[i]=id;i+=1;
     }
-    let extent=ext2(40,ext(4,coord[0]),ext(4,coord[1]));
-    let visible=above(subf(plus(coord[3],scale(radius,2.1)),extent),0.0);
+    let ratio=1.48*(height as f64)/(width as f64);
+    let xMargin=subf(plus(coord[3],scale(radius,sqrt(1.0+ratio*ratio))),ext(4,coord[0]));
+    let yMargin=subf(plus(coord[3],scale(radius,sqrt(1.0+1.48*1.48))),ext(4,coord[1]));
+    let visible=above(ext2(37,plus(coord[2],radius),ext2(37,xMargin,yMargin)),0.0);
     op(6,169);word(42);word(52);word(visible);word(44);word(43);
     op(7,65);word(34);word(53);word(29);word(43);word(37);word(44);
     save4(53,52);op(1,253);op(1,56);
