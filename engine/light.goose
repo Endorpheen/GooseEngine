@@ -66,6 +66,7 @@ fn shade()->i64{
     let visibility=visibilityAt(x,y,z,sat(ext(4,dp(faceN,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)}))));
     let shadow=branchValue(lit(1.0),plus(lit(0.20),scale(visibility,0.80)),hand);
     var indirect=gray(lit(0.0));
+    if probeGI {indirect=lattice(position,normal);}
     if rayMode>=2{indirect=transport(position,normal,view,rough,mode,metal,unpackRay(lamp));}
     let transmitted=above(scale(mode,-1.0),2.5);
     let reflectedEnergy=plus(lit(0.042),scale(ext2(26,inv(nv),lit(5.0)),0.958));
@@ -98,6 +99,7 @@ fn shade()->i64{
         let ambient=plus(lit(0.17*cold),scale(key,1.4*cold));
         let rim=scale(mulf(sq(inv(nv)),sat(scale(y,0.63))),0.13*cold);
         var lighting=plus(plus(mulf(base,plus(bounce,mulf(ambient,shadow))),directLight),rim);
+        if probeGI{var gi=indirect.x;if i==1{gi=indirect.y;}if i==2{gi=indirect.z;}lighting=plus(lighting,mulf(base,gi));}
         if rayMode>=2{
             var radiance=indirect.x;if i==1{radiance=indirect.y;}if i==2{radiance=indirect.z;}
             let response=blend(blend(reflectedEnergy,sat(base),metal),sat(base),sat(scale(subf(rough,lit(0.5)),18.0)));

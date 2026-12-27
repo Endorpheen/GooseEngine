@@ -245,6 +245,7 @@ fn initRenderer(){
     openPages();detailPages();preparePages();
     preparePost();
     prepareIndirect();
+    initProbes();
     let cp=record(39);put(cp+16,2);put(cp+20,family);
     let out=record(0);
     check(vkCreateCommandPool(device,addr(cp),0,addr(out)));pool=read64(out);
@@ -275,6 +276,7 @@ fn draw(){
     check(vkBeginCommandBuffer(commands,addr(beginInfo)));
     if queryPool!=0{vkCmdResetQueryPool(commands,queryPool,0,2);vkCmdWriteTimestamp(commands,1,queryPool,0);}
     rebuildAcceleration();
+    updateProbes();
     cullScene();
     renderShadow();
     renderWorld();
@@ -312,6 +314,7 @@ fn shutdownRenderer(){
     vkDestroyPipeline(device,pipeline,0);vkDestroyPipelineLayout(device,layoutHandle,0);
     releasePost();
     closeIndirect();
+    closeProbes();
     closePages();
     releaseAcceleration();
     vkDestroyFramebuffer(device,framebuffer,0);vkDestroyRenderPass(device,renderPass,0);

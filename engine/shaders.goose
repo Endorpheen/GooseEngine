@@ -57,6 +57,7 @@ fn pushRow(index:i64)->i64{
 fn shader(vertex:bool)->i64 {
     let rt=rayMode!=0 && !vertex && !firePass && !post;
     var extra:i64=0;if rayMode>=2 && !post && !vertex{extra=1;}
+    if probeGI && rt{extra=1;}
     if codeBase==0{codeBase=record(0);cursor+=126208;}
     serial=64;words=0;literalCount=0;
     word(0x07230203);if rt{word(66560);}else{word(65536);}word(0);word(5120);word(0);
@@ -67,7 +68,7 @@ fn shader(vertex:bool)->i64 {
     if vertex {op(12,15);word(0);} else if rt{if shadowed(){op(13+extra,15);}else{op(12+extra,15);}word(4);}else {op(9+extra,15);word(4);}
     word(10);word(0x6e69616d);word(0);word(11);word(12);word(13);word(18);
     if rt {word(41);word(60);word(3003);if shadowed(){word(55);}}
-    if extra==1{word(3100);}
+    if probeGI && rt{word(3103);extra=0;}else if extra==1{word(3100);}
     if vertex {word(14);word(15);word(16);} else {op(3,16);word(10);word(7);}
     if !vertex && !post && !firePass{op(3,16);word(10);word(9);}
     location(11,0);location(12,1);location(18,2);

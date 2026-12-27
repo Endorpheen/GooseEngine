@@ -86,7 +86,7 @@ fn showPage(p:i64){
     logNum("Menu %ld\n\0",page);
 }
 fn limitFor(i:i64)->i64{
-    if i==0 || i==13 || i==15{return 4;}if i==14{return 3;}
+    if i==0 || i==13 || i==15{return 4;}if i==14{return 4;}
     if i==1 || i==2 || i==12{return 1;}
     if i>=3 && i<=7{return 3;}
     if i>=16{return 255;}
@@ -206,7 +206,7 @@ fn optionName(i:i64)->const u8[:]{
     if i==14{
         if !supportedRT{return "UNAVAILABLE";}
         if getenv(cs("GOOSE_RT\0"))!=0{return "ENV OVERRIDE";}
-        if n==0{return "RASTER";}if n==1{return "RT SHADOWS";}if n==2{return "HYBRID";}return "PATH X3";
+        if n==0{return "RASTER";}if n==1{return "RT SHADOWS";}if n==2{return "HYBRID";}if n==4{return "RT PROBES";}return "PATH X3";
     }
     if i==15{if n==1{return "-2";}if n==2{return "-1";}if n==3{return "+1";}if n==4{return "+2";}return "0";}
     if i==13 && n==0{return "UNLIMITED";}

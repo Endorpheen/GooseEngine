@@ -10,6 +10,7 @@ fn pathDecorations(){
     op(3,71);word(3001);word(2);op(5,72);word(3001);word(0);word(35);word(0);
     op(4,71);word(3003);word(34);word(traceSetIndex());op(4,71);word(3003);word(33);word(1);
     op(3,71);word(3003);word(24);
+    if probeGI{op(4,71);word(3103);word(34);word(traceSetIndex());op(4,71);word(3103);word(33);word(2);}
 }
 fn pathTypes(){
     op(4,23);word(57);word(3);word(3);
@@ -21,6 +22,7 @@ fn pathTypes(){
     op(4,32);word(3004);word(12);word(4);
     op(4,43);word(42);word(3005);word(255);
     op(4,43);word(42);word(3006);word(9);
+    if probeGI{op(4,59);word(3002);word(3103);word(12);}
 }
 fn rayVector(a:Ray)->i64{
     let id=fresh();op(6,80);word(57);word(id);word(a.x);word(a.y);word(a.z);return id;
@@ -116,7 +118,7 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     let emission=chooseRay(above(ext2(40,mat.x,mat.z),1.43),times3(product(mat,mat),lit(1.6)),gray(lit(0.0)));
     let l=diff3(lamp,origin);
     var visibility=lit(1.0);
-    if rayMode>=3 {visibility=localVisibility(origin,n,l);}
+    if rayMode>=3 || compilingProbes {visibility=localVisibility(origin,n,l);}
     let power=mulf(visibility,mulf(sat(dp(n,norm(l))),falloff(scale(dp(l,l),0.34))));
     let source=Ray{x:scale(power,1.9),y:scale(power,0.39),z:scale(power,0.058)};
     let env=Ray{x:lit(0.135),y:lit(0.18),z:lit(0.267)};

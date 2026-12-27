@@ -31,6 +31,7 @@ fn rtProc(name:const u8[:])->u64{
 }
 fn rayFeatures(dc:i64,physical:i64,version:i64){
     rayMode=option("GOOSE_RT\0",settings[14]);
+    probeGI=rayMode==4;if probeGI{rayMode=1;}
     if rayMode<0 || rayMode>3{finish(85);}
     supportedRT=false;
     if version>=4202496{
@@ -41,7 +42,7 @@ fn rayFeatures(dc:i64,physical:i64,version:i64){
         supportedRT=get(rq+16)!=0 && get(acc+16)!=0 && get(bda+16)!=0;
     }
     if rayMode==0{return;}
-    if !supportedRT && getenv(cs("GOOSE_RT\0"))==0{settings[14]=0;rayMode=0;puts(cs("Saved ray mode unavailable on this device, using raster.\0"));return;}
+    if !supportedRT && getenv(cs("GOOSE_RT\0"))==0{settings[14]=0;rayMode=0;probeGI=false;puts(cs("Saved ray mode unavailable on this device, using raster.\0"));return;}
     if !supportedRT{puts(cs("Vulkan ray queries unavailable for requested GOOSE_RT mode\0"));finish(85);}
     let rq=record(1000348013);let acc=record(1000150013);let bda=record(1000257000);
     linkAt(dc+8,rq);linkAt(rq+8,acc);linkAt(acc+8,bda);
@@ -127,9 +128,11 @@ fn accelerationInit(){
     let sl=record(32);put(sl+20,2);linkAt(sl+24,sl+32);
     put(sl+36,1000150000);put(sl+40,1);put(sl+44,16);
     put(sl+56,1);put(sl+60,7);put(sl+64,1);put(sl+68,16);
+    if probeGI{put(sl+20,3);put(sl+44,48);put(sl+68,48);put(sl+80,2);put(sl+84,7);put(sl+88,1);put(sl+92,48);}
     check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));rayLayout=read64(out);
     let dp=record(33);put(dp+20,1);put(dp+24,2);linkAt(dp+32,dp+40);
     put(dp+40,1000150000);put(dp+44,1);put(dp+48,7);put(dp+52,1);
+    if probeGI{put(dp+52,2);}
     check(vkCreateDescriptorPool(device,addr(dp),0,addr(out)));rayPool=read64(out);
     let ds=record(34);wide(ds+16,rayPool);put(ds+24,1);linkAt(ds+32,ds+40);wide(ds+40,rayLayout);
     raySet=record(0);check(vkAllocateDescriptorSets(device,addr(ds),addr(raySet)));
@@ -139,8 +142,9 @@ fn accelerationInit(){
     let bw=record(35);wide(bw+16,read64(raySet));put(bw+24,1);put(bw+32,1);put(bw+36,7);
     linkAt(bw+48,bw+64);wide(bw+64,read64(rayVertices));wide(bw+80,31200000);
     vkUpdateDescriptorSets(device,1,addr(bw),0,0);
+    if probeGI{probeBuffer=rtBuffer(98304,32,false);put(bw+24,2);wide(bw+64,read64(probeBuffer));wide(bw+80,98304);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
 }
-fn traceSetIndex()->i64{if shadowed(){return 1;}return 0;}
+fn traceSetIndex()->i64{if compilingProbes{return 0;}if shadowed(){return 1;}return 0;}
 fn rebuildAcceleration(){
     if rayMode==0{return;}
     let build=unsafe_c_fnptr<BuildAS>(unsafe_c_ptr<c_ptr<void>>(buildingAS));
@@ -154,7 +158,7 @@ fn rebuildAcceleration(){
     var i:i64=1;if firstBuild{i=0;firstBuild=false;}
     while i<3{
         build(commands,1,addr(buildInfos[i]),addr(buildRanges[i]+16));
-        vkCmdPipelineBarrier(commands,33554432,33554560,0,1,addr(asBarrier),0,0,0,0);
+        vkCmdPipelineBarrier(commands,33554432,33556608,0,1,addr(asBarrier),0,0,0,0);
         i+=1;
     }
 }
