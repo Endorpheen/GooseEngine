@@ -43,10 +43,14 @@ fn trace(origin:Ray,dir:Ray,limit:i64,anyHit:bool)->i64{
     let hit=fresh();op(5,170);word(17);word(hit);word(kind);word(44);return hit;
 }
 fn localVisibility(position:Ray,normal:Ray,toLight:Ray)->i64{
+    let end=fresh();let back=fresh();
+    if inspectPass!=12{pathBranch(above(dp(normal,toLight),0.0),end,back);}
     let origin=sum3(position,times3(normal,lit(0.022)));
     let limit=ext2(40,lit(0.008),subf(ext(31,dp(toLight,toLight)),lit(0.13)));
     let hit=trace(origin,norm(toLight),limit,true);
-    return branchValue(lit(0.0),lit(1.0),hit);
+    let visible=branchValue(lit(0.0),lit(1.0),hit);
+    if inspectPass==12{return visible;}
+    return pathMerge(gray(visible),gray(lit(0.0)),end,back).x;
 }
 fn chooseRay(condition:i64,a:Ray,b:Ray)->Ray{
     return Ray{x:branchValue(a.x,b.x,condition),y:branchValue(a.y,b.y,condition),z:branchValue(a.z,b.z,condition)};
@@ -143,6 +147,11 @@ fn transport(position:Ray,n:Ray,view:Ray,rough:i64,mode:i64,metal:i64,lamp:Ray)-
     let eligible=branchValue(lit(1.0),metal,glass);
     var flag=above(eligible,0.41);
     if rayMode>=3{flag=above(scale(mode,-1.0),-1.49);}
+    if inspectPass!=13{
+        let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
+        let keep=branchValue(lit(1.0),lit(0.0),flag);
+        flag=above(branchValue(lit(0.0),keep,hot),0.5);
+    }
     let end=fresh();let miss=fresh();pathBranch(flag,end,miss);
     var depth:i64=1;if rayMode>=3{depth=3;}
     let incoming=times3(view,lit(-1.0));
