@@ -127,11 +127,12 @@ fn main(){
         if bench>0 && n>=bench+30{running=false;}
     }
     drainFrames();
+    let timedEnd=now();
     if option("GOOSE_CAPTURE_LAST\0",0)!=0 && !direct{
         let saved=pixelMap;if overlap{pixelMap+=(1-slot)*pixelStride;}capture("build/last.bmp\0");pixelMap=saved;
     }
     if n>30{
-        let seconds=now()-start;
+        let seconds=timedEnd-start;
         if sequence{puts(cs("Fixed simulation 60 Hz\0"));}
         logNum("Quality %ld\n\0",settings[3]);
         logNum("Final vertices %ld\n\0",countV);

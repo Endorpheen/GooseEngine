@@ -47,7 +47,7 @@ fn tryShared()->bool{
     if proc==0{return false;}
     let query=unsafe_c_fnptr<HostProperties>(unsafe_c_ptr<c_ptr<void>>(proc));
     pixelStride=((width*height*4+65535)/65536)*65536;
-    let bytes=pixelStride*2;
+    var bytes=pixelStride;if option("GOOSE_OVERLAP\0",1)!=0{bytes*=2;}
     segment=record(0);
     let id=shmget(0,bytes,896);
     if id<0{return false;}
@@ -76,7 +76,7 @@ fn tryShared()->bool{
     wide(allocations+8*get(allocations)+8,m);put(allocations,get(allocations)+1);
     check(vkBindBufferMemory(device,read64(pixels),m,0));pixelMap=shmData;
     imageHandle=XShmCreateImage(display,XDefaultVisual(display,screen),XDefaultDepth(display,screen),2,shmData,addr(segment),width,height);
-    secondImage=XShmCreateImage(display,XDefaultVisual(display,screen),XDefaultDepth(display,screen),2,shmData+pixelStride,addr(segment),width,height);
+    if bytes>pixelStride{secondImage=XShmCreateImage(display,XDefaultVisual(display,screen),XDefaultDepth(display,screen),2,shmData+pixelStride,addr(segment),width,height);}
     overlap=secondImage!=0 && option("GOOSE_OVERLAP\0",1)!=0;
     if imageHandle==0 || XShmAttach(display,addr(segment))==0 {finish(17);}
     XSync(display,0);puts(cs("Vulkan host import / MIT-SHM\0"));

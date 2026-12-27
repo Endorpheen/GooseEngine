@@ -102,7 +102,7 @@ fn gpu()->i64 {
 fn bindResource(handle:i64,image:bool)->i64 {
     let req=record(0);
     var flags:i64=6;
-    let readback=!image && handle==read64(pixels);
+    let readback=!image && pixels!=0 && handle==read64(pixels);
     if image {vkGetImageMemoryRequirements(device,handle,addr(req));flags=1;}
     else {vkGetBufferMemoryRequirements(device,handle,addr(req));}
     var i:i64=0;
@@ -160,8 +160,8 @@ var depthTarget:i64=0;
 fn targets(){
     var format:i64=97;var use:i64=23;var finalState:i64=6;
     if post {format=44;use=17;finalState=6;}
-    colorTarget=target(format,use,1);depthTarget=target(126,32,2);
-    views=record(0);wide(views,read64(colorTarget));wide(views+8,read64(depthTarget));
+    colorTarget=target(format,use,1);depthTarget=0;if !post{depthTarget=target(126,32,2);}
+    views=record(0);wide(views,read64(colorTarget));if !post{wide(views+8,read64(depthTarget));}
     let a=record(0);
     put(a+4,format);put(a+8,1);put(a+12,1);put(a+20,2);put(a+24,1);put(a+32,finalState);
     put(a+40,126);put(a+44,1);put(a+48,1);put(a+52,1);put(a+56,2);put(a+60,1);put(a+68,3);
@@ -178,10 +178,12 @@ fn targets(){
         linkAt(sub+48,refs+16);put(refs+16,1);put(refs+20,3);put(refs+8,2);put(refs+12,2);put(sub+24,2);
         put(dep+12,4224);put(dep+20,2080);
     }
+    if post{put(rp+20,1);wide(sub+48,0);}
     check(vkCreateRenderPass(device,addr(rp),0,addr(out)));renderPass=read64(out);
     let fb=record(37);wide(fb+24,renderPass);put(fb+32,2);linkAt(fb+40,views);
     put(fb+48,width);put(fb+52,height);put(fb+56,1);
     if !post && rayMode>=2{put(fb+32,3);}
+    if post{put(fb+32,1);}
     check(vkCreateFramebuffer(device,addr(fb),0,addr(out)));framebuffer=read64(out);
 }
 fn floatAt(o:i64,v:f64){
@@ -227,6 +229,7 @@ fn graphics(){
         memcpy(addr(ba+32),addr(ba),32);
     }
     if !post && !makingDepth && rayMode>=2 {put(blend+28,2);put(ba+60,15);}
+    if post{wide(gp+80,0);}
     if depthOnly{put(gp+20,1);put(ba+28,0);put(ba+60,0);}
     if makingDepth{put(gp+20,1);put(blend+28,0);wide(blend+32,0);}
     check(vkCreateGraphicsPipelines(device,0,1,addr(gp),0,addr(out)));
@@ -242,7 +245,7 @@ fn initRenderer(){
     allocations=record(0);
     if rayMode!=0{vertices=rtBuffer(31200000,524449,true);vertexMap=read64(vertices+16);}
     else{vertices=buffer(31200000,128);vertexMap=bindResource(read64(vertices),false);}
-    outputBuffer();
+    pixels=0;pixelMap=0;
     countV=0;buffered=0;total=0;openPages();
 }
 fn prepareScene(){
@@ -266,6 +269,8 @@ fn prepareScene(){
     put(region+44,width);put(region+48,height);put(region+52,1);
     submit=record(4);put(submit+40,1);linkAt(submit+48,out);
     swapInit(adapter);
+    if !direct{outputBuffer();}
+    put(passInfo+48,1);
 }
 var data:f32[49152];
 var countV:i64=0;
@@ -323,9 +328,9 @@ fn shutdownRenderer(){
     closePages();
     releaseAcceleration();
     vkDestroyFramebuffer(device,framebuffer,0);vkDestroyRenderPass(device,renderPass,0);
-    vkDestroyImageView(device,read64(colorTarget),0);vkDestroyImageView(device,read64(depthTarget),0);
-    vkDestroyImage(device,colorImage,0);vkDestroyImage(device,read64(depthTarget+8),0);
-    vkDestroyBuffer(device,read64(vertices),0);vkDestroyBuffer(device,read64(pixels),0);
+    vkDestroyImageView(device,read64(colorTarget),0);
+    vkDestroyImage(device,colorImage,0);
+    vkDestroyBuffer(device,read64(vertices),0);if pixels!=0{vkDestroyBuffer(device,read64(pixels),0);}
     var i:i64=0;
     while i<get(allocations){vkFreeMemory(device,read64(allocations+8+i*8),0);i+=1;}
     vkDestroyDevice(device,0);vkDestroyInstance(instance,0);

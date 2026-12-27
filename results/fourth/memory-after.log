@@ -1,0 +1,55 @@
+ALSA stereo 48000
+Parallel audio worker
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Virtual geometry pages 108
+GPU draw packets 1184
+Vulkan host import / MIT-SHM
+Warmup vertices 298383
+Fixed simulation 60 Hz
+Quality 3
+Final vertices 299457
+Drawn detail pages 58
+Fine detail pages 58
+Page uploads 58
+Width 3840
+Height 2160
+Frames 90
+Elapsed us 1977454
+FPS x100 4551
+Frame us 21971
+Pelicans killed 0
+Pelican bites 0
+Wave 1
+Boss attacks 1
+Damage events 0
+Player health 100
+Phase 1
+Hits 0
+Max feet mm 0
+End Z mm -6400
+Yaw mrad 0
+Simulation us 549
+Mixer us 451
+Boss mesh us 5752
+Other mesh us 2696
+Submit and wait us 10688
+Display us 294
+CPU pct x100 6492
+GPU device pct x100 9342
+NVML samples 7
+GPU command us 20369
+Timestamp pairs 90
+p50 us 21765
+p95 us 22905
+p99 us 46905
+Worst us 46901
+Stddev us 2918
+Over 16.67 ms 89
+Visible packets 808
+Peak RSS KiB 371568
+NVML graphics bytes 411664384
+ALSA frames 96000
+Dropped frames 0
