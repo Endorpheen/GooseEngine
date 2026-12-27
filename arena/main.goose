@@ -50,6 +50,7 @@ fn main(){
     if shot==4{eyeX=27.32;eyeZ= -13.1;eyeY=5.32;yaw= -1.02;pitch= -0.238;}
     if shot==5{eyeX= -0.4;eyeZ= -21.4;eyeY=5.32;yaw=0.0;pitch= -0.27;}
     if shot==6{eyeX=17.6;eyeZ= -5.42;eyeY=3.85;yaw=0.18;pitch=0.0;}
+    if shot==16{floorCheck=option("GOOSE_DECK\0",1);floorMarker=option("GOOSE_MARKER\0",0)!=0;floorCamera(floorCheck);}
     if shot==7{eyeX=7.8;eyeZ=25.3;eyeY=5.32;yaw= -0.42;pitch=0.04;}
     if shot==8{eyeX= -12.1;eyeZ= -37.2;eyeY=2.63;yaw=1.28;pitch=0.12;}
     let preview=option("GOOSE_WEAPON\0",0);
@@ -121,6 +122,7 @@ fn main(){
             if shot==8{capture("screenshots/coolant.bmp\0");}
             if shot==9{capture("screenshots/flock.bmp\0");}
             if shot==15{capture("screenshots/story.bmp\0");}
+            if shot==16{capture("build/deck.bmp\0");}
             if shot>=10 && shot<=14{capture("screenshots/stencil.bmp\0");}
         }
         var cap=capValue();

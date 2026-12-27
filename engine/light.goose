@@ -77,7 +77,7 @@ fn shade()->i64{
     let shadow=branchValue(lit(1.0),plus(lit(0.20),scale(visibility,0.80)),hand);
     var indirect=gray(lit(0.0));
     if probeGI {indirect=lattice(position,normal);}
-    if rayMode>=2{indirect=transport(position,normal,view,rough,mode,metal,unpackRay(lamp));}
+    if rayMode>=2{indirect=transport(position,normal,faceN,view,rough,mode,metal,unpackRay(lamp));}
     let transmitted=above(scale(mode,-1.0),2.5);
     let reflectedEnergy=plus(lit(0.042),scale(ext2(26,inv(nv),lit(5.0)),0.958));
     let phase=scale(t,0.33);

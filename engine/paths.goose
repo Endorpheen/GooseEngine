@@ -140,7 +140,7 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     }
     return pathMerge(result,env,end,miss);
 }
-fn transport(position:Ray,n:Ray,view:Ray,rough:i64,mode:i64,metal:i64,lamp:Ray)->Ray{
+fn transport(position:Ray,n:Ray,geometric:Ray,view:Ray,rough:i64,mode:i64,metal:i64,lamp:Ray)->Ray{
     let pixel=component(pushRow(7),3);
     let u=plus(position.x,scale(position.z,0.823));
     let v=plus(position.y,scale(position.z,0.361));
@@ -157,8 +157,11 @@ fn transport(position:Ray,n:Ray,view:Ray,rough:i64,mode:i64,metal:i64,lamp:Ray)-
     let end=fresh();let miss=fresh();pathBranch(flag,end,miss);
     var depth:i64=1;if rayMode>=3{depth=3;}
     let incoming=times3(view,lit(-1.0));
-    let out=surfaceDirection(n,incoming,rough,mode,xi,rand);
-    let from=sum3(position,times3(out,lit(0.014)));
+    let sampled=surfaceDirection(n,incoming,rough,mode,xi,rand);
+    let gn=times3(geometric,ext(6,dp(geometric,view)));
+    let correction=times3(gn,scale(ext2(37,lit(0.0),dp(sampled,gn)),2.0));
+    let out=chooseRay(glass,sampled,diff3(sampled,correction));
+    let from=sum3(position,times3(chooseRay(glass,out,gn),lit(0.014)));
     let e=bouncePath(from,out,lamp,xi,depth);
     return pathMerge(e,gray(lit(0.0)),end,miss);
 }

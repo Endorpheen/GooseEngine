@@ -71,6 +71,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("arena/menu.goose\0");
     includeFile("arena/session.goose\0");
     includeFile("tests/replay.goose\0");
+    includeFile("tests/floor.goose\0");
     includeFile("arena/film.goose\0");
     includeFile("arena/combat.goose\0");
     includeFile("arena/arsenal.goose\0");

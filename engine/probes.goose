@@ -96,12 +96,16 @@ fn lattice(p:Ray,n:Ray)->Ray{
     let base=plus(ext(8,x),plus(scale(ext(8,z),32.0),scale(ext(8,y),1408.0)));
     let u=ext(10,x);let v=ext(10,y);let w=ext(10,z);
     var sum=gray(lit(0.0));var i:i64=0;
+    var totalWeight=lit(0.0);
     while i<8{
         var a=u;var b=v;var c=w;
         if i%2==0{a=inv(a);}if (i&2)==0{b=inv(b);}if i<4{c=inv(c);}
         let index=asIndex(plus(base,lit(((i%2)+1408*((i/2)%2)+32*(i/4)) as f64)));
         let value=fresh();load4(value,probePtr(index));
-        sum=sum3(sum,times3(unpackRay(value),mulf(mulf(a,b),c)));i+=1;
+        let offset=Ray{x:scale(subf(lit((i%2) as f64),u),2.0),y:scale(subf(lit(((i/2)%2) as f64),v),1.4),z:scale(subf(lit((i/4) as f64),w),2.0)};
+        let horizon=sat(scale(plus(dp(n,offset),lit(0.36)),6.0));
+        let weight=mulf(mulf(a,b),mulf(c,horizon));totalWeight=plus(totalWeight,weight);
+        sum=sum3(sum,times3(unpackRay(value),weight));i+=1;
     }
-    return sum;
+    return times3(sum,divf(lit(1.0),ext2(40,lit(0.0001),totalWeight)));
 }

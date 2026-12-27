@@ -170,6 +170,7 @@ fn bird(t:f64){
 }
 fn effects(t:f64){
     countV=staticCount;
+    if floorCheck>0{markerGeometry();}
     let savedC=rotC;let savedS=rotS;machines(t);rotC=savedC;rotS=savedS;
     drawEnemies(t);mark(3);
     if active{if bossLive{attacks(t);}supplies(t);weaponRacks(t);}
