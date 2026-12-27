@@ -52,5 +52,6 @@ fn main(){
     fightSequence();
     testFlock();
     testUtilities();
+    testArsenal();
     finish(0);
 }

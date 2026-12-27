@@ -169,13 +169,12 @@ fn effects(t:f64){
     countV=staticCount;
     let savedC=rotC;let savedS=rotS;machines(t);rotC=savedC;rotS=savedS;
     drawEnemies(t);mark(3);
-    if active{if bossLive{attacks(t);}supplies(t);}
+    if active{if bossLive{attacks(t);}supplies(t);weaponRacks(t);}
     forgeWheel(0.0,3.7,11.0,1.36,t*0.18);
     var i:i64=1;
     while i<64{
         if actors[..][i].life>0.0 && actors[..][i].life<1.967{
-            material(0.18,1.8,2.1,0.0);
-            oval(actors[..][i].x,actors[..][i].y,actors[..][i].z,0.085,0.085,0.085,0.0,0.0,6);
+            drawProjectile(i,t);
         }
         i+=1;
     }

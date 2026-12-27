@@ -50,7 +50,7 @@ fn beginArrival(){
     bossFloor=altitude[..][q];actors[0].x=wardenX;actors[0].z=wardenZ;
     actors[0].y=bossFloor+5.25;rotC=cos(yaw);rotS= -sin(yaw);
     soundAt(8,wardenX,bossFloor+2.0,wardenZ,3.8);soundAt(2,wardenX,bossFloor,wardenZ,2.1);
-    reserve+=36;if reserve>108{reserve=108;}
+    addAmmo(0,36);
 }
 fn strikeHunter(i:i64,power:i64){
     let h=flock[..][i];if h.hp<=0{return;}

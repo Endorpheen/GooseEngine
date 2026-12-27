@@ -45,6 +45,8 @@ fn main(){
     if shot==6{eyeX=17.6;eyeZ= -5.42;eyeY=3.85;yaw=0.18;pitch=0.0;}
     if shot==7{eyeX=7.8;eyeZ=25.3;eyeY=5.32;yaw= -0.42;pitch=0.04;}
     if shot==8{eyeX= -12.1;eyeZ= -37.2;eyeY=2.63;yaw=1.28;pitch=0.12;}
+    let preview=option("GOOSE_WEAPON\0",0);
+    if bench!=0 && preview>0 && preview<=5{let id=preview-1;unlocked[id]=true;magazines[id]=capacity(id);stocks[id]=refillCount(id);selectWeapon(id);switchTime=0.0;}
     if shot==10{eyeX=0.0;eyeZ= -18.52;eyeY=5.32;yaw=3.14159265;pitch=0.0;}
     if shot==11{eyeX=0.0;eyeZ=4.8;eyeY=6.4;pitch=0.146;}
     if shot==12{eyeX=0.0;eyeZ= -20.83;eyeY=5.32;pitch=0.18;}

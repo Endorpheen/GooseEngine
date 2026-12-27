@@ -143,9 +143,9 @@ fn service(dt:f64){
         pickupTimer[i]-=dt;
         if pickupTimer[i]<=0.0 && absf(eyeX-supplyX(i))<0.92 && absf(eyeZ-supplyZ(i))<0.92 && absf(feet-supplyY(i))<1.46{
             let med=isHealth(i);
-            if (med && health<100) || (!med && reserve<108){
+            if (med && health<100) || (!med && reserve<maxStock(equipped)){
                 if med {health+=38;if health>100{health=100;}pickedKind=1;}
-                else {reserve+=36;if reserve>108{reserve=108;}pickedKind=2;}
+                else {addAmmo(equipped,refillCount(equipped));pickedKind=2;}
                 pickupTimer[i]=12.0;picked=1.5;soundAt(14,eyeX,eyeY,eyeZ,0.78);
             }
         }

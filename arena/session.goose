@@ -12,6 +12,7 @@ fn input(){
             }
         }
         if kind==4 || kind==6 {
+            if page==0 && kind==4 && code==4{wheel(-1);}if page==0 && kind==4 && code==5{wheel(1);}
             if captured && kind==6{dx=get(event+64)-displayW/2;dy=get(event+68)-displayH/2;}
             pointerX=get(event+64)*1600/displayW;pointerY=get(event+68)*900/displayH;
             if page!=0 {menuPointer(kind==4 && code==1);}

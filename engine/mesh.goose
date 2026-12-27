@@ -37,6 +37,7 @@ var surfaceMode:f64=0.0;
 var grain:f64=0.0;
 var density:f64=18.0;
 fn material(r:f64,g:f64,b:f64,texture:f64){red=r;green=g;blue=b;grain=texture;}
+var exhibit:bool=false;var exX:f64=0.0;var exY:f64=0.0;var exZ:f64=0.0;var exC:f64=1.0;var exS:f64=0.0;
 var localMesh:bool=false;
 var localX:f64=0.0;var localY:f64=0.0;var localZ:f64=0.0;
 var syaw:f64=0.0;var cyaw:f64=1.0;var cpitch:f64=1.0;var spitch:f64=0.0;
@@ -47,6 +48,7 @@ fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
     if buffered==4096{flushMesh();}
     let i=buffered*12;
     data[i]=x as f32;data[i+1]=y as f32;data[i+2]=z as f32;data[i+3]=1.0;
+    if exhibit{data[i]=(exX+(x*exC-(z-0.67)*exS)*1.48) as f32;data[i+1]=(exY+y*1.48) as f32;data[i+2]=(exZ+(x*exS+(z-0.67)*exC)*1.48) as f32;}
     if modelOn{data[i]=modelX(x,z) as f32;data[i+2]=modelZ(x,z) as f32;}
     if localMesh{
         let lx=x+localX-z*0.16;let ly=y+localY+z*0.074;let lz=z+localZ;
