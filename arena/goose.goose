@@ -24,19 +24,6 @@ fn quill(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,widthQ:f64,curl:f64,heat:f64){
         px=qx;py=qy;pz=qz;pw=qw;i+=1;
     }
 }
-fn emitFlame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64){
-    surfaceMode=3.0;
-    var i:i64=0;
-    while i<3 {
-        let angle=(i as f64)*1.047;
-        let w=cos(angle)*r;let d=sin(angle)*r;
-        material(1.95,0.51,0.032,0.01);
-        point(x-w,y,z-d,0.0,0.0,1.0);point(x+w,y,z+d,1.0,0.0,1.0);point(x+bend-w,y+h,z-d,0.0,1.0,1.0);
-        point(x+bend-w,y+h,z-d,0.0,1.0,1.0);point(x+w,y,z+d,1.0,0.0,1.0);point(x+bend+w,y+h,z+d,1.0,1.0,1.0);
-        i+=1;
-    }
-    surfaceMode=0.0;
-}
 fn wings(x:f64,y:f64,z:f64,t:f64){
     var side:f64= -1.0;
     while side<=1.0{

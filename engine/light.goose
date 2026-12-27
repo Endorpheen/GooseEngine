@@ -58,7 +58,8 @@ fn shade()->i64{
     let position=Ray{x:x,y:y,z:z};
     var rtVisibility=lit(1.0);
     if rayMode!=0{rtVisibility=localVisibility(position,normal,l);}
-    let warm=mulf(rtVisibility,mulf(component(lamp,3),falloff(scale(dp(l,l),0.38))));
+    let lampDistance=ext2(40,lit(0.75),dp(l,l));
+    let warm=divf(mulf(rtVisibility,component(lamp,3)),lampDistance);
     let arc=mulf(component(bolt,3),falloff(scale(dp(s,s),0.9)));
     let lava=falloff(plus(scale(sq(subf(ext(4,x),lit(3.55))),1.7),scale(sq(y),0.55)));
     let key=sat(dp(normal,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)}));
@@ -93,7 +94,7 @@ fn shade()->i64{
         let spec=mulf(mulf(distribution,vis),f);
         let diffuse=scale(mulf(mulf(inv(f),inv(metal)),base),0.31831);
         let directLight=mulf(mulf(plus(spec,diffuse),nl),scale(warm,fire*6.0));
-        let bounce=plus(scale(lava,fire*3.4),scale(arc,ice*3.0));
+        let bounce=plus(scale(lava,fire*3.4),mulf(scale(arc,ice*3.0),sat(dp(normal,norm(s)))));
         let ambient=plus(lit(0.17*cold),scale(key,1.4*cold));
         let rim=scale(mulf(sq(inv(nv)),sat(scale(y,0.63))),0.13*cold);
         var lighting=plus(plus(mulf(base,plus(bounce,mulf(ambient,shadow))),directLight),rim);
@@ -123,22 +124,6 @@ fn shade()->i64{
     if inspectPass==9{return vector(scale(plus(normal.x,lit(1.0)),0.5),scale(plus(normal.y,lit(1.0)),0.5),scale(plus(normal.z,lit(1.0)),0.5),lit(0.0));}
     return vector(rgb[0],rgb[1],rgb[2],branchValue(lit(0.0),branchValue(scale(distance,-1.0),distance,river),ui));
 }
-fn fireColor()->i64{
-    let param=pushRow(4);let t=component(param,3);
-    let x=component(23,0);let y=component(23,1);let z=component(23,2);
-    let eye=Ray{x:subf(component(param,0),x),y:subf(component(param,1),y),z:subf(component(param,2),z)};
-    let distance=ext(31,dp(eye,eye));
-    let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
-    let u=plus(x,scale(z,0.719));
-    let swirl=field(plus(scale(texU,2.27),scale(u,1.52)),subf(scale(texV,2.06),scale(t,3.8)));
-    let fuel=plus(subf(inv(texV),scale(ext(4,subf(texU,lit(0.5))),1.45)),scale(subf(swirl,lit(0.51)),1.19));
-    let alive=above(fuel,0.163);let merge=fresh();let kill=fresh();
-    op(3,247);word(merge);word(0);op(4,250);word(alive);word(merge);word(kill);
-    op(2,248);word(kill);op(1,252);op(2,248);word(merge);
-    let fade=ext(27,scale(distance,-0.032));
-    let energy=mulf(sq(fuel),fade);let core=mulf(energy,sq(fuel));
-    return vector(scale(energy,8.0),scale(core,1.43),scale(core,0.112),distance);
-}
 // Midpoint integration along the visible ray. The striated light field and
 // rising density move in world space rather than tracking the screen.
 fn scatter(x:i64,y:i64,z:i64,eye:Ray,t:i64,distance:i64)->i64{
@@ -152,8 +137,11 @@ fn scatter(x:i64,y:i64,z:i64,eye:Ray,t:i64,distance:i64)->i64{
         let slats=sq(ext(13,plus(scale(pz,1.35),scale(offset,0.83))));
         let rolling=ext(13,plus(scale(px,2.1),subf(scale(py,1.59),scale(t,0.93))));
         let cloud=ext(13,plus(rolling,plus(scale(pz,1.43),subf(scale(py,2.61),scale(t,0.63)))));
-        let density=plus(lit(0.51),scale(cloud,0.31));
-        sum=plus(sum,mulf(density,plus(lit(0.4),scale(mulf(beam,slats),5.2))));
+        let plumeX=subf(ext(4,px),lit(3.47));
+        let vapour=mulf(falloff(scale(sq(plus(plumeX,scale(rolling,0.42))),2.17)),falloff(scale(sq(subf(py,lit(2.4))),0.26)));
+        let billow=scale(sq(plus(cloud,lit(1.0))),0.38);
+        let density=plus(plus(lit(0.45),scale(cloud,0.25)),mulf(vapour,billow));
+        sum=plus(sum,mulf(density,plus(lit(0.39),scale(mulf(beam,slats),5.24))));
         i+=1;
     }
     return mulf(scale(sum,0.36/(steps as f64)),sat(scale(distance,0.098)));

@@ -222,6 +222,10 @@ fn graphics(){
     put(gp+20,2);linkAt(gp+24,st);linkAt(gp+32,vi);linkAt(gp+40,ia);
     linkAt(gp+56,viewport);linkAt(gp+64,raster);linkAt(gp+72,multi);linkAt(gp+80,depth);
     linkAt(gp+88,blend);wide(gp+104,layoutHandle);wide(gp+112,renderPass);
+    if firePass{
+        put(depth+24,0);put(ba,1);put(ba+4,1);put(ba+8,7);put(ba+20,1);
+        memcpy(addr(ba+32),addr(ba),32);
+    }
     if !post && !makingDepth && rayMode>=2 {put(blend+28,2);put(ba+60,15);}
     if makingDepth{put(gp+20,1);put(blend+28,0);wide(blend+32,0);}
     check(vkCreateGraphicsPipelines(device,0,1,addr(gp),0,addr(out)));
