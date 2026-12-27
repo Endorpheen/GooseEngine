@@ -130,11 +130,15 @@ fn shade()->i64{
         let diffuse=scale(mulf(mulf(inv(f),inv(metal)),base),0.31831);
         let directLight=mulf(mulf(plus(spec,diffuse),nl),scale(warm,fire*6.0));
         let bounce=plus(scale(lava,fire*3.4),mulf(scale(arc,ice*3.0),sat(dp(normal,norm(s)))));
-        let ambient=plus(lit(0.17*cold),scale(key,1.4*cold));
+        // Keep sky fill independent of the key and partition incident energy.
+        let keyFresnel=blend(f0,lit(1.0),keyEdge);
+        let keyDiffuse=mulf(inv(keyFresnel),inv(metal));
+        let skyFill=scale(plus(lit(0.78),scale(normal.y,0.22)),0.24*cold);
+        let ambient=plus(skyFill,scale(mulf(keyDiffuse,mulf(key,shadow)),1.54*cold));
         let rim=scale(mulf(sq(inv(nv)),sat(scale(y,0.63))),0.13*cold);
         let sheen=mulf(mulf(featherMask,sq(inv(nv))),scale(plus(lit(0.48),shaft),fire*0.68));
-        var lighting=plus(plus(mulf(base,plus(bounce,mulf(ambient,shadow))),directLight),plus(rim,sheen));
-        let keyReflection=mulf(keySpec,mulf(key,blend(f0,lit(1.0),keyEdge)));
+        var lighting=plus(plus(mulf(base,plus(bounce,ambient)),directLight),plus(rim,sheen));
+        let keyReflection=mulf(keySpec,mulf(key,keyFresnel));
         lighting=plus(lighting,scale(mulf(shadow,keyReflection),cold*1.72));
         if probeGI{var gi=indirect.x;if i==1{gi=indirect.y;}if i==2{gi=indirect.z;}lighting=plus(lighting,mulf(base,gi));}
         if rayMode>=2{

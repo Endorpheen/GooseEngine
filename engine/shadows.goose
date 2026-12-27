@@ -77,6 +77,12 @@ fn freeShadow(){
     vkDestroyFramebuffer(device,lightFrame,0);vkDestroyRenderPass(device,lightPass,0);
     vkDestroyImageView(device,read64(lightDepth),0);vkDestroyImage(device,read64(lightDepth+8),0);lightPipe=0;
 }
+// Filtered depth comparison at an explicit light-space coordinate.
+fn shadowTap(u:i64,v:i64,ref:i64)->i64{
+    let uv=fresh();op(5,80);word(51);word(uv);word(u);word(v);
+    let sample=fresh();op(8,90);word(3);word(sample);word(56);word(uv);word(ref);word(2);word(lit(0.0));
+    return sample;
+}
 fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64,indoor:i64)->i64{
     if !shadowed(){return lit(1.0);}
     op(4,61);word(53);word(56);word(55);
@@ -86,14 +92,27 @@ fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64,indoor:i64)->i64{
     let bias=mulf(branchValue(lit(0.23),lit(1.0),indoor),plus(lit(1.7/(lightSize as f64)),scale(inv(nDotL),0.0085)));
     let ref=subf(subf(lit(0.875),scale(heightLocal,0.0625)),bias);
     var amount=lit(0.0);var i:i64=0;
-    let taps=settings[4]*2;
+    var taps=settings[4]*2;var radius=lit(0.00046);
+    if settings[4]>=2{
+        // Sample the occluder height distribution at three light-space depths.
+        // Comparison filtering keeps the transition continuous across texels.
+        let gap=branchValue(lit(0.012),lit(0.048),indoor);
+        let near=inv(shadowTap(u,v,subf(ref,scale(gap,0.22))));
+        let mid=inv(shadowTap(u,v,subf(ref,gap)));
+        let far=inv(shadowTap(u,v,subf(ref,scale(gap,3.0))));
+        let extent=lit(0.00055);let test=subf(ref,gap);
+        let across=plus(shadowTap(plus(u,extent),v,test),shadowTap(subf(u,extent),v,test));
+        let along=plus(shadowTap(u,plus(v,extent),test),shadowTap(u,subf(v,extent),test));
+        let border=inv(scale(plus(across,along),0.25));
+        let spread=plus(scale(near,0.12),plus(scale(mid,0.16),plus(scale(far,0.24),scale(border,0.48))));
+        radius=plus(lit(0.00027),scale(spread,0.00091));
+        taps+=2;
+    }
     while i<taps{
         let angle=(i as f64)*2.399963;
-        let r=sqrt(((i as f64)+0.5)/(taps as f64))*0.00046;
-        let a=plus(u,lit(r*cos(angle)));let b=plus(v,lit(r*sin(angle)));
-        let uv=fresh();op(5,80);word(51);word(uv);word(a);word(b);
-        let sample=fresh();op(8,90);word(3);word(sample);word(56);word(uv);word(ref);word(2);word(lit(0.0));
-        amount=plus(amount,sample);i+=1;
+        let r=sqrt(((i as f64)+0.5)/(taps as f64));
+        let a=plus(u,scale(radius,r*cos(angle)));let b=plus(v,scale(radius,r*sin(angle)));
+        amount=plus(amount,shadowTap(a,b,ref));i+=1;
     }
     return scale(amount,1.0/(taps as f64));
 }
