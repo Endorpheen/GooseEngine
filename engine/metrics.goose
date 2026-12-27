@@ -67,7 +67,7 @@ fn startTimer(){
 fn tickTimer(){
     let t=now();let us=(t-lastStamp)*1000000.0;lastStamp=t;
     let bin=minf(32767.0,us*0.1) as i64;
-    histogram[bin]+=1;timedFrames+=1;
+    histogram[bin]=histogram[..][bin]+1;timedFrames+=1;
     sumSquares+=us*us;sumWall+=us;longest=maxf(longest,us);
     if us>16666.6667 {late+=1;}
     if t>=nextLoad && loadQuery!=0{
@@ -78,7 +78,7 @@ fn tickTimer(){
 }
 fn quantile(n:i64)->i64{
     var i:i64=0;var seen:i64=0;
-    while i<32768{seen+=histogram[i] as i64;if seen*100>=timedFrames*n{return i*10+5;}i+=1;}
+    while i<32768{seen+=histogram[..][i] as i64;if seen*100>=timedFrames*n{return i*10+5;}i+=1;}
     return 0;
 }
 fn reportMetrics(){

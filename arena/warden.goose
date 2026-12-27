@@ -90,7 +90,7 @@ fn bossTick(dt:f64){
         if (!visible || range>2.23) && dist>0.056 && (attackCount>0 || !visible || range>9.0) {
             let ratio=minf(1.0,speed/dist);
             let nx=x+ratio*tx;let nz=z+ratio*tz;
-            if !blocked[cell(nx,nz)] {actors[0].x=nx;actors[0].z=nz;}
+            if !blocked[..][cell(nx,nz)] {actors[0].x=nx;actors[0].z=nz;}
         }
         if visible{
             // The bill points slightly left in model space.
@@ -110,7 +110,7 @@ fn bossTick(dt:f64){
             }
         }
     }
-    let level=altitude[cell(actors[0].x,actors[0].z)];
+    let level=altitude[..][cell(actors[0].x,actors[0].z)];
     bossFloor+=clamp(level-bossFloor,-4.9*dt,5.7*dt);
     actors[0].y=1.08+bossFloor+0.054*sin(matchTime*6.2)+maxf(0.0,actors[0].life)*0.47;
     if state==3{actors[0].y+=0.28*sin(action*6.0);}

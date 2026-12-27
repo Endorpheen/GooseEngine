@@ -186,9 +186,9 @@ fn effects(t:f64){
     forgeWheel(0.0,3.7,11.0,1.36,t*0.18);
     var i:i64=1;
     while i<64{
-        if actors[i].life>0.0 && actors[i].life<1.967{
+        if actors[..][i].life>0.0 && actors[..][i].life<1.967{
             material(0.18,1.8,2.1,0.0);
-            oval(actors[i].x,actors[i].y,actors[i].z,0.085,0.085,0.085,0.0,0.0,6);
+            oval(actors[..][i].x,actors[..][i].y,actors[..][i].z,0.085,0.085,0.085,0.0,0.0,6);
         }
         i+=1;
     }
@@ -221,7 +221,7 @@ fn flushFire(){
     fireStart=countV;
     var i:i64=0;
     while i<plumeCount{
-        let p=plumes[i];emitFlame(p.x,p.y,p.z,p.r,p.h,p.b);i+=1;
+        let p=plumes[..][i];emitFlame(p.x,p.y,p.z,p.r,p.h,p.b);i+=1;
     }
     plumeCount=0;
 }

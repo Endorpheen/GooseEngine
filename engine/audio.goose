@@ -76,14 +76,17 @@ fn voiceSample(k:i64,t:f64,p:f64,n:f64)->f64{
     return e*n;
 }
 fn renderSound(frames:i64){
+    var activeIDs:i64[32];var playing:i64=0;
+    var poolVoices=voices[..];
     var j:i64=0;
     let cy=cos(yaw);let sy=sin(yaw);
     while j<32{
-        if voices[j].age<voices[j].span{
-            let dx=voices[j].x-eyeX;let dy=voices[j].y-eyeY;let dz=voices[j].z-eyeZ;
+        if poolVoices[j].age<poolVoices[j].span{
+            activeIDs[playing]=j;playing+=1;
+            let dx=poolVoices[j].x-eyeX;let dy=poolVoices[j].y-eyeY;let dz=poolVoices[j].z-eyeZ;
             let dist=sqrt(dx*dx+dy*dy+dz*dz+0.18);
             let pan=(dx*cy-dz*sy)/dist;
-            let gain=voices[j].volume/(1.0+0.12*dist+0.025*dist*dist);
+            let gain=poolVoices[j].volume/(1.0+0.12*dist+0.025*dist*dist);
             voices[j].l=gain*sqrt(0.5-0.47*pan);voices[j].r=gain*sqrt(0.5+0.47*pan);
         }
         j+=1;
@@ -101,16 +104,17 @@ fn renderSound(frames:i64){
         if n>0.996{fire+=0.12;}
         var left=hum+fire*(0.27+lavaL);var right=hum+fire*(0.27+lavaR);
         j=0;
-        while j<32{
-            if voices[j].age<voices[j].span{
-                let a=voices[j].age as f64;
-                let sample=voiceSample(voices[j].kind,a/48000.0,a/(voices[j].span as f64),n);
-                left+=sample*voices[j].l;right+=sample*voices[j].r;voices[j].age+=1;
+        while j<playing{
+            let id=activeIDs[j];
+            if poolVoices[id].age<poolVoices[id].span{
+                let a=poolVoices[id].age as f64;
+                let sample=voiceSample(poolVoices[id].kind,a/48000.0,a/(poolVoices[id].span as f64),n);
+                left+=sample*poolVoices[id].l;right+=sample*poolVoices[id].r;voices[id].age=poolVoices[id].age+1;
             }
             j+=1;
         }
         let a=mixed%8831;let b=mixed%7159;
-        let l=reverbL[a];let r=reverbR[b];
+        let l=reverbL[..][a];let r=reverbR[..][b];
         reverbL[a]=left*0.32+r*0.63;reverbR[b]=right*0.34+l*0.59;
         // Evolving harmonic bed, coupled to combat intensity.
         let pulse=(mixed%38400) as f64/38400.0;

@@ -7,11 +7,11 @@ fn cast(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,r:f64)->f64{
     if absf(dz)>0.0000001{iz=1.0/dz;}
     while i<total{
         let j=i;i+=1;
-        let a=solids[j].x-x;let w=solids[j].w+r;
+        let a=solids[..][j].x-x;let w=solids[..][j].w+r;
         if absf(a)>w+absf(dx){continue;}
-        let b=solids[j].y-y;let h=solids[j].h+r;
+        let b=solids[..][j].y-y;let h=solids[..][j].h+r;
         if absf(b)>h+absf(dy){continue;}
-        let c=solids[j].z-z;let d=solids[j].d+r;
+        let c=solids[..][j].z-z;let d=solids[..][j].d+r;
         if absf(c)>d+absf(dz){continue;}
         var first:f64=0.0;var last=t;
         if ix!=0.0{
@@ -45,7 +45,7 @@ fn bakeNavigation(){
     while i<11040 {blocked[i]=false;altitude[i]=0.0;route[i]= -1;i+=1;}
     i=0;
     while i<total{
-        let s=solids[i];i+=1;
+        let s=solids[..][i];i+=1;
         let top=s.y+s.h;
         if top<0.02 || s.y-s.h>=5.91{continue;}
         let floorTile=top<1.01 || (top<=3.61 && (s.h<=0.23 || s.w<=0.26 || s.d<=0.17));
@@ -58,7 +58,7 @@ fn bakeNavigation(){
             var j=a%120;
             while j<=b%120{
                 let q=row*120+j;
-                if floorTile{altitude[q]=maxf(altitude[q],top);}else{blocked[q]=true;}
+                if floorTile{altitude[q]=maxf(altitude[..][q],top);}else{blocked[q]=true;}
                 j+=1;
             }
             row+=1;
@@ -66,7 +66,7 @@ fn bakeNavigation(){
     }
 }
 fn visitCell(from:i64,to:i64){
-    if to<0 || to>=11040 || blocked[to] || route[to]>=0{return;}
+    if to<0 || to>=11040 || blocked[..][to] || route[..][to]>=0{return;}
     route[to]=from;frontier[queued]=to;queued+=1;
 }
 fn findRoute(x:f64,z:f64){
@@ -77,7 +77,7 @@ fn findRoute(x:f64,z:f64){
     var i:i64=0;
     while i<11040{
         route[i]= -1;
-        if blocked[target] && !blocked[i]{
+        if blocked[..][target] && !blocked[..][i]{
             let dx=gridX(i)-x;let dz=gridZ(i)-z;let dist=dx*dx+dz*dz;
             if dist<best{best=dist;goal=i;}
         }
@@ -86,20 +86,20 @@ fn findRoute(x:f64,z:f64){
     queued=0;visitCell(goal,goal);
     var head:i64=0;
     while head<queued{
-        let cur=frontier[head];head+=1;
+        let cur=frontier[..][head];head+=1;
         if cur%120>0{visitCell(cur,cur-1);}
         if cur%120<119{visitCell(cur,cur+1);}
         visitCell(cur,cur+120);visitCell(cur,cur-120);
     }
 }
 fn waypoint(at:i64)->i64{
-    if route[at]<0{return at;}
-    var q=route[at];var i:i64=0;
+    if route[..][at]<0{return at;}
+    var q=route[..][at];var i:i64=0;
     while i<3{
-        let b=route[q];
+        let b=route[..][q];
         if b==q{break;}
         let mid=cell((gridX(at)+gridX(b))*0.5,(gridZ(at)+gridZ(b))*0.5);
-        if blocked[mid] || blocked[at/120*120+b%120] || blocked[b/120*120+at%120]{break;}
+        if blocked[..][mid] || blocked[..][at/120*120+b%120] || blocked[..][b/120*120+at%120]{break;}
         q=b;i+=1;
     }
     return q;
