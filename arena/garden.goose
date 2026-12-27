@@ -2,7 +2,7 @@
 fn garden(){
     material(0.35,0.43,0.31,0.146);solidBox(64.0,-0.41,40.0,40.0,0.82,40.0);
     solid(44.0,4.0,40.0,0.38,8.0,40.0);solid(84.0,4.0,40.0,0.38,8.0,40.0);
-    solid(64.0,4.0,60.0,40.0,8.0,0.46);
+    solidBox(52.4,4.0,60.0,16.8,8.0,0.46);solidBox(75.6,4.0,60.0,16.8,8.0,0.46);solidBox(64.0,7.36,60.0,6.4,1.28,0.46);
     var side:f64= -1.0;while side<=1.0{
         solidBox(64.0+side*19.0,2.1,20.0,2.0,4.2,0.4);
         var i:i64=0;while i<8{
@@ -37,7 +37,7 @@ fn dome(ribs:bool){
             let p=(j as f64)*0.130899694;let q=p+0.130899694;
             let u=domeVertex(a,p,21.5);let v=domeVertex(b,p,21.5);
             let w=domeVertex(a,q,21.5);let end=domeVertex(b,q,21.5);
-            if !ribs && (u.z+v.z+w.z+end.z)*0.25>20.2{
+            if !ribs && (u.z+v.z+w.z+end.z)*0.25>20.2 && !(u.z>59.9 && j==0 && absf(u.x-64.0)<5.9){
                 surfaceMode= -3.2;material(0.59,0.85,0.76,0.024);
                 glassPoint(u);glassPoint(v);glassPoint(w);glassPoint(v);glassPoint(w);glassPoint(end);
                 surfaceMode=0.0;
@@ -48,7 +48,7 @@ fn dome(ribs:bool){
             j+=1;
         }
         let u=domeVertex(a,0.0,21.5);let v=domeVertex(b,0.0,21.5);
-        if !ribs && u.z>20.8 && v.z>20.8{
+        if !ribs && u.z>20.8 && v.z>20.8 && !(u.z>59.9 && absf(u.x-64.0)<5.9){
             material(0.152,0.319,0.218,0.34);tube(u.x,0.0,u.z,u.x,u.y,u.z,0.109,6);
             surfaceMode= -3.2;material(0.59,0.81,0.78,0.023);
             face(u.x,0.0,u.z,v.x-u.x,0.0,v.z-u.z,0.0,5.2,0.0,1.0);surfaceMode=0.0;
@@ -126,7 +126,7 @@ fn bakeGarden(){
     bakePerformers();
 }
 fn gardenWorld(t:f64){
-    if !skinReady || eyeX<33.0 || eyeZ<9.0{return;}
+    if !skinReady || eyeX<33.0 || eyeZ<9.0 || (eyeZ>60.0 && ((visibleRooms(10)&16)==0 || cos(yaw)>0.42)){return;}
     var s:f64= -1.0;while s<=1.0{
         var i:i64=0;while i<8{
             let z=22.5+5.0*(i as f64);let x=64.0+s*(12.67+noise(z,s)*1.6);

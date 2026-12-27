@@ -1,11 +1,15 @@
-var skinBounds:Joint[512];
+const bindLimit:i64=589824;
+const paletteBase:i64=bindLimit*4;
+const paletteStride:i64=49152;
+const sourceBytes:i64=(paletteBase+2*paletteStride)*16;
+var skinBounds:Joint[768];
 var individualPigment:f64=0.0;
 // Linear blend skinning. The bind mesh, two joint indices per vertex and
 // two frame palettes live in one Vulkan storage buffer. The output is the
 // scene vertex buffer already consumed by rasterization and ray queries.
 struct Transform {u:Joint,v:Joint,w:Joint,p:Joint}
 struct SkinJob {first:i64,count:i64,output:i64,palette:i64}
-var skinJobs:SkinJob[512];var jobCount:i64=0;var paletteOffset:i64=0;
+var skinJobs:SkinJob[768];var jobCount:i64=0;var paletteOffset:i64=0;
 var transforms:Transform[224];var rows:f32[2692];
 var bindWeights:f32[16384];
 var skinSupported:bool=false;var skinReady:bool=false;var bindingMesh:bool=false;
@@ -61,14 +65,18 @@ fn beginSkinFrame(){
         awaitDraw();if inFlight{check(vkQueueWaitIdle(queue));}
         dynamicBase=0;
     }
-    jobCount=0;skinnedVertices=0;paletteOffset=1048576+slot*49152;
+    jobCount=0;skinnedVertices=0;paletteOffset=paletteBase+slot*paletteStride;
 }
 fn queueSkin(id:i64,bones:i64,flash:f64){
     let n=restCount[..][id];let size=bones*12+4;
     if countV-staticCount+n>slotVertices{logNum("Skin range requested %ld\n\0",countV-staticCount+n);finish(11);}
-    if jobCount>=512 || bones>224 || paletteOffset+size/4>1048576+(slot+1)*49152{finish(181);}
+    if jobCount>=768 || bones>224 || paletteOffset+size/4>paletteBase+(slot+1)*paletteStride{finish(181);}
     flushMesh();if countV+dynamicBase+n>sceneVertices || countV-staticCount+n>slotVertices{finish(11);}
     rows[0]=flash as f32;rows[1]=0.0;if silhouette{rows[1]=1.0;}rows[2]=individualPigment as f32;rows[3]=0.0;
+    if natureKind>0{rows[0]=autumn as f32;rows[1]=snowDepth as f32;rows[2]=wetness as f32;rows[3]=natureKind as f32;}
+    if natureKind==1{rows[1]=groundPack as f32;}
+    if natureKind==2 || natureKind==3{rows[1]=branchPack as f32;}
+    if natureKind==4{rows[1]=coatPack as f32;rows[2]=furDrift as f32;}
     var i:i64=0;while i<bones{
         let m=transforms[..][i];let k=4+i*12;
         rows[k]=m.u.x as f32;rows[k+1]=m.v.x as f32;rows[k+2]=m.w.x as f32;rows[k+3]=m.p.x as f32;
@@ -85,25 +93,41 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
 fn dot4row(a:i64,b:i64)->i64{let k=fresh();op(5,148);word(3);word(k);word(a);word(b);return k;}
 fn skinKernel(params:i64){
     let index=integerOp(128,asIndex(component(params,0)),16);
-    let src=integerOp(132,index,46);let dest=integerOp(132,integerOp(128,asIndex(component(params,2)),16),46);
+    let src=integerOp(132,index,46);let dest=integerOp(132,integerOp(128,integerOp(132,asIndex(component(params,2)),46),16),46);
     let palette=asIndex(component(params,3));let tint=atVertex(palette);
-    let bind=atVertex(integerOp(128,index,asIndex(lit(786432.0))));
+    let bind=atVertex(integerOp(128,index,asIndex(lit((3*bindLimit) as f64))));
     let p=atVertex(src);let rgb=atVertex(integerOp(128,src,44));let uv=atVertex(integerOp(128,src,45));
     let normal=vector(component(uv,0),component(uv,1),component(rgb,3),lit(0.0));
     let left=integerOp(128,palette,asIndex(component(bind,0)));let right=integerOp(128,palette,asIndex(component(bind,1)));
     let weight=component(bind,2);var xyz:i64[3];var ns:i64[3];var colors:i64[3];
-    let shadow=above(component(tint,1),0.5);
+    let wild=above(component(tint,3),0.5);let shadow=above(branchValue(lit(0.0),component(tint,1),wild),0.5);
     var i:i64=0;while i<3{
         let a=atVertex(integerOp(128,left,43+i));let b=atVertex(integerOp(128,right,43+i));
         xyz[i]=blend(dot4row(a,p),dot4row(b,p),weight);
         ns[i]=blend(dot4row(a,normal),dot4row(b,normal),weight);
         var dark:f64=0.039;if i==1{dark=0.027;}if i==2{dark=0.052;}
-        let srcColor=plus(component(rgb,i),component(tint,0));
+        let srcColor=plus(component(rgb,i),branchValue(lit(0.0),component(tint,0),wild));
         colors[i]=branchValue(branchValue(srcColor,lit(dark),above(component(rgb,0),2.6)),srcColor,shadow);i+=1;
     }
     let n=norm(Ray{x:ns[0],y:ns[1],z:ns[2]});
     let mode=component(uv,3);let flat=above(ext(4,plus(mode,lit(1.0))),0.4);
+    let fieldKind=component(tint,3);
+    let terrain=above(inv(ext(4,subf(fieldKind,lit(1.0)))),0.5);
+    let depression=compactSoil(palette,xyz[0],xyz[2],terrain);let soil=subf(terrainGraph(xyz[0],xyz[2]),depression);xyz[1]=branchValue(soil,xyz[1],terrain);
+    let length=sat(scale(subf(scale(component(uv,2),-1.0),lit(0.774)),23.80952));
+    let tuft=above(inv(ext(4,subf(fieldKind,lit(4.0)))),0.5);
+    let flex=mulf(sq(length),component(tint,2));
+    xyz[0]=branchValue(plus(xyz[0],scale(flex,0.027)),xyz[0],tuft);
+    xyz[1]=branchValue(subf(xyz[1],scale(mulf(flex,flex),0.012)),xyz[1],tuft);
     save4(probePtr(dest),vector(xyz[0],xyz[1],xyz[2],lit(1.0)));
+    let foliage=above(inv(scale(ext(4,subf(mode,lit(0.81))),33.0)),0.5);
+    let deciduous=above(inv(ext(4,subf(fieldKind,lit(2.0)))),0.5);
+    let turning=branchValue(branchValue(component(tint,0),lit(0.0),deciduous),lit(0.0),foliage);
+    let cover=branchValue(lit(1.0),branchValue(lit(0.68),sat(plus(scale(n.y,1.42),lit(-0.33))),foliage),terrain);
+    let winter=branchValue(mulf(mulf(component(tint,1),cover),inv(sat(scale(depression,2.4)))),lit(0.0),wild);
+    colors[0]=blend(plus(colors[0],scale(turning,0.62)),lit(0.872),winter);
+    colors[1]=blend(mulf(colors[1],inv(scale(turning,0.57))),lit(0.924),winter);
+    colors[2]=blend(mulf(colors[2],inv(scale(turning,0.71))),lit(0.992),winter);
     save4(probePtr(integerOp(128,dest,44)),vector(colors[0],colors[1],colors[2],branchValue(component(rgb,3),n.z,flat)));
     // Encode bind-space surface coordinates in the two scalar material lanes.
     let scaled=above(scale(component(uv,2),-1.0),0.84);
@@ -113,16 +137,18 @@ fn skinKernel(params:i64){
     colors[2]=branchValue(mulf(colors[2],plus(lit(1.0),scale(pigment,0.46))),colors[2],scaled);
     let restU=plus(component(p,0),scale(component(p,2),0.63));
     let restV=plus(component(p,1),scale(component(p,2),0.46));
+    let underfur=above(inv(scale(ext(4,plus(component(uv,2),lit(0.78))),11.0)),0.5);
+    let coatU=plus(lit(-1.0),scale(restU,0.065));let coatV=plus(lit(-0.76),scale(restV,0.009));
     let marker=plus(branchValue(lit(0.0),lit(-1.0),flat),scale(restU,0.16));
     let packed=plus(lit(-1.17),scale(restV,0.093));
-    save4(probePtr(integerOp(128,dest,45)),vector(branchValue(component(uv,0),n.x,flat),branchValue(component(uv,1),n.y,flat),branchValue(packed,component(uv,2),scaled),branchValue(marker,mode,scaled)));
+    save4(probePtr(integerOp(128,dest,45)),vector(branchValue(component(uv,0),n.x,flat),branchValue(component(uv,1),n.y,flat),branchValue(coatV,branchValue(packed,component(uv,2),scaled),underfur),branchValue(coatU,branchValue(marker,mode,scaled),underfur)));
 }
 var skinLocal:i64=0;var skinDirty:bool=true;
 fn prepareSkin(){
     skinReady=false;if !skinSupported{return;}
-    skinInput=buffer(18350080,32|1);skinMap=bindResource(read64(skinInput),false);
+    skinInput=buffer(sourceBytes,32|1);skinMap=bindResource(read64(skinInput),false);
     bakeBirds();
-    skinLocal=buffer(18350080,32|2);bindStorage(read64(skinLocal),false,true);skinDirty=true;
+    skinLocal=buffer(sourceBytes,32|2);bindStorage(read64(skinLocal),false,true);skinDirty=true;
     let out=record(0);let sl=record(32);put(sl+20,2);linkAt(sl+24,sl+32);
     var i:i64=0;while i<2{let b=sl+32+i*24;put(b,i+1);put(b+4,7);put(b+8,1);put(b+12,32);i+=1;}
     check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));skinSetLayout=read64(out);
@@ -133,7 +159,7 @@ fn prepareSkin(){
     let output=rayVertices;
     i=0;while i<2{
         let wr=record(35);wide(wr+16,read64(skinSet));put(wr+24,i+1);put(wr+32,1);put(wr+36,7);
-        linkAt(wr+48,wr+64);wide(wr+64,read64(skinLocal));wide(wr+80,18350080);
+        linkAt(wr+48,wr+64);wide(wr+64,read64(skinLocal));wide(wr+80,sourceBytes);
         if i==1{wide(wr+64,read64(output));wide(wr+80,sceneBytes);}
         vkUpdateDescriptorSets(device,1,addr(wr),0,0);i+=1;
     }
@@ -150,7 +176,7 @@ fn prepareSkin(){
 }
 fn dispatchSkin(){
     if !skinReady || jobCount==0{return;}
-    var first=1048576+slot*49152;if skinDirty{first=0;skinDirty=false;}
+    var first=paletteBase+slot*paletteStride;if skinDirty{first=0;skinDirty=false;}
     wide(copyRegion,first*16);wide(copyRegion+8,first*16);wide(copyRegion+16,(paletteOffset-first)*16);
     vkCmdCopyBuffer(commands,read64(skinInput),read64(skinLocal),1,addr(copyRegion));
     vkCmdPipelineBarrier(commands,4096,2048|4,0,1,addr(transferBarrier),0,0,0,0);
@@ -158,7 +184,7 @@ fn dispatchSkin(){
     var i:i64=0;while i<jobCount{
         let job=skinJobs[..][i];i+=1;
         floatAt(skinArgs,job.first as f64);floatAt(skinArgs+4,job.count as f64);
-        floatAt(skinArgs+8,job.output as f64);floatAt(skinArgs+12,job.palette as f64);
+        floatAt(skinArgs+8,(job.output/3) as f64);floatAt(skinArgs+12,job.palette as f64);
         vkCmdPushConstants(commands,skinLayout,32,0,16,addr(skinArgs));
         vkCmdDispatch(commands,(job.count+63)/64,1,1);
     }

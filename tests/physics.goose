@@ -61,6 +61,7 @@ fn main(){
     testStory();
     testJourney();
     testPortals();
+    testWoodland();
     testCampaign();
     testPacing();
     checkNarration();
@@ -176,4 +177,26 @@ fn testPortals(){
     }
     installPortals();doorSounds=true;
     puts(cs("PASS six portal drives, swept clearance, projectile occlusion, hold and return\0"));
+}
+fn testWoodland(){
+    eyeX=64.0;eyeZ=53.83;feet=0.0;vy=0.0;eyeY=1.72;pitch=0.0;yaw=0.0;doorSounds=false;
+    var j:i64=0;while j<410{movePlayer(0.008,1.0,0.0,false);j+=1;}
+    if eyeZ<71.5 || absf(groundHeight(eyeX,eyeZ)-feet)>0.073{finish(219);}
+    j=0;while j<410{movePlayer(0.008,-1.0,0.0,false);j+=1;}
+    if eyeZ>54.28 || absf(feet)>0.03{finish(220);}
+    puts(cs("PASS walk through the north portal onto terrain and back\0"));
+    eyeZ=91.0;herdSize=32;herdReady=false;forcedStorm=true;seasonOverride=90000;updateWeather(0.0);
+    if snowDepth<0.99 || storm!=1.0{finish(221);}
+    let y=groundHeight(63.0,81.0);pressGround(63.0,81.0,1.0);
+    if y-groundHeight(63.0,81.0)<0.2{finish(222);}
+    packTracks(64.0,76.0);let imprint=transforms[..][1];
+    if imprint.u.y!=63.0 || imprint.v.y!=81.0 || imprint.w.y<0.39{finish(224);}
+    let earlySnow=groundPack;let earlyCoat=coatPack;let earlyBranch=branchPack;updateWeather(0.1);
+    if groundPack<=earlySnow || coatPack<=earlyCoat || branchPack<=earlyBranch{finish(225);}
+    puts(cs("PASS height-field stamp packing and three independent deposition rates\0"));
+    j=0;while j<980{herdStep(0.008);j+=1;}
+    if landingCount<18{finish(223);}
+    logNum("Winter herd landings %ld\n\0",landingCount);
+    puts(cs("PASS snow compaction and 32 independent jump trajectories\0"));
+    herdSize=8;herdReady=false;forcedStorm=false;seasonOverride= -1;doorSounds=true;
 }

@@ -1,0 +1,111 @@
+ALSA stereo 48000
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Virtual geometry pages 108
+GPU draw packets 1966
+Compact hit records 32 bytes
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 472923
+Vulkan host import / MIT-SHM
+Dedicated transfer queue / two full-resolution targets
+Warmup vertices 2342157
+Final drain us 27991
+Motion events 1
+Fixed simulation 60 Hz
+Quality 3
+Hares drawn 8
+Hare centers in frustum 5
+Storm override active
+Snow coverage x1000 1000
+Hare bind vertices 118803
+Forest trees 162
+Heavy landings 8
+Peak projectors 0
+Fluid impacts 0
+Marchers 0
+Peak GPU skeletons 219
+Skinned vertices 1927836
+Final vertices 2342589
+Drawn detail pages 0
+Fine detail pages 0
+Page uploads 108
+Width 3840
+Height 2160
+Frames 420
+Elapsed us 9401827
+FPS x100 4467
+Frame us 22385
+Shots fired 0
+Active weapon 1
+Armor absorbed 0
+Warden HP 60
+Exploration active
+Pelicans killed 0
+Pelican bites 0
+Wave 0
+Boss attacks 0
+Damage events 0
+Player health 100
+Phase 1
+Hits 0
+Max feet mm 1210
+End X mm 64000
+End Z mm 86000
+Yaw mrad 0
+Simulation us 289
+Mixer us 3
+Boss mesh us 247
+Other mesh us 7842
+Submit and wait us 12845
+Display us 1073
+CPU pct x100 4410
+GPU device pct x100 9913
+NVML samples 36
+GPU command us 21487
+Timestamp pairs 420
+p50 us 22285
+p95 us 24485
+p99 us 24905
+Worst us 26264
+Stddev us 1462
+Over 16.67 ms 419
+Minor faults 8
+Major faults 0
+1pct low FPS x100 3935
+0.1pct low FPS x100 3807
+Over 50 ms 0
+Worst frame 22
+Navigation builds 0
+Navigation max us 0
+Max frame navigation us 0
+Max frame simulation us 254
+Max frame geometry us 7931
+Max frame submit us 16084
+Max frame display us 1987
+Present avg us 0
+Present peak us 0
+GPU wait avg us 12417
+GPU wait max us 15775
+Acquire and display wait avg us 61
+Async copy us 1520
+Async copies 420
+GPU build and RT data us 3720
+GPU probes and cull us 171
+GPU shadow map us 1401
+GPU HDR and rays us 14504
+GPU pyramid us 132
+GPU post us 1555
+GPU transfer us 0
+GPU HDR and rays max us 15386
+Visible packets 0
+Peak RSS KiB 726816
+NVML graphics bytes 1194758144
+ALSA frames 360000
+Dropped frames 0
+Narrated cues 0

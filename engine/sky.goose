@@ -10,7 +10,8 @@ fn declination(i:i64)->f64{
 }
 fn solarRow(index:i64,x:f64,y:f64,z:f64,offset:f64){
     let target=lightMatrix+16*index;floatAt(target,x);floatAt(target+4,y);floatAt(target+8,z);
-    floatAt(target+12,offset-x*64.0-y*7.0-z*40.0);
+    var cx:f64=64.0;var cz:f64=40.0;if eyeZ>56.0{cx=floor(eyeX*0.25)*4.0;cz=floor(eyeZ*0.25)*4.0;}
+    floatAt(target+12,offset-x*cx-y*7.0-z*cz);
 }
 fn solarProjection(i:i64,t:f64){
     let base=(t-30.0*floor(t/30.0))*0.10471975512;let b=declination(i);
@@ -22,7 +23,7 @@ fn solarProjection(i:i64,t:f64){
     solarRow(3,0.0,0.0,0.0,1.0);
 }
 fn renderSolarMaps()->bool{
-    let activeSky=eyeX>42.0 && eyeZ>18.0 && !interiorPass;
+    let activeSky=(eyeZ>59.7 || (eyeX>42.0 && eyeZ>13.0)) && !interiorPass;
     if lastSky && !activeSky{
         clearRecord(lightMatrix,64);floatAt(lightMatrix+36,-0.0625);floatAt(lightMatrix+44,0.875);floatAt(lightMatrix+60,1.0);staticReady=false;
     }
@@ -139,12 +140,13 @@ fn celestialDome(ray:Ray,t:i64)->Ray{
 }
 fn skyRegion(eye:Ray)->i64{
     let inside=branchValue(lit(1.0),lit(0.0),above(eye.x,42.0));
-    return above(mulf(inside,branchValue(lit(1.0),lit(0.0),above(eye.z,18.0))),0.5);
+    return above(branchValue(lit(1.0),mulf(inside,branchValue(lit(1.0),lit(0.0),above(eye.z,13.0))),above(eye.z,59.7)),0.5);
 }
 // Irradiance and specular response share the three independently projected
 // shadow maps. The same maps gate in-scattering along the visible segment.
 fn solarLighting(pos:Ray,n:Ray,view:Ray,rough:i64,eye:Ray,t:i64,leaf:i64)->Ray{
-    let center=Ray{x:lit(64.0),y:lit(7.0),z:lit(40.0)};
+    let camera=unpackRay(pushRow(4));let track=above(camera.z,56.0);
+    let center=Ray{x:branchValue(scale(ext(8,scale(camera.x,0.25)),4.0),lit(64.0),track),y:lit(7.0),z:branchValue(scale(ext(8,scale(camera.z,0.25)),4.0),lit(40.0),track)};
     let p=diff3(pos,center);var direct=gray(lit(0.0));var glint=gray(lit(0.0));var mist=gray(lit(0.0));
     let incoming=times3(view,lit(-1.0));let reflection=sum3(incoming,times3(n,scale(dp(view,n),2.0)));
     let power=divf(lit(2.0),plus(sq(sq(rough)),lit(0.0015)));

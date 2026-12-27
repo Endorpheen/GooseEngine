@@ -4,7 +4,13 @@ var slotVertices:i64=1170000;var hitBytes:i64=29440000;
 var singleScene:bool=false;
 fn sizeScene(maxRange:i64){
     slotVertices=2340000;singleScene=true;
-    if maxRange>=210240000{slotVertices=1980000;singleScene=false;}
+    if maxRange>=376320096{slotVertices=3710001;singleScene=false;}
+    else if maxRange>=210240000{slotVertices=1980000;singleScene=false;}
+    if herdSize>8{
+        let requested=3710001+122001*(herdSize-8);
+        if maxRange<(420000+2*requested)*48{puts(cs("Insufficient Vulkan storage range for this herd\0"));finish(218);}
+        slotVertices=requested;singleScene=false;
+    }
     sceneVertices=420000+2*slotVertices;if singleScene{sceneVertices=2760000;}sceneBytes=sceneVertices*48;hitBytes=sceneVertices/3*32;
 }
 extern fn vkCmdPushConstants(a:i64,b:i64,c:i64,d:i64,e:i64,f:i64);
@@ -39,8 +45,8 @@ fn flushMesh(){
     if vertexMap==0{buffered=0;return;}
     if (pendingDraw && countV-staticCount>slotVertices) || countV+dynamicBase>sceneVertices {finish(11);}
     if bindingMesh{
-        if countV>262144{finish(181);}
-        uploadVertices(skinMap+12582912+(countV-buffered)*16,bindWeights[..buffered*4]);
+        if countV>bindLimit{finish(181);}
+        uploadVertices(skinMap+bindLimit*48+(countV-buffered)*16,bindWeights[..buffered*4]);
     }
     uploadVertices(vertexMap+(countV-buffered+dynamicBase)*48,data[..buffered*12]);
     buffered=0;

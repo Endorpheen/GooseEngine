@@ -16,7 +16,11 @@ fn combat(dt:f64){
     let prevX=eyeX;let prevZ=eyeZ;let oldFeet=feet;
     let forward=axis(settings[16],settings[17]);let right=axis(settings[19],settings[18]);
     movePlayer(dt,forward,right,keys[settings[20]]);
-    waterTick(dt,prevX,prevZ,oldFeet);visitorTick(dt);
+    waterTick(dt,prevX,prevZ,oldFeet);visitorTick(dt);herdStep(dt);
+    if eyeZ>60.0 && groundShock>0.0{
+        let dx=impactX-eyeX;let dz=impactZ-eyeZ;
+        eyeY+=groundShock*0.089*sin(57.0*matchTime)/(1.0+0.006*(dx*dx+dz*dz));
+    }
     let dx=eyeX-actors[0].x;let dz=eyeZ-actors[0].z;
     if bossLive && dx*dx+dz*dz<1.6 && absf(eyeY-actors[0].y)<1.9{eyeX=prevX;eyeZ=prevZ;}
     if before && !grounded && vy>0.0 {soundAt(5,eyeX,feet,eyeZ,0.96);}
@@ -32,7 +36,7 @@ fn combat(dt:f64){
     updateActors(dt,fire);pressed=false;if page==7 || film!=0{return;}
     if ammo==0 && reserve>0 && reloadTime<=0.0{reloadTime=1.1;}
     service(dt);armorTick(dt);rackTick(dt);encounterTick(dt);
-    if (feet< -0.22 && !overWater(eyeX,eyeZ)) || (feet<0.086 && eyeZ>39.82 && eyeZ<41.7 && absf(eyeX)<9.0){hurt(11);}
+    if (eyeZ<60.0 && feet< -0.22 && !overWater(eyeX,eyeZ)) || (feet<0.086 && eyeZ>39.82 && eyeZ<41.7 && absf(eyeX)<9.0){hurt(11);}
 }
 fn weapon(t:f64){
     let kick=clamp(cooldown/intervalFor(equipped),0.0,1.0);

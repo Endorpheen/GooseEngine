@@ -92,6 +92,11 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("arena/annex.goose\0");
     includeFile("arena/baths.goose\0");
     includeFile("engine/fluids.goose\0");
+    includeFile("engine/fur.goose\0");
+    includeFile("engine/snow.goose\0");
+    includeFile("engine/ecology.goose\0");
+    includeFile("arena/woodland.goose\0");
+    includeFile("arena/hares.goose\0");
     includeFile("engine/portals.goose\0");
     includeFile("arena/gates.goose\0");
     includeFile("engine/rig.goose\0");

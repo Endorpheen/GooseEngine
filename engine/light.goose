@@ -28,6 +28,7 @@ fn shade()->i64{
     let scutes=above(scale(grainID,-1.0),0.84);
     let bark=above(inv(scale(ext(4,plus(grainID,lit(0.28))),24.0)),0.5);
     let leaf=above(inv(scale(ext(4,subf(mode,lit(0.81))),28.0)),0.5);
+    let fur=above(inv(scale(ext(4,subf(mode,lit(0.691))),38.0)),0.5);
     let bindU=scale(subf(mode,branchValue(lit(-1.0),lit(0.0),above(scale(mode,-1.0),0.5))),6.25);
     let bindV=scale(plus(grainID,lit(1.17)),10.752688);
     let hand=above(inv(ext(4,plus(mode,lit(2.0)))),0.6);
@@ -36,10 +37,15 @@ fn shade()->i64{
     let localCoordinates=above(branchValue(lit(1.0),branchValue(lit(1.0),lit(0.0),anchored),carved),0.5);
     let worldU=branchValue(component(22,0),branchValue(component(22,0),plus(x,scale(z,0.719)),hand),localCoordinates);
     let worldV=branchValue(component(22,1),branchValue(component(22,1),plus(y,scale(z,0.933)),hand),localCoordinates);
-    let u=branchValue(bindU,worldU,scutes);let v=branchValue(bindV,worldV,scutes);
+    let underfur=above(inv(scale(ext(4,plus(grainID,lit(0.748))),12.7)),0.0);
+    let u=branchValue(scale(plus(mode,lit(1.0)),15.384615),branchValue(bindU,worldU,scutes),underfur);
+    let v=branchValue(scale(plus(grainID,lit(0.76)),111.111111),branchValue(bindV,worldV,scutes),underfur);
     let tex=field(scale(u,3.8),scale(v,3.8));
     let frequency=branchValue(lit(481.0),lit(37.0),skin);
     let grainA=field(mulf(u,frequency),mulf(v,frequency));
+    let groom=plus(scale(u,548.0),plus(scale(tex,2.1),scale(ext(13,plus(scale(u,23.0),scale(v,3.8))),6.41)));
+    let fiberFilter=inv(sat(scale(plus(ext(4,deriv(groom,207)),ext(4,deriv(groom,208))),0.24)));
+    let fibersFine=mulf(fiberFilter,ext(13,groom));
     var wear=grainA;
     if settings[3]>0{wear=blend(grainA,field(scale(u,111.0),scale(v,111.0)),lit(0.48));}
     // Directional grain, cracked oxide and a distance-filtered scratch mask.
@@ -54,7 +60,7 @@ fn shade()->i64{
     let curvedFace=above(ext(4,plus(mode,lit(1.0))),0.4);
     let n=norm(Ray{x:branchValue(faceN.x,component(22,0),curvedFace),y:branchValue(faceN.y,component(22,1),curvedFace),z:branchValue(faceN.z,component(21,3),curvedFace)});
     let sign=ext(6,dp(n,view));
-    let bump=branchValue(plus(lit(0.039),scale(scratch,0.043)),scale(amount,0.41),hand);
+    let bump=branchValue(lit(0.158),branchValue(plus(lit(0.039),scale(scratch,0.043)),scale(amount,0.41),hand),bark);
     // Recover a tangent-plane height gradient in world units. Limit slopes at silhouettes.
     let pits=sat(scale(subf(lit(0.32),wear),5.4));
     let metalRelief=subf(scale(grainA,0.00087),plus(scale(pits,0.00121),scale(scratch,0.00143)));
@@ -63,7 +69,7 @@ fn shade()->i64{
     let scales=plates(u,v,tex);
     let fibers=ext(13,plus(plus(scale(x,48.0),scale(z,39.7)),scale(tex,8.0)));
     let barkHeight=plus(scale(fibers,0.0042),scale(wear,0.0028));
-    let dermis=branchValue(plus(scale(scales,0.0031),skinRelief),skinRelief,scutes);
+    let dermis=branchValue(plus(scale(scales,0.0031),skinRelief),branchValue(scale(fibersFine,0.00087),skinRelief,underfur),scutes);
     let otherRelief=branchValue(dermis,branchValue(barkHeight,metalRelief,bark),skin);
     let fissure=mulf(sat(scale(subf(wear,lit(0.42)),4.6)),falloff(scale(sq(subf(plus(tex,scale(grainA,0.072)),lit(0.539))),12341.0)));
     let fluting=ext(13,plus(scale(u,331.0),plus(scale(tex,2.81),scale(ext(13,scale(v,3.76)),1.44))));
@@ -113,7 +119,7 @@ fn shade()->i64{
     let pigment=plus(lit(0.41),plus(scale(scales,0.53),scale(tex,0.27)));
     let pigmentBase=branchValue(pigment,branchValue(plus(lit(0.82),scale(wear,0.19)),tinted,leaf),scutes);
     let carving=mulf(pigmentBase,plus(inv(scale(fissure,0.46)),branchValue(scale(fluting,0.071),lit(0.0),carved)));
-    let albedo=branchValue(carving,pigmentBase,localCoordinates);
+    let albedo=branchValue(plus(plus(lit(0.843),scale(tex,0.183)),scale(fibersFine,0.216)),branchValue(carving,pigmentBase,localCoordinates),underfur);
     let l=Ray{x:subf(component(lamp,0),x),y:subf(component(lamp,1),y),z:subf(component(lamp,2),z)};
     let s=Ray{x:subf(component(bolt,0),x),y:subf(component(bolt,1),y),z:subf(component(bolt,2),z)};
     let light=norm(l);let h=norm(sum3(view,light));
@@ -155,10 +161,11 @@ fn shade()->i64{
     if settings[6]>0{
         haze=scatter(x,y,z,eye,t,distance);
     }
-    let fog=inv(ext(27,scale(distance,-0.026)));
+    var snow=lit(0.0);if shadowed(){snow=component(lightRow(43),1);}
+    let fog=inv(ext(27,mulf(distance,subf(lit(-0.026),scale(snow,0.009)))));
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
     let ui=above(mode,9.5);let river=above(mode,1.5);
-    let canopy=mulf(sat(scale(subf(x,lit(39.0)),0.18)),sat(scale(subf(z,lit(17.0)),0.21)));
+    let canopy=branchValue(lit(1.0),mulf(sat(scale(subf(x,lit(39.0)),0.18)),sat(scale(subf(z,lit(17.0)),0.21))),above(z,60.0));
     let glassRoof=above(scale(mode,-1.0),3.12);
     let prism=above(inv(scale(ext(4,plus(mode,lit(3.07))),40.0)),0.5);
     let inlayEnd=fresh();let plain=fresh();pathBranch(prism,inlayEnd,plain);
@@ -243,6 +250,7 @@ fn shade()->i64{
         let illuminated=plus(plus(mulf(lighting,fill),skyLit),rayChannel(sunMist,i));
         lighting=branchValue(blend(lighting,illuminated,canopy),lighting,underSky);
         lighting=branchValue(plus(scale(lighting,0.081),rayChannel(vault,i)),lighting,glassRoof);
+        lighting=branchValue(furScatter(texU,texV,nv,key,shadow,base,0.47+fire),lighting,fur);
         let spot=rayChannel(stage,i);
         lighting=branchValue(plus(scale(lighting,0.38),spot),lighting,inShow);
         lighting=plus(lighting,scale(inlay,0.32+0.93*fire+1.53*ice));
@@ -253,7 +261,13 @@ fn shade()->i64{
         let world=branchValue(lavaColor,litColor,river);
         let airBase=plus(lit(sky),mulf(haze,plus(lit(cold),scale(lava,fire*2.7))));
         let air=branchValue(mulf(airBase,plus(lit(0.078),scale(solarDay,0.88))),airBase,underSky);
-        rgb[i]=branchValue(src,blend(world,air,fog),ui);
+        let distant=plus(lit(0.167+0.29*cold),scale(haze,0.16));
+        let exterior=above(component(param,2),59.7);
+        let forestFog=mulf(distant,plus(lit(0.093),scale(solarDay,0.98)));
+        let rime=branchValue(mulf(snow,scale(sq(sat(scale(subf(wear,lit(0.62)),3.1))),0.087)),lit(0.0),above(normal.y,0.2));
+        let weatherAir=branchValue(forestFog,air,exterior);
+        let atmosphere=branchValue(rayChannel(vault,i),blend(plus(world,rime),weatherAir,fog),above(scale(mode,-1.0),3.29));
+        rgb[i]=branchValue(src,atmosphere,ui);
         i+=1;
     }
     if rayMode>=2{
@@ -270,6 +284,7 @@ fn shade()->i64{
 // rising density move in world space rather than tracking the screen.
 fn scatter(x:i64,y:i64,z:i64,eye:Ray,t:i64,distance:i64)->i64{
     let steps=settings[6]*2;
+    var snowfall=lit(0.0);if shadowed(){snowfall=component(lightRow(43),1);}
     var sum=lit(0.0);var i:i64=0;
     while i<steps{
         let d=((i as f64)+0.5)/(steps as f64);
@@ -284,6 +299,9 @@ fn scatter(x:i64,y:i64,z:i64,eye:Ray,t:i64,distance:i64)->i64{
         let vapour=mulf(falloff(scale(sq(plus(plumeX,scale(rolling,0.42))),2.17)),falloff(scale(sq(subf(py,lit(2.4))),0.26)));
         let billow=scale(sq(plus(cloud,lit(1.0))),0.38);
         let density=plus(plus(lit(0.45),scale(cloud,0.25)),mulf(vapour,billow));
+        let vortex=ext(13,plus(plus(scale(px,0.68),scale(pz,0.317)),plus(scale(t,1.79),scale(rolling,1.91))));
+        let iceDensity=mulf(snowfall,plus(lit(0.96),scale(mulf(cloud,vortex),0.71)));
+        sum=plus(sum,mulf(iceDensity,scale(scatterG,1.23)));
         sum=plus(sum,mulf(density,plus(lit(0.39),scale(mulf(mulf(beam,slats),scatterG),5.84))));
         i+=1;
     }

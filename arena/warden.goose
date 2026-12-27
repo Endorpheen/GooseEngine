@@ -21,6 +21,7 @@ var eyePosX:f64[2];var eyePosY:f64[2];var eyePosZ:f64[2];
 var beamX:f64[2];var beamY:f64[2];var beamZ:f64[2];
 
 fn resetBoss(){
+    landingCount=0;
     poseClock= -1.0;
     actors[0].x=0.0;actors[0].y=1.38;actors[0].z=0.0;
     rotC=1.0;rotS=0.0;phase=1;state=0;action=0.0;recovery=1.6;alert=false;

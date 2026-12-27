@@ -48,6 +48,7 @@ fn soundAt(kind:i64,x:f64,y:f64,z:f64,gain:f64){
     if kind==11 {span=29000;}
     if kind==18{span=24000;}if kind==19{span=6100;}if kind==20{span=31500;}if kind==21{span=48000;}
     if kind>=25 && kind<=30{span=67200;}
+    if kind==31{span=108000;}if kind==32{span=43000;}
     if kind==23{span=22600;}if kind==24{span=86000;}
     if kind==22{span=92000;}
     if kind==15{span=15840;}if kind==16{span=21300;}
@@ -86,6 +87,8 @@ fn voiceSample(k:i64,t:f64,p:f64,n:f64)->f64{
         if k>=29{return motion*(0.67*sin(t*f+33.0*sin(t*4.9))+0.36*filterB);}
         return 0.79*knock+motion*(0.48*scrape+0.43*filterB);
     }
+    if k==31{return sin(3.14159265*p)*(0.71*sin(198.0*t+18.0*sin(t*6.4))+0.55*sin(352.7*t+27.0*sin(4.0*t))+0.37*filterB);}
+    if k==32{return e*(0.79*sin(t*184.0+31.0*(1.0-e))+1.16*filterB+0.36*filterA);}
     if k==23{return e*(0.78*filterA+0.28*n*sin(t*53.0)+0.4*sin(1320.0*t+5900.0*t*t+10.0*sin(t*28.0)));}
     if k==24{return sin(3.14159265*p)*(0.35*sin(374.0*t+12.0*sin(t*8.0))+0.31*sin(381.0*t+0.4*sin(t*36.0))+0.21*sin(2310.0*t-336.0*t*t+16.0*sin(t*12.0))+0.35*filterB);}
     if k==22{return sin(3.14159265*p)*(0.51*sin(187.0*t+26.0*sin(t*5.1))+0.41*sin(173.0*t)+0.28*filterA+0.14*sin(1120.0*t+870.0*t*t));}

@@ -179,6 +179,8 @@ fn transport(position:Ray,n:Ray,geometric:Ray,view:Ray,rough:i64,mode:i64,metal:
         let keep=branchValue(lit(1.0),lit(0.0),flag);
         flag=above(branchValue(lit(0.0),keep,hot),0.5);
     }
+    let sky=above(scale(mode,-1.0),3.29);
+    flag=above(branchValue(lit(0.0),branchValue(lit(1.0),lit(0.0),flag),sky),0.5);
     let end=fresh();let miss=fresh();pathBranch(flag,end,miss);
     var depth:i64=1;if rayMode>=3{depth=3;}
     let incoming=times3(view,lit(-1.0));

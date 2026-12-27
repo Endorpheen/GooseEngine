@@ -1,12 +1,14 @@
 # Goose Engine · Fried Goose Arena
 
-Goose Engine is an experimental Vulkan 3D engine for Linux x86-64. Its demo, Fried Goose Arena, opens in a distorted apartment. Explore the baths, conservatory and circus at your own pace. Cross the marked threshold in the central foundry to start the three waves and the final fight with the Cinder Warden. The engine, game, SPIR-V generator, audio mixer, UI, build tool and tests are written in Goose and compiled with Fried Goose SnowWing.
+Goose Engine is an experimental Vulkan 3D engine for Linux x86-64. Its demo, Fried Goose Arena, opens in a distorted apartment. Explore the baths, conservatory, forest and circus at your own pace. Cross the marked threshold in the central foundry to start the three waves and the final fight with the Cinder Warden. The engine, game, SPIR-V generator, audio mixer, UI, build tool and tests are written in Goose and compiled with Fried Goose SnowWing.
 
 ![The Cinder Warden in the Crucible](screenshots/fifth/volume-battle.png)
 
 The development build adds [English narration](docs/game/VOICE.md), a rebuilt apartment, articulated plumage and frame-time profiling. See [Stage 5 measurements and scene comparisons](docs/engineering/STAGE5.md). The v0.4.0 download predates these changes.
 
 [Explore the east baths, moving reflections and underwater rendering](docs/engineering/BATHS.md) · [Portal gallery](docs/engineering/PORTALS.md)
+
+[Woodland and full-resolution blizzard stress tests](docs/engineering/FOREST.md)
 
 [Red Canopy, 216 marchers and dynamic sky](docs/engineering/CANOPY.md) · [Circus lighting and 20 stress tests](docs/engineering/CIRCUS.md)
 

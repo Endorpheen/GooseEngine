@@ -23,6 +23,7 @@ fn installPortals(){
         }
         s+=2.0;
     }
+    addDoor(64.0,0.0,60.0,0.0,6.4,6.72,1,584.0);
     portalLinks();
 }
 fn gilded(){material(1.301,0.889,0.346,0.453);}
@@ -228,6 +229,7 @@ fn drawPortals(t:f64){
     }
 }
 fn chamber(x:f64,z:f64)->i64{
+    if z>60.0{return 10;}
     if x<30.0{
         if z>23.0{return 7;}if z< -23.0{return 8;}
         if absf(x)<12.0 && absf(z)<13.0{return 6;}return 0;

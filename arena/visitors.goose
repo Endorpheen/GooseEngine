@@ -14,7 +14,7 @@ fn resetVisitors(){
 }
 fn visitorTick(dt:f64){
     if !visitorReady{resetVisitors();}
-    if eyeX<21.0{return;}
+    if eyeX<21.0 || eyeZ>56.0{return;}
     var i:i64=0;while i<3{
         var a=visitors[..][i];let id=i as f64;
         let dx=eyeX-a.x;let dz=eyeZ-a.z;let range=sqrt(dx*dx+dz*dz);
@@ -225,7 +225,7 @@ export fn visitorWorker(ctx:c_ptr<void>)->c_ptr<void>{
     return ctx;
 }
 fn startVisitors(){
-    if eyeX<21.0 || (!active && !arrivalShot()) || (eyeZ< -20.2 && cos(yaw)< -0.6) || (eyeZ>20.2 && cos(yaw)>0.6){return;}
+    if eyeX<21.0 || eyeZ>56.0 || (!active && !arrivalShot()) || (eyeZ< -20.2 && cos(yaw)< -0.6) || (eyeZ>20.2 && cos(yaw)>0.6){return;}
     if !visitorReady{resetVisitors();}
     rigPending=true;var i:i64=0;while i<rigWorkers{
         let lane=rigMail+256*i;put(lane+80,1);sem_post(addr(lane));i+=1;

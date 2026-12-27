@@ -145,6 +145,7 @@ fn shader(vertex:bool)->i64 {
     } else {
         load4(23,18);
         if post {save4(13,postColor());}else if liquidPass{save4(13,liquidColor());if extra==1{save4(3100,vector(indirectWater.x,indirectWater.y,indirectWater.z,lit(3.0)));}}else if firePass{
+            crystalBranch(extra);
             beamBranch(extra);
             let volume=fireColor();save4(13,volume);
             // Composite the same transmittance over indirect radiance, retaining the normal guide.

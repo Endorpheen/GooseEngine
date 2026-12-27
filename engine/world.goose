@@ -13,6 +13,7 @@ fn overlaps(i:i64,x:f64,z:f64,r:f64)->bool {
     return absf(solids[..][i].x-x)<solids[..][i].w+r && absf(solids[..][i].z-z)<solids[..][i].d+r;
 }
 fn wall(x:f64,y:f64,z:f64,r:f64,h:f64)->bool {
+    if z>59.99 && woodlandCollision(x,y,z,r){return true;}
     if portalWallHit(x,y,z,r,h){return true;}
     var i:i64=0;
     while i<total{
@@ -47,6 +48,7 @@ fn movePlayer(dt:f64,forward:f64,right:f64,jump:bool){
         vy-=18.0*dt;
     }
     var level:f64=-100.0;
+    if eyeZ>=60.0{level=groundHeight(eyeX,eyeZ);}
     var ceiling:f64=1000.0;
     var i:i64=0;
     while i<total {
