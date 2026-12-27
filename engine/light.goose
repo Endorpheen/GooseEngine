@@ -61,6 +61,17 @@ fn shade()->i64{
         let d=plus(sq(plus(l.x,scale(l.y,0.32))),scale(sq(l.z),1.6));
         let penumbra=0.85+0.38*(settings[4] as f64);
         shadow=inv(scale(mulf(sat(scale(subf(l.y,lit(0.52)),2.0)),falloff(scale(sq(d),penumbra))),0.91));
+        if settings[4]>=2 {
+            let wingHeight=plus(l.y,mulf(ext(4,l.x),plus(lit(0.39),scale(ext(13,scale(t,4.2)),0.139))));
+            let castZ=plus(l.z,scale(wingHeight,0.44));
+            let wingMask=mulf(sat(scale(subf(lit(3.35),ext(4,l.x)),1.6)),sat(wingHeight));
+            shadow=mulf(shadow,inv(scale(mulf(wingMask,falloff(scale(sq(castZ),2.6))),0.76)));
+        }
+        if settings[4]==3 {
+            let colX=subf(ext(4,subf(x,scale(y,0.53))),lit(5.45));
+            let colZ=subf(ext(4,plus(z,scale(y,0.28))),lit(5.0));
+            shadow=mulf(shadow,inv(scale(falloff(plus(sq(colX),sq(colZ))),0.87)));
+        }
     }
     let phase=scale(t,0.33);
     let turbulence=field(plus(scale(x,2.3),phase),plus(scale(z,2.3),scale(tex,1.9)));
@@ -69,9 +80,7 @@ fn shade()->i64{
     let molten=plus(lit(0.015),scale(sq(crust),4.8));
     var haze=lit(0.0);
     if settings[6]>0{
-        let smoke=field(plus(scale(u,0.45),phase),subf(scale(v,0.52),phase));
-        let shaft=falloff(scale(sq(subf(ext(4,plus(x,scale(y,0.41))),lit(3.7))),2.4));
-        haze=scale(mulf(plus(lit(0.24),plus(scale(shaft,1.8),smoke)),sat(scale(distance,0.057))),0.065*(settings[6] as f64));
+        haze=scatter(x,y,z,eye,t,distance);
     }
     let fog=inv(ext(27,scale(distance,-0.032)));
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
@@ -116,4 +125,23 @@ fn fireColor()->i64{
     let fade=ext(27,scale(distance,-0.032));
     let energy=mulf(sq(fuel),fade);let core=mulf(energy,sq(fuel));
     return vector(scale(energy,8.0),scale(core,1.43),scale(core,0.112),distance);
+}
+// Midpoint integration along the visible ray. The striated light field and
+// rising density move in world space rather than tracking the screen.
+fn scatter(x:i64,y:i64,z:i64,eye:Ray,t:i64,distance:i64)->i64{
+    let steps=settings[6]*2;
+    var sum=lit(0.0);var i:i64=0;
+    while i<steps{
+        let d=((i as f64)+0.5)/(steps as f64);
+        let px=plus(x,scale(eye.x,d));let py=plus(y,scale(eye.y,d));let pz=plus(z,scale(eye.z,d));
+        let offset=plus(px,scale(py,0.58));
+        let beam=falloff(scale(sq(subf(ext(4,offset),lit(3.96))),5.4));
+        let slats=sq(ext(13,plus(scale(pz,1.35),scale(offset,0.83))));
+        let rolling=ext(13,plus(scale(px,2.1),subf(scale(py,1.59),scale(t,0.93))));
+        let cloud=ext(13,plus(rolling,plus(scale(pz,1.43),subf(scale(py,2.61),scale(t,0.63)))));
+        let density=plus(lit(0.51),scale(cloud,0.31));
+        sum=plus(sum,mulf(density,plus(lit(0.4),scale(mulf(beam,slats),5.2))));
+        i+=1;
+    }
+    return mulf(scale(sum,0.36/(steps as f64)),sat(scale(distance,0.098)));
 }

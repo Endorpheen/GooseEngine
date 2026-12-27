@@ -69,8 +69,10 @@ fn postColor()->i64{
     let param=pushRow(4);let time=component(param,3);
     let px=lit(1.0/(width as f64));let py=lit(1.0/(height as f64));
     let orig=fetch(u,v);let depth=component(orig,3);
-    let heat=scale(sat(subf(component(orig,0),lit(1.5))),0.0014);
-    let warp=mulf(heat,ext(13,plus(scale(v,194.0),scale(time,6.0))));
+    let hotPixel=sat(subf(component(orig,0),lit(1.5)));
+    let rising=sat(subf(component(fetch(u,plus(v,lit(0.022))),0),lit(1.32)));
+    let heat=scale(mulf(sat(depth),plus(hotPixel,rising)),0.0019);
+    let warp=mulf(heat,ext(13,plus(plus(scale(v,194.0),scale(time,6.0)),ext(13,scale(u,76.0)))));
     let center=fetch(plus(u,warp),v);
     var bloom:i64[3];var smooth:i64[3];var c:i64=0;
     while c<3{bloom[c]=lit(0.0);smooth[c]=lit(0.0);c+=1;}
