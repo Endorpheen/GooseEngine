@@ -67,7 +67,7 @@ fn initMetrics(){
 }
 fn startTimer(){
     startProfile();
-    var i:i64=0;while i<10{accumulated[i]=0.0;i+=1;}
+    var i:i64=0;while i<12{accumulated[i]=0.0;i+=1;}
     cpuStart=cpuTime();lastStamp=now();nextLoad=lastStamp+0.25;gpuTime=0.0;gpuCount=0;
 }
 fn tickTimer(){
@@ -99,7 +99,7 @@ fn reportMetrics(){
     logNum("Over 16.67 ms %ld\n\0",late);
     reportProfile();
 }
-var accumulated:f64[10];
+var accumulated:f64[12];
 var markTime:f64=0.0;
 fn mark(index:i64){
     if bench==0{return;}
@@ -149,7 +149,7 @@ fn noteFrame(us:f64){
     if us>50000.0{over50+=1;}
     latest[9]=lastRoute;lastRoute=0.0;
     var i:i64=1;
-    while i<10{
+    while i<12{
         if latest[i]>hostPeak[i]{hostPeak[i]=latest[i];}
         if us>=longest{worstStages[i]=latest[i];peakIndex=timedFrames;}
         i+=1;
@@ -191,6 +191,7 @@ fn reportProfile(){
     logNum("Max frame geometry us %ld\n\0",((worstStages[3]+worstStages[4])*1000000.0) as i64);
     logNum("Max frame submit us %ld\n\0",(worstStages[5]*1000000.0) as i64);
     logNum("Max frame display us %ld\n\0",(worstStages[6]*1000000.0) as i64);
+    logNum("Present avg us %ld\n\0",stageCost(10));logNum("Present peak us %ld\n\0",(hostPeak[10]*1000000.0) as i64);
     logNum("GPU wait avg us %ld\n\0",stageCost(7));logNum("GPU wait max us %ld\n\0",(hostPeak[7]*1000000.0) as i64);
     logNum("Acquire and display wait avg us %ld\n\0",stageCost(8));
     if gpuCount>0{

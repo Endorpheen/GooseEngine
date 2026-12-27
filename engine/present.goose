@@ -75,7 +75,10 @@ fn swapInit(physical:i64){
     swapIndex=record(0);swapReady=record(0);swapDone=record(0);
     let sem=record(9);
     check(vkCreateSemaphore(device,addr(sem),0,addr(swapReady)));
-    check(vkCreateSemaphore(device,addr(sem),0,addr(swapDone)));
+    presentCount=get(count);
+    var j:i64=0;
+    while j<presentCount{check(vkCreateSemaphore(device,addr(sem),0,addr(swapDone+j*8)));j+=1;}
+    renderFence=record(0);check(vkCreateFence(device,addr(record(8)),0,addr(renderFence)));
     put(submit+16,1);linkAt(submit+24,swapReady);linkAt(submit+32,swapReady+8);put(swapReady+8,4096);
     put(submit+56,1);linkAt(submit+64,swapDone);
     presentInfo=record(1000001001);
@@ -91,6 +94,8 @@ fn acquire()->bool{
     let r=vkAcquireNextImageKHR(device,chain,-1,read64(swapReady),0,addr(swapIndex));
     if r== -1000001004 {rebuild=true;return false;}
     if r!=1000001003 {check(r);}
+    let semaphore=swapDone+8*get(swapIndex);
+    linkAt(submit+64,semaphore);linkAt(presentInfo+24,semaphore);
     return true;
 }
 fn swapCopy(){
@@ -103,13 +108,33 @@ fn swapCopy(){
     vkCmdPipelineBarrier(commands,4096,8192,0,0,0,0,0,1,addr(a));
 }
 fn swapPresent(){
+    waitStart();
     let r=vkQueuePresentKHR(queue,addr(presentInfo));
-    if r== -1000001004 || r==1000001003 {rebuild=true;}else{check(r);}
+    waitEnd(10);
+    if r== -1000001004 {rebuild=true;}else if r!=1000001003{check(r);}
 }
 fn swapClose(){
     if chain!=0 {
-        vkDestroySemaphore(device,read64(swapReady),0);vkDestroySemaphore(device,read64(swapDone),0);
+        vkDestroySemaphore(device,read64(swapReady),0);var j:i64=0;while j<presentCount{vkDestroySemaphore(device,read64(swapDone+8*j),0);j+=1;}
+        vkDestroyFence(device,read64(renderFence),0);renderFence=0;
         vkDestroySwapchainKHR(device,chain,0);chain=0;
     }
     if surface!=0{vkDestroySurfaceKHR(instance,surface,0);surface=0;}
+}
+extern fn vkCreateFence(d:i64,info:i64,alloc:i64,out:i64)->i32;
+extern fn vkDestroyFence(d:i64,fence:i64,alloc:i64);
+extern fn vkWaitForFences(d:i64,n:i64,fences:i64,all:i64,timeout:i64)->i32;
+extern fn vkResetFences(d:i64,n:i64,fences:i64)->i32;
+var renderFence:i64=0;
+var presentCount:i64=0;
+var pendingDraw:bool=false;
+fn awaitDraw(){
+    if !pendingDraw{return;}
+    waitStart();
+    check(vkWaitForFences(device,1,addr(renderFence),1,-1));
+    waitEnd(7);readStamps();check(vkResetFences(device,1,addr(renderFence)));
+    pendingDraw=false;
+}
+fn finishWSI(){
+    if direct{awaitDraw();check(vkQueueWaitIdle(queue));}
 }

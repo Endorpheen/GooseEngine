@@ -276,6 +276,7 @@ fn prepareScene(){
 var data:f32[49152];
 var countV:i64=0;
 fn draw(){
+    awaitDraw();
     waitStart();if !acquire(){return;}waitEnd(8);
     if overlap {
         previousReady=inFlight;
@@ -309,8 +310,9 @@ fn draw(){
     if queryPool!=0{vkCmdWriteTimestamp(commands,8192,queryPool,7);}
     check(vkEndCommandBuffer(commands));
     if overlap && displaying==slot{waitStart();finishDisplay();waitEnd(8);}
-    check(vkQueueSubmit(queue,1,addr(submit),0));
-    if direct{swapPresent();}
+    var fence:i64=0;if direct{fence=read64(renderFence);}
+    check(vkQueueSubmit(queue,1,addr(submit),fence));
+    if direct{pendingDraw=true;swapPresent();slot=1-slot;dynamicBase=slot*180000;return;}
     if overlap{inFlight=true;slot=1-slot;dynamicBase=slot*180000;return;}
     waitStart();check(vkQueueWaitIdle(queue));waitEnd(7);readStamps();
 }

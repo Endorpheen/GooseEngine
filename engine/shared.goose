@@ -104,6 +104,7 @@ fn displayShared(index:i64){
     if overlap {XFlush(display);displaying=index;}else{XSync(display,0);}
 }
 fn drainFrames(){
+    finishWSI();
     if inFlight {
         check(vkQueueWaitIdle(queue));readStamps();
         displayShared(1-slot);finishDisplay();
