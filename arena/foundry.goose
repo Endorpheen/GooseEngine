@@ -26,7 +26,7 @@ fn pillar(x:f64,z:f64){
     steel();box(x,0.73,z,1.96,0.15,1.96);box(x,6.89,z,1.98,0.18,1.98);
     var side:f64=-1.0;
     while side<=1.0 {
-        iron();box(x,3.8,z+side*0.81,0.61,5.9,0.14);
+        iron();billet(x,3.8,z+side*0.81,0.61,5.9,0.14,0.136);
         ember();box(x,3.73,z+side*0.90,0.21,4.92,0.06);
         gold();box(x,3.73,z+side*0.94,0.078,4.68,0.02);
         iron();box(x+side*0.8,3.8,z,0.13,5.9,0.52);
@@ -225,15 +225,14 @@ fn chainLine(x:f64,z:f64,length:i64){
     var i:i64=0;
     while i<length {
         let y=7.6-0.235*(i as f64);
-        var w:f64=0.078;var d:f64=0.0;
-        if i%2==0 {w=0.0;d=0.078;}
-        bronze();box(x-w,y,z-d,0.047,0.285,0.047);box(x+w,y,z+d,0.047,0.285,0.047);
-        steel();box(x,y+0.14,z,0.046+2.0*w,0.047,0.046+2.0*d);box(x,y-0.14,z,0.046+2.0*w,0.047,0.046+2.0*d);
+        let twist=(i as f64)*1.61+z*0.19;
+        bronze();if i%3==0{steel();}
+        forgedLoop(x,y,z,twist,0.077,0.153,0.022,12,6);
         i+=1;
     }
     let y=7.6-0.235*(length as f64);
-    iron();box(x,y,z,0.54,0.15,0.54);box(x,y-0.67,z,0.58,0.14,0.58);
-    gold();box(x,y-0.35,z,0.34,0.57,0.34);
+    iron();revolve(x,y-0.075,z,0.34,0.088,0.179,16);revolve(x,y-0.75,z,0.173,0.336,0.154,16);
+    gold();revolve(x,y-0.61,z,0.207,0.207,0.54,16);
     var s:f64= -1.0;while s<=1.0{
         bronze();box(x+0.17*s,y-0.35,z-0.195,0.064,0.61,0.064);box(x+0.17*s,y-0.35,z+0.195,0.064,0.61,0.064);s+=2.0;
     }

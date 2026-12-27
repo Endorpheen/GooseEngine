@@ -110,6 +110,21 @@ fn bird(t:f64){
     material(0.97+hit,0.85+hit,0.7+hit,0.16);
     oval(x,y,z,0.84,0.76,0.84,0.04,0.14,24);
     neckMesh(x,y,z-0.13,bob);
+    // Stagger the short throat feathers along the same moving neck centerline.
+    surfaceMode=1.0;var row:i64=0;
+    while row<4{
+        let a=0.652+0.046*(row as f64);let cx=x-0.45*a-0.19*sin(3.2*a);
+        let rr=0.22+0.23*(1.0-a)*(1.0-a)+0.055*cos(a*6.28);
+        var k:i64=0;while k<13{
+            let theta=((k as f64)-6.0+0.45*((row%2) as f64))*0.251;
+            let sx=sin(theta);let sz= -cos(theta);let f=noise(theta,a);
+            let spread=0.061+0.032*f+0.014*sin(t*4.0+theta);
+            quill(cx+sx*rr,y+(1.77+bob)*a,z-0.13-0.41*a+rr*sz,sx*spread+0.022,-0.175-f*0.073,sz*spread+0.038,0.057,0.032,f*0.17);
+            k+=1;
+        }
+        row+=1;
+    }
+    surfaceMode=0.0;
     oval(neck,head,z-0.64,0.436,0.4,0.411,0.026,0.06,24);
     surfaceMode=1.0;
     var j:i64=0;
@@ -117,12 +132,13 @@ fn bird(t:f64){
         let sway=0.021*sin(t*4.8+(j as f64)*0.413);
         var k:i64=0;
         while k<15{
-            let angle=((k as f64)-7.0+0.35*((j%2) as f64))*0.193;
+            let jitter=noise(k as f64,j as f64)-0.5;
+            let angle=((k as f64)-7.0+0.49*((j%2) as f64)+jitter*0.25)*0.193;
             let a=(j as f64)/6.0;
             let r=0.74+0.11*sin(3.14*a)+sway;
-            let start=x+r*sin(angle);let h=y+0.42-a*0.83;
+            let start=x+r*sin(angle);let h=y+0.42-a*0.83+jitter*0.081;
             let front=z-r*cos(angle);
-            quill(start,h,front,0.14*sin(angle)+sway,-0.397-0.039*sin(angle*14.37),0.071,0.127,0.1,0.08+noise(angle,a)*0.46);
+            quill(start,h,front,0.14*sin(angle)+sway+0.077*jitter,-0.397+jitter*0.098-0.039*sin(angle*14.37),0.071,0.127,0.1,0.08+noise(angle,a)*0.46);
             k+=1;
         }
         j+=1;

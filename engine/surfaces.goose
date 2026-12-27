@@ -58,3 +58,30 @@ fn tube(x:f64,y:f64,z:f64,a:f64,b:f64,c:f64,r:f64,segments:i64){
         i+=1;
     }
 }
+
+// Sweep a circular section around an ellipse in an upright plane.
+// Its in-plane normal follows the ellipse gradient, not the radial vector.
+fn loopVertex(x:f64,y:f64,z:f64,ux:f64,uz:f64,w:f64,h:f64,r:f64,a:f64,b:f64){
+    let ca=cos(a);let sa=sin(a);let cb=cos(b);let sb=sin(b);
+    let invLength=1.0/sqrt(h*h*ca*ca+w*w*sa*sa);
+    let lateral=h*ca*invLength*cb;let ny=w*sa*invLength*cb;
+    let nx=ux*lateral-uz*sb;let nz=uz*lateral+ux*sb;
+    curved(x+ux*w*ca+r*nx,y+h*sa+r*ny,z+uz*w*ca+r*nz,nx,ny,nz);
+}
+fn forgedLoop(x:f64,y:f64,z:f64,angle:f64,w:f64,h:f64,r:f64,steps:i64,sides:i64){
+    let ux=cos(angle);let uz=sin(angle);
+    let da=6.283185307/(steps as f64);let db=6.283185307/(sides as f64);
+    var i:i64=0;while i<steps{
+        let a=da*(i as f64);var j:i64=0;while j<sides{
+            let b=db*(j as f64);
+            loopVertex(x,y,z,ux,uz,w,h,r,a,b);
+            loopVertex(x,y,z,ux,uz,w,h,r,a+da,b);
+            loopVertex(x,y,z,ux,uz,w,h,r,a,b+db);
+            loopVertex(x,y,z,ux,uz,w,h,r,a,b+db);
+            loopVertex(x,y,z,ux,uz,w,h,r,a+da,b);
+            loopVertex(x,y,z,ux,uz,w,h,r,a+da,b+db);
+            j+=1;
+        }
+        i+=1;
+    }
+}
