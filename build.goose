@@ -57,6 +57,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("engine/window.goose\0");
     includeFile("engine/ui.goose\0");
     includeFile("engine/audio.goose\0");
+    includeFile("engine/workers.goose\0");
     includeFile("arena/menu.goose\0");
     includeFile("arena/combat.goose\0");
     includeFile("arena/foundry.goose\0");

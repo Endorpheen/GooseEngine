@@ -35,7 +35,7 @@ fn main(){
         if option("GOOSE_QUALITY\0",2)<0 || option("GOOSE_QUALITY\0",2)>3{finish(19);}
         var k:i64=3;while k<=7{settings[k]=option("GOOSE_QUALITY\0",2);k+=1;}
     }
-    openSound();if bench>0{initMetrics();}savedCursor=cursor;
+    openSound();startWorker();if bench>0{initMetrics();}savedCursor=cursor;
     if option("GOOSE_PLAY\0",0)!=0 || (bench!=0 && shot!=1 && option("GOOSE_MENU\0",0)==0){startGame(false);}
     startGraphics();
     if shot==3{eyeX= -2.35;eyeZ= -4.81;yaw=0.48;pitch=0.054;}
@@ -74,7 +74,7 @@ fn main(){
         if page==0{tension=0.39+0.43*(1.0-(bossHP as f64)/60.0)+maxf(0.0,cooldown);}
         intensity+=(tension-intensity)*delta*3.0;
         mark(1);
-        if sequence{renderSound(800);}else{audioTick();}
+        if sequence{submitMix(800);}else{audioTick();}
         mark(2);
         floatAt(matrix+76,ambient);
         camera();effects(ambient);movingEnd=countV;detonation(ambient);interface(ambient);flushFire();mark(4);draw();mark(5);
@@ -83,7 +83,7 @@ fn main(){
             fpsValue=((interval as f64)/(clock-last)) as i64;frameTenths=((clock-last)*10000.0/(interval as f64)) as i64;
             last=clock;interval=0;
         }
-        present();
+        present();completeMix();
         mark(6);
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if shot!=0 && n==0 {
@@ -123,5 +123,5 @@ fn main(){
         logNum("End Z mm %ld\n\0",(eyeZ*1000.0) as i64);logNum("Yaw mrad %ld\n\0",(yaw*1000.0) as i64);
         if bench>0{reportMetrics();memoryReport();}
     }
-    saveGame();stopGraphics();closeSound();finish(0);
+    saveGame();stopGraphics();stopWorker();closeSound();finish(0);
 }

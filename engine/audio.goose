@@ -154,7 +154,7 @@ fn audioTick(){
     mixStart=clock;
     if n>6144{n=6144;}
     if mixed==0{n+=1800;}
-    renderSound(n);
+    submitMix(n);
 }
 fn closeSound(){
     if pcm!=0{snd_pcm_close(pcm);}
