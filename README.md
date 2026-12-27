@@ -1,21 +1,33 @@
 # Goose Engine · Fried Goose Arena
 
-Goose Engine is an experimental Vulkan 3D engine for Linux x86-64. Its demo, Fried Goose Arena, pits the player against the Cinder Warden in a volcanic foundry. The engine, game, SPIR-V generator, audio mixer, UI, build tool and tests are written in Goose and compiled with Fried Goose SnowWing.
+Goose Engine is an experimental Vulkan 3D engine for Linux x86-64. Its demo, Fried Goose Arena, opens in a distorted apartment, then drops the player into a foundry occupied by three waves of demon pelicans and the Cinder Warden. The engine, game, SPIR-V generator, audio mixer, UI, build tool and tests are written in Goose and compiled with Fried Goose SnowWing.
 
-![Fried Goose Arena main menu](screenshots/third/menu.png)
+![Demon pelicans in the Crucible](screenshots/fourth/flock-4k.png)
 
 [Rendering](docs/engineering/RENDERING.md) · [Compiler issues](docs/engineering/COMPILER_ISSUES.md) · [Stage 1 prototype](docs/history/STAGE1.md) · [Stage 2 benchmarks](docs/history/BENCHMARKS.md) · [Stage 3 tests and benchmarks](docs/engineering/STAGE3.md)
+
+[Download v0.4.0 for Linux x86-64](https://github.com/Endorpheen/GooseEngine/releases/tag/v0.4.0) · [Run and build](docs/release/RUN-AND-BUILD.txt) · [Field guide](docs/game/CRUCIBLE.md) · [Stage 4 results](docs/engineering/STAGE4.md)
+
+## Play the release
+
+Download `FriedGooseArena` and `SHA256SUMS` from the release. All game resources are procedural and ship inside the executable. Run in a writable directory on a compatible Linux system with glibc 2.34 or newer.
+
+```sh
+sha256sum --ignore-missing -c SHA256SUMS
+chmod +x FriedGooseArena
+./FriedGooseArena
+```
 
 ## Build and run
 
 Use X11 or XWayland, XRandR, Xext, ALSA, Vulkan 1.2 with a graphics queue, glibc and libm. Install the corresponding development libraries and GCC for linking. SnowWing emits native objects directly. GCC supplies the system startup objects and invokes the linker. The build generates no C source.
 
-The compiler is distributed separately. You need access to the [SnowWing release](https://github.com/Endorpheen/Fried-Goose/releases/tag/v0.3.6-preview-snowwing). Skip this first block if you already have the extracted compiler and matching standard library in `toolchain/`.
+The public release includes the matching SnowWing toolchain. Skip this first block if you already have the extracted compiler and matching standard library in `toolchain/`.
 
 ```sh
 mkdir -p toolchain
-gh release download v0.3.6-preview-snowwing -R Endorpheen/Fried-Goose -p "*.tar.gz*" -D toolchain
-(cd toolchain && sha256sum -c *.tar.gz.sha256 && tar xf *.tar.gz --strip-components=1)
+gh release download v0.4.0 -R Endorpheen/GooseEngine -p "fried-goose-*.tar.gz" -p SHA256SUMS -D toolchain
+(cd toolchain && sha256sum --ignore-missing -c SHA256SUMS && tar xf *.tar.gz --strip-components=1)
 ```
 
 From the repository root, verify the compiler, build the game and run the tests.
@@ -45,8 +57,12 @@ On first launch the menu opens at the primary monitor's resolution. Use the mous
 | Fire | Left mouse button or left Ctrl |
 | Reload | R |
 | Pause | Esc |
+| Select an unlocked weapon | 1–5 or mouse wheel |
+| Skip a story sequence | Esc, Enter or Space |
 
 In Controls, select an action and press its new key. Continue restores a checkpoint saved on pause or exit. The local files `arena.cfg` and `arena.sav` are ignored by Git.
+
+Defeat three waves of 3, 4 and 5 pelicans to summon the Warden. Ride cyan lift decks, collect purple armor and walk through weapon racks to unlock new ammunition types. The [field guide](docs/game/CRUCIBLE.md) lists all weapon locations.
 
 Move sideways when the Warden locks its aim. Solid cover stops eye beams. Leave the red circle before a slam. Cross the lava bridges to reach the side rooms and elevated escape routes. Green crosses restore health and gold cells replenish ammunition.
 
@@ -64,7 +80,7 @@ Choose **Settings → Ray Tracing** and then **Apply / Back**. Use **RT Probes**
 
 Set the environment variable only to override the menu. Modes 1–4 require Vulkan acceleration structures, buffer device addresses and ray queries. To play with probes on the primary display, run `GOOSE_RT=4 ./FriedGooseArena`. Select Ultra in Settings for the quality used in the report.
 
-[Native 4K capture](screenshots/third/arena-4k.png) · [Eye beams](screenshots/third/beam.png) · [Upper gallery](screenshots/third/gallery.png) · [Turbine hall](screenshots/third/turbine.png) · [Path X3](screenshots/third/path.png)
+[Stage 3 capture](screenshots/third/arena-4k.png) · [Eye beams](screenshots/third/beam.png) · [Upper gallery](screenshots/third/gallery.png) · [Turbine hall](screenshots/third/turbine.png) · [Path X3](screenshots/third/path.png)
 
 ## Architecture
 
@@ -79,9 +95,10 @@ Set the environment variable only to override the menu. Modes 1–4 require Vulk
 For a headless capture with no audio hardware, run
 
 ```sh
+mkdir -p screenshots
 GOOSE_AUDIO=null GOOSE_BATCH=1 GOOSE_WIDTH=1920 GOOSE_SHOT=1 ./FriedGooseArena
 ```
 
-Choose the menu (1), combat (2), close-up (3), gallery (4), turbine hall (5) or inspection glass (6) with `GOOSE_SHOT`. BMPs go to `screenshots/`. For a timed run use `GOOSE_FRAMES=300`, `GOOSE_WIDTH=3840` and `GOOSE_QUALITY=3`. Presets 0–3 correspond to Low, Medium, High and Ultra. The benchmark warms up for 30 frames and disables VSync by default. `GOOSE_FIXED=1` advances the simulation at a fixed step while measuring real elapsed time. Match the display size to the render size and check both in the log.
+Choose the menu (1), combat (2), close-up (3), gallery (4), turbine hall (5), inspection glass (6), exhaust hall (7), coolant works (8), pelicans (9), inscriptions (10–14) or a story frame (15) with `GOOSE_SHOT`. BMPs go to `screenshots/`. For a timed run use `GOOSE_FRAMES=300`, `GOOSE_WIDTH=3840` and `GOOSE_QUALITY=3`. Presets 0–3 correspond to Low, Medium, High and Ultra. The benchmark warms up for 30 frames and disables VSync by default. `GOOSE_FIXED=1` advances the simulation at a fixed step while measuring real elapsed time. Match the display size to the render size and check both in the log.
 
 `GOOSE_WSI=1` requests a swapchain. `GOOSE_WSI=0` selects the X11 fallback and `GOOSE_SHM=0` disables shared memory. The [stage 2 gallery](screenshots/game-4k.png) also includes the [settings](screenshots/settings.png), [pause screen](screenshots/pause-4k.png) and [boss](screenshots/warden.png).
