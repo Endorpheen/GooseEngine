@@ -14,6 +14,13 @@ extern fn vkEnumerateDeviceExtensionProperties(physical:i64,layer:i64,count:i64,
 extern fn strcmp(a:i64,b:i64)->i32;
 type HostProperties=c_fnptr(i64,i64,i64,i64)->i32;
 var shared:bool=false;
+var inFlight:bool=false;
+var secondImage:i64=0;
+var slot:i64=0;
+var pixelStride:i64=0;
+var overlap:bool=false;
+var dynamicBase:i64=0;
+var previousReady:bool=false;
 var segment:i64=0;
 var shmData:i64=0;
 fn enableShared(dc:i64,physical:i64){
@@ -39,7 +46,8 @@ fn tryShared()->bool{
     let proc=vkGetDeviceProcAddr(device,cs("vkGetMemoryHostPointerPropertiesEXT\0"));
     if proc==0{return false;}
     let query=unsafe_c_fnptr<HostProperties>(unsafe_c_ptr<c_ptr<void>>(proc));
-    let bytes=((width*height*4+65535)/65536)*65536;
+    pixelStride=((width*height*4+65535)/65536)*65536;
+    let bytes=pixelStride*2;
     segment=record(0);
     let id=shmget(0,bytes,896);
     if id<0{return false;}
@@ -68,6 +76,8 @@ fn tryShared()->bool{
     wide(allocations+8*get(allocations)+8,m);put(allocations,get(allocations)+1);
     check(vkBindBufferMemory(device,read64(pixels),m,0));pixelMap=shmData;
     imageHandle=XShmCreateImage(display,XDefaultVisual(display,screen),XDefaultDepth(display,screen),2,shmData,addr(segment),width,height);
+    secondImage=XShmCreateImage(display,XDefaultVisual(display,screen),XDefaultDepth(display,screen),2,shmData+pixelStride,addr(segment),width,height);
+    overlap=secondImage!=0 && option("GOOSE_OVERLAP\0",1)!=0;
     if imageHandle==0 || XShmAttach(display,addr(segment))==0 {finish(17);}
     XSync(display,0);puts(cs("Vulkan host import / MIT-SHM\0"));
     return true;
@@ -79,6 +89,20 @@ fn outputBuffer(){
     pixelMap=bindResource(read64(pixels),false);
 }
 fn releaseShared(){
+    if secondImage!=0 {XFree(secondImage);secondImage=0;}
+    overlap=false;slot=0;dynamicBase=0;previousReady=false;
     if shared {XShmDetach(display,addr(segment));XSync(display,0);shared=false;}
     if shmData!=0{shmdt(shmData);shmData=0;}
+}
+fn displayShared(index:i64){
+    var image=imageHandle;
+    if index==1{image=secondImage;}
+    XShmPutImage(display,window,gc,image,0,0,0,0,width,height,0);XSync(display,0);
+}
+fn drainFrames(){
+    if inFlight {
+        check(vkQueueWaitIdle(queue));
+        displayShared(1-slot);
+        inFlight=false;previousReady=false;
+    }
 }

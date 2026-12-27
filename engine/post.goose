@@ -53,10 +53,10 @@ fn renderWorld(){
     vkCmdBindPipeline(commands,0,hdrPipeline);
     vkCmdPushConstants(commands,hdrLayout,17,0,128,addr(matrix));
     vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
-    vkCmdDraw(commands,fireStart-staticCount,1,staticCount,0);
+    vkCmdDraw(commands,fireStart-staticCount,1,staticCount+dynamicBase,0);
     vkCmdDraw(commands,staticCount-3,1,3,0);
     vkCmdBindPipeline(commands,0,firePipeline);
-    vkCmdDraw(commands,countV-fireStart,1,fireStart,0);
+    vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);
     vkCmdEndRenderPass(commands);
 }
 fn fetch(u:i64,v:i64)->i64{

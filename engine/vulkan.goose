@@ -241,6 +241,12 @@ var data:f32[49152];
 var countV:i64=0;
 fn draw(){
     if !acquire(){return;}
+    if overlap {
+        previousReady=inFlight;
+        if inFlight{check(vkQueueWaitIdle(queue));}
+        if countV-staticCount>180000{finish(11);}
+        wide(region,slot*pixelStride);
+    }
     flushMesh();
     check(vkBeginCommandBuffer(commands,addr(beginInfo)));
     renderWorld();
@@ -255,6 +261,7 @@ fn draw(){
     check(vkEndCommandBuffer(commands));
     check(vkQueueSubmit(queue,1,addr(submit),0));
     if direct{swapPresent();}
+    if overlap{inFlight=true;slot=1-slot;dynamicBase=slot*180000;return;}
     check(vkQueueWaitIdle(queue));
 }
 extern fn vkDestroyShaderModule(d:i64,h:i64,a:i64);

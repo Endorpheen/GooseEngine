@@ -89,9 +89,10 @@ fn main(){
             if wait>0.0{usleep((wait*1000000.0) as i32);}
         }
         n+=1;interval+=1;
-        if n==30{start=now();}
+        if n==30{drainFrames();start=now();}
         if bench>0 && n>=bench+30{running=false;}
     }
+    drainFrames();
     if n>30{
         let seconds=now()-start;
         logNum("Width %ld\n\0",width);logNum("Height %ld\n\0",height);logNum("Frames %ld\n\0",n-30);

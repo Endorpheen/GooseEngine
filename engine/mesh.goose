@@ -26,8 +26,8 @@ var buffered:i64=0;
 var staticCount:i64=0;
 fn flushMesh(){
     if buffered==0{return;}
-    if countV>650000 {finish(11);}
-    memcpy(vertexMap+(countV-buffered)*48,unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(data[0])) as i64,buffered*48);
+    if countV+dynamicBase>650000 {finish(11);}
+    memcpy(vertexMap+(countV-buffered+dynamicBase)*48,unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(data[0])) as i64,buffered*48);
     buffered=0;
 }
 var red:f64=1.0;

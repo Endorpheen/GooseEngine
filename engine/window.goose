@@ -189,12 +189,12 @@ fn startGraphics(){
     rebuild=false;
 }
 fn stopGraphics(){
-    releaseMouse();shutdownRenderer();releaseShared();
+    releaseMouse();drainFrames();shutdownRenderer();releaseShared();
     if imageHandle!=0 {XFree(imageHandle);imageHandle=0;}
     if display!=0 {XCloseDisplay(display);display=0;}
 }
 fn present(){
-    if shared{XShmPutImage(display,window,gc,imageHandle,0,0,0,0,width,height,0);XSync(display,0);return;}
+    if shared{if !overlap{displayShared(0);}else if previousReady {displayShared(slot);}return;}
     if display!=0 && !direct && !shared{
         XPutImage(display,window,gc,imageHandle,0,0,0,0,width,height);XSync(display,0);
     }
