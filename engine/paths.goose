@@ -8,7 +8,7 @@ fn pathDecorations(){
     op(4,71);word(60);word(34);word(traceSetIndex());op(4,71);word(60);word(33);word(0);
     op(4,71);word(3000);word(6);word(16);
     op(3,71);word(3001);word(2);op(5,72);word(3001);word(0);word(35);word(0);
-    op(4,71);word(3003);word(34);word(traceSetIndex());op(4,71);word(3003);word(33);word(1);
+    op(4,71);word(3003);word(34);word(traceSetIndex());op(4,71);word(3003);word(33);if cacheHits{word(2);}else{word(1);}
     op(3,71);word(3003);word(24);
     if probeGI{op(4,71);word(3103);word(34);word(traceSetIndex());op(4,71);word(3103);word(33);word(2);}
 }
@@ -76,6 +76,7 @@ fn pathIndex()->i64{
     let offset=component(pushRow(7),2);
     let dynamic=fresh();op(4,109);word(42);word(dynamic);word(offset);
     let base=integerOp(128,46,integerOp(132,inst,integerOp(130,dynamic,46)));
+    if cacheHits{return integerOp(132,integerOp(128,tri,integerOp(134,base,46)),45);}
     return integerOp(128,integerOp(132,tri,3006),integerOp(132,base,46));
 }
 fn surfaceDirection(n:Ray,incoming:Ray,rough:i64,mode:i64,xi:i64,rand:i64)->Ray{
@@ -111,13 +112,14 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     let index=pathIndex();
     let t=intersectionValue(6018,3);
     let origin=sum3(p,times3(d,t));
-    let a=unpackRay(atVertex(index));let b=unpackRay(atVertex(integerOp(128,index,46)));
-    let c=unpackRay(atVertex(integerOp(128,index,49)));
-    let raw=norm(cross3(diff3(b,a),diff3(c,a)));
+    let first=atVertex(index);let info=atVertex(integerOp(128,index,44));let mat=unpackRay(info);
+    var raw=unpackRay(first);var tex=component(first,3);var mode=component(info,3);
+    if !cacheHits{
+        let b=unpackRay(atVertex(integerOp(128,index,46)));let c=unpackRay(atVertex(integerOp(128,index,49)));
+        raw=norm(cross3(diff3(b,raw),diff3(c,raw)));
+        let params=atVertex(integerOp(128,index,45));tex=component(params,2);mode=component(params,3);
+    }
     let n=times3(raw,ext(6,scale(dp(raw,d),-1.0)));
-    let mat=unpackRay(atVertex(integerOp(128,index,44)));
-    let params=atVertex(integerOp(128,index,45));
-    let tex=component(params,2);let mode=component(params,3);
     let base=Ray{x:sat(sq(mat.x)),y:sat(sq(mat.y)),z:sat(sq(mat.z))};
     let emission=chooseRay(above(ext2(40,mat.x,mat.z),1.43),times3(product(mat,mat),lit(1.6)),gray(lit(0.0)));
     let l=diff3(lamp,origin);

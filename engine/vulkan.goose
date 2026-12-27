@@ -254,6 +254,7 @@ fn prepareScene(){
     preparePost();
     prepareIndirect();
     initProbes();
+    initHitCache();
     let cp=record(39);put(cp+16,2);put(cp+20,family);
     let out=record(0);
     check(vkCreateCommandPool(device,addr(cp),0,addr(out)));pool=read64(out);
@@ -325,6 +326,7 @@ fn shutdownRenderer(){
     releasePost();
     closeIndirect();
     closeProbes();
+    releaseHitCache();
     closePages();
     releaseAcceleration();
     vkDestroyFramebuffer(device,framebuffer,0);vkDestroyRenderPass(device,renderPass,0);
