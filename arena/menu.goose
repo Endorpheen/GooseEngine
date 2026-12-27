@@ -199,10 +199,10 @@ fn keyName(k:i64)->const u8[:]{
 fn drawMenu(t:f64){
     var w:i64=542;if page==3 || page==4 {w=752;}
     rect(0,0,w,900,0x0d1118);rect(w,0,2,900,0x582e22);
-    rect(78,66,38,5,0xff682c);labelAt(128,61,"GOOSE ENGINE    /    02",2,0xf29154);
+    ribbon(78,115,91,110,52,60,0xff682c);ribbon(87,109,99,104,64,74,0xffae5f);labelAt(128,61,"GOOSE ENGINE    /    02",2,0xf29154);
     if page==1 {
-        labelAt(77,131,"FRIED",12,0xffefe0);labelAt(77,226,"GOOSE",12,0xffefe0);
-        labelAt(77,326,"A R E N A    /    THE CRUCIBLE",2,0xea8656);
+        displayWord(72,119,"FRIED",0xffefe0,19);displayWord(62,211,"GOOSE",0xff713b,9);
+        labelAt(76,318,"A R E N A",3,0xffdebc);rect(262,329,46,2,0xc3512b);labelAt(330,324,"THE CRUCIBLE",2,0xcdab98);
     }
     if page==2{labelAt(78,185,"PAUSED",10,0xffefe0);}
     if page==3{labelAt(78,98,"SETTINGS",6,0xffefe0);}
@@ -218,9 +218,9 @@ fn drawMenu(t:f64){
     while i<rows(){
         let y=rowY()+rowHeight()*i;
         var col:i64=0xb3b6bc;
-        if page==1 && i==1 && !canResume{col=0x5b606b;}
+        if page==1 && i==1 && !canResume{col=0x5b606b;labelAt(333,y+20,"NO SAVE",2,0x776b66);}
         if i==selection{
-            rect(76,y,w-110,rowHeight()-5,0x38221f);rect(76,y,5,rowHeight()-5,0xff6327);
+            ribbon(76,w-32,76,w-53,y,y+rowHeight()-5,0x40241f);rect(76,y,5,rowHeight()-5,0xff6327);
             col=0xffdbad;letter(92,y+rowHeight()/2-9,62,2,0xff8037);
         }
         var size:i64=3;if page==3{size=2;}

@@ -52,3 +52,59 @@ fn number(x:i64,y:i64,value:i64,size:i64,color:i64){
 fn meter(x:i64,y:i64,w:i64,n:i64,max:i64,color:i64){
     rect(x,y,w,6,0x443740);rect(x,y,w*n/max,6,color);
 }
+// Convex trapezoids in UI coordinates, including slanted display lettering.
+fn ribbon(a:i64,b:i64,c:i64,d:i64,top:i64,bottom:i64,col:i64){
+    ink(col);
+    let u=(a as f64)/800.0-1.0;let v=(b as f64)/800.0-1.0;
+    let s=(c as f64)/800.0-1.0;let t=(d as f64)/800.0-1.0;
+    let y=(top as f64)/450.0-1.0;let z=(bottom as f64)/450.0-1.0;
+    point(u,y,0.0,0.0,0.0,1.0);point(v,y,0.0,0.0,0.0,1.0);point(s,z,0.0,0.0,0.0,1.0);
+    point(s,z,0.0,0.0,0.0,1.0);point(t,z,0.0,0.0,0.0,1.0);point(v,y,0.0,0.0,0.0,1.0);
+}
+fn strokeAt(x:i64,y:i64,a:i64,b:i64,c:i64,d:i64,h:i64,k:i64,color:i64){
+    ribbon(x+a+11-h/8,x+b+11-h/8,x+c+11-k/8,x+d+11-k/8,y+h,y+k,color);
+}
+fn displayLetter(x:i64,y:i64,ch:i64,col:i64){
+    if ch==73 {strokeAt(x,y,0,24,0,24,0,84,col);return;}
+    if ch==69 || ch==70 {
+        strokeAt(x,y,0,20,0,20,0,84,col);strokeAt(x,y,20,66,20,61,0,16,col);
+        strokeAt(x,y,20,57,20,52,33,49,col);
+        if ch==69 {strokeAt(x,y,20,64,20,59,68,84,col);}
+        return;
+    }
+    if ch==83{
+        strokeAt(x,y,13,66,0,62,0,16,col);
+        strokeAt(x,y,0,20,0,20,16,34,col);
+        strokeAt(x,y,0,50,12,64,34,50,col);
+        strokeAt(x,y,44,64,44,64,50,68,col);
+        strokeAt(x,y,3,64,0,51,68,84,col);
+        return;
+    }
+    if ch==82 || ch==68{
+        strokeAt(x,y,0,20,0,20,0,84,col);
+        strokeAt(x,y,20,52,20,67,0,16,col);
+        if ch==82{
+            strokeAt(x,y,47,67,47,67,16,43,col);
+            strokeAt(x,y,20,67,20,49,43,57,col);
+            strokeAt(x,y,26,50,44,70,56,84,col);
+        }else{
+            strokeAt(x,y,47,67,47,67,16,68,col);
+            strokeAt(x,y,20,67,20,52,68,84,col);
+        }
+        return;
+    }
+    strokeAt(x,y,14,55,0,69,0,16,col);
+    strokeAt(x,y,0,20,0,20,16,68,col);
+    strokeAt(x,y,0,69,14,55,68,84,col);
+    if ch==71{
+        strokeAt(x,y,49,69,49,69,16,25,col);
+        strokeAt(x,y,31,69,31,69,35,49,col);strokeAt(x,y,49,69,49,69,49,68,col);
+    }else{strokeAt(x,y,49,69,49,69,16,68,col);}
+}
+fn displayWord(x:i64,y:i64,s:const u8[:],col:i64,spacing:i64){
+    var p=x;var i:i64=0;
+    while i<s.len{
+        let ch=s[i] as i64;displayLetter(p,y,ch,col);
+        if ch==73{p+=25;}else{p+=69;}p+=spacing;i+=1;
+    }
+}
