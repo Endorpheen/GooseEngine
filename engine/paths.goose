@@ -140,10 +140,14 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
         continuationLight=product(base,continuation);
         if !liquidPass || remaining!=3{result=sum3(result,continuationLight);}
     }
+    if liquidPass && !waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){
+        let skyWeight=plus(lit(0.37),scale(sat(n.y),0.42));
+        result=sum3(result,times3(base,skyWeight));
+    }
     if waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){
         let under=above(scale(component(pushRow(7),3),-1.0),0.5);
-        let flux=causticFlux(origin.x,origin.z,component(pushRow(4),3));
-        let light=sum3(result,times3(base,plus(lit(0.46),scale(flux,0.81))));
+        let flux=causticFlux(origin.x,origin.z,component(pushRow(4),3),subf(component(23,1),origin.y));
+        let light=sum3(result,times3(base,plus(lit(0.21),scale(flux,0.29))));
         result=chooseRay(under,result,medium(light,t));
         if remaining==3{continuationLight=chooseRay(under,continuationLight,diff3(medium(continuationLight,t),medium(gray(lit(0.0)),t)));}
     }

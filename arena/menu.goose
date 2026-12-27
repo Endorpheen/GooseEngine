@@ -65,7 +65,7 @@ fn saveGame(){
 fn startGame(resume:bool){
     if !resume || !active{
         var i:i64=0;while i<64 {actors[i].life=0.0;i+=1;}
-        resetBoss();clearFlock();resetUtilities();resetArsenal();
+        resetBoss();clearFlock();resetUtilities();resetArsenal();resetVisitors();
         hits=0;health=100;ammo=36;bossHP=60;matchTime=0.0;damage=0.0;reloadTime=0.0;
         vy=0.0;feet=0.0;eyeX=0.0;eyeY=1.72;eyeZ= -6.4;pitch=0.05;yaw=0.0;cooldown=0.0;
         if resume && canResume{

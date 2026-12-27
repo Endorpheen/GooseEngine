@@ -16,7 +16,7 @@ fn combat(dt:f64){
     let prevX=eyeX;let prevZ=eyeZ;let oldFeet=feet;
     let forward=axis(settings[16],settings[17]);let right=axis(settings[19],settings[18]);
     movePlayer(dt,forward,right,keys[settings[20]]);
-    waterTick(dt,prevX,prevZ,oldFeet);
+    waterTick(dt,prevX,prevZ,oldFeet);visitorTick(dt);
     let dx=eyeX-actors[0].x;let dz=eyeZ-actors[0].z;
     if bossLive && dx*dx+dz*dz<1.6 && absf(eyeY-actors[0].y)<1.9{eyeX=prevX;eyeZ=prevZ;}
     if before && !grounded && vy>0.0 {soundAt(5,eyeX,feet,eyeZ,0.96);}

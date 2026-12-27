@@ -49,6 +49,7 @@ fn main(){
     puts(cs("PASS lower coolant works bypass\0"));
     logNum("Collider count %ld\n\0",total);
     testBathRoute();
+    testRig();
     testEncounter();
     fightSequence();
     testFlock();
@@ -85,4 +86,15 @@ fn testBathRoute(){
     if absf(crest-poolHeight(62.0,3.0,0.0)-0.22)>0.0001{finish(172);}
     puts(cs("PASS local wave impulse and decay\0"));
     puts(cs("PASS dive, flotation and powered exit onto the pool deck\0"));
+}
+fn testRig(){
+    let root=joint(0.0,1.0,0.0);let pole=joint(0.0,0.0,-1.0);
+    var i:i64=0;while i<3{
+        let foot=joint(0.0,1.0-(i as f64)*0.87,0.0);
+        let leg=solveLimb(root,foot,pole,0.49,0.52);
+        if absf(jlength(vectorTo(leg.root,leg.hinge))-0.49)>0.00001 || absf(jlength(vectorTo(leg.hinge,leg.tip))-0.52)>0.00001{finish(173);}
+        if i==1 && (leg.hinge.z>=0.0 || jlength(vectorTo(leg.tip,foot))>0.00001){finish(174);}
+        i+=1;
+    }
+    puts(cs("PASS limb lengths, reachable target, collapsed and extended IK poses\0"));
 }

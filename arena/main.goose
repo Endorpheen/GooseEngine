@@ -53,6 +53,13 @@ fn main(){
     if shot==6{eyeX=17.6;eyeZ= -5.42;eyeY=3.85;yaw=0.18;pitch=0.0;}
     if shot==17 || option("GOOSE_BATH\0",0)!=0{eyeX=48.2;eyeZ= -6.73;feet=0.0;eyeY=1.72;yaw=1.134;pitch= -0.063;}
     if shot==18{eyeX=59.0;eyeZ=4.0;feet= -3.32;eyeY= -1.60;yaw=1.49;pitch=0.08;}
+    if shot==19{eyeX=50.79;eyeZ= -4.43;eyeY=1.81;yaw=1.36;pitch=0.077;}
+    if shot==20{eyeX=32.4;eyeZ= -10.0;eyeY=1.72;yaw=1.11;pitch=0.083;}
+    if shot==21{eyeX=83.2;eyeZ= -6.3;eyeY=1.72;yaw=1.16;pitch=0.319;}
+    if shot==22{eyeX=49.3;eyeZ= -6.2;eyeY=1.62;yaw=1.04;pitch=0.026;}
+    if shot==23{eyeX=59.6;eyeZ=0.44;eyeY=0.46;yaw= -1.623;pitch= -0.084;}
+    if shot==25{eyeX=58.0;eyeZ=4.0;eyeY=0.64;yaw=0.0;pitch= -0.316;disturb(58.0,6.32,0.26);}
+    if shot==24{eyeX=61.81;eyeZ=7.6;eyeY=0.32;yaw=0.0;pitch= -0.037;}
     if shot==16{floorCheck=option("GOOSE_DECK\0",1);floorMarker=option("GOOSE_MARKER\0",0)!=0;floorCamera(floorCheck);}
     if shot==7{eyeX=7.8;eyeZ=25.3;eyeY=5.32;yaw= -0.42;pitch=0.04;}
     if shot==8{eyeX= -12.1;eyeZ= -37.2;eyeY=2.63;yaw=1.28;pitch=0.12;}
@@ -66,6 +73,11 @@ fn main(){
     var start=now();var prev=start;var last=start;
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
+    let emptyBath=shot>=17 && shot<=25 && option("GOOSE_EMPTY_BATH\0",0)!=0;
+    if shot>=17 && shot<=25{
+        let previewSteps=option("GOOSE_BATH_TICK\0",0);var tick:i64=0;
+        while tick<previewSteps{visitorTick(0.008);waterTick(0.008,eyeX,eyeZ,feet);ambient+=0.008;tick+=1;}
+    }
     while running {
         let clock=now();
         mark(0);
@@ -102,7 +114,7 @@ fn main(){
         mark(2);
         floatAt(matrix+76,ambient);
         camera();
-        if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);droplets();movingEnd=countV;detonation(ambient);interface(ambient);}
+        if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);if !emptyBath{drawVisitors();}droplets();movingEnd=countV;detonation(ambient);interface(ambient);}
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
         waterMesh(ambient);flushFire();joinGeometry();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
@@ -116,7 +128,7 @@ fn main(){
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if (shot!=0 && shot!=9 && n==0) || (shot==9 && n==88){
             running=false;
-            if shot>=17 && shot<=22{capture("screenshots/baths.bmp\0");}
+            if shot>=17 && shot<=25{capture("screenshots/baths.bmp\0");}
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
             if shot==3{capture("screenshots/warden.bmp\0");}

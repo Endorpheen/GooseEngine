@@ -24,11 +24,12 @@ fn shade()->i64{
     let x=component(23,0);let y=component(23,1);let z=component(23,2);
     let eye=Ray{x:subf(component(param,0),x),y:subf(component(param,1),y),z:subf(component(param,2),z)};
     let view=norm(eye);let distance=ext(31,dp(eye,eye));
-    let mode=component(22,3);let amount=component(22,2);
+    let mode=component(22,3);let grainID=component(22,2);let skin=above(scale(grainID,-1.0),0.51);let amount=branchValue(lit(0.112),grainID,skin);
     let hand=above(inv(ext(4,plus(mode,lit(2.0)))),0.6);
     let u=branchValue(component(22,0),plus(x,scale(z,0.719)),hand);let v=branchValue(component(22,1),plus(y,scale(z,0.933)),hand);
     let tex=field(scale(u,3.8),scale(v,3.8));
-    let grainA=field(scale(u,37.0),scale(v,37.0));
+    let frequency=branchValue(lit(481.0),lit(37.0),skin);
+    let grainA=field(mulf(u,frequency),mulf(v,frequency));
     var wear=grainA;
     if settings[3]>0{wear=blend(grainA,field(scale(u,111.0),scale(v,111.0)),lit(0.48));}
     // Directional grain, cracked oxide and a distance-filtered scratch mask.
@@ -46,7 +47,10 @@ fn shade()->i64{
     let bump=branchValue(plus(lit(0.039),scale(scratch,0.043)),scale(amount,0.41),hand);
     // Recover a tangent-plane height gradient in world units. Limit slopes at silhouettes.
     let pits=sat(scale(subf(lit(0.32),wear),5.4));
-    let relief=subf(scale(grainA,0.00087),plus(scale(pits,0.00121),scale(scratch,0.00143)));
+    let metalRelief=subf(scale(grainA,0.00087),plus(scale(pits,0.00121),scale(scratch,0.00143)));
+    let wrinkle=falloff(scale(sq(ext(13,plus(scale(v,322.0),scale(tex,8.0)))),29.0));
+    let skinRelief=subf(scale(grainA,0.00029),scale(wrinkle,0.00018));
+    let relief=branchValue(skinRelief,metalRelief,skin);
     let tx=cross3(dy,faceN);let ty=cross3(faceN,dx);
     let slope=sum3(times3(tx,deriv(relief,207)),times3(ty,deriv(relief,208)));
     let area=ext2(40,lit(0.000000001),dp(dx,tx));
@@ -84,7 +88,8 @@ fn shade()->i64{
         op(2,248);word(done);op(1,253);op(2,248);word(active);
     }
     let enamel=blend(plus(lit(0.39),scale(sat(scale(seam,47.0)),0.62)),lit(0.994),sat(scale(pixelSpan,9.0)));
-    let albedo=branchValue(mulf(enamel,plus(lit(0.92),scale(wear,0.087))),ordinary,tile);
+    let coated=branchValue(mulf(enamel,plus(lit(0.92),scale(wear,0.087))),ordinary,tile);
+    let albedo=branchValue(plus(lit(0.924),subf(scale(grainA,0.088),scale(wrinkle,0.051))),coated,skin);
     let l=Ray{x:subf(component(lamp,0),x),y:subf(component(lamp,1),y),z:subf(component(lamp,2),z)};
     let s=Ray{x:subf(component(bolt,0),x),y:subf(component(bolt,1),y),z:subf(component(bolt,2),z)};
     let light=norm(l);let h=norm(sum3(view,light));
@@ -129,6 +134,10 @@ fn shade()->i64{
     let fog=inv(ext(27,scale(distance,-0.026)));
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
     let ui=above(mode,9.5);let river=above(mode,1.5);
+    let underTile=above(branchValue(scale(y,-1.0),lit(0.0),tile),0.15);
+    let causticEnd=fresh();let dry=fresh();pathBranch(underTile,causticEnd,dry);
+    let bottomFlux=causticFlux(x,z,t,subf(lit(-0.15),y));
+    let focused=pathMerge(gray(bottomFlux),gray(lit(1.0)),causticEnd,dry).x;
     var reflected:i64[3];
     var rgb:i64[3];var i:i64=0;
     while i<3 {
@@ -176,8 +185,17 @@ fn shade()->i64{
         lighting=branchValue(room,lighting,indoor);
         let gel=blend(lit(fire),lit(ice),sat(plus(lit(0.5),scale(z,0.024))));
         let bounceTint=plus(lit(0.32*cold),scale(gel,0.48));
-        let glazed=plus(mulf(base,bounceTint),plus(scale(keyReflection,cold*2.5),directLight));
+        let glazed=plus(mulf(base,mulf(bounceTint,plus(lit(0.19),scale(focused,0.81)))),plus(scale(keyReflection,cold*2.5),directLight));
         lighting=branchValue(glazed,lighting,tile);
+        // Approximate shallow and deep subsurface diffusion with two wrapped lobes.
+        let scatterWidth=0.22+fire*0.37;
+        let shallow=sat(scale(plus(dp(normal,sun),lit(0.16)),0.862));
+        let deep=sat(scale(plus(dp(normal,sun),lit(scatterWidth)),1.0/(1.0+scatterWidth)));
+        let diffuseSkin=plus(scale(shallow,0.54),scale(deep,0.61));
+        let transmission=scale(mulf(sq(inv(nv)),sat(scale(dp(normal,sun),-1.0))),fire*0.39);
+        let skinKey=plus(lit(0.18*cold),scale(diffuseSkin,0.78+cold*0.23));
+        let skinLight=plus(mulf(base,plus(skinKey,transmission)),plus(directLight,scale(keyReflection,cold*0.68)));
+        lighting=branchValue(skinLight,lighting,skin);
         let featherLight=plus(scale(incandescence,fire*2.88),scale(mulf(featherMask,sq(shaft)),cold*0.107));
         lighting=plus(lighting,featherLight);
         let litColor=branchValue(mulf(scale(sq(src),2.5),blend(lit(1.0),patina,stencilMask)),lighting,hot);

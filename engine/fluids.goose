@@ -30,7 +30,7 @@ fn waterTick(dt:f64,oldX:f64,oldZ:f64,oldFeet:f64){
     }
 }
 fn poolHeight(x:f64,z:f64,t:f64)->f64{
-    var h=0.024*sin(x*1.52+z*0.69+t*1.56)+0.014*sin(z*2.83-x*0.73-t*1.97)+0.009*sin(x*3.1+z*2.7+t*2.41);
+    var h=0.0096*sin(x*1.52+z*0.69+t*1.56)+0.0056*sin(z*2.83-x*0.73-t*1.97)+0.0036*sin(x*3.1+z*2.7+t*2.41);
     var i:i64=0;while i<12{
         let r=ringsWater[..][i];i+=1;if r.power<=0.0{continue;}
         let dx=x-r.x;let dz=z-r.z;let d=sqrt(dx*dx+dz*dz);
@@ -80,15 +80,17 @@ fn waterMesh(t:f64){
 fn droplets(){
     var i:i64=0;while i<12{
         let r=ringsWater[..][i];i+=1;
-        if r.power<0.042 || r.age>0.63{continue;}
+        if r.power<0.042 || r.age>0.97{continue;}
+        if r.age<0.39{crown(r);}
         var j:i64=0;while j<24{
-            let a=(j as f64)*2.39996;let t=r.age;let speed=0.87+noise(a,r.x)*1.32;
+            let a=(j as f64)*2.39996;let t=r.age;let speed=0.71+noise(a,r.x)*1.32;
             let x=r.x+speed*cos(a)*t;let z=r.z+speed*sin(a)*t;
-            let y=reservoir.level+t*((1.5+noise(a,r.z)*2.61)*sqrt(r.power*5.0)-5.9*t);
+            let y=reservoir.level+t*((1.5+noise(a,r.z)*2.61)*sqrt(r.power*5.0)-4.905*t);
             if y>reservoir.level{
                 material(0.52,0.93,1.23,0.23);
                 let u=0.007+0.009*noise(a,1.0);
-                meshTriangle(x-u,y,z,x+u,y,z+u,x,y+u*2.7,z-u);
+                let stretch=absf((1.5+noise(a,r.z)*2.61)*sqrt(r.power*5.0)-9.81*t);
+                oval(x,y,z,u,u*(1.0+0.53*stretch),u,0.32*u*cos(a),0.17,6);
             }
             j+=1;
         }
@@ -97,22 +99,37 @@ fn droplets(){
 // Linear attenuation coefficients in inverse metres, with a turquoise scattering source.
 fn medium(light:Ray,len:i64)->Ray{
     let distance=ext2(37,len,lit(48.0));
-    return Ray{x:blend(lit(0.008),light.x,ext(27,scale(distance,-0.48))),y:blend(lit(0.137),light.y,ext(27,scale(distance,-0.134))),z:blend(lit(0.19),light.z,ext(27,scale(distance,-0.081)))};
-}
-fn causticFlux(x:i64,z:i64,t:i64)->i64{
-    let a=ext(13,plus(plus(scale(x,2.4),scale(z,1.3)),scale(t,1.71)));
-    let b=ext(14,plus(subf(scale(z,3.54),scale(x,1.61)),plus(a,scale(t,1.34))));
-    let c=ext(13,plus(plus(scale(x,6.17),scale(z,4.27)),scale(b,1.67)));
-    return falloff(scale(sq(plus(plus(a,b),scale(c,0.28))),38.0));
+    return Ray{x:blend(lit(0.008),light.x,ext(27,scale(distance,-0.314))),y:blend(lit(0.137),light.y,ext(27,scale(distance,-0.097))),z:blend(lit(0.19),light.z,ext(27,scale(distance,-0.057)))};
 }
 var waterTransmission:bool=false;
+// Paraxial focusing of a vertical source. Differentiate the refracted
+// footprint on the receiver plane using the surface wave curvature.
+fn curvature(h:Ray,phase:i64,amplitude:f64,kx:f64,kz:f64)->Ray{
+    let wave=ext(13,phase);
+    return sum3(h,Ray{x:scale(wave,-amplitude*kx*kx),y:scale(wave,-amplitude*kx*kz),z:scale(wave,-amplitude*kz*kz)});
+}
+fn wavePhase(x:i64,z:i64,t:i64,kx:f64,kz:f64,speed:f64)->i64{
+    return plus(plus(scale(x,kx),scale(z,kz)),scale(t,speed));
+}
+fn causticFlux(x:i64,z:i64,t:i64,depth:i64)->i64{
+    var h=gray(lit(0.0));
+    h=curvature(h,wavePhase(x,z,t,1.52,0.69,1.56),0.0096,1.52,0.69);
+    h=curvature(h,wavePhase(x,z,t,-0.73,2.83,-1.97),0.0056,-0.73,2.83);
+    h=curvature(h,wavePhase(x,z,t,3.1,2.7,2.41),0.0036,3.1,2.7);
+    h=curvature(h,wavePhase(x,z,t,16.8,9.253,1.96),0.000737,16.8,9.253);
+    h=curvature(h,wavePhase(x,z,t,-14.13,25.86,2.55),0.000391,-14.13,25.86);
+    let spread=scale(ext2(40,lit(0.0),depth),0.24981245);
+    let jac=subf(mulf(plus(lit(1.0),mulf(spread,h.x)),plus(lit(1.0),mulf(spread,h.z))),sq(mulf(spread,h.y)));
+    // A finite emitter regularizes the singularity at a fold.
+    return ext(32,plus(sq(jac),lit(0.0289)));
+}
 fn liquidColor()->i64{
     let param=pushRow(4);let t=component(param,3);
     let pos=unpackRay(23);let viewer=diff3(unpackRay(param),pos);let view=norm(viewer);
     let under=above(scale(component(pushRow(7),3),-1.0),0.5);
-    let a=plus(plus(scale(pos.x,6.3),scale(pos.z,3.47)),scale(t,1.96));
-    let b=plus(subf(scale(pos.z,9.7),scale(pos.x,5.3)),scale(t,2.55));
-    let n=times3(norm(sum3(unpackRay(21),Ray{x:scale(ext(14,a),0.033),y:lit(0.0),z:scale(ext(14,b),0.027)})),branchValue(lit(-1.0),lit(1.0),under));
+    let a=plus(plus(scale(pos.x,16.8),scale(pos.z,9.253)),scale(t,1.96));
+    let b=plus(subf(scale(pos.z,25.86),scale(pos.x,14.13)),scale(t,2.55));
+    let n=times3(norm(sum3(unpackRay(21),Ray{x:plus(scale(ext(14,a),-0.01238),scale(ext(14,b),0.00553)),y:lit(0.0),z:plus(scale(ext(14,b),-0.01011),scale(ext(14,a),-0.00682))})),branchValue(lit(-1.0),lit(1.0),under));
     let cosI=sat(dp(n,view));let eta=branchValue(lit(1.333),lit(0.75018755),under);
     let discriminant=inv(mulf(sq(eta),inv(sq(cosI))));
     let cosT=ext(31,sat(discriminant));
@@ -127,7 +144,7 @@ fn liquidColor()->i64{
     let path=divf(subf(pos.y,bed),ext2(40,lit(0.13),scale(transmitted.y,-1.0)));
     let base=sum3(pos,times3(transmitted,path));
     let grid=ext2(37,ext(10,scale(base.x,2.0)),ext(10,scale(base.z,2.0)));
-    let diffuse=plus(plus(lit(0.17),scale(sat(scale(grid,18.0)),0.24)),scale(causticFlux(base.x,base.z,t),0.49));
+    let diffuse=plus(plus(lit(0.17),scale(sat(scale(grid,18.0)),0.24)),scale(causticFlux(base.x,base.z,t,subf(pos.y,bed)),0.24));
     var through=medium(gray(diffuse),path);
     let ceiling=sum3(pos,times3(reflected,divf(lit(11.9),ext2(40,lit(0.04),reflected.y))));
     let phase=subf(scale(ceiling.x,1.25663706),lit(5.02654824));
@@ -151,6 +168,7 @@ fn liquidColor()->i64{
     }else{
         through=chooseRay(under,mirror,through);
     }
+    if inspectPass==15{return vector(mirror.x,mirror.y,mirror.z,ext(31,dp(viewer,viewer)));}
     let energy=sum3(times3(mirror,f),times3(through,inv(f)));
     return vector(energy.x,energy.y,energy.z,ext(31,dp(viewer,viewer)));
 }
@@ -166,4 +184,23 @@ fn waterMerge(directHit:Ray,background:Ray,tail:Ray,end:i64,miss:i64)->Ray{
     op(7,245);word(4);word(primary);word(direct);word(yes);word(sky);word(miss);
     op(7,245);word(4);word(secondary);word(bounce);word(yes);word(black);word(miss);
     indirectWater=unpackRay(secondary);return unpackRay(primary);
+}
+fn crownPoint(r:Ripple,a:f64,f:f64){
+    let shape=0.64+0.24*sin(a*7.0)+0.13*cos(a*13.0);
+    let lift=sin(3.141592654*r.age/0.39);
+    let radius=0.062+r.age*1.92+lift*(0.035+0.19*f*f)*shape;
+    let y=reservoir.level-0.057+lift*r.power*2.43*shape*f;
+    curved(r.x+radius*cos(a),y,r.z+radius*sin(a),cos(a),0.12-f*0.64,sin(a));
+}
+fn crown(r:Ripple){
+    var i:i64=0;while i<48{
+        let a=(i as f64)*0.130899694;let b=a+0.130899694;
+        var j:i64=0;while j<3{
+            let u=(j as f64)/3.0;let v=u+1.0/3.0;
+            material(0.14+u*0.68,0.56+u*0.62,0.69+u*0.67,0.29);
+            crownPoint(r,a,u);crownPoint(r,b,u);crownPoint(r,a,v);
+            crownPoint(r,b,u);crownPoint(r,b,v);crownPoint(r,a,v);j+=1;
+        }
+        i+=1;
+    }
 }
