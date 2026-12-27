@@ -1,8 +1,11 @@
-// Both slots share a static prefix and fit in a 128 MiB storage binding.
-const sceneVertices:i64=2760000;
-const sceneBytes:i64=sceneVertices*48;
-const slotVertices:i64=1170000;
-const hitBytes:i64=sceneVertices/3*32;
+// Reserve two dynamic slots after the immutable scene. Size against the Vulkan storage limit.
+var sceneVertices:i64=2760000;var sceneBytes:i64=132480000;
+var slotVertices:i64=1170000;var hitBytes:i64=29440000;
+fn sizeScene(maxRange:i64){
+    slotVertices=1170000;
+    if maxRange>=210240000{slotVertices=1980000;}
+    sceneVertices=420000+2*slotVertices;sceneBytes=sceneVertices*48;hitBytes=sceneVertices/3*32;
+}
 extern fn vkCmdPushConstants(a:i64,b:i64,c:i64,d:i64,e:i64,f:i64);
 var matrix:i64=0;
 var eyeX:f64=0.0;

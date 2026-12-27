@@ -1,9 +1,10 @@
+var individualPigment:f64=0.0;
 // Linear blend skinning. The bind mesh, two joint indices per vertex and
 // two frame palettes live in one Vulkan storage buffer. The output is the
 // scene vertex buffer already consumed by rasterization and ray queries.
 struct Transform {u:Joint,v:Joint,w:Joint,p:Joint}
 struct SkinJob {first:i64,count:i64,output:i64,palette:i64}
-var skinJobs:SkinJob[256];var jobCount:i64=0;var paletteOffset:i64=0;
+var skinJobs:SkinJob[512];var jobCount:i64=0;var paletteOffset:i64=0;
 var transforms:Transform[224];var rows:f32[2692];
 var bindWeights:f32[16384];
 var skinSupported:bool=false;var skinReady:bool=false;var bindingMesh:bool=false;
@@ -60,9 +61,9 @@ fn beginSkinFrame(){
 fn queueSkin(id:i64,bones:i64,flash:f64){
     let n=restCount[..][id];let size=bones*12+4;
     if countV-staticCount+n>slotVertices{logNum("Skin range requested %ld\n\0",countV-staticCount+n);finish(11);}
-    if jobCount>=256 || bones>224 || paletteOffset+size/4>524288+(slot+1)*49152{finish(181);}
+    if jobCount>=512 || bones>224 || paletteOffset+size/4>524288+(slot+1)*49152{finish(181);}
     flushMesh();if countV+dynamicBase+n>sceneVertices || countV-staticCount+n>slotVertices{finish(11);}
-    rows[0]=flash as f32;rows[1]=0.0;if silhouette{rows[1]=1.0;}rows[2]=0.0;rows[3]=0.0;
+    rows[0]=flash as f32;rows[1]=0.0;if silhouette{rows[1]=1.0;}rows[2]=individualPigment as f32;rows[3]=0.0;
     var i:i64=0;while i<bones{
         let m=transforms[..][i];let k=4+i*12;
         rows[k]=m.u.x as f32;rows[k+1]=m.v.x as f32;rows[k+2]=m.w.x as f32;rows[k+3]=m.p.x as f32;
@@ -99,6 +100,10 @@ fn skinKernel(params:i64){
     save4(probePtr(integerOp(128,dest,44)),vector(colors[0],colors[1],colors[2],branchValue(component(rgb,3),n.z,flat)));
     // Encode bind-space surface coordinates in the two scalar material lanes.
     let scaled=above(scale(component(uv,2),-1.0),0.84);
+    let pigment=component(tint,2);
+    colors[0]=branchValue(mulf(colors[0],plus(lit(1.0),scale(pigment,0.31))),colors[0],scaled);
+    colors[1]=branchValue(mulf(colors[1],plus(lit(1.0),scale(pigment,-0.13))),colors[1],scaled);
+    colors[2]=branchValue(mulf(colors[2],plus(lit(1.0),scale(pigment,0.46))),colors[2],scaled);
     let restU=plus(component(p,0),scale(component(p,2),0.63));
     let restV=plus(component(p,1),scale(component(p,2),0.46));
     let marker=plus(branchValue(lit(0.0),lit(-1.0),flat),scale(restU,0.16));

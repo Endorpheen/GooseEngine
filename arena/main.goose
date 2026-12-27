@@ -21,6 +21,7 @@ fn memoryReport(){
     }
 }
 fn main(){
+    processionSize=option("GOOSE_CROWD\0",216);if processionSize<1 || processionSize>216{finish(184);}
     inspectPass=option("GOOSE_PASS\0",0);
     batch=option("GOOSE_BATCH\0",0);bench=option("GOOSE_FRAMES\0",0);
     profiling=option("GOOSE_PROFILE\0",0)!=0;
@@ -58,12 +59,13 @@ fn main(){
     if shot==21{eyeX=83.2;eyeZ= -6.3;eyeY=1.72;yaw=1.16;pitch=0.319;}
     if shot==22{eyeX=49.3;eyeZ= -6.2;eyeY=1.62;yaw=1.04;pitch=0.026;}
     if shot==23{eyeX=59.6;eyeZ=0.44;eyeY=0.46;yaw= -1.623;pitch= -0.084;}
-    if shot==26 || option("GOOSE_GARDEN\0",0)!=0{eyeX=64.0;eyeY=1.72;feet=0.0;eyeZ=22.2;yaw=0.0;pitch=0.149;}
+    if shot==26 || option("GOOSE_GARDEN\0",0)==1{eyeX=64.0;eyeY=1.72;feet=0.0;eyeZ=22.2;yaw=0.0;pitch=0.149;}
     if shot==27{eyeX=54.9;eyeZ=27.8;eyeY=1.72;yaw=0.81;pitch=0.046;}
     if shot==28{eyeX=64.0;eyeZ=33.2;eyeY=1.72;yaw=0.0;pitch=0.816;}
     if shot==29{eyeX=54.1;eyeZ=29.2;eyeY=1.44;yaw= -0.51;pitch=0.133;}
     if shot==30{eyeX=60.3;eyeZ=28.74;eyeY=1.72;yaw= -0.105;pitch=0.038;}
     if shot==31{eyeX=60.16;eyeZ=33.57;eyeY=1.77;yaw=0.1;pitch= -0.024;}
+    if option("GOOSE_GARDEN\0",0)==2{eyeX=60.16;eyeZ=33.57;eyeY=1.72;feet=0.0;yaw=0.1;pitch= -0.024;}
     if shot==25{eyeX=58.0;eyeZ=4.0;eyeY=0.64;yaw=0.0;pitch= -0.316;disturb(58.0,6.32,0.26);}
     if shot==24{eyeX=61.81;eyeZ=7.6;eyeY=0.32;yaw=0.0;pitch= -0.037;}
     if shot==16{floorCheck=option("GOOSE_DECK\0",1);floorMarker=option("GOOSE_MARKER\0",0)!=0;floorCamera(floorCheck);}

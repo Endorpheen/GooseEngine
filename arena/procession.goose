@@ -74,7 +74,8 @@ fn reptile(fine:bool){
 }
 // Each strip is anchored between two columns of the cloth skeleton.
 fn clothPoint(x:f64,y:f64,z:f64){
-    let u=clamp(x/0.18,0.0,9.9999);let i=u as i64;bindPair(1+i,2+i,1);
+    let u=clamp(x/0.18,0.0,9.9999);let i=u as i64;
+    let row=clamp(floor((y-1.13)/0.18+0.5),0.0,6.0) as i64;bindPair(1+i+row*11,2+i+row*11,1);
     point(x,y,z,x,u-(i as f64),1.0);
 }
 fn clothQuad(x:f64,y:f64,a:f64,b:f64,c:f64,d:f64,z:f64){
@@ -110,30 +111,16 @@ fn bakeMarchers(){
     beginRest(2);reptile(true);endRest(2);beginRest(3);reptile(false);endRest(3);
     beginRest(6);redBanner();endRest(6);
 }
-var clothZ:f64[220];var clothSpeed:f64[220];var clothClock:f64=0.0;
-fn fabricTick(t:f64){
-    let dt=clamp(t-clothClock,0.0,0.05);clothClock=t;
-    var j:i64=0;while j<3{
-        var k:i64=0;while k<20{
-            let start=k*11;var i:i64=1;while i<=10{
-                let u=start+i;let here=clothZ[..][u];var next=here;if i<10{next=clothZ[..][u+1];}
-                let lap=clothZ[..][u-1]+next-2.0*here;
-                let wind=sin(t*5.7-(i as f64)*0.86+(k as f64)*0.73);
-                let force=117.0*lap+15.2*wind-5.8*clothSpeed[..][u]-12.0*here;
-                clothSpeed[u]=clothSpeed[..][u]+dt*force/3.0;i+=1;
-            }
-            i=1;while i<=10{let u=start+i;clothZ[u]=clothZ[..][u]+clothSpeed[..][u]*dt/3.0;i+=1;}k+=1;
-        }
-        j+=1;
-    }
-}
 fn marchPose(x:f64,z:f64,t:f64,k:i64,flag:i64,heading:f64){
     let seed=k as f64;let gait=t*6.283185307+0.36*sin(seed);
     let wave=sin(gait);let chant=sat01(0.5+1.09*sin(t*3.141592654-0.14+0.24*cos(seed)));
     let salute=chant*chant*(3.0-2.0*chant);
     let tilt=heading+0.047*sin(t+seed);worldRoot(x,0.025,z,cos(tilt),sin(tilt));
     poseJoint(1,0,joint(0.0,0.94,0.0),joint(wave*0.046,absf(wave)*0.039,0.0),0.056,0.116*wave,-0.033*wave,1.0,1.0);
-    bendJoint(2,1,joint(0.0,1.621,-0.076),0.06*sin(gait+0.53),0.174*sin(t*1.41+seed),0.023*wave);
+    let faceWidth=0.84+0.32*noise(seed,0.77);let faceHeight=0.89+0.22*noise(seed,1.31);
+    let watch=sat01(1.0-sqrt((x-eyeX)*(x-eyeX)+(z-eyeZ)*(z-eyeZ))*0.19);
+    let angle=atan2(eyeX-x,z-eyeZ)-heading;let gaze=clamp(atan2(sin(angle),cos(angle)),-0.71,0.71)*watch;
+    poseJoint(2,1,joint(0.0,1.621,-0.076),joint(0.0,0.0,0.0),0.06*sin(gait+0.53),gaze+0.174*sin(t*1.41+seed),0.023*wave,faceWidth,faceHeight);
     bendJoint(3,2,joint(0.0,1.803,-0.138),-0.33*salute*absf(sin(t*12.3)),0.0,0.0);
     let blink=1.0-0.906*sat01((cos(t*1.6+seed*3.49)-0.994)*173.0);
     var eye:i64=0;while eye<2{
@@ -156,28 +143,26 @@ fn marchPose(x:f64,z:f64,t:f64,k:i64,flag:i64,heading:f64){
         bendJoint(6+i,4+i,joint(0.351*s,1.139,-0.028),0.47+0.46*salute+0.088*sin(seed),0.0,0.0);s+=2.0;
     }
     let dx=eyeX-x;let dz=eyeZ-z;
+    individualPigment=2.0*noise(seed,0.425)-1.0;
     if dx*dx+dz*dz<49.0{queueSkin(2,17,0.0);}else{queueSkin(3,17,0.0);}
+    individualPigment=0.0;
     if flag<0{return;}
     let hand=transformed(transforms[..][7],joint(0.353,0.774,-0.11));
     let yawFlag=heading+0.21*sin(t*2.65+seed);worldRoot(hand.x,hand.y,hand.z,cos(yawFlag),sin(yawFlag));
-    var i:i64=0;while i<11{
-        let f=(i as f64)*0.1;let dzCloth=clothZ[..][flag*11+i];
-        poseJoint(1+i,0,joint(f*1.8,1.69,0.0),joint(-0.034*f,-0.143*f*f+0.056*f*wave,dzCloth),dzCloth*0.37,0.0,0.0,1.0,1.0);i+=1;
-    }
-    queueSkin(6,12,0.0);
+    clothPose(flag,wave);queueSkin(6,78,0.0);
 }
-var marching:i64=0;
+var marching:i64=0;var processionSize:i64=216;
 fn procession(t:f64){
     fabricTick(t);var i:i64=0;marching=0;var f:i64=0;
-    while i<96{
-        let lane=i%4;let row=i/4;let radius=1.34+2.32*(lane as f64);
+    while i<processionSize{
+        let lane=i%6;let row=i/6;let radius=1.39+1.489*(lane as f64);
         let arc=3.141592654*radius;let length=42.0+2.0*arc;
-        let phase=(row as f64)*length/24.0+0.86*t+0.63*(lane as f64);let u=phase-length*floor(phase/length);
+        let phase=(row as f64)*length/36.0+0.86*t+0.63*(lane as f64);let u=phase-length*floor(phase/length);
         var x=64.0-radius;var z=50.5-u;var heading:f64=0.0;
         if u>21.0 && u<=21.0+arc{heading=(u-21.0)/radius;x=64.0-radius*cos(heading);z=29.5-radius*sin(heading);}
         else if u>21.0+arc && u<=42.0+arc{x=64.0+radius;z=29.5+u-21.0-arc;heading=3.141592654;}
         else if u>42.0+arc{heading=3.141592654+(u-42.0-arc)/radius;x=64.0-radius*cos(heading);z=50.5-radius*sin(heading);}
-        var flag:i64= -1;if i%5==1{flag=f;f+=1;}
+        var flag:i64= -1;if i%11==1{flag=f;f+=1;}
         marchPose(x,z,t,i,flag,heading);i+=1;marching+=1;
     }
 }

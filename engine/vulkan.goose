@@ -247,6 +247,7 @@ fn initRenderer(){
     queryPool=0;codeBase=0;
     graphicsFamily=gpu();
     let deviceProps=record(0);cursor+=4096;vkGetPhysicalDeviceProperties(adapter,addr(deviceProps));initStamps(deviceProps);
+    sizeScene(get(deviceProps+324));
     allocations=record(0);
     mappedScene=mapSceneBuffer();
     if !mappedScene{
