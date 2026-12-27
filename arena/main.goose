@@ -41,6 +41,7 @@ fn main(){
     if shot==3{eyeX= -2.35;eyeZ= -4.81;yaw=0.48;pitch=0.054;}
     if shot==4{eyeX=27.32;eyeZ= -13.1;eyeY=5.32;yaw= -1.02;pitch= -0.238;}
     if shot==5{eyeX= -0.4;eyeZ= -21.4;eyeY=5.32;yaw=0.0;pitch= -0.27;}
+    if shot==6{eyeX=17.6;eyeZ= -5.42;eyeY=3.85;yaw=0.18;pitch=0.0;}
     var start=now();var prev=start;var last=start;
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
@@ -93,6 +94,7 @@ fn main(){
             if shot==3{capture("screenshots/warden.bmp\0");}
             if shot==4{capture("screenshots/gallery3.bmp\0");}
             if shot==5{capture("screenshots/turbine.bmp\0");}
+            if shot==6{capture("screenshots/prism.bmp\0");}
         }
         var cap=capValue();
         if !direct && settings[2]==1 && (cap==0 || cap>60){cap=60;}

@@ -76,6 +76,15 @@ fn levelAt(u:i64,v:i64,lod:i64)->i64{
     let uv=fresh();op(5,80);word(51);word(uv);word(u);word(v);
     let id=fresh();op(7,88);word(4);word(id);word(56);word(uv);word(2);word(lit(lod as f64));return id;
 }
+// Camera response at f/4, 1/60 second, ISO 800. Scene luminance is in
+// units of 144 cd/m2. One compensation stop doubles linear exposure.
+fn exposureScale()->f64{
+    var compensation:f64=1.0;
+    if settings[15]==1{compensation=0.25;}if settings[15]==2{compensation=0.5;}
+    if settings[15]==3{compensation=2.0;}if settings[15]==4{compensation=4.0;}
+    let evFactor=4.0*4.0*60.0*100.0/800.0;
+    return compensation*144.0/(1.2*evFactor);
+}
 fn postColor()->i64{
     op(4,61);word(53);word(56);word(55);
     let u=component(22,0);let v=component(22,1);
@@ -129,7 +138,7 @@ fn postColor()->i64{
         }
         if settings[5]>0 && rayMode<2 && inspectPass!=7{light=plus(light,scale(mulf(component(reflection,c),component(reflection,3)),0.19));}
         if rayMode>=2{var bounce=denoised.x;if c==1{bounce=denoised.y;}if c==2{bounce=denoised.z;}light=plus(light,bounce);if inspectPass==14{light=bounce;}}
-        let hdr=mulf(vignette,plus(mulf(light,ao),bloom[c]));
+        let hdr=scale(mulf(vignette,plus(mulf(light,ao),bloom[c])),exposureScale());
         let aces=divf(mulf(hdr,plus(scale(hdr,2.51),lit(0.03))),plus(mulf(hdr,plus(scale(hdr,2.43),lit(0.59))),lit(0.14)));
         smooth[c]=branchValue(ext(31,sat(aces)),component(orig,c),ui);
         if inspectPass==1 || inspectPass==2 {smooth[c]=ext(31,sat(component(orig,c)));}

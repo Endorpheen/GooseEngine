@@ -86,21 +86,21 @@ fn showPage(p:i64){
     logNum("Menu %ld\n\0",page);
 }
 fn limitFor(i:i64)->i64{
-    if i==0 || i==13{return 4;}
+    if i==0 || i==13 || i==15{return 4;}if i==14{return 3;}
     if i==1 || i==2 || i==12{return 1;}
     if i>=3 && i<=7{return 3;}
     if i>=16{return 255;}
     return 10;
 }
 fn rows()->i64{
-    if page==3{return 15;}
+    if page==3{return 17;}
     if page==4{return 8;}
     if page==5{return 1;}
     if page==2{return 5;}
     if page>=6{return 2;}
     return 6;
 }
-fn rowHeight()->i64{if page==3{return 43;}return 61;}
+fn rowHeight()->i64{if page==3{return 38;}return 61;}
 fn rowY()->i64{if page==3{return 166;}if page==5{return 665;}if page==4{return 245;}return 367;}
 fn backMenu(){
     if qualityChanged {rebuild=true;qualityChanged=false;}
@@ -110,17 +110,18 @@ fn backMenu(){
 }
 fn changeOption(dir:i64){
     let i=selection;
+    if i==14 && (!supportedRT || getenv(cs("GOOSE_RT\0"))!=0){return;}
     let max=limitFor(i);
     settings[i]=(settings[i]+dir+max+1)%(max+1);
     if i==11 && settings[i]==0 {if dir>0{settings[i]=1;}else{settings[i]=10;}}
     if i==3 {var j:i64=4;while j<=7{settings[j]=settings[3];j+=1;}}
-    if i<=7 {qualityChanged=true;}
+    if i<=7 || i==14 || i==15{qualityChanged=true;}
     logNum("Setting index %ld\n\0",i);logNum("Value %ld\n\0",settings[i]);
     saveSettings();
 }
 fn choose(){
     soundAt(9,eyeX,eyeY,eyeZ,0.65);
-    if page==3{if selection==14{backMenu();}else{changeOption(1);}return;}
+    if page==3{if selection==16{backMenu();}else{changeOption(1);}return;}
     if page==4{if selection==7{backMenu();}else{rebinding=true;}return;}
     if page==5{backMenu();return;}
     if page>=6{if selection==0{startGame(false);}else{showPage(1);}return;}
@@ -158,7 +159,7 @@ fn keyAction(k:i64){
         var d:i64=1;if k==111 || k==25{d= -1;}
         selection=(selection+rows()+d)%rows();soundAt(9,eyeX,eyeY,eyeZ,0.32);
     }
-    if page==3 && selection<14 && (k==113 || k==114){
+    if page==3 && selection<16 && (k==113 || k==114){
         if k==113{changeOption(-1);}else{changeOption(1);}
         soundAt(9,eyeX,eyeY,eyeZ,0.37);
     }
@@ -170,7 +171,7 @@ fn menuPointer(click:bool){
         let next=(pointerY-rowY())/rowHeight();
         if selection!=next{soundAt(9,eyeX,eyeY,eyeZ,0.32);}
         selection=next;
-        if click {if page==3 && pointerX<515 && selection<14{changeOption(-1);}else{choose();}}
+        if click {if page==3 && pointerX<515 && selection<16{changeOption(-1);}else{choose();}}
     }
 }
 fn menuName(i:i64)->const u8[:]{
@@ -178,7 +179,7 @@ fn menuName(i:i64)->const u8[:]{
         if i==0{return "RESOLUTION";}if i==1{return "FULLSCREEN";}if i==2{return "VSYNC";}if i==3{return "GRAPHICS";}
         if i==4{return "SHADOWS";}if i==5{return "REFLECTIONS";}if i==6{return "VOLUMETRICS";}if i==7{return "ANTI ALIASING";}
         if i==8{return "MASTER";}if i==9{return "MUSIC";}if i==10{return "EFFECTS";}if i==11{return "MOUSE SPEED";}
-        if i==12{return "SHOW FPS";}if i==13{return "FPS LIMIT";}return "APPLY / BACK";
+        if i==12{return "SHOW FPS";}if i==13{return "FPS LIMIT";}if i==14{return "RAY TRACING";}if i==15{return "EXPOSURE EV";}return "APPLY / BACK";
     }
     if page==4{
         if i==0{return "FORWARD";}if i==1{return "BACK";}if i==2{return "LEFT";}if i==3{return "RIGHT";}
@@ -202,6 +203,12 @@ fn optionName(i:i64)->const u8[:]{
     if i>=3 && i<=7{
         if n==0{return "LOW";}if n==1{return "MEDIUM";}if n==2{return "HIGH";}return "ULTRA";
     }
+    if i==14{
+        if !supportedRT{return "UNAVAILABLE";}
+        if getenv(cs("GOOSE_RT\0"))!=0{return "ENV OVERRIDE";}
+        if n==0{return "RASTER";}if n==1{return "RT SHADOWS";}if n==2{return "HYBRID";}return "PATH X3";
+    }
+    if i==15{if n==1{return "-2";}if n==2{return "-1";}if n==3{return "+1";}if n==4{return "+2";}return "0";}
     if i==13 && n==0{return "UNLIMITED";}
     return "";
 }
@@ -239,7 +246,7 @@ fn drawMenu(t:f64){
         }
         var size:i64=3;if page==3{size=2;}
         labelAt(124,y+rowHeight()/2-size*4,menuName(i),size,col);
-        if page==3 && i<14 {
+        if page==3 && i<16 {
             let name=optionName(i);let sy=y+13;
             if name.len>0{labelAt(492,sy,name,2,col);}
             else{var n=settings[i];if i==13{n=capValue();}number(552,sy,n,2,col);}

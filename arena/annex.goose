@@ -89,6 +89,10 @@ fn annex(){
         // Alternate lanes on both sides of the divider.
         iron();solidBox(side*18.6,3.6,0.0,5.67,7.2,0.92);
         forgeWheel(side*18.6,3.91,-0.92,1.32,0.21);
+        material(3.1,0.83,0.127,0.0);sleeve(side*18.6,3.91,-0.971,0.0,0.207,0.0,24);
+        var vane:i64=0;
+        while vane<8{let a=(vane as f64)*0.785398+0.275;sector(side*18.6,3.91,-0.83,0.58,0.91,0.025,a,a+0.043);vane+=1;}
+        if rayMode>=2{inspectionGlass(side*18.6,3.91,-1.38);}
         k=0;
         while k<12 {
             let x=side*(1.3+2.45*(k as f64));
@@ -152,4 +156,19 @@ fn roof(){
     iron();solidBox(0.0,11.2,0.0,24.0,0.4,26.0);
     solidBox(0.0,10.72,-18.0,60.0,0.75,10.0);solidBox(0.0,10.72,18.0,60.0,0.75,10.0);
     solidBox(21.0,10.72,0.0,18.0,0.75,26.0);solidBox(-21.0,10.72,0.0,18.0,0.75,26.0);
+}
+// Transmission test fixture in each turbine room. Facets are thin optical
+// interfaces with a sealed bronze frame.
+fn inspectionGlass(x:f64,y:f64,z:f64){
+    var i:i64=0;
+    while i<10{
+        let a= -1.32+(i as f64)*0.264;let b=a+0.264;
+        let za=0.12*a*a;let zb=0.12*b*b;
+        surfaceMode= -3.0;material(0.64,0.87,0.93,0.026);
+        face(x+a,y-1.6,z+za,b-a,0.0,zb-za,0.0,3.2,0.0,1.0);
+        surfaceMode=0.0;
+        bronze();box(x+a+0.132,y-1.61,z+za,0.268,0.084,0.13);box(x+a+0.132,y+1.61,z+za,0.268,0.084,0.13);
+        i+=1;
+    }
+    bronze();box(x-1.33,y,z+0.21,0.078,3.3,0.17);box(x+1.33,y,z+0.21,0.078,3.3,0.17);
 }

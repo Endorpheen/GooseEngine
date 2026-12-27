@@ -41,6 +41,7 @@ fn rayFeatures(dc:i64,physical:i64,version:i64){
         supportedRT=get(rq+16)!=0 && get(acc+16)!=0 && get(bda+16)!=0;
     }
     if rayMode==0{return;}
+    if !supportedRT && getenv(cs("GOOSE_RT\0"))==0{settings[14]=0;rayMode=0;puts(cs("Saved ray mode unavailable on this device, using raster.\0"));return;}
     if !supportedRT{puts(cs("Vulkan ray queries unavailable for requested GOOSE_RT mode\0"));finish(85);}
     let rq=record(1000348013);let acc=record(1000150013);let bda=record(1000257000);
     linkAt(dc+8,rq);linkAt(rq+8,acc);linkAt(acc+8,bda);

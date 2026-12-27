@@ -119,8 +119,8 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     if rayMode>=3 {visibility=localVisibility(origin,n,l);}
     let power=mulf(visibility,mulf(sat(dp(n,norm(l))),falloff(scale(dp(l,l),0.34))));
     let source=Ray{x:scale(power,1.9),y:scale(power,0.39),z:scale(power,0.058)};
-    let env=Ray{x:lit(0.035),y:lit(0.055),z:lit(0.093)};
-    var result=sum3(emission,product(base,sum3(source,times3(env,sat(n.y)))));
+    let env=Ray{x:lit(0.135),y:lit(0.18),z:lit(0.267)};
+    var result=sum3(emission,product(base,sum3(source,times3(env,plus(lit(0.38),scale(sat(n.y),0.62))))));
     if remaining>1{
         let xi=hash2(plus(origin.x,seed),origin.z);
         let rand=hash2(origin.y,plus(origin.z,scale(seed,0.57)));
