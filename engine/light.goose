@@ -24,8 +24,9 @@ fn shade()->i64{
     let x=component(23,0);let y=component(23,1);let z=component(23,2);
     let eye=Ray{x:subf(component(param,0),x),y:subf(component(param,1),y),z:subf(component(param,2),z)};
     let view=norm(eye);let distance=ext(31,dp(eye,eye));
-    let u=plus(x,scale(z,0.719));let v=plus(y,scale(z,0.933));
     let mode=component(22,3);let amount=component(22,2);
+    let hand=above(scale(mode,-1.0),1.5);
+    let u=branchValue(component(22,0),plus(x,scale(z,0.719)),hand);let v=branchValue(component(22,1),plus(y,scale(z,0.933)),hand);
     let tex=field(scale(u,3.8),scale(v,3.8));
     let grainA=field(scale(u,37.0),scale(v,37.0));
     var wear=grainA;
@@ -33,9 +34,11 @@ fn shade()->i64{
     let pattern=plus(scale(tex,0.55),scale(wear,0.45));
     let dx=Ray{x:deriv(x,207),y:deriv(y,207),z:deriv(z,207)};
     let dy=Ray{x:deriv(x,208),y:deriv(y,208),z:deriv(z,208)};
-    let n=norm(cross3(dx,dy));
+    let faceN=norm(cross3(dx,dy));
+    let curvedFace=above(ext(4,plus(mode,lit(1.0))),0.4);
+    let n=norm(Ray{x:branchValue(faceN.x,component(22,0),curvedFace),y:branchValue(faceN.y,component(22,1),curvedFace),z:branchValue(faceN.z,component(21,3),curvedFace)});
     let sign=ext(6,dp(n,view));
-    let bump=scale(amount,0.65);
+    let bump=branchValue(lit(0.038),scale(amount,0.38),hand);
     let normal=norm(Ray{x:plus(mulf(n.x,sign),mulf(bump,subf(grainA,lit(0.5)))),y:plus(mulf(n.y,sign),mulf(bump,subf(wear,lit(0.5)))),z:plus(mulf(n.z,sign),mulf(bump,subf(pattern,lit(0.5))))});
     let metal=sat(mulf(sat(scale(subf(amount,lit(0.2)),10.0)),plus(lit(0.42),scale(tex,0.55))));
     let rough=plus(lit(0.18),plus(scale(pattern,0.32),scale(inv(metal),0.29)));

@@ -81,8 +81,11 @@ fn neckMesh(x:f64,y:f64,z:f64,bob:f64){
             let theta=(i as f64)*0.261799;
             let c=cos(theta);let s=sin(theta);let d=cos(theta+0.261799);let e=sin(theta+0.261799);
             let f=z-a*0.41;let g=z-b*0.41;
-            meshTriangle(u+c*r,p,f+s*r,u+d*r,p,f+e*r,v+c*k,q,g+s*k);
-            meshTriangle(v+c*k,q,g+s*k,u+d*r,p,f+e*r,v+d*k,q,g+e*k);
+            let slope=(0.46*(1.0-a)+0.3454*sin(a*6.28))/(1.77+bob);let sx=(0.45+0.608*cos(a*3.2))/(1.77+bob);let sz=0.41/(1.77+bob);
+            let endSlope=(0.46*(1.0-b)+0.3454*sin(b*6.28))/(1.77+bob);let endX=(0.45+0.608*cos(b*3.2))/(1.77+bob);
+            let m=slope+c*sx+s*sz;let n=slope+d*sx+e*sz;
+            curved(u+c*r,p,f+s*r,c,m,s);curved(u+d*r,p,f+e*r,d,n,e);curved(v+c*k,q,g+s*k,c,endSlope+c*endX+s*sz,s);
+            curved(v+c*k,q,g+s*k,c,endSlope+c*endX+s*sz,s);curved(u+d*r,p,f+e*r,d,n,e);curved(v+d*k,q,g+e*k,d,endSlope+d*endX+e*sz,e);
             i+=1;
         }
         j+=1;

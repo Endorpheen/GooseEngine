@@ -41,6 +41,7 @@ var localMesh:bool=false;
 var localX:f64=0.0;var localY:f64=0.0;var localZ:f64=0.0;
 var syaw:f64=0.0;var cyaw:f64=1.0;var cpitch:f64=1.0;var spitch:f64=0.0;
 fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
+    if buffered==4096{flushMesh();}
     let i=buffered*12;
     data[i]=x as f32;data[i+1]=y as f32;data[i+2]=z as f32;data[i+3]=1.0;
     if localMesh{
@@ -53,8 +54,8 @@ fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
     data[i+4]=(red*light) as f32;data[i+5]=(green*light) as f32;data[i+6]=(blue*light) as f32;data[i+7]=1.0;
     data[i+8]=(u*density) as f32;data[i+9]=(v*density) as f32;data[i+10]=grain as f32;
     data[i+11]=surfaceMode as f32;
+    if localMesh{data[i+11]= -2.0;data[i+8]=(x+z*0.52) as f32;data[i+9]=(y+z*0.87) as f32;}
     buffered+=1;countV+=1;
-    if buffered==4096 {flushMesh();}
 }
 // Parametric quad defined by a corner and two edges.
 fn face(x:f64,y:f64,z:f64,a:f64,b:f64,c:f64,d:f64,e:f64,f:f64,l:f64){
@@ -78,13 +79,19 @@ fn meshTriangle(x:f64,y:f64,z:f64,a:f64,b:f64,c:f64,d:f64,e:f64,f:f64){
     let l=0.67+0.32*(nx*0.49+ny*0.78-nz*0.39)/sqrt(nx*nx+ny*ny+nz*nz+0.000000001);
     point(x,y,z,x,y,l);point(a,b,c,a,b,l);point(d,e,f,d,e,l);
 }
-// Ellipsoid with sloped axis, faceted normals and optional taper.
+// Store smooth normals in the spare alpha and UV lanes of untextured lofts.
+fn curved(x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
+    if buffered==4096{flushMesh();}
+    let i=buffered*12;let inv=1.0/sqrt(nx*nx+ny*ny+nz*nz+0.000000001);
+    point(x,y,z,0.0,0.0,0.86);
+    data[i+7]=(nz*inv) as f32;data[i+8]=(nx*inv) as f32;data[i+9]=(ny*inv) as f32;data[i+11]= -1.0;
+}
 fn oval(x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
     var j:i64=0;
     var rings:i64=5;if n>=13{rings=11;}
     while j<rings {
         let step=3.141592654/(rings as f64);let p=(j as f64)*step-1.570796327;let q=p+step;
-        let s=sin(p);let t=sin(q);let r=cos(p)*(1.0-s*taper);let k=cos(q)*(1.0-t*taper);
+        let cp=cos(p);let cq=cos(q);let s=sin(p);let t=sin(q);let r=cp*(1.0-s*taper);let k=cq*(1.0-t*taper);
         let low=y+h*s;let high=y+h*t;
         var i:i64=0;
         while i<n {
@@ -92,8 +99,12 @@ fn oval(x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
             let u=w*cos(a);let v=d*sin(a);let g=w*cos(b);let f=d*sin(b);
             let ax=x+r*u+lean*s;let az=z+r*v;let bx=x+r*g+lean*s;let bz=z+r*f;
             let cx=x+k*u+lean*t;let cz=z+k*v;let dx=x+k*g+lean*t;let dz=z+k*f;
-            meshTriangle(ax,low,az,cx,high,cz,bx,low,bz);
-            meshTriangle(bx,low,bz,cx,high,cz,dx,high,dz);
+            let nx=u/(w*w);let nz=v/(d*d);let mx=g/(w*w);let mz=f/(d*d);
+            let bottom=s*(1.0-s*taper)+taper*cp*cp;let top=t*(1.0-t*taper)+taper*cq*cq;
+            let ay=(bottom-lean*nx*cp)/h;let by=(bottom-lean*mx*cp)/h;
+            let cy=(top-lean*nx*cq)/h;let dy=(top-lean*mx*cq)/h;
+            curved(ax,low,az,nx*cp,ay,nz*cp);curved(cx,high,cz,nx*cq,cy,nz*cq);curved(bx,low,bz,mx*cp,by,mz*cp);
+            curved(bx,low,bz,mx*cp,by,mz*cp);curved(cx,high,cz,nx*cq,cy,nz*cq);curved(dx,high,dz,mx*cq,dy,mz*cq);
             i+=1;
         }
         j+=1;
