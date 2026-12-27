@@ -199,7 +199,7 @@ fn graphics(){
     layoutHandle=read64(out);
     let st=record(18);
     let vs=shader(true);
-    var fs:i64=0;if !makingDepth{fs=shader(false);}
+    var fs:i64=0;if !makingDepth && !depthOnly{fs=shader(false);}
     put(st+20,1);wide(st+24,vs);wide(st+32,cs("main\0"));
     put(st+48,18);put(st+68,16);wide(st+72,fs);wide(st+80,cs("main\0"));
     let binding=record(0);put(binding+4,48);
@@ -227,6 +227,7 @@ fn graphics(){
         memcpy(addr(ba+32),addr(ba),32);
     }
     if !post && !makingDepth && rayMode>=2 {put(blend+28,2);put(ba+60,15);}
+    if depthOnly{put(gp+20,1);put(ba+28,0);put(ba+60,0);}
     if makingDepth{put(gp+20,1);put(blend+28,0);wide(blend+32,0);}
     check(vkCreateGraphicsPipelines(device,0,1,addr(gp),0,addr(out)));
     pipeline=read64(out);

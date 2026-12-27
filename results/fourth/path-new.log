@@ -1,0 +1,52 @@
+ALSA stereo 48000
+Parallel audio worker
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Vulkan host import / MIT-SHM
+Virtual geometry pages 112
+GPU draw packets 953
+Warmup vertices 236541
+Fixed simulation 60 Hz
+Quality 3
+Final vertices 236541
+Drawn detail pages 60
+Fine detail pages 60
+Page uploads 60
+Width 3840
+Height 2160
+Frames 60
+Elapsed us 1437568
+FPS x100 4173
+Frame us 23959
+Boss attacks 0
+Damage events 0
+Player health 100
+Phase 1
+Hits 0
+Max feet mm 0
+End Z mm -6400
+Yaw mrad 0
+Simulation us 539
+Mixer us 450
+Boss mesh us 5612
+Other mesh us 1248
+Submit and wait us 12940
+Display us 304
+CPU pct x100 5855
+GPU device pct x100 9540
+NVML samples 5
+GPU command us 20947
+Timestamp pairs 60
+p50 us 22775
+p95 us 23985
+p99 us 49735
+Worst us 49737
+Stddev us 3956
+Over 16.67 ms 59
+Visible packets 694
+Peak RSS KiB 367624
+NVML graphics bytes 443777024
+ALSA frames 72000
+Dropped frames 0

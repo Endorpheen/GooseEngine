@@ -19,11 +19,15 @@ var sampler:i64=0;
 var setLayout:i64=0;
 var setPool:i64=0;
 var desc:i64=0;
+var depthOnly:bool=false;var earlyPipe:i64=0;var earlyLayout:i64=0;
 var firePass:bool=false;var firePipeline:i64=0;var fireLayout:i64=0;var fireStart:i64=0;
 fn preparePost(){
     post=false;shadowTarget();targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
     hdrLayout=layoutHandle;hdrPipeline=pipeline;
+    if option("GOOSE_PREPASS\0",1)!=0{
+        depthOnly=true;graphics();earlyPipe=pipeline;earlyLayout=layoutHandle;depthOnly=false;
+    }
     preparePyramid();
     firePass=true;graphics();fireLayout=layoutHandle;firePipeline=pipeline;firePass=false;
     let out=record(0);
@@ -47,6 +51,7 @@ fn preparePost(){
     post=true;targets();graphics();
 }
 fn releasePost(){
+    if earlyPipe!=0{vkDestroyPipeline(device,earlyPipe,0);vkDestroyPipelineLayout(device,earlyLayout,0);earlyPipe=0;}
     vkDestroyPipeline(device,firePipeline,0);vkDestroyPipelineLayout(device,fireLayout,0);
     vkDestroyPipeline(device,hdrPipeline,0);vkDestroyPipelineLayout(device,hdrLayout,0);
     freeShadow();
@@ -59,6 +64,13 @@ fn releasePost(){
 }
 fn renderWorld(){
     vkCmdBeginRenderPass(commands,addr(hdrInfo),0);
+    if earlyPipe!=0{
+        vkCmdBindPipeline(commands,0,earlyPipe);
+        vkCmdPushConstants(commands,earlyLayout,17,0,128,addr(matrix));
+        vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
+        vkCmdDraw(commands,fireStart-staticCount,1,staticCount+dynamicBase,0);
+        staticDraw();
+    }
     vkCmdBindPipeline(commands,0,hdrPipeline);
     if shadowed(){vkCmdBindDescriptorSets(commands,0,hdrLayout,0,1,addr(lightSet),0,0);}
     if rayMode!=0{vkCmdBindDescriptorSets(commands,0,hdrLayout,traceSetIndex(),1,addr(raySet),0,0);}

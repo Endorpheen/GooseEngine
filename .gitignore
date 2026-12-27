@@ -22,3 +22,4 @@ core
 core.*
 !results/modern/*.log
 !results/third/*.log
+!results/fourth/*.log
