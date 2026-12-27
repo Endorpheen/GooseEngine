@@ -50,6 +50,7 @@ fn main(){
     logNum("Collider count %ld\n\0",total);
     testBathRoute();
     testRig();
+    testCanopy();
     testSkinHierarchy();
     testEncounter();
     fightSequence();
@@ -107,4 +108,19 @@ fn testSkinHierarchy(){
     bindPair(1,5,2);weightVertex(0,0.0,0.67875,0.0,0.0);
     if bindWeights[..][0]!=7.0 || bindWeights[..][1]!=10.0 || absf((bindWeights[..][2] as f64)-0.5)>0.00001{finish(183);}
     puts(cs("PASS parent transforms, joint pivot and blended neck indices\0"));
+}
+fn testCanopy(){
+    eyeX=64.0;eyeZ=14.0;feet=0.0;vy=0.0;yaw=0.0;pitch=0.0;
+    var i:i64=0;while i<600{movePlayer(0.008,1.0,0.0,false);i+=1;}
+    if eyeZ<40.5{finish(185);}
+    i=0;while i<600{movePlayer(0.008,-1.0,0.0,false);i+=1;}
+    if eyeZ>14.1{finish(186);}
+    puts(cs("PASS pool to canopy and back through the same collision world\0"));
+    i=0;while i<200{fabricTick((i as f64)*0.016);i+=1;}
+    var energy:f64=0.0;i=0;while i<1540{
+        let d=clothZ[..][i];if i%11==0 && d!=0.0{finish(187);}
+        if !(absf(d)<2.0){finish(188);}energy+=d*d;i+=1;
+    }
+    if energy<0.01 || clothZ[..][10]==clothZ[..][76]{finish(189);}
+    puts(cs("PASS fabric pin constraints, bounded displacement and independent edges\0"));
 }

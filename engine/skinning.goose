@@ -56,6 +56,10 @@ fn endRest(id:i64){
     flushMesh();restCount[id]=countV-restStart[id];restUsed=countV;bindingMesh=false;
 }
 fn beginSkinFrame(){
+    if singleScene{
+        awaitDraw();if inFlight{check(vkQueueWaitIdle(queue));}
+        dynamicBase=0;
+    }
     jobCount=0;skinnedVertices=0;paletteOffset=524288+slot*49152;
 }
 fn queueSkin(id:i64,bones:i64,flash:f64){

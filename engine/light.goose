@@ -150,8 +150,12 @@ fn shade()->i64{
     let ui=above(mode,9.5);let river=above(mode,1.5);
     let canopy=mulf(sat(scale(subf(x,lit(39.0)),0.18)),sat(scale(subf(z,lit(17.0)),0.21)));
     let glassRoof=above(scale(mode,-1.0),3.12);
-    let shafts=falloff(scale(sq(ext(13,plus(scale(plus(x,scale(y,0.65)),0.78),scale(z,0.23)))),3.37));
-    let skySun=ext2(26,sat(scale(dp(view,sun),-1.0)),lit(68.0));
+    let underSky=skyRegion(unpackRay(param));
+    let solar=evaluateSky(position,normal,view,rough,eye,t,leaf,underSky);
+    let skyEnd=fresh();let skySkip=fresh();pathBranch(glassRoof,skyEnd,skySkip);
+    let sight=norm(diff3(times3(view,lit(-1.0)),times3(normal,lit(0.017))));
+    let vault=pathMerge(celestialDome(sight,t),gray(lit(0.0)),skyEnd,skySkip);
+    let solarDay=sat(scale(orbitalDay(t),3.0));
     let underTile=above(branchValue(scale(y,-1.0),lit(0.0),tile),0.15);
     let causticEnd=fresh();let dry=fresh();pathBranch(underTile,causticEnd,dry);
     let bottomFlux=causticFlux(x,z,t,subf(lit(-0.15),y));
@@ -219,16 +223,18 @@ fn shade()->i64{
         lighting=branchValue(scaleLight,lighting,scutes);
         let chlorophyll=leafLight(base,normal,sun,view,veins,visibility,0.31+fire*0.69+ice*0.38);
         lighting=branchValue(plus(chlorophyll,scale(keyReflection,0.44)),lighting,leaf);
-        let clouds=plus(lit(0.125+0.32*cold),plus(scale(tex,0.18),scale(skySun,4.21+fire)));
-        lighting=branchValue(plus(scale(lighting,0.34),clouds),lighting,glassRoof);
-        let humid=mulf(canopy,mulf(shafts,sat(scale(distance,0.049))));
-        lighting=plus(lighting,scale(humid,0.138+fire*0.112));
+        let fill=plus(lit(0.123),scale(solarDay,0.145));
+        let skyLit=plus(mulf(base,scale(rayChannel(solar,i),0.72)),scale(rayChannel(sunGlints,i),0.48));
+        let illuminated=plus(plus(mulf(lighting,fill),skyLit),rayChannel(sunMist,i));
+        lighting=branchValue(blend(lighting,illuminated,canopy),lighting,underSky);
+        lighting=branchValue(plus(scale(lighting,0.081),rayChannel(vault,i)),lighting,glassRoof);
         let featherLight=plus(scale(incandescence,fire*2.88),scale(mulf(featherMask,sq(shaft)),cold*0.107));
         lighting=plus(lighting,featherLight);
         let litColor=branchValue(mulf(scale(sq(src),2.5),blend(lit(1.0),patina,stencilMask)),lighting,hot);
         let lavaColor=scale(molten,fire);
         let world=branchValue(lavaColor,litColor,river);
-        let air=plus(lit(sky),mulf(haze,plus(lit(cold),scale(lava,fire*2.7))));
+        let airBase=plus(lit(sky),mulf(haze,plus(lit(cold),scale(lava,fire*2.7))));
+        let air=branchValue(mulf(airBase,plus(lit(0.078),scale(solarDay,0.88))),airBase,underSky);
         rgb[i]=branchValue(src,blend(world,air,fog),ui);
         i+=1;
     }

@@ -163,6 +163,12 @@ fn procession(t:f64){
         else if u>21.0+arc && u<=42.0+arc{x=64.0+radius;z=29.5+u-21.0-arc;heading=3.141592654;}
         else if u>42.0+arc{heading=3.141592654+(u-42.0-arc)/radius;x=64.0-radius*cos(heading);z=50.5-radius*sin(heading);}
         var flag:i64= -1;if i%11==1{flag=f;f+=1;}
+        let rx=x-eyeX;let rz=z-eyeZ;let gap=sqrt(rx*rx+rz*rz);
+        if gap<2.74{
+            let tangent=rx*cos(heading)+rz*sin(heading);var sign:f64=1.0;if tangent<0.0{sign= -1.0;}
+            let away=sat01((2.74-gap)*0.82);let bend=sign*maxf(0.0,1.48-absf(tangent))*away*away*(3.0-2.0*away);
+            x+=cos(heading)*bend;z+=sin(heading)*bend;
+        }
         marchPose(x,z,t,i,flag,heading);i+=1;marching+=1;
     }
 }

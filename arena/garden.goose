@@ -30,32 +30,31 @@ fn domeVertex(a:f64,p:f64,r:f64)->Joint{
     return joint(64.0+cos(a)*r*cos(p),5.2+r*sin(p),40.0+sin(a)*r*cos(p));
 }
 fn glassPoint(a:Joint){point(a.x,a.y,a.z,a.x,a.z,1.0);}
-fn dome(){
+fn dome(ribs:bool){
     var i:i64=0;while i<48{
         let a=(i as f64)*0.130899694;let b=a+0.130899694;
         var j:i64=0;while j<12{
             let p=(j as f64)*0.130899694;let q=p+0.130899694;
             let u=domeVertex(a,p,21.5);let v=domeVertex(b,p,21.5);
             let w=domeVertex(a,q,21.5);let end=domeVertex(b,q,21.5);
-            if j<10{
+            if !ribs{
                 surfaceMode= -3.2;material(0.59,0.85,0.76,0.024);
                 glassPoint(u);glassPoint(v);glassPoint(w);glassPoint(v);glassPoint(w);glassPoint(end);
                 surfaceMode=0.0;
             }
             material(0.203,0.345,0.247,0.42);
-            if i%2==0{tube(u.x,u.y,u.z,w.x,w.y,w.z,0.104,6);}
-            if j%2==0{tube(u.x,u.y,u.z,v.x,v.y,v.z,0.077,6);}
+            if ribs && i%2==0{tube(u.x,u.y,u.z,w.x,w.y,w.z,0.104,6);}
+            if ribs && j%2==0{tube(u.x,u.y,u.z,v.x,v.y,v.z,0.077,6);}
             j+=1;
         }
         let u=domeVertex(a,0.0,21.5);let v=domeVertex(b,0.0,21.5);
-        if u.z>20.8 && v.z>20.8{
+        if !ribs && u.z>20.8 && v.z>20.8{
             material(0.152,0.319,0.218,0.34);tube(u.x,0.0,u.z,u.x,u.y,u.z,0.109,6);
             surfaceMode= -3.2;material(0.59,0.81,0.78,0.023);
             face(u.x,0.0,u.z,v.x-u.x,0.0,v.z-u.z,0.0,5.2,0.0,1.0);surfaceMode=0.0;
         }
         i+=1;
     }
-    material(1.48,1.57,1.64,0.0);oval(64.0,25.44,40.0,5.9,0.59,5.9,0.0,0.0,40);
 }
 // A bowed, tapered blade with paired coordinates along the central vein.
 fn bladePoint(x:f64,y:f64,z:f64,a:f64,len:f64,r:f64,arch:f64,f:f64,s:f64){
