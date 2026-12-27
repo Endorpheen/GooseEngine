@@ -3,11 +3,11 @@ fn testEncounter(){
     resetBoss();page=0;health=100;bossHP=60;damage=0.0;feet=0.0;
     eyeX=0.0;eyeY=1.72;eyeZ= -6.4;
     bakeNavigation();findRoute(26.0,-7.75);
-    if route[cell(0.0,0.0)]<0{finish(61);}
+    if route[..][cell(0.0,0.0)]<0{finish(61);}
     var q=cell(0.0,0.0);var steps:i64=0;
     while q!=goalCell && steps<300{
-        let b=route[q];
-        if b<0 || blocked[b]{finish(62);}
+        let b=route[..][q];
+        if b<0 || blocked[..][b]{finish(62);}
         q=b;steps+=1;
     }
     if q!=goalCell{finish(63);}

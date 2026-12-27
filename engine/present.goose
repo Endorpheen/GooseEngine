@@ -108,7 +108,7 @@ fn swapCopy(){
     vkCmdPipelineBarrier(commands,1,4096,0,0,0,0,0,1,addr(b));
     vkCmdBlitImage(commands,colorImage,6,h,7,1,addr(transfer),1);
     let a=b+96;
-    memcpy(addr(a),addr(b),72);put(a+16,4096);put(a+20,0);put(a+24,7);put(a+28,1000001002);
+    copyRecord(a,b,72);put(a+16,4096);put(a+20,0);put(a+24,7);put(a+28,1000001002);
     vkCmdPipelineBarrier(commands,4096,8192,0,0,0,0,0,1,addr(a));
 }
 fn swapPresent(){

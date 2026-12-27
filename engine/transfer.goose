@@ -54,7 +54,7 @@ fn setupTransfer(){
         check(vkCreateFence(device,addr(record(8)),0,addr(s+8)));
         let info=s+32;put(info,4);put(info+16,1);linkAt(info+24,s);put(s+16,1);linkAt(info+32,s+16);
         put(info+40,1);linkAt(info+48,transferLists+i*8);
-        let area=record(0);memcpy(addr(area),addr(region),56);wide(area,i*pixelStride);
+        let area=record(0);copyRecord(area,region,56);wide(area,i*pixelStride);
         var source=colorImage;if i==1{source=read64(extraColor+8);}
         check(vkBeginCommandBuffer(cmd,addr(record(42))));
         if transferQueries!=0{vkCmdWriteTimestamp(cmd,1,transferQueries,i*2);}

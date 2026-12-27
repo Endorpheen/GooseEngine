@@ -50,7 +50,7 @@ fn rayFeatures(dc:i64,physical:i64,version:i64){
     linkAt(dc+8,rq);linkAt(rq+8,acc);linkAt(acc+8,bda);
     put(rq+16,1);put(acc+16,1);put(bda+16,1);
     let list=record(0);let n=get(dc+48);
-    if n>0{memcpy(addr(list),read64(dc+56),8*n);}
+    if n>0{copyRecord(list,read64(dc+56)-addr(0),8*n);}
     wide(list+8*n,cs("VK_KHR_ray_query\0"));
     wide(list+8*n+8,cs("VK_KHR_acceleration_structure\0"));
     wide(list+8*n+16,cs("VK_KHR_deferred_host_operations\0"));

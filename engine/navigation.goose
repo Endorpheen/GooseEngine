@@ -30,8 +30,8 @@ fn cast(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,r:f64)->f64{
 // Half-metre cells for a hovering actor. Obstacles are expanded by body radius.
 var blocked:bool[46464];
 var altitude:f64[46464];
-var route:i64[46464];
-var frontier:i64[46464];
+var route:i32[46464];
+var frontier:i32[46464];
 var queued:i64=0;
 var goalCell:i64= -1;
 fn cell(x:f64,z:f64)->i64{
@@ -67,7 +67,7 @@ fn bakeNavigation(){
 }
 fn visitCell(from:i64,to:i64){
     if to<0 || to>=46464 || blocked[..][to] || route[..][to]>=0{return;}
-    route[to]=from;frontier[queued]=to;queued+=1;
+    route[to]=from as i32;frontier[queued]=to as i32;queued+=1;
 }
 fn findRoute(x:f64,z:f64){
     let target=cell(x,z);
@@ -87,7 +87,7 @@ fn findRoute(x:f64,z:f64){
     queued=0;visitCell(goal,goal);
     var head:i64=0;
     while head<queued{
-        let cur=frontier[..][head];head+=1;
+        let cur=frontier[..][head] as i64;head+=1;
         if cur%264>0{visitCell(cur,cur-1);}
         if cur%264<263{visitCell(cur,cur+1);}
         visitCell(cur,cur+264);visitCell(cur,cur-264);
@@ -96,9 +96,9 @@ fn findRoute(x:f64,z:f64){
 }
 fn waypoint(at:i64)->i64{
     if route[..][at]<0{return at;}
-    var q=route[..][at];var i:i64=0;
+    var q=route[..][at] as i64;var i:i64=0;
     while i<3{
-        let b=route[..][q];
+        let b=route[..][q] as i64;
         if b==q{break;}
         let mid=cell((gridX(at)+gridX(b))*0.5,(gridZ(at)+gridZ(b))*0.5);
         if blocked[..][mid] || blocked[..][at/264*264+b%264] || blocked[..][b/264*264+at%264]{break;}

@@ -5,7 +5,6 @@ extern fn snd_pcm_set_params(p:i64,format:i32,access:i32,ch:i32,rate:i32,resampl
 extern fn snd_pcm_writei(p:i64,data:i64,n:i64)->i64;
 extern fn snd_pcm_recover(p:i64,err:i32,silent:i32)->i32;
 extern fn snd_pcm_close(p:i64)->i32;
-extern fn memmove(dst:i64,src:i64,n:i64)->i64;
 struct Voice {kind:i64,x:f64,y:f64,z:f64,volume:f64,age:i64,span:i64,l:f64,r:f64}
 var voices:Voice[32];
 var voiceNext:i64=0;
@@ -91,8 +90,11 @@ fn voiceSample(k:i64,t:f64,p:f64,n:f64)->f64{
     return e*n;
 }
 fn renderSound(frames:i64){
+    if film!=0 && settings[23]>0{voiceBlock(frames,cuePCM[..0]);}
+    mixPreparedSound(frames);
+}
+fn mixPreparedSound(frames:i64){
     let voiced=film!=0 && settings[23]>0;
-    if voiced{voiceBlock(frames);}
     var activeIDs:i64[32];var playing:i64=0;
     var poolVoices=voices[..];
     var j:i64=0;
@@ -161,12 +163,13 @@ fn renderSound(frames:i64){
     if pcm!=0{
         let ptr=unsafe_c_bits(unsafe_c_address<c_ptr<i16>>(pendingAudio[0])) as i64;
         if pendingFrames+frames>16384{lostFrames+=pendingFrames;pendingFrames=0;}
-        memcpy(ptr+pendingFrames*4,dataPtr,frames*4);pendingFrames+=frames;
+        var q:i64=0;while q<frames*2{pendingAudio[pendingFrames*2+q]=samples[..][q];q+=1;}
+        pendingFrames+=frames;
         let wrote=snd_pcm_writei(pcm,ptr,pendingFrames);
         if wrote<0 && wrote!= -11 {snd_pcm_recover(pcm,wrote as i32,1);}
         if wrote>0{
             audioWritten+=wrote;pendingFrames-=wrote;
-            if pendingFrames>0 {memmove(ptr,ptr+wrote*4,pendingFrames*4);}
+            q=0;while q<pendingFrames*2{pendingAudio[q]=pendingAudio[..][q+wrote*2];q+=1;}
         }
     }
 }

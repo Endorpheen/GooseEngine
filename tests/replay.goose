@@ -42,7 +42,7 @@ fn queueMotion(){
     if motionEventCount==0 || display==0 || page!=0 || !captured{return;}
     // Model bursts in the client-side X queue without injecting global input.
     // The last event returns to center, keeping the camera route reproducible.
-    memset(addr(event),0,192);put(event,6);wide(event+24,display);wide(event+32,window);
+    clearRecord(event,192);put(event,6);wide(event+24,display);wide(event+32,window);
     var i:i64=0;
     while i<motionEventCount{
         put(event+64,displayW/2+i%13);put(event+68,displayH/2+i%5);

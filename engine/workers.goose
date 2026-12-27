@@ -14,11 +14,17 @@ fn waitSignal(p:i64){
     while sem_wait(addr(p))!=0{}
 }
 export fn mixWorker(ctx:c_ptr<void>)->c_ptr<void>{
+    var tracks:i16[1474560];
+    let n=(offsets[15]-offsets[0])/2;
+    let f=fopen(cs("/proc/self/exe\0"),cs("rb\0"));if f==0{finish(141);}
+    if n<=0 || n>1474560 || fseek(f,offsets[0],0)!=0 || fread(unsafe_c_bits(unsafe_c_address<c_ptr<i16>>(tracks[0])) as i64,2,n,f)!=n{finish(145);}
+    fclose(f);sem_post(addr(mixQueue+32));
     while true{
         waitSignal(mixQueue);
         let frames=get(mixQueue+80);
         if frames==0{break;}
-        renderSound(frames);sem_post(addr(mixQueue+32));
+        if film!=0 && settings[23]>0{voiceBlock(frames,tracks[..n]);}
+        mixPreparedSound(frames);sem_post(addr(mixQueue+32));
     }
     return ctx;
 }
@@ -29,7 +35,7 @@ fn startWorker(){
     if sem_init(addr(mixQueue+32),0,0)!=0{sem_destroy(addr(mixQueue));return;}
     let entry=unsafe_c_callback<MixerEntry>(mixWorker);
     hasWorker=pthread_create(addr(mixQueue+64),0,entry,null)==0;
-    if hasWorker{puts(cs("Parallel audio worker\0"));}
+    if hasWorker{waitSignal(mixQueue+32);puts(cs("Parallel audio worker\0"));}
     else{sem_destroy(addr(mixQueue));sem_destroy(addr(mixQueue+32));}
 }
 fn submitMix(n:i64){

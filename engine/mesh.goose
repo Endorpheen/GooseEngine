@@ -28,7 +28,7 @@ fn flushMesh(){
     if buffered==0{return;}
     if vertexMap==0{buffered=0;return;}
     if (pendingDraw && countV-staticCount>450000) || countV+dynamicBase>1320000 {finish(11);}
-    memcpy(vertexMap+(countV-buffered+dynamicBase)*48,unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(data[0])) as i64,buffered*48);
+    uploadVertices(vertexMap+(countV-buffered+dynamicBase)*48,data[..buffered*12]);
     buffered=0;
 }
 var red:f64=1.0;
@@ -103,9 +103,9 @@ fn curved(x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
     if modelOn{data[i+8]=((nx*rotC-nz*rotS)*inv) as f32;data[i+7]=((nx*rotS+nz*rotC)*inv) as f32;}
 }
 fn oval(x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
-    rigOval(-1,x,y,z,w,h,d,lean,taper,n);
+    rigOval(data[..],-1,x,y,z,w,h,d,lean,taper,n);
 }
-fn rigOval(id:i64,x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
+fn rigOval(poseData:f32[:],id:i64,x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
     var j:i64=0;
     var rings:i64=5;if n>=13{rings=11;}
     while j<rings {
@@ -122,8 +122,8 @@ fn rigOval(id:i64,x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
             let bottom=s*(1.0-s*taper)+taper*cp*cp;let top=t*(1.0-t*taper)+taper*cq*cq;
             let ay=(bottom-lean*nx*cp)/h;let by=(bottom-lean*mx*cp)/h;
             let cy=(top-lean*nx*cq)/h;let dy=(top-lean*mx*cq)/h;
-            smoothVertex(id,ax,low,az,nx*cp,ay,nz*cp);smoothVertex(id,cx,high,cz,nx*cq,cy,nz*cq);smoothVertex(id,bx,low,bz,mx*cp,by,mz*cp);
-            smoothVertex(id,bx,low,bz,mx*cp,by,mz*cp);smoothVertex(id,cx,high,cz,nx*cq,cy,nz*cq);smoothVertex(id,dx,high,dz,mx*cq,dy,mz*cq);
+            smoothVertex(poseData,id,ax,low,az,nx*cp,ay,nz*cp);smoothVertex(poseData,id,cx,high,cz,nx*cq,cy,nz*cq);smoothVertex(poseData,id,bx,low,bz,mx*cp,by,mz*cp);
+            smoothVertex(poseData,id,bx,low,bz,mx*cp,by,mz*cp);smoothVertex(poseData,id,cx,high,cz,nx*cq,cy,nz*cq);smoothVertex(poseData,id,dx,high,dz,mx*cq,dy,mz*cq);
             i+=1;
         }
         j+=1;
@@ -143,4 +143,10 @@ fn sleeve(x:f64,y:f64,z:f64,r:f64,endRadius:f64,length:f64,n:i64){
 }
 fn setEmitter(x:f64,y:f64,z:f64,power:f64){
     floatAt(matrix+80,x);floatAt(matrix+84,y);floatAt(matrix+88,z);floatAt(matrix+92,power);
+}
+// The source stays in Goose storage. Only the mapped Vulkan destination
+// belongs to the driver. The source pointer is borrowed for this call.
+fn uploadVertices(destination:i64,source:const f32[:]){
+    if source.len==0{return;}
+    memcpy(destination,unsafe_c_bits(unsafe_c_slice_data<c_ptr<const f32>>(source)) as i64,source.len*4);
 }

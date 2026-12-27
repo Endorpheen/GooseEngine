@@ -1,8 +1,8 @@
 fn panel(x:f64,y:f64,z:f64,w:f64,h:f64){
     definePage(x,y,z,sqrt(w*w+h*h)*0.55);
-    var detail:i64=0;
-    while detail<=1{
-        startDetail(detail);
+    pageW[pageTotal-1]=w;pageH[pageTotal-1]=h;
+}
+fn panelMesh(x:f64,y:f64,z:f64,w:f64,h:f64,detail:i64){
         let rim=0.042;
         var s:f64= -1.0;
         while s<=1.0{
@@ -27,8 +27,6 @@ fn panel(x:f64,y:f64,z:f64,w:f64,h:f64){
                 i+=1;
             }
         }
-        endDetail();detail+=1;
-    }
 }
 fn detailPages(){
     if !streaming{return;}

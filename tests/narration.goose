@@ -22,6 +22,23 @@ fn checkNarration(){
     if energy(0)!=0.0{finish(150);}
     settings[23]=8;finishFilm();renderSound(2048);
     if energy(0)!=0.0{finish(151);}
-    free(bank);bank=0;
     puts(cs("PASS isolated dialogue volume and immediate skip silence\0"));
+    checkThreadDialogue();
+}
+// Compare the serial cue cache against the full, worker-local PCM array.
+fn checkThreadDialogue(){
+    startWorker();if !hasWorker{return;}
+    var sampleBlock:f64[800];var id:i64=0;
+    while id<15{
+        film=1;if id>=9{film=2;}if id>=12{film=3;}
+        filmTime=cueStart(id)+0.4;silenceVoice();voiceBlock(800,cuePCM[..0]);
+        if voiceLine!=id{finish(176);}
+        var j:i64=0;while j<800{sampleBlock[j]=narration[..][j];j+=1;}
+        silenceVoice();submitMix(800);completeMix();
+        if voiceLine!=id{finish(177);}
+        j=0;while j<800{if sampleBlock[..][j]!=narration[..][j]{finish(178);}j+=1;}
+        id+=1;
+    }
+    stopWorker();film=0;silenceVoice();
+    puts(cs("PASS all 15 dialogue blocks match the serial and threaded storage paths\0"));
 }

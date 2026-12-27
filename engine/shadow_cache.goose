@@ -15,7 +15,7 @@ fn prepareStaticDepth(rp:i64,attachment:i64){
     put(attachment+12,0);put(attachment+28,3);
     let out=record(0);
     check(vkCreateRenderPass(device,addr(rp),0,addr(out)));loadPass=read64(out);
-    loadInfo=record(0);memcpy(addr(loadInfo),addr(lightInfo),80);wide(loadInfo+16,loadPass);
+    loadInfo=record(0);copyRecord(loadInfo,lightInfo,80);wide(loadInfo+16,loadPass);
     depthBarrier=record(45);put(depthBarrier+32,4294967295);put(depthBarrier+36,4294967295);
     put(depthBarrier+48,2);put(depthBarrier+56,1);put(depthBarrier+64,1);
     depthCopy=record(2);put(depthCopy+12,1);put(depthCopy+28,2);put(depthCopy+40,1);

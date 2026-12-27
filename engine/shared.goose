@@ -36,7 +36,7 @@ fn enableShared(dc:i64,physical:i64){
         if strcmp(addr(list+i*260),name)==0{shared=true;break;}
         i+=1;
     }
-    memset(addr(list),0,get(n)*260);
+    clearRecord(list,get(n)*260);
     if shared{
         wide(n,name);wide(n+8,cs("VK_KHR_external_memory\0"));
         put(dc+48,2);linkAt(dc+56,n);

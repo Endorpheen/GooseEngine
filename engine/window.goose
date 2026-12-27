@@ -133,7 +133,7 @@ fn axis(a:i64,b:i64)->f64{
 }
 fn beginGraphics(){
     cursor=savedCursor;
-    memset(addr(cursor),0,1048576-cursor);
+    clearRecord(cursor,1048576-cursor);
     openWindow();
     if display!=0 {
         let extInfo=record(0);

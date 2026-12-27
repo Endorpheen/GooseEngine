@@ -176,7 +176,7 @@ fn targets(){
     let out=record(0);
     if !post && rayMode>=2{
         indirectImage=target(97,20,1);wide(views+16,read64(indirectImage));
-        memcpy(addr(a+72),addr(a),36);put(a+104,5);put(rp+20,3);
+        copyRecord(a+72,a,36);put(a+104,5);put(rp+20,3);
         linkAt(sub+48,refs+16);put(refs+16,1);put(refs+20,3);put(refs+8,2);put(refs+12,2);put(sub+24,2);
         put(dep+12,4224);put(dep+20,2080);
     }
@@ -228,7 +228,7 @@ fn graphics(){
     linkAt(gp+88,blend);wide(gp+104,layoutHandle);wide(gp+112,renderPass);
     if firePass{
         put(depth+24,0);put(ba,1);put(ba+4,1);put(ba+8,7);put(ba+20,1);
-        memcpy(addr(ba+32),addr(ba),32);
+        copyRecord(ba+32,ba,32);
     }
     if !post && !makingDepth && rayMode>=2 {put(blend+28,2);put(ba+60,15);}
     if post{wide(gp+80,0);}
@@ -269,7 +269,7 @@ fn prepareScene(){
     passInfo=record(43);wide(passInfo+16,renderPass);wide(passInfo+24,framebuffer);
     put(passInfo+40,width);put(passInfo+44,height);put(passInfo+48,2);
     let clear=record(0);put(clear+16,0x3f800000);linkAt(passInfo+56,clear);
-    hdrInfo=record(0);memcpy(addr(hdrInfo),addr(passInfo),64);wide(hdrInfo+16,hdrPass);wide(hdrInfo+24,hdrFrame);
+    hdrInfo=record(0);copyRecord(hdrInfo,passInfo,64);wide(hdrInfo+16,hdrPass);wide(hdrInfo+24,hdrFrame);
     if rayMode>=2{put(hdrInfo+48,3);}
     region=record(0);put(region+16,1);put(region+28,1);
     put(region+44,width);put(region+48,height);put(region+52,1);

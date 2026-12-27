@@ -44,3 +44,10 @@ fn now()->f64 {
 fn minf(a:f64,b:f64)->f64 {if a<b{return a;}return b;}
 fn maxf(a:f64,b:f64)->f64 {if a>b{return a;}return b;}
 fn clamp(a:f64,l:f64,h:f64)->f64 {return minf(h,maxf(a,l));}
+// Copies between aligned Vulkan records stay inside the checked Goose array.
+fn copyRecord(dst:i64,src:i64,bytes:i64){
+    var i:i64=0;while i<bytes{put(dst+i,get(src+i));i+=4;}
+}
+fn clearRecord(dst:i64,bytes:i64){
+    var i:i64=0;while i<bytes{put(dst+i,0);i+=4;}
+}

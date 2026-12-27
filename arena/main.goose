@@ -179,5 +179,5 @@ fn main(){
         logNum("End Z mm %ld\n\0",(eyeZ*1000.0) as i64);logNum("Yaw mrad %ld\n\0",(yaw*1000.0) as i64);
         if profiling{reportMetrics();packetStats();memoryReport();}
     }
-    saveGame();stopGraphics();stopRigs();stopGeometry();stopWorker();closeSound();free(bank);logNum("Narrated cues %ld\n\0",spoken);finish(0);
+    saveGame();stopGraphics();stopRigs();stopGeometry();stopWorker();closeSound();logNum("Narrated cues %ld\n\0",spoken);finish(0);
 }
