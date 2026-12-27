@@ -54,8 +54,8 @@ fn main(){
         if wing<=0.0{soundAt(7,actors[0].x,1.8,actors[0].z,2.6);wing=1.5;}
         if bubble<=0.0{soundAt(11,3.55*cos(ambient*2.7),0.0,eyeZ+sin(ambient)*3.0,0.28);bubble=0.47+0.19*sin(ambient*3.0);}
         if !active && page!=0{
-            yaw=0.37+0.095*sin(ambient*0.23);pitch=0.073;
-            eyeX= -3.48+0.25*cos(ambient*0.21);eyeZ= -4.43;eyeY=1.53+sin(ambient*0.31)*0.09;
+            yaw=0.189+0.058*sin(ambient*0.23);pitch=0.073;
+            eyeX= -3.61+0.12*cos(ambient*0.21);eyeZ= -5.42;eyeY=1.72+sin(ambient*0.31)*0.09;
             animate(ambient);
         }else if page==0{
             var remaining=delta;

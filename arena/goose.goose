@@ -1,83 +1,177 @@
-fn flame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64){
-    var j:i64=0;
-    while j<5{
-        let a=(j as f64)*1.256637;let b=a+1.256637;
-        let u=x+r*cos(a);let v=z+r*sin(a);let p=x+r*cos(b);let q=z+r*sin(b);
-        let m=x+r*0.52*cos(a)+bend*0.18;let n=z+r*0.52*sin(a);
-        let g=x+r*0.52*cos(b)+bend*0.18;let f=z+r*0.52*sin(b);
-        let k=y+h*0.49;
-        material(2.9,1.12,0.07,0.07);
-        meshTriangle(u,y,v,p,y,q,m,k,n);
-        material(2.6,0.56,0.01,0.05);
-        meshTriangle(p,y,q,m,k,n,g,k,f);
-        material(2.9,0.24,0.007,0.05);
-        meshTriangle(m,k,n,g,k,f,x+bend,y+h,z);
-        j+=1;
+// Each vane has a convex spine and a curved, split trailing edge.
+fn quill(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,widthQ:f64,curl:f64,heat:f64){
+    let invLen=widthQ/sqrt(dx*dx+dy*dy+0.001);
+    let wx= -dy*invLen;let wy=dx*invLen;
+    var px=x;var py=y;var pz=z;var pw:f64=0.16;
+    var i:i64=1;
+    while i<=6{
+        let t=(i as f64)/6.0;let bow=t*(1.0-t);
+        let qx=x+t*dx;let qy=y+t*dy+curl*bow;let qz=z+t*dz-0.44*bow;
+        let qw=sqrt(maxf(0.0,4.0*bow))*(1.15-t*0.57);
+        let coal=0.23+0.46*t+0.33*heat;
+        let glow=heat*t*t;
+        material(coal+glow*0.61,coal*0.47+0.08,coal*0.21+0.09,0.19);
+        if glow>0.63 {material(2.14,0.44+0.47*heat,0.057,0.06);}
+        var side:f64= -1.0;
+        while side<=1.0{
+            let a=px+side*pw*wx;let b=py+side*pw*wy;
+            let c=qx+side*qw*wx;let d=qy+side*qw*wy;
+            let l=0.78+0.18*side;
+            point(px,py,pz-0.042*pw,0.0,t-0.1667,l);point(a,b,pz,side,t-0.1667,0.52);point(qx,qy,qz-0.042*qw,0.0,t,l);
+            point(qx,qy,qz-0.042*qw,0.0,t,l);point(a,b,pz,side,t-0.1667,0.52);point(c,d,qz,side,t,0.67);
+            side+=2.0;
+        }
+        px=qx;py=qy;pz=qz;pw=qw;i+=1;
     }
 }
-fn porcelain(flash:f64){material(1.34+flash,1.16+flash,0.87+flash,0.084);}
-fn bird(t:f64){
-    let x=actors[0].x;let y=actors[0].y;let z=actors[0].z;
-    let hit=maxf(0.0,actors[0].life)*3.0;
-    let bob=sin(t*3.1)*0.064;
-    let neck=x-0.8+bob;
-    var side:f64=-1.0;
-    while side<=1.0{
-        let a=x+side*0.29;let b=z+side*0.29;
-        let step=maxf(0.0,side*sin(t*6.2))*0.14;
-        material(1.73,0.51,0.035,0.14);
-        box(a,y-0.69+step,b,0.116,0.63,0.116);
-        oval(a-0.1,y-1.0+step,b-0.075,0.29,0.091,0.21,0.08,0.24,7);
-        side+=2.0;
+fn flame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64){
+    surfaceMode=3.0;
+    var i:i64=0;
+    while i<3 {
+        let angle=(i as f64)*1.047;
+        let w=cos(angle)*r;let d=sin(angle)*r;
+        material(1.95,0.51,0.032,0.01);
+        point(x-w,y,z-d,0.0,0.0,1.0);point(x+w,y,z+d,1.0,0.0,1.0);point(x+bend-w,y+h,z-d,0.0,1.0,1.0);
+        point(x+bend-w,y+h,z-d,0.0,1.0,1.0);point(x+w,y,z+d,1.0,0.0,1.0);point(x+bend+w,y+h,z+d,1.0,1.0,1.0);
+        i+=1;
     }
-    porcelain(hit);
-    oval(x,y,z,1.03,0.65,0.63,0.14,0.07,12);
-    oval(x+0.85,y+0.29,z+0.1,0.41,0.29,0.31,0.39,0.55,7);
-    oval(neck+0.13,y+0.68,z-0.21,0.265,0.94,0.265,-0.16,0.27,10);
-    oval(neck-0.08,y+1.51+bob,z-0.26,0.41,0.39,0.39,0.015,0.04,11);
-    material(1.87,0.54,0.022,0.11);
-    oval(neck-0.45,y+1.43+bob,z-0.51,0.43,0.132,0.227,0.08,0.14,8);
-    material(0.86,0.17,0.014,0.02);
-    oval(neck-0.446,y+1.35+bob,z-0.51,0.386,0.063,0.202,0.065,0.0,8);
-    material(0.065,0.031,0.048,0.0);
-    oval(neck-0.175,y+1.59+bob,z-0.628,0.089,0.107,0.047,0.0,0.0,9);
-    oval(neck-0.599,y+1.48+bob,z-0.693,0.041,0.023,0.017,0.0,0.0,6);
-    gold();oval(neck-0.196,y+1.614+bob,z-0.669,0.031,0.038,0.019,0.0,0.0,6);
-    iron();oval(neck-0.184,y+1.713+bob,z-0.614,0.125,0.039,0.043,0.091,0.0,6);
-    iron();oval(neck+0.06,y+0.79,z-0.21,0.308,0.14,0.313,0.0,0.0,10);
-    ember();oval(neck+0.06,y+0.79,z-0.21,0.32,0.068,0.325,0.0,0.0,10);
-    side=-1.0;
+    surfaceMode=0.0;
+}
+fn wings(x:f64,y:f64,z:f64,t:f64){
+    var side:f64= -1.0;
     while side<=1.0{
-        let flap=0.22*sin(t*4.2);
-        var j:i64=0;
-        while j<7{
-            let k=(j as f64)*0.14;
-            material(1.52-k*0.22+hit,1.03-k*0.71+hit,0.53-k*0.49+hit,0.09);
-            oval(x+0.23+k*0.69,y+0.16+k*0.43+flap*k,z+side*(0.51+k*0.44),0.195-k*0.081,0.35+k*0.23,0.16,0.18+k*0.22,0.33,7);
-            j+=1;
+        let wave=sin(t*4.2+side*0.13)*0.38;
+        var layer:i64=0;
+        while layer<4{
+            let a=layer as f64;
+            var i:i64=0;
+            while i<19{
+                let s=(i as f64)/18.0;
+                let b=0.73+s*0.33;
+                let noiseA=noise(s,a);
+                let out=(2.73+0.91*sin(s*2.9)+0.36*noiseA)*(1.0-a*0.158);
+                let hl=0.32+0.63*noiseA;
+                let lift=(0.06+2.57*s+wave*b+0.17*noiseA)*(1.0-a*0.144);
+                let root=0.23+0.48*s;
+                let qx=x+side*root;let qy=y+0.06+s*0.32;let qz=z+0.15-0.116*a;
+                surfaceMode=1.0;
+                quill(qx,qy,qz,side*(out-root),lift-0.22,0.36-0.66*s,0.168-a*0.014,-1.62+0.38*a,hl+0.15-0.066*a);
+                surfaceMode=0.0;
+                if layer==0 && i%2==0{
+                    flame(x+side*out*0.94,qy+lift-0.47,qz+0.38-0.66*s,0.155,0.39+0.42*hl,side*(0.14+wave*0.1));
+                }
+                i+=1;
+            }
+            layer+=1;
         }
         side+=2.0;
     }
+}
+// Variable radius neck loft with a shallow S curve.
+fn neckMesh(x:f64,y:f64,z:f64,bob:f64){
+    var j:i64=0;
+    while j<18{
+        let a=(j as f64)/18.0;let b=a+1.0/18.0;
+        let u=x-0.45*a-0.19*sin(3.2*a);let v=x-0.45*b-0.19*sin(3.2*b);
+        let p=y+1.77*a+bob*a;let q=y+1.77*b+bob*b;
+        let r=0.22+0.23*(1.0-a)*(1.0-a)+0.055*cos(a*6.28);
+        let k=0.22+0.23*(1.0-b)*(1.0-b)+0.055*cos(b*6.28);
+        var i:i64=0;
+        while i<24{
+            let theta=(i as f64)*0.261799;
+            let c=cos(theta);let s=sin(theta);let d=cos(theta+0.261799);let e=sin(theta+0.261799);
+            let f=z-a*0.41;let g=z-b*0.41;
+            meshTriangle(u+c*r,p,f+s*r,u+d*r,p,f+e*r,v+c*k,q,g+s*k);
+            meshTriangle(v+c*k,q,g+s*k,u+d*r,p,f+e*r,v+d*k,q,g+e*k);
+            i+=1;
+        }
+        j+=1;
+    }
+}
+fn bird(t:f64){
+    let x=actors[0].x;let y=actors[0].y;let z=actors[0].z;
+    let hit=maxf(0.0,actors[0].life)*0.59;
+    let bob=sin(t*3.1)*0.056;
+    let neck=x-0.46;let head=y+1.81+bob;
+    wings(x,y,z,t);
+    var side:f64= -1.0;
+    while side<=1.0{
+        let a=x+side*0.31;let step=maxf(0.0,side*sin(t*6.2))*0.11;
+        material(0.83,0.31,0.083,0.27);
+        oval(a,y-0.73+step,z,0.116,0.41,0.102,side*0.024,0.0,10);
+        oval(a,y-1.0+step,z-0.135,0.25,0.076,0.31,0.03,0.33,10);
+        var i:i64=0;
+        while i<3{
+            let off=((i as f64)-1.0)*0.13;
+            oval(a+off,y-1.02+step,z-0.34+off*off*3.0,0.067,0.035,0.21,0.0,0.0,7);i+=1;
+        }
+        side+=2.0;
+    }
+    material(0.97+hit,0.85+hit,0.7+hit,0.16);
+    oval(x,y,z,0.84,0.76,0.84,0.04,0.14,24);
+    neckMesh(x,y,z-0.13,bob);
+    oval(neck,head,z-0.64,0.436,0.4,0.411,0.026,0.06,24);
+    surfaceMode=1.0;
+    var j:i64=0;
+    while j<6{
+        var k:i64=0;
+        while k<15{
+            let angle=((k as f64)-7.0+0.35*((j%2) as f64))*0.193;
+            let a=(j as f64)/6.0;
+            let r=0.74+0.11*sin(3.14*a);
+            let start=x+r*sin(angle);let h=y+0.42-a*0.83;
+            let front=z-r*cos(angle);
+            quill(start,h,front,0.18*sin(angle),-0.36,0.064,0.127,0.1,0.08+noise(angle,a)*0.46);
+            k+=1;
+        }
+        j+=1;
+    }
+    surfaceMode=0.0;
+    // Blackened bill seam, amber upper ridge and paired hot eyes.
+    material(0.3,0.077,0.025,0.16);
+    oval(neck-0.328,head-0.155,z-0.993,0.37,0.087,0.212,0.09,0.17,16);
+    iron();oval(neck-0.328,head-0.112,z-1.007,0.377,0.038,0.212,0.068,0.12,16);
+    material(1.32,0.565,0.071,0.097);
+    oval(neck-0.327,head-0.057,z-1.004,0.384,0.111,0.219,0.114,0.39,18);
+    iron();oval(neck-0.43,head-0.011,z-1.171,0.045,0.022,0.021,0.005,0.0,7);
+    side= -1.0;
+    while side<=1.0{
+        let ex=neck-0.085+side*0.218;let ez=z-0.916-side*0.072;
+        iron();oval(ex,head+0.049,ez,0.134,0.112,0.078,side*0.01,0.0,13);
+        material(2.72,0.57,0.02,0.0);oval(ex-0.017,head+0.044,ez-0.054,0.083,0.057,0.046,side*0.024,0.0,11);
+        gold();oval(ex-0.021,head+0.044,ez-0.095,0.018,0.041,0.016,0.0,0.0,7);
+        material(0.26,0.145,0.065,0.38);oval(ex,head+0.147,ez-0.018,0.172,0.072,0.075,side*0.126,0.17,13);
+        side+=2.0;
+    }
+    j=0;
+    while j<5{
+        let a=(j as f64)*0.056;
+        material(0.25,0.143,0.062,0.32);if j==1 || j==4 {gold();}
+        oval(x-0.414,y+0.792+a,z-0.356,0.325-a*0.13,0.062,0.315,0.0,0.0,18);
+        j+=1;
+    }
+    j=0;
+    while j<9 {
+        let a=(j as f64)/8.0-0.5;
+        quill(neck+a*0.47,head+0.227,z-0.65,a*0.48+0.23,0.52-a*a*0.84,0.27,0.098,0.06,0.89);
+        flame(neck+a*0.54,head+0.26,z-0.64,0.146,0.63-0.24*a+0.11*sin(t*5.0+a*11.0),0.23);
+        j+=1;
+    }
     var i:i64=0;
-    while i<34{
-        let k=i as f64;let a=k*2.39996;
-        let s=0.5+0.5*sin(t*8.6+k*19.4);
-        let bend=0.16*sin(t*6.1+k)+0.13;
-        if i<17 {flame(x+cos(a)*1.39,y-1.012,z+sin(a)*1.09,0.13+s*0.078,0.25+s*0.58,bend);}
-        else if i<29 {flame(x+0.59+cos(a)*0.68,y+0.33,z+sin(a)*0.37,0.23,0.53+s*0.96,bend+0.25);}
-        else {flame(neck+cos(a)*0.21,y+1.76+bob,z-0.24+sin(a)*0.17,0.14,0.22+s*0.32,bend);}
+    while i<28{
+        let a=(i as f64)*2.39996;let r=1.25+0.27*sin(a*8.0);
+        flame(x+r*cos(a),y-1.06,z+r*sin(a),0.204,0.51+0.29*sin(7.0*t+a),0.18*sin(2.0*t+a));
         i+=1;
     }
     i=0;
-    while i<104 {
-        let k=i as f64;let a=k*2.39996+t*0.57;
-        let phase=k*0.387+t*(0.37+noise(k,3.0)*0.41);
-        let f=phase-floor(phase);
-        let r=1.28+0.68*sin(k+f*2.0);
-        let u=x+cos(a)*r;let v=z+sin(a)*r;let b=y-1.0+f*3.98;
-        let size=0.009+(1.0-f)*0.026;
-        material(2.8,1.6-f,0.12,0.0);
-        meshTriangle(u-size,b,v,u+size,b,v,u+size*1.41,b+size*3.6,v+size);
+    while i<284{
+        let k=i as f64;let a=k*2.39996+t*0.35;
+        let phase=k*0.387+t*(0.25+noise(k,3.0)*0.44);
+        let f=phase-floor(phase);let r=1.96+1.47*sin(k+f*2.0);
+        let u=x+cos(a)*r;let v=z+sin(a)*r*0.58;let b=y-1.0+f*4.82;
+        let size=0.004+(1.0-f)*0.016;
+        material(3.8,1.25-f,0.067,0.0);
+        meshTriangle(u-size,b,v,u+size,b,v,u+size*1.41,b+size*4.6,v+size);
         i+=1;
     }
 }
@@ -93,7 +187,7 @@ fn effects(t:f64){
         i+=1;
     }
     i=0;
-    while i<240{
+    while i<96{
         let k=i as f64;
         let a=noise(k,7.0);let b=noise(k,4.0);
         var x=2.78+a*1.39;
@@ -101,13 +195,12 @@ fn effects(t:f64){
         let z=24.9*b-12.4;
         let f=0.5+0.5*sin(k+t*3.0);
         material(1.56,0.36+f*0.53,0.05,0.37);
-        face(x-0.13,-0.09+0.021*f,z,0.28,0.0,0.0,0.0,0.0,0.41,1.0);
         if i%9==0 {flame(x,-0.08,z,0.076,0.18+f*0.31,0.09);}
         i+=1;
     }
 }
 fn animate(t:f64){
-    actors[0].x=0.57*sin(t*0.93);
+    actors[0].x=0.42*sin(t*0.93);
     actors[0].y=1.38+0.045*sin(t*6.2)+maxf(0.0,actors[0].life)*0.87;
     actors[0].z=0.34*cos(t*0.93);
 }

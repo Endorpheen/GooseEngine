@@ -39,7 +39,11 @@ fn shade()->i64{
     let normal=norm(Ray{x:plus(mulf(n.x,sign),mulf(bump,subf(grainA,lit(0.5)))),y:plus(mulf(n.y,sign),mulf(bump,subf(wear,lit(0.5)))),z:plus(mulf(n.z,sign),mulf(bump,subf(pattern,lit(0.5))))});
     let metal=sat(mulf(sat(scale(subf(amount,lit(0.2)),10.0)),plus(lit(0.42),scale(tex,0.55))));
     let rough=plus(lit(0.18),plus(scale(pattern,0.32),scale(inv(metal),0.29)));
-    let albedo=plus(lit(0.74),mulf(amount,scale(subf(pattern,lit(0.5)),2.75)));
+    let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
+    let barbs=ext(13,plus(scale(texV,163.0),scale(ext(4,texU),19.0)));
+    let plume=scale(plus(lit(1.0),scale(barbs,0.16)),1.18);
+    let baseTex=plus(lit(0.74),mulf(amount,scale(subf(pattern,lit(0.5)),2.75)));
+    let albedo=branchValue(plume,baseTex,above(mode,0.5));
     let l=Ray{x:subf(component(lamp,0),x),y:subf(component(lamp,1),y),z:subf(component(lamp,2),z)};
     let s=Ray{x:subf(component(bolt,0),x),y:subf(component(bolt,1),y),z:subf(component(bolt,2),z)};
     let light=norm(l);let h=norm(sum3(view,light));
@@ -81,6 +85,13 @@ fn shade()->i64{
     let fog=inv(ext(27,scale(distance,-0.032)));
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
     let ui=above(mode,9.5);let river=above(mode,1.5);
+    let tongues=above(mode,2.5);
+    let swirl=field(plus(scale(texU,2.27),scale(u,1.52)),subf(scale(texV,2.06),scale(t,3.8)));
+    let fuel=plus(subf(inv(texV),scale(ext(4,subf(texU,lit(0.5))),1.45)),scale(subf(swirl,lit(0.51)),1.19));
+    let mask=branchValue(lit(1.0),branchValue(fuel,lit(1.0),tongues),ui);
+    let alive=above(mask,0.163);let merge=fresh();let kill=fresh();
+    op(3,247);word(merge);word(0);op(4,250);word(alive);word(merge);word(kill);
+    op(2,248);word(kill);op(1,252);op(2,248);word(merge);
     var rgb:i64[3];var i:i64=0;
     while i<3 {
         var fire:f64=1.0;var cold:f64=0.49;var sky:f64=0.059;var ice:f64=0.14;
@@ -99,7 +110,8 @@ fn shade()->i64{
         let lighting=plus(plus(mulf(base,plus(bounce,mulf(ambient,shadow))),directLight),plus(scale(reflection,fire),rim));
         let litColor=branchValue(scale(sq(src),2.5),lighting,hot);
         let lavaColor=scale(molten,fire);
-        let world=branchValue(lavaColor,litColor,river);
+        var burn=scale(sq(fuel),8.0);if i==1{burn=scale(sq(sq(fuel)),1.43);}if i==2{burn=scale(sq(sq(fuel)),0.112);}
+        let world=branchValue(burn,branchValue(lavaColor,litColor,river),tongues);
         let air=plus(lit(sky),scale(haze,cold));
         rgb[i]=branchValue(src,blend(world,air,fog),ui);
         i+=1;

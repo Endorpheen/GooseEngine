@@ -80,8 +80,9 @@ fn meshTriangle(x:f64,y:f64,z:f64,a:f64,b:f64,c:f64,d:f64,e:f64,f:f64){
 // Ellipsoid with sloped axis, faceted normals and optional taper.
 fn oval(x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
     var j:i64=0;
-    while j<5 {
-        let p=(j as f64)*0.62831853-1.570796327;let q=p+0.62831853;
+    var rings:i64=5;if n>=13{rings=11;}
+    while j<rings {
+        let step=3.141592654/(rings as f64);let p=(j as f64)*step-1.570796327;let q=p+step;
         let s=sin(p);let t=sin(q);let r=cos(p)*(1.0-s*taper);let k=cos(q)*(1.0-t*taper);
         let low=y+h*s;let high=y+h*t;
         var i:i64=0;
