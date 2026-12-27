@@ -39,6 +39,8 @@ fn main(){
     if option("GOOSE_PLAY\0",0)!=0 || (bench!=0 && shot!=1 && option("GOOSE_MENU\0",0)==0){startGame(false);}
     startGraphics();
     if shot==3{eyeX= -2.35;eyeZ= -4.81;yaw=0.48;pitch=0.054;}
+    if shot==4{eyeX=27.32;eyeZ= -13.1;eyeY=5.32;yaw= -1.02;pitch= -0.238;}
+    if shot==5{eyeX= -0.4;eyeZ= -21.4;eyeY=5.32;yaw=0.0;pitch= -0.27;}
     var start=now();var prev=start;var last=start;
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
@@ -83,6 +85,8 @@ fn main(){
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
             if shot==3{capture("screenshots/warden.bmp\0");}
+            if shot==4{capture("screenshots/gallery3.bmp\0");}
+            if shot==5{capture("screenshots/turbine.bmp\0");}
         }
         var cap=capValue();
         if !direct && settings[2]==1 && (cap==0 || cap>60){cap=60;}

@@ -59,8 +59,13 @@ fn foundry(){
     var side:f64=-1.0;
     while side<=1.0 {
         iron();
-        solidBox(side*12.0,4.0,0.0,0.5,8.0,26.0);
-        solidBox(0.0,4.0,side*13.0,24.0,8.0,0.5);
+        solidBox(side*12.0,5.5,0.0,0.5,11.0,12.0);
+        solidBox(side*12.0,5.5,11.75,0.5,11.0,2.5);solidBox(side*12.0,5.5,-11.75,0.5,11.0,2.5);
+        solidBox(side*12.0,8.5,0.0,0.5,5.0,26.0);
+        if side>0.0{solidBox(0.0,5.5,13.0,24.0,11.0,0.5);}else{
+            solidBox(-8.0,5.5,-13.0,8.0,11.0,0.5);solidBox(8.0,5.5,-13.0,8.0,11.0,0.5);
+            solidBox(0.0,8.7,-13.0,8.0,4.6,0.5);
+        }
         solidBox(side*8.15,-0.21,0.0,7.7,0.4,26.0);
         solidBox(side*8.15,0.46,0.0,7.7,0.92,5.0);
         var j:i64=0;
@@ -77,8 +82,8 @@ fn foundry(){
             var t:i64=-10;
             while t<10 {
                 let x=(t as f64)*1.39+0.67*((k%2) as f64);
-                stone(x,y,side*12.5);box(x,y,side*12.62,1.36,0.64,0.28);
-                stone(side*11.5,y,x);box(side*11.62,y,x,0.28,0.64,1.36);
+                if side>0.0 || absf(x)>4.47 || y>6.8{stone(x,y,side*12.5);box(x,y,side*12.62,1.36,0.64,0.28);}
+                if absf(x)<5.4 || absf(x)>11.15 || y>6.4 {stone(side*11.5,y,x);box(side*11.62,y,x,0.28,0.64,1.36);}
                 t+=1;
             }
             k+=1;
@@ -143,7 +148,7 @@ fn foundry(){
     iron();solidBox(0.0,0.09,0.0,4.1,0.18,3.9);
     ember();box(0.0,0.14,0.0,4.14,0.052,3.94);
     steel();solidBox(0.0,0.24,0.0,3.73,0.12,3.62);
-    sanctuary();hearth();flushMesh();staticCount=countV;
+    sanctuary();hearth();annex();flushMesh();staticCount=countV;
 }
 // Bake warm spill into the individual cast iron plates.
 fn hearth(){
@@ -254,6 +259,7 @@ fn sanctuary(){
         i=0;
         while i<13{
             let z= -12.0+2.0*(i as f64);
+            if absf(z)==8.0 || absf(z)==10.0 || absf(z)==6.0 {i+=1;continue;}
             var j:i64=0;
             while j<4{
                 let y=1.42+1.26*(j as f64);

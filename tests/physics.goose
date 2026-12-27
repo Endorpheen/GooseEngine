@@ -25,5 +25,19 @@ fn main(){
     if hits!=0 || actors[1].life>0.0 {finish(25);}
     puts(cs("PASS projectile blocked by wall\0"));
     checkMixer();
+    total=0;foundry();
+    eyeX=0.0;eyeZ= -7.83;feet=0.0;vy=0.0;yaw=0.0;
+    i=0;while i<573{movePlayer(0.008,0.0,1.0,false);i+=1;}
+    logNum("Gallery X mm %ld\n\0",(eyeX*1000.0) as i64);
+    if eyeX<25.0 || absf(feet-3.6)>0.001{finish(51);}
+    puts(cs("PASS bridge, east doorway, 15 steps, gallery\0"));
+    eyeX=0.0;eyeZ= -7.83;feet=0.0;vy=0.0;
+    i=0;while i<301{movePlayer(0.008,-1.0,0.0,false);i+=1;}
+    if eyeZ> -21.0 || feet>0.01{finish(52);}
+    puts(cs("PASS lower hall beneath upper deck\0"));
+    eyeX=0.0;eyeZ=7.83;feet=0.0;vy=0.0;
+    i=0;while i<573{movePlayer(0.008,0.0,-1.0,false);i+=1;}
+    if eyeX> -25.0 || absf(feet-3.6)>0.001{finish(53);}
+    puts(cs("PASS west stairs and opposite bridge\0"));
     finish(0);
 }

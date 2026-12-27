@@ -32,15 +32,19 @@ fn movePlayer(dt:f64,forward:f64,right:f64,jump:bool){
     if grounded && jump {vy=6.9;}
     vy-=18.0*dt;
     var level:f64=-100.0;
+    var ceiling:f64=1000.0;
     var i:i64=0;
     while i<total {
         if overlaps(i,eyeX,eyeZ,0.28){
             let top=solids[i].y+solids[i].h;
+            let bottom=solids[i].y-solids[i].h;
+            if bottom>=feet+1.8399{ceiling=minf(ceiling,bottom-1.84);}
             if top<=feet+0.29 {level=maxf(level,top);}
         }
         i+=1;
     }
     feet+=vy*dt;
+    if feet>ceiling{feet=ceiling;vy=minf(vy,0.0);}
     grounded=feet<=level;
     if grounded {feet=level;vy=0.0;}
     eyeY=feet+1.72;
