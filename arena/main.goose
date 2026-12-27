@@ -58,6 +58,12 @@ fn main(){
     if shot==21{eyeX=83.2;eyeZ= -6.3;eyeY=1.72;yaw=1.16;pitch=0.319;}
     if shot==22{eyeX=49.3;eyeZ= -6.2;eyeY=1.62;yaw=1.04;pitch=0.026;}
     if shot==23{eyeX=59.6;eyeZ=0.44;eyeY=0.46;yaw= -1.623;pitch= -0.084;}
+    if shot==26 || option("GOOSE_GARDEN\0",0)!=0{eyeX=64.0;eyeY=1.72;feet=0.0;eyeZ=22.2;yaw=0.0;pitch=0.149;}
+    if shot==27{eyeX=54.9;eyeZ=27.8;eyeY=1.72;yaw=0.81;pitch=0.046;}
+    if shot==28{eyeX=64.0;eyeZ=33.2;eyeY=1.72;yaw=0.0;pitch=0.816;}
+    if shot==29{eyeX=54.1;eyeZ=29.2;eyeY=1.44;yaw= -0.51;pitch=0.133;}
+    if shot==30{eyeX=60.3;eyeZ=28.74;eyeY=1.72;yaw= -0.105;pitch=0.038;}
+    if shot==31{eyeX=60.16;eyeZ=33.57;eyeY=1.77;yaw=0.1;pitch= -0.024;}
     if shot==25{eyeX=58.0;eyeZ=4.0;eyeY=0.64;yaw=0.0;pitch= -0.316;disturb(58.0,6.32,0.26);}
     if shot==24{eyeX=61.81;eyeZ=7.6;eyeY=0.32;yaw=0.0;pitch= -0.037;}
     if shot==16{floorCheck=option("GOOSE_DECK\0",1);floorMarker=option("GOOSE_MARKER\0",0)!=0;floorCamera(floorCheck);}
@@ -73,8 +79,8 @@ fn main(){
     var start=now();var prev=start;var last=start;
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
-    let emptyBath=shot>=17 && shot<=25 && option("GOOSE_EMPTY_BATH\0",0)!=0;
-    if shot>=17 && shot<=25{
+    let emptyBath=shot>=17 && shot<=31 && option("GOOSE_EMPTY_BATH\0",0)!=0;
+    if shot>=17 && shot<=31{
         let previewSteps=option("GOOSE_BATH_TICK\0",0);var tick:i64=0;
         while tick<previewSteps{visitorTick(0.008);waterTick(0.008,eyeX,eyeZ,feet);ambient+=0.008;tick+=1;}
     }
@@ -116,7 +122,7 @@ fn main(){
         floatAt(matrix+76,ambient);
         beginSkinFrame();
         camera();
-        if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);if !emptyBath{drawVisitors();}movingEnd=countV;detonation(ambient);interface(ambient);}
+        if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);if !emptyBath{drawVisitors();}movingEnd=countV;detonation(ambient);interface(ambient);}
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
         waterMesh(ambient);if film==0{droplets();}flushFire();joinGeometry();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
@@ -130,7 +136,7 @@ fn main(){
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if (shot!=0 && shot!=9 && n==0) || (shot==9 && n==88){
             running=false;
-            if shot>=17 && shot<=25{capture("screenshots/baths.bmp\0");}
+            if shot>=17 && shot<=31{capture("screenshots/baths.bmp\0");}
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
             if shot==3{capture("screenshots/warden.bmp\0");}
@@ -166,6 +172,7 @@ fn main(){
         logNum("Motion events %ld\n\0",inputEvents);
         if sequence{puts(cs("Fixed simulation 60 Hz\0"));}
         logNum("Quality %ld\n\0",settings[3]);
+        logNum("Marchers %ld\n\0",marching);
         logNum("Peak GPU skeletons %ld\n\0",peakSkinJobs);logNum("Skinned vertices %ld\n\0",skinnedVertices);
         logNum("Final vertices %ld\n\0",countV);
         logNum("Drawn detail pages %ld\n\0",residentCount);logNum("Fine detail pages %ld\n\0",finePages);logNum("Page uploads %ld\n\0",pageUploads);

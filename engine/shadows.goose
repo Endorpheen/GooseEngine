@@ -1,3 +1,4 @@
+var shiftedShadow:bool=false;
 var interiorPass:bool=false;var casterSkip:i64=0;
 // Orthographic light space with receiver height as the depth axis.
 var makingDepth:bool=false;
@@ -55,6 +56,8 @@ fn shadowTarget(){
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
 }
 fn renderShadow(){
+    let shift=eyeX>34.0 && !interiorPass;
+    if shiftedShadow!=shift{shiftedShadow=shift;staticReady=false;}
     if !shadowed(){return;}
     if interiorPass{
         floatAt(lightMatrix,1.0/8.0);floatAt(lightMatrix+4,0.65/8.0);floatAt(lightMatrix+12,-30.0*0.65/8.0);
@@ -64,6 +67,7 @@ fn renderShadow(){
         floatAt(lightMatrix+20,0.57/51.0);floatAt(lightMatrix+24,1.0/51.0);floatAt(lightMatrix+28,0.0);floatAt(lightMatrix+44,0.875);
     }
     if !shadowed(){return;}
+    if shift{floatAt(lightMatrix+12,-64.0/39.0);floatAt(lightMatrix+28,-23.0/51.0);}
     if !interiorPass && staticDepth!=0{cachedCasters();}
     else{beginLight(lightInfo);if !interiorPass{vkCmdDraw(commands,casterEnd-3,1,3,0);}}
     let first=staticCount+casterSkip;vkCmdDraw(commands,movingEnd-first,1,first+dynamicBase,0);
@@ -86,9 +90,12 @@ fn shadowTap(u:i64,v:i64,ref:i64)->i64{
 fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64,indoor:i64)->i64{
     if !shadowed(){return lit(1.0);}
     op(4,61);word(53);word(56);word(55);
+    let shifted=above(component(pushRow(4),0),34.0);
+    let localX=subf(x,branchValue(lit(64.0),lit(0.0),shifted));
+    let localZ=subf(z,branchValue(lit(23.0),lit(0.0),shifted));
     let heightLocal=branchValue(subf(y,lit(30.0)),y,indoor);
-    let u=plus(lit(0.5),mulf(plus(x,scale(heightLocal,0.65)),branchValue(lit(0.0625),lit(0.5/39.0),indoor)));
-    let v=plus(lit(0.5),branchValue(scale(subf(z,scale(heightLocal,0.77)),0.5/9.0),scale(plus(z,scale(y,0.57)),0.5/51.0),indoor));
+    let u=plus(lit(0.5),mulf(plus(localX,scale(heightLocal,0.65)),branchValue(lit(0.0625),lit(0.5/39.0),indoor)));
+    let v=plus(lit(0.5),branchValue(scale(subf(z,scale(heightLocal,0.77)),0.5/9.0),scale(plus(localZ,scale(y,0.57)),0.5/51.0),indoor));
     let bias=mulf(branchValue(lit(0.23),lit(1.0),indoor),plus(lit(1.7/(lightSize as f64)),scale(inv(nDotL),0.0085)));
     let ref=subf(subf(lit(0.875),scale(heightLocal,0.0625)),bias);
     var amount=lit(0.0);var i:i64=0;

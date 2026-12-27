@@ -91,9 +91,11 @@ fn voiceSample(k:i64,t:f64,p:f64,n:f64)->f64{
 }
 fn renderSound(frames:i64){
     if film!=0 && settings[23]>0{voiceBlock(frames,cuePCM[..0]);}
-    mixPreparedSound(frames);
+    if film==0 && eyeX>42.0 && eyeZ>16.0{loadCue(15);}
+    mixPreparedSound(frames,cuePCM[..]);
 }
-fn mixPreparedSound(frames:i64){
+fn mixPreparedSound(frames:i64,tracks:const i16[:]){
+    let chantLevel=clamp((eyeZ-16.0)*0.111,0.0,1.0)*clamp((eyeX-42.0)*0.1,0.0,1.0);
     let voiced=film!=0 && settings[23]>0;
     var activeIDs:i64[32];var playing:i64=0;
     var poolVoices=voices[..];
@@ -148,6 +150,9 @@ fn mixPreparedSound(frames:i64){
         let mood=music*(0.164*drone+(0.25+0.18*intensity)*beat+0.054*sin(t*690.7+sin(t*0.43))+intensity*(0.31*anvil+0.053*rush));
         var dialogue:f64=0.0;var bed:f64=1.0;
         if voiced{dialogue=voiceSampleAt(i);bed=duck;}
+        if film==0 && chantLevel>0.0{
+            let calls=chorus(tracks,mixed,chantLevel);left+=calls.x;right+=calls.z;
+        }
         var outL=master*(bed*(fx*(left+l)+mood)+dialogue);var outR=master*(bed*(fx*(right+r)+mood)+dialogue);
         if submerged(){
             immersedL+=0.077*(outL-immersedL);immersedR+=0.077*(outR-immersedR);
@@ -188,4 +193,19 @@ fn closeSound(){
     if recordAudio!=0{fclose(recordAudio);}
     logNum("ALSA frames %ld\n\0",audioWritten);
     logNum("Dropped frames %ld\n\0",lostFrames);
+}
+fn chorus(tracks:const i16[:],clock:i64,level:f64)->Joint{
+    let samples=(offsets[..][16]-offsets[..][15])/2;
+    var start=(offsets[..][15]-offsets[0])/2;if tracks.len==114688{start=0;}
+    let time=clock%307200;var l:f64=0.0;var r:f64=0.0;
+    var i:i64=0;while i<7{
+        let at=((time-i*1143) as f64)*(0.401+0.013*(i as f64));
+        let j=at as i64;
+        if at>=0.0 && j+1<samples{
+            let u=at-(j as f64);let value=((tracks[start+j] as f64)*(1.0-u)+(tracks[start+j+1] as f64)*u)/32768.0;
+            let pan=(i as f64)/6.0;l+=value*(1.0-0.66*pan);r+=value*(0.34+0.66*pan);
+        }
+        i+=1;
+    }
+    return joint(l*level*0.52,0.0,r*level*0.52);
 }

@@ -15,7 +15,7 @@ fn waitSignal(p:i64){
 }
 export fn mixWorker(ctx:c_ptr<void>)->c_ptr<void>{
     var tracks:i16[1474560];
-    let n=(offsets[15]-offsets[0])/2;
+    let n=(offsets[16]-offsets[0])/2;
     let f=fopen(cs("/proc/self/exe\0"),cs("rb\0"));if f==0{finish(141);}
     if n<=0 || n>1474560 || fseek(f,offsets[0],0)!=0 || fread(unsafe_c_bits(unsafe_c_address<c_ptr<i16>>(tracks[0])) as i64,2,n,f)!=n{finish(145);}
     fclose(f);sem_post(addr(mixQueue+32));
@@ -24,7 +24,7 @@ export fn mixWorker(ctx:c_ptr<void>)->c_ptr<void>{
         let frames=get(mixQueue+80);
         if frames==0{break;}
         if film!=0 && settings[23]>0{voiceBlock(frames,tracks[..n]);}
-        mixPreparedSound(frames);sem_post(addr(mixQueue+32));
+        mixPreparedSound(frames,tracks[..n]);sem_post(addr(mixQueue+32));
     }
     return ctx;
 }

@@ -3,8 +3,8 @@
 extern fn fseek(file:i64,offset:i64,origin:i32)->i32;
 extern fn snd_pcm_drop(handle:i64)->i32;
 extern fn snd_pcm_prepare(handle:i64)->i32;
-var cuePCM:i16[98304];var loadedCue:i64= -1;
-var offsets:i64[17];
+var cuePCM:i16[114688];var loadedCue:i64= -1;
+var offsets:i64[18];
 var narration:f64[8192];
 var echoes:f64[5053];
 var echoCursor:i64=0;
@@ -15,12 +15,12 @@ var duck:f64=1.0;
 fn openBank(){
     let f=fopen(cs("/proc/self/exe\0"),cs("rb\0"));
     if f==0{finish(141);}
-    if fseek(f,-136,2)!=0 || fread(unsafe_c_bits(unsafe_c_address<c_ptr<i64>>(offsets[0])) as i64,8,17,f)!=17 || offsets[16]!=0x475343564f494345{finish(142);}
-    let length=offsets[15]-offsets[0];
+    if fseek(f,-144,2)!=0 || fread(unsafe_c_bits(unsafe_c_address<c_ptr<i64>>(offsets[0])) as i64,8,18,f)!=18 || offsets[17]!=0x475343564f494345{finish(142);}
+    let length=offsets[16]-offsets[0];
     if length<=0 || length>2949120 || length%2!=0{finish(143);}
-    var i:i64=0;while i<15{
+    var i:i64=0;while i<16{
         let bytes=offsets[..][i+1]-offsets[..][i];
-        if bytes<=0 || bytes%2!=0 || bytes>196608{finish(144);}i+=1;
+        if bytes<=0 || bytes%2!=0 || bytes>229376{finish(144);}i+=1;
     }
     fclose(f);loadedCue= -1;loadCue(0);
 }

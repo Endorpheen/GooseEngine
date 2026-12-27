@@ -25,8 +25,14 @@ fn shade()->i64{
     let eye=Ray{x:subf(component(param,0),x),y:subf(component(param,1),y),z:subf(component(param,2),z)};
     let view=norm(eye);let distance=ext(31,dp(eye,eye));
     let mode=component(22,3);let grainID=component(22,2);let skin=above(scale(grainID,-1.0),0.51);let amount=branchValue(lit(0.112),grainID,skin);
+    let scutes=above(scale(grainID,-1.0),0.84);
+    let bark=above(inv(scale(ext(4,plus(grainID,lit(0.28))),24.0)),0.5);
+    let leaf=above(inv(scale(ext(4,subf(mode,lit(0.81))),28.0)),0.5);
+    let bindU=scale(subf(mode,branchValue(lit(-1.0),lit(0.0),above(scale(mode,-1.0),0.5))),6.25);
+    let bindV=scale(plus(grainID,lit(1.17)),10.752688);
     let hand=above(inv(ext(4,plus(mode,lit(2.0)))),0.6);
-    let u=branchValue(component(22,0),plus(x,scale(z,0.719)),hand);let v=branchValue(component(22,1),plus(y,scale(z,0.933)),hand);
+    let worldU=branchValue(component(22,0),plus(x,scale(z,0.719)),hand);let worldV=branchValue(component(22,1),plus(y,scale(z,0.933)),hand);
+    let u=branchValue(bindU,worldU,scutes);let v=branchValue(bindV,worldV,scutes);
     let tex=field(scale(u,3.8),scale(v,3.8));
     let frequency=branchValue(lit(481.0),lit(37.0),skin);
     let grainA=field(mulf(u,frequency),mulf(v,frequency));
@@ -50,7 +56,11 @@ fn shade()->i64{
     let metalRelief=subf(scale(grainA,0.00087),plus(scale(pits,0.00121),scale(scratch,0.00143)));
     let wrinkle=falloff(scale(sq(ext(13,plus(scale(v,322.0),scale(tex,8.0)))),29.0));
     let skinRelief=subf(scale(grainA,0.00029),scale(wrinkle,0.00018));
-    let relief=branchValue(skinRelief,metalRelief,skin);
+    let scales=plates(u,v,tex);
+    let fibers=ext(13,plus(plus(scale(x,48.0),scale(z,39.7)),scale(tex,8.0)));
+    let barkHeight=plus(scale(fibers,0.0042),scale(wear,0.0028));
+    let dermis=branchValue(plus(scale(scales,0.0031),skinRelief),skinRelief,scutes);
+    let relief=branchValue(dermis,branchValue(barkHeight,metalRelief,bark),skin);
     let tx=cross3(dy,faceN);let ty=cross3(faceN,dx);
     let slope=sum3(times3(tx,deriv(relief,207)),times3(ty,deriv(relief,208)));
     let area=ext2(40,lit(0.000000001),dp(dx,tx));
@@ -60,6 +70,7 @@ fn shade()->i64{
     let metal=sat(mulf(sat(scale(subf(amount,lit(0.2)),10.0)),subf(plus(lit(0.54),scale(tex,0.47)),scale(oxide,0.36))));
     let roughDry=ext2(40,lit(0.16),subf(plus(lit(0.183),plus(plus(scale(pattern,0.31),scale(mulf(pits,detailFade),0.116)),scale(inv(metal),0.29))),scale(scratch,0.029)));
     let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
+    let veins=leafTissue(texU,texV);
     let featherU=ext(4,texU);
     let shaft=falloff(scale(sq(featherU),710.0));
     let featherArc=plus(scale(texV,287.0),plus(scale(featherU,23.0),scale(sq(featherU),16.7)));
@@ -76,7 +87,8 @@ fn shade()->i64{
     let weave=plus(lit(0.87),scale(mulf(ext(13,scale(x,438.0)),ext(13,scale(plus(y,z),397.0))),0.074));
     let ordinary=branchValue(mulf(ring,baseTex),branchValue(weave,branchValue(plume,baseTex,above(mode,0.5)),cloth),wood);
     let tile=above(inv(scale(ext(4,subf(mode,lit(0.46))),41.0)),0.5);
-    let rough=branchValue(plus(lit(0.135),scale(wear,0.12)),roughDry,tile);
+    let roughSurface=branchValue(plus(lit(0.135),scale(wear,0.12)),roughDry,tile);
+    let rough=branchValue(plus(lit(0.54),scale(scales,-0.23)),roughSurface,scutes);
     let cellU=scale(texU,2.0);let cellV=scale(texV,2.0);
     let seam=ext2(37,ext(10,cellU),ext(10,cellV));
     let pixelSpan=plus(plus(ext(4,deriv(cellU,207)),ext(4,deriv(cellU,208))),plus(ext(4,deriv(cellV,207)),ext(4,deriv(cellV,208))));
@@ -89,7 +101,9 @@ fn shade()->i64{
     }
     let enamel=blend(plus(lit(0.39),scale(sat(scale(seam,47.0)),0.62)),lit(0.994),sat(scale(pixelSpan,9.0)));
     let coated=branchValue(mulf(enamel,plus(lit(0.92),scale(wear,0.087))),ordinary,tile);
-    let albedo=branchValue(plus(lit(0.924),subf(scale(grainA,0.088),scale(wrinkle,0.051))),coated,skin);
+    let tinted=branchValue(plus(lit(0.924),subf(scale(grainA,0.088),scale(wrinkle,0.051))),coated,skin);
+    let pigment=plus(lit(0.41),plus(scale(scales,0.53),scale(tex,0.27)));
+    let albedo=branchValue(pigment,branchValue(plus(lit(0.82),scale(wear,0.19)),tinted,leaf),scutes);
     let l=Ray{x:subf(component(lamp,0),x),y:subf(component(lamp,1),y),z:subf(component(lamp,2),z)};
     let s=Ray{x:subf(component(bolt,0),x),y:subf(component(bolt,1),y),z:subf(component(bolt,2),z)};
     let light=norm(l);let h=norm(sum3(view,light));
@@ -134,6 +148,10 @@ fn shade()->i64{
     let fog=inv(ext(27,scale(distance,-0.026)));
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
     let ui=above(mode,9.5);let river=above(mode,1.5);
+    let canopy=mulf(sat(scale(subf(x,lit(39.0)),0.18)),sat(scale(subf(z,lit(17.0)),0.21)));
+    let glassRoof=above(scale(mode,-1.0),3.12);
+    let shafts=falloff(scale(sq(ext(13,plus(scale(plus(x,scale(y,0.65)),0.78),scale(z,0.23)))),3.37));
+    let skySun=ext2(26,sat(scale(dp(view,sun),-1.0)),lit(68.0));
     let underTile=above(branchValue(scale(y,-1.0),lit(0.0),tile),0.15);
     let causticEnd=fresh();let dry=fresh();pathBranch(underTile,causticEnd,dry);
     let bottomFlux=causticFlux(x,z,t,subf(lit(-0.15),y));
@@ -196,6 +214,15 @@ fn shade()->i64{
         let skinKey=plus(lit(0.18*cold),scale(diffuseSkin,0.78+cold*0.23));
         let skinLight=plus(mulf(base,plus(skinKey,transmission)),plus(directLight,scale(keyReflection,cold*0.68)));
         lighting=branchValue(skinLight,lighting,skin);
+        let skyBounce=plus(lit(0.21+0.087*cold),scale(sat(normal.y),0.27));
+        let scaleLight=plus(mulf(base,plus(skyBounce,scale(mulf(shadow,diffuseSkin),1.53-ice*0.31))),plus(scale(mulf(shadow,keyReflection),1.58),directLight));
+        lighting=branchValue(scaleLight,lighting,scutes);
+        let chlorophyll=leafLight(base,normal,sun,view,veins,visibility,0.31+fire*0.69+ice*0.38);
+        lighting=branchValue(plus(chlorophyll,scale(keyReflection,0.44)),lighting,leaf);
+        let clouds=plus(lit(0.125+0.32*cold),plus(scale(tex,0.18),scale(skySun,4.21+fire)));
+        lighting=branchValue(plus(scale(lighting,0.34),clouds),lighting,glassRoof);
+        let humid=mulf(canopy,mulf(shafts,sat(scale(distance,0.049))));
+        lighting=plus(lighting,scale(humid,0.138+fire*0.112));
         let featherLight=plus(scale(incandescence,fire*2.88),scale(mulf(featherMask,sq(shaft)),cold*0.107));
         lighting=plus(lighting,featherLight);
         let litColor=branchValue(mulf(scale(sq(src),2.5),blend(lit(1.0),patina,stencilMask)),lighting,hot);

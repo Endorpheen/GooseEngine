@@ -1,3 +1,8 @@
+// Both slots share a static prefix and fit in a 128 MiB storage binding.
+const sceneVertices:i64=2760000;
+const sceneBytes:i64=sceneVertices*48;
+const slotVertices:i64=1170000;
+const hitBytes:i64=sceneVertices/3*32;
 extern fn vkCmdPushConstants(a:i64,b:i64,c:i64,d:i64,e:i64,f:i64);
 var matrix:i64=0;
 var eyeX:f64=0.0;
@@ -26,8 +31,9 @@ var buffered:i64=0;
 var staticCount:i64=0;
 fn flushMesh(){
     if buffered==0{return;}
+    if !bindingMesh && countV>staticCount && countV-staticCount>slotVertices{finish(11);}
     if vertexMap==0{buffered=0;return;}
-    if (pendingDraw && countV-staticCount>450000) || countV+dynamicBase>1320000 {finish(11);}
+    if (pendingDraw && countV-staticCount>slotVertices) || countV+dynamicBase>sceneVertices {finish(11);}
     if bindingMesh{
         if countV>131072{finish(181);}
         uploadVertices(skinMap+6291456+(countV-buffered)*16,bindWeights[..buffered*4]);

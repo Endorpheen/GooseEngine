@@ -20,7 +20,7 @@ fn startGeometry(callback:MixerEntry){
 }
 fn reserveGeometry(count:i64){
     flushMesh();
-    if countV+dynamicBase+count>1320000{finish(11);}
+    if countV+dynamicBase+count>sceneVertices{finish(11);}
     geometryOutput=vertexMap+48*(countV+dynamicBase);geometryUsed=0;countV+=count;
     geometryX=originX;geometryZ=originZ;geometryC=rotC;geometryS=rotS;geometryDark=silhouette;
     geometryPending=true;put(geometryQueue+80,count);sem_post(addr(geometryQueue));

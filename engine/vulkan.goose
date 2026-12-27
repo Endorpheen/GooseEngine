@@ -101,9 +101,10 @@ fn gpu()->i64 {
     vkGetDeviceQueue(device,family,0,addr(out));queue=read64(out);
     return family;
 }
-fn bindResource(handle:i64,image:bool)->i64 {
+fn bindResource(handle:i64,image:bool)->i64{return bindStorage(handle,image,false);}
+fn bindStorage(handle:i64,image:bool,localOnly:bool)->i64 {
     let req=record(0);
-    var flags:i64=6;
+    var flags:i64=6;if localOnly{flags=1;}
     let readback=!image && pixels!=0 && handle==read64(pixels);
     if image {vkGetImageMemoryRequirements(device,handle,addr(req));flags=1;}
     else {vkGetBufferMemoryRequirements(device,handle,addr(req));}
@@ -129,6 +130,7 @@ fn bindResource(handle:i64,image:bool)->i64 {
     wide(allocations+8*get(allocations)+8,m);put(allocations,get(allocations)+1);
     if image {check(vkBindImageMemory(device,handle,m,0));return 0;}
     check(vkBindBufferMemory(device,handle,m,0));
+    if localOnly{return 0;}
     check(vkMapMemory(device,m,0,read64(req),0,addr(out)));
     return read64(out);
 }
@@ -248,8 +250,8 @@ fn initRenderer(){
     allocations=record(0);
     mappedScene=mapSceneBuffer();
     if !mappedScene{
-        if rayMode!=0{vertices=rtBuffer(63360000,524449,true);vertexMap=read64(vertices+16);}
-        else{vertices=buffer(63360000,128|32);vertexMap=bindResource(read64(vertices),false);}
+        if rayMode!=0{vertices=rtBuffer(sceneBytes,524449,true);vertexMap=read64(vertices+16);}
+        else{vertices=buffer(sceneBytes,128|32|1);vertexMap=bindResource(read64(vertices),false);}
     }
     pixels=0;pixelMap=0;
     countV=0;buffered=0;total=0;openPages();
@@ -290,7 +292,7 @@ fn draw(){
     if overlap {
         previousReady=inFlight;
         if inFlight{waitStart();check(vkQueueWaitIdle(queue));waitEnd(7);readStamps();}
-        if countV-staticCount>450000{finish(11);}
+        if countV-staticCount>slotVertices{finish(11);}
         wide(region,slot*pixelStride);
     }
     flushMesh();
@@ -323,8 +325,8 @@ fn draw(){
     var fence:i64=0;if direct{fence=read64(renderFence);}
     check(vkQueueSubmit(queue,1,addr(submit),fence));
     if dma{sendCopy();}
-    if direct{pendingDraw=true;swapPresent();slot=1-slot;dynamicBase=slot*450000;return;}
-    if overlap{inFlight=true;slot=1-slot;dynamicBase=slot*450000;return;}
+    if direct{pendingDraw=true;swapPresent();slot=1-slot;dynamicBase=slot*slotVertices;return;}
+    if overlap{inFlight=true;slot=1-slot;dynamicBase=slot*slotVertices;return;}
     waitStart();check(vkQueueWaitIdle(queue));waitEnd(7);readStamps();
 }
 extern fn vkDestroyShaderModule(d:i64,h:i64,a:i64);
@@ -374,7 +376,7 @@ var mappedScene:bool=false;
 fn mapSceneBuffer()->bool{
     if option("GOOSE_DIRECT_VERTICES\0",1)==0{return false;}
     var usage:i64=128|32;if rayMode!=0{usage=524449|131072;}
-    let b=buffer(63360000,usage);let h=read64(b);let req=record(0);
+    let b=buffer(sceneBytes,usage);let h=read64(b);let req=record(0);
     vkGetBufferMemoryRequirements(device,h,addr(req));
     let ai=record(5);wide(ai+16,read64(req));
     if rayMode!=0{let f=record(1000060000);put(f+16,2);linkAt(ai+8,f);}

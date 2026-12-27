@@ -106,14 +106,18 @@ fn makeStructure(index:i64,start:i64,primitives:i64){
     let ad=record(1000150002);wide(ad+16,read64(out));accelerationAddresses[index]=address(device,addr(ad));
 }
 fn accelerationInit(){
-    if rayMode==0{return;}
     firstBuild=true;workBytes=0;
-    buildingAS=rtProc("vkCmdBuildAccelerationStructuresKHR\0");
-    rayVertices=vertices;if !mappedScene{rayVertices=rtBuffer(63360000,524322|128,false);}
-    leafInput=gpuPointer(read64(rayVertices));
     copyRegion=record(0);transferBarrier=record(46);put(transferBarrier+16,4096);put(transferBarrier+20,32|4|64);
+    if rayMode==0{
+        rayVertices=vertices;
+        if !mappedScene{rayVertices=buffer(sceneBytes,128|32|2);bindStorage(read64(rayVertices),false,true);}
+        return;
+    }
+    buildingAS=rtProc("vkCmdBuildAccelerationStructuresKHR\0");
+    rayVertices=vertices;if !mappedScene{rayVertices=rtBuffer(sceneBytes,524322|128,false);}
+    leafInput=gpuPointer(read64(rayVertices));
     makeStructure(0,3,(staticCount-3)/3);
-    makeStructure(1,staticCount,150000);
+    makeStructure(1,staticCount,slotVertices/3);
     instanceBuffer=rtBuffer(128,524288,true);
     let entries=record(0);var i:i64=0;
     while i<2{
@@ -143,9 +147,9 @@ fn accelerationInit(){
     let ac=record(1000150007);put(ac+16,1);linkAt(ac+24,ac+32);wide(ac+32,structures[2]);linkAt(wr+8,ac);
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
     let bw=record(35);wide(bw+16,read64(raySet));put(bw+24,1);put(bw+32,1);put(bw+36,7);
-    linkAt(bw+48,bw+64);wide(bw+64,read64(rayVertices));wide(bw+80,63360000);
+    linkAt(bw+48,bw+64);wide(bw+64,read64(rayVertices));wide(bw+80,sceneBytes);
     vkUpdateDescriptorSets(device,1,addr(bw),0,0);
-    if cacheHits{hitBuffer=rtBuffer(14080000,32,false);put(bw+24,2);wide(bw+64,read64(hitBuffer));wide(bw+80,14080000);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
+    if cacheHits{hitBuffer=rtBuffer(hitBytes,32,false);put(bw+24,2);wide(bw+64,read64(hitBuffer));wide(bw+80,hitBytes);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
     if probeGI{probeBuffer=rtBuffer(180224,32,false);put(bw+24,2);wide(bw+64,read64(probeBuffer));wide(bw+80,180224);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
 }
 fn traceSetIndex()->i64{if compilingProbes{return 0;}if shadowed(){return 1;}return 0;}
@@ -153,19 +157,29 @@ fn traceSetIndex()->i64{if compilingProbes{return 0;}if shadowed(){return 1;}ret
 // The uploaded tail includes first-person geometry, HUD and volume proxies,
 // while only the world prefix through movingEnd participates in ray queries.
 fn bindSceneVertices(){
-    var source=vertices;if rayMode!=0{source=rayVertices;}
+    let source=rayVertices;
     vkCmdBindVertexBuffers(commands,0,1,addr(source),addr(source+8));
 }
+fn copySceneRange(first:i64,end:i64){
+    if first==end{return;}
+    if first>end{finish(181);}
+    wide(copyRegion,first*48);wide(copyRegion+8,first*48);wide(copyRegion+16,(end-first)*48);
+    vkCmdCopyBuffer(commands,read64(vertices),read64(rayVertices),1,addr(copyRegion));
+}
 fn rebuildAcceleration(){
-    if rayMode==0{dispatchSkin();return;}
-    let build=unsafe_c_fnptr<BuildAS>(unsafe_c_ptr<c_ptr<void>>(buildingAS));
     if !mappedScene{
-        if firstBuild{wide(copyRegion+16,staticCount*48);vkCmdCopyBuffer(commands,read64(vertices),read64(rayVertices),1,addr(copyRegion));}
-        let offset=(staticCount+dynamicBase)*48;wide(copyRegion,offset);wide(copyRegion+8,offset);wide(copyRegion+16,(countV-staticCount)*48);
-        vkCmdCopyBuffer(commands,read64(vertices),read64(rayVertices),1,addr(copyRegion));
-        vkCmdPipelineBarrier(commands,4096,33556608|4,0,1,addr(transferBarrier),0,0,0,0);
+        if firstBuild{copySceneRange(0,staticCount);}
+        // Skip the ranges produced in place by the compute skinning pass.
+        var first=staticCount+dynamicBase;var j:i64=0;while j<jobCount{
+            let job=skinJobs[..][j];copySceneRange(first,job.output);first=job.output+job.count;j+=1;
+        }
+        copySceneRange(first,countV+dynamicBase);
+        var stages:i64=4|128;if skinSupported{stages=stages|2048;}if rayMode!=0{stages=stages|33554432;}
+        vkCmdPipelineBarrier(commands,4096,stages,0,1,addr(transferBarrier),0,0,0,0);
     }
     dispatchSkin();
+    if rayMode==0{firstBuild=false;return;}
+    let build=unsafe_c_fnptr<BuildAS>(unsafe_c_ptr<c_ptr<void>>(buildingAS));
     updateHitCache();
     wide(geometries[1]+48,leafInput+(staticCount+dynamicBase)*48);
     put(buildRanges[1],(movingEnd-staticCount)/3);
@@ -178,7 +192,7 @@ fn rebuildAcceleration(){
     }
 }
 fn releaseAcceleration(){
-    if rayMode==0{return;}
+    if rayMode==0{if !mappedScene{vkDestroyBuffer(device,read64(rayVertices),0);}return;}
     let destroy=unsafe_c_fnptr<DestroyAS>(unsafe_c_ptr<c_ptr<void>>(rtProc("vkDestroyAccelerationStructureKHR\0")));
     vkDestroyDescriptorPool(device,rayPool,0);vkDestroyDescriptorSetLayout(device,rayLayout,0);
     var i:i64=3;

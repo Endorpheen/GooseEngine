@@ -44,7 +44,8 @@ fn bathDistrict(){
     portalWall(82.0,12.0);
     s= -1.0;while s<=1.0{
         porcelain();solidBox(64.0,-1.97,16.0*s,20.0,3.94,8.0);
-        solidBox(64.0,6.0,20.0*s,36.0,12.0,0.48);
+        if s<0.0{solidBox(64.0,6.0,20.0*s,36.0,12.0,0.48);}
+        else{solidBox(53.5,6.0,20.0,15.0,12.0,0.48);solidBox(74.5,6.0,20.0,15.0,12.0,0.48);solidBox(64.0,9.0,20.0,6.0,6.0,0.48);}
         var k:i64=0;while k<15{
             let level= -0.24*((k+1) as f64);let x=64.0+s*(9.78-0.44*(k as f64));
             if k<14{solidBox(x,(level-3.6)*0.5,0.0,0.44,3.6+level,3.6);}
@@ -55,6 +56,7 @@ fn bathDistrict(){
         box(64.0+s*10.34,0.007,0.0,0.155,0.014,24.49);
         k=0;while k<7{
             let x=49.0+(k as f64)*5.0;
+            if s>0.0 && k==3{k+=1;continue;}
             porcelain();revolve(x,0.0,16.47*s,0.65,0.445,8.46,24);solid(x,4.3,16.47*s,1.14,8.6,1.14);
             revolve(x,8.46,16.47*s,0.445,2.42,3.54,24);
             standardSurface();material(0.32,1.74,2.23,0.01);

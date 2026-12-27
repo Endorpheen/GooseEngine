@@ -86,7 +86,7 @@ fn smoothVertex(poseData:f32[:],id:i64,x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
 }
 fn reservePose(id:i64){
     let n=poseCounts[..][id];
-    if countV+dynamicBase+n>1320000 || countV-staticCount+n>450000{finish(11);}
+    if countV+dynamicBase+n>sceneVertices || countV-staticCount+n>slotVertices{finish(11);}
     poseFirst[id]=countV+dynamicBase;countV+=n;
 }
 fn uploadPose(id:i64,stream:const f32[:]){
@@ -94,6 +94,6 @@ fn uploadPose(id:i64,stream:const f32[:]){
 }
 fn uploadSerialPose(stream:const f32[:]){
     let count=stream.len/12;
-    if countV+dynamicBase+count>1320000 || countV-staticCount+count>450000{finish(11);}
+    if countV+dynamicBase+count>sceneVertices || countV-staticCount+count>slotVertices{finish(11);}
     uploadVertices(vertexMap+(countV+dynamicBase)*48,stream);countV+=count;
 }
