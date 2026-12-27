@@ -147,7 +147,7 @@ fn foundry(){
     iron();solidBox(0.0,0.09,0.0,4.1,0.18,3.9);
     ember();box(0.0,0.14,0.0,4.14,0.052,3.94);
     steel();solidBox(0.0,0.24,0.0,3.73,0.12,3.62);
-    sanctuary();hearth();annex();casterEnd=countV;roof();flushMesh();staticCount=countV;
+    sanctuary();hearth();annex();inscriptions();casterEnd=countV;roof();flushMesh();staticCount=countV;
 }
 // Bake warm spill into the individual cast iron plates.
 fn hearth(){

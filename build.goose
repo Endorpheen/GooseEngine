@@ -72,6 +72,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("arena/foundry.goose\0");
     includeFile("arena/annex.goose\0");
     includeFile("arena/districts.goose\0");
+    includeFile("arena/inscriptions.goose\0");
     includeFile("engine/metrics.goose\0");
     if game{
         includeFile("arena/goose.goose\0");

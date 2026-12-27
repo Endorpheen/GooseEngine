@@ -35,7 +35,7 @@ fn main(){
         if option("GOOSE_QUALITY\0",2)<0 || option("GOOSE_QUALITY\0",2)>3{finish(19);}
         var k:i64=3;while k<=7{settings[k]=option("GOOSE_QUALITY\0",2);k+=1;}
     }
-    bossOnly=bench>0 && (option("GOOSE_BOSS\0",0)!=0 || (shot!=0 && shot!=9));
+    bossOnly=bench>0 && (option("GOOSE_BOSS\0",0)!=0 || (shot>=2 && shot<=8));
     openSound();startWorker();if bench>0{initMetrics();}savedCursor=cursor;
     if option("GOOSE_PLAY\0",0)!=0 || (bench!=0 && shot!=1 && option("GOOSE_MENU\0",0)==0){startGame(false);}
     startGraphics();
@@ -45,6 +45,11 @@ fn main(){
     if shot==6{eyeX=17.6;eyeZ= -5.42;eyeY=3.85;yaw=0.18;pitch=0.0;}
     if shot==7{eyeX=7.8;eyeZ=25.3;eyeY=5.32;yaw= -0.42;pitch=0.04;}
     if shot==8{eyeX= -12.1;eyeZ= -37.2;eyeY=2.63;yaw=1.28;pitch=0.12;}
+    if shot==10{eyeX=0.0;eyeZ= -18.52;eyeY=5.32;yaw=3.14159265;pitch=0.0;}
+    if shot==11{eyeX=0.0;eyeZ=4.8;eyeY=6.4;pitch=0.146;}
+    if shot==12{eyeX=0.0;eyeZ= -20.83;eyeY=5.32;pitch=0.18;}
+    if shot==13{eyeX=0.0;eyeZ= -30.0;eyeY=7.67;yaw=3.14159265;pitch=0.14;}
+    if shot==14{eyeX=0.0;eyeZ=30.0;eyeY=7.32;pitch=0.065;}
     var start=now();var prev=start;var last=start;
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
@@ -69,7 +74,7 @@ fn main(){
             while remaining>0.0 && page==0{
                 let dt=minf(remaining,0.008);
                 matchTime+=dt;
-                if shot!=0 && shot!=9{animate(matchTime);}
+                if shot>=2 && shot<=8{animate(matchTime);}
                 if shot==0 || shot==9{combat(dt);}
                 remaining-=dt;
             }
@@ -101,6 +106,7 @@ fn main(){
             if shot==7{capture("screenshots/exhaust.bmp\0");}
             if shot==8{capture("screenshots/coolant.bmp\0");}
             if shot==9{capture("screenshots/flock.bmp\0");}
+            if shot>=10 && shot<=14{capture("screenshots/stencil.bmp\0");}
         }
         var cap=capValue();
         if !direct && settings[2]==1 && (cap==0 || cap>60){cap=60;}

@@ -109,7 +109,9 @@ fn shade()->i64{
             lighting=branchValue(blend(mulf(src,radiance),lighting,reflectedEnergy),lighting,transmitted);
             reflected[i]=branchValue(lit(0.0),reflected[i],transmitted);
         }
-        let litColor=branchValue(scale(sq(src),2.5),lighting,hot);
+        let stencilMask=sat(subf(lit(1.0),scale(ext(4,plus(mode,lit(0.5))),16.0)));
+        let patina=plus(lit(0.08),scale(sat(scale(subf(wear,lit(0.18)),2.68)),0.91));
+        let litColor=branchValue(mulf(scale(sq(src),2.5),blend(lit(1.0),patina,stencilMask)),lighting,hot);
         let lavaColor=scale(molten,fire);
         let world=branchValue(lavaColor,litColor,river);
         let air=plus(lit(sky),scale(haze,cold));
