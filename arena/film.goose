@@ -11,11 +11,13 @@ fn easeTime(a:f64,b:f64,t:f64)->f64{
     let f=clamp((t-a)/(b-a),0.0,1.0);return f*f*(3.0-2.0*f);
 }
 fn beginFilm(kind:i64){
+    silenceVoice();
     releaseMouse();active=false;film=kind;page=8;filmTime=0.0;filmStart=now();cueTime= -0.01;
     filmLength=42.0;if kind!=1{filmLength=13.0;}
     logNum("Story sequence %ld\n\0",kind);
 }
 fn finishFilm(){
+    silenceVoice();
     let kind=film;film=0;curtain=0.0;nightmare=0.0;sceneBend=0.0;
     logNum("Story elapsed ms %ld\n\0",(filmTime*1000.0) as i64);
     if kind==1{startGame(false);}
@@ -186,29 +188,12 @@ fn subtitles(){
     let bar=(86.0*clamp((filmLength-t)*0.7,0.0,1.0)) as i64;
     rect(0,0,1600,bar,0x040608);rect(0,900-bar*118/86,1600,bar*118/86,0x040608);
     if bar>49{labelAt(1362,32,"ESC / SKIP",2,0xe29b69);}
-    if film==1{
-        if t<4.2{caption("03.17 AM   /   MY APARTMENT. I THINK.");}
-        else if t<8.5{caption("I WAS ADDICTED. I CALLED IT A HOBBY.");}
-        else if t<12.5{caption("TONIGHT I TOOK TOO MUCH LSD.");}
-        else if t<17.0{caption("THE WALLS STARTED BREATHING. THEN THEY GREW BEAKS.");}
-        else if t<21.4{caption("THE CRUCIBLE   /   CHECK IN IS PERMANENT.");}
-        else if t<25.5{caption("DEMON PELICANS. OF COURSE.");}
-        else if t<30.0{caption("THE CINDER WARDEN RULES THIS PLACE.");}
-        else if t<34.3{caption("KILL THE FLOCK. KILL THE WARDEN. WAKE UP.");}
-        else if t<39.4{
-            rect(493,270,614,328,0x0b0b10);
-            displayWord(601,304,"FRIED",0xffecdb,19);displayWord(589,399,"GOOSE",0xff5d24,9);
-            labelAt(618,515,"A R E N A",3,0xffe6c6);labelAt(821,518,"THE CRUCIBLE",3,0xff7241);
-            caption("DIE HERE AND THE TRIP NEVER ENDS.");
-        }
-    }else if film==2{
-        if t<4.0{caption("THE WARDEN BURNS. THE LOCK MELTS.");}
-        else if t<8.3{caption("03.18 AM   /   HOME. ONE MINUTE LATER.");}
-        else if t<11.9{caption("I PICK UP THE PHONE. THIS TIME I ASK FOR HELP.");}
-    }else{
-        if t<4.1{caption("THE EXIT WAS A PAINTING.");}
-        else if t<8.4{caption("MY HALLUCINATION HAS A NEW PERMANENT RESIDENT.");}
-        else{caption("ME.   /   CHECKOUT NEVER.");}
+    let line=lineAt(film,t);
+    if line==8{
+        rect(493,270,614,328,0x0b0b10);
+        displayWord(601,304,"FRIED",0xffecdb,19);displayWord(589,399,"GOOSE",0xff5d24,9);
+        labelAt(618,515,"A R E N A",3,0xffe6c6);labelAt(821,518,"THE CRUCIBLE",3,0xff7241);
     }
+    if line>=0{caption(lineText(line));}
     surfaceMode=0.0;
 }

@@ -66,6 +66,8 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("engine/window.goose\0");
     includeFile("engine/ui.goose\0");
     includeFile("engine/audio.goose\0");
+    includeFile("engine/dialogue.goose\0");
+    includeFile("arena/lines.goose\0");
     includeFile("engine/workers.goose\0");
     includeFile("engine/geometry_worker.goose\0");
     includeFile("arena/menu.goose\0");
@@ -86,7 +88,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
 
     if game{
         includeFile("arena/main.goose\0");
-    }else{includeFile("tests/pacing.goose\0");includeFile("tests/story.goose\0");includeFile("tests/arsenal.goose\0");includeFile("tests/flock.goose\0");includeFile("tests/encounter.goose\0");includeFile("tests/audio.goose\0");includeFile("tests/physics.goose\0");}
+    }else{includeFile("tests/narration.goose\0");includeFile("tests/pacing.goose\0");includeFile("tests/story.goose\0");includeFile("tests/arsenal.goose\0");includeFile("tests/flock.goose\0");includeFile("tests/encounter.goose\0");includeFile("tests/audio.goose\0");includeFile("tests/physics.goose\0");}
     if fclose(out)!=0 {finish(8);}
     args[0]=strptr("toolchain/fried-goose\0");
     args[1]=strptr("--threads\0");args[2]=strptr("1\0");
@@ -96,6 +98,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     args[3]=strptr("-o\0");args[4]=strptr(exe);args[5]=strptr("-lvulkan\0");
     args[6]=strptr("-lX11\0");args[7]=strptr("-lm\0");args[8]=strptr("-lXrandr\0");args[9]=strptr("-lasound\0");args[10]=strptr("-lXext\0");args[11]=0;
     run();
+    embedNarration(exe);
 }
 fn main(){
     buildOne("build/arena.goose\0","build/game.o\0","FriedGooseArena\0",true);
@@ -103,4 +106,39 @@ fn main(){
     args[0]=strptr("build/physics\0");args[1]=0;
     run();
     finish(0);
+}
+extern fn ftell(file:i64)->i64;
+var tracks:i64[17];
+fn addVoice(index:i64,path:const u8[:]){
+    let f=fopen(strptr(path),strptr("rb\0"));
+    if f==0{puts(strptr(path));finish(33);}
+    let ptr=unsafe_c_bits(unsafe_c_address<c_ptr<u8>>(chunk[0])) as i64;
+    if fread(ptr,1,44,f)!=44 || chunk[0]!=82 || chunk[20]!=1 || chunk[22]!=1 || chunk[24]!=34 || chunk[25]!=86 || chunk[34]!=16 || chunk[36]!=100{finish(34);}
+    tracks[index]=ftell(out);
+    while true{
+        let n=fread(ptr,1,16384,f);
+        if n==0{break;}
+        if fwrite(ptr,1,n,out)!=n{finish(35);}
+    }
+    if ferror(f)!=0 || fclose(f)!=0{finish(36);}
+}
+fn embedNarration(exe:const u8[:]){
+    out=fopen(strptr(exe),strptr("ab\0"));if out==0{finish(37);}
+    addVoice(0,"audio/en/line0.wav\0");
+    addVoice(1,"audio/en/line1.wav\0");
+    addVoice(2,"audio/en/line2.wav\0");
+    addVoice(3,"audio/en/line3.wav\0");
+    addVoice(4,"audio/en/line4.wav\0");
+    addVoice(5,"audio/en/line5.wav\0");
+    addVoice(6,"audio/en/line6.wav\0");
+    addVoice(7,"audio/en/line7.wav\0");
+    addVoice(8,"audio/en/line8.wav\0");
+    addVoice(9,"audio/en/line9.wav\0");
+    addVoice(10,"audio/en/line10.wav\0");
+    addVoice(11,"audio/en/line11.wav\0");
+    addVoice(12,"audio/en/line12.wav\0");
+    addVoice(13,"audio/en/line13.wav\0");
+    addVoice(14,"audio/en/line14.wav\0");
+    tracks[15]=ftell(out);tracks[16]=0x475343564f494345;
+    if fwrite(unsafe_c_bits(unsafe_c_address<c_ptr<i64>>(tracks[0])) as i64,8,17,out)!=17 || fclose(out)!=0{finish(38);}
 }

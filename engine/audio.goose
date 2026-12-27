@@ -87,6 +87,8 @@ fn voiceSample(k:i64,t:f64,p:f64,n:f64)->f64{
     return e*n;
 }
 fn renderSound(frames:i64){
+    let voiced=film!=0 && settings[23]>0;
+    if voiced{voiceBlock(frames);}
     var activeIDs:i64[32];var playing:i64=0;
     var poolVoices=voices[..];
     var j:i64=0;
@@ -138,7 +140,9 @@ fn renderSound(frames:i64){
         let anvil=filterA*sin(1950.0*t+0.33*sin(t*467.0))/(1.0+21.0*absf(pulse-0.54));
         let rush=sin(score*7.0+0.18*sin(t*18.0))*sin(t*0.92);
         let mood=music*(0.164*drone+(0.25+0.18*intensity)*beat+0.054*sin(t*690.7+sin(t*0.43))+intensity*(0.31*anvil+0.053*rush));
-        let outL=master*(fx*(left+l)+mood);let outR=master*(fx*(right+r)+mood);
+        var dialogue:f64=0.0;var bed:f64=1.0;
+        if voiced{dialogue=voiceSampleAt(i);bed=duck;}
+        let outL=master*(bed*(fx*(left+l)+mood)+dialogue);let outR=master*(bed*(fx*(right+r)+mood)+dialogue);
         samples[2*i]=(outL*32000.0/(1.0+absf(outL))) as i16;
         samples[2*i+1]=(outR*32000.0/(1.0+absf(outR))) as i16;
         mixed+=1;i+=1;
@@ -164,7 +168,7 @@ fn audioTick(){
     if n<256{return;}
     mixStart=clock;
     if n>6144{n=6144;}
-    if mixed==0{n+=1800;}
+    if mixed==0 && film==0{n+=1800;}
     submitMix(n);
 }
 fn closeSound(){

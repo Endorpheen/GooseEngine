@@ -56,5 +56,6 @@ fn main(){
     testStory();
     testCampaign();
     testPacing();
+    checkNarration();
     finish(0);
 }
