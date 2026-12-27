@@ -2,9 +2,9 @@
 
 Goose Engine is an experimental Vulkan 3D engine for Linux x86-64. Its demo, Fried Goose Arena, pits the player against the Cinder Warden in a volcanic foundry. The engine, game, SPIR-V generator, audio mixer, UI, build tool and tests are written in Goose and compiled with Fried Goose SnowWing.
 
-![Fried Goose Arena main menu](screenshots/menu.png)
+![Fried Goose Arena main menu](screenshots/third/menu.png)
 
-[Rendering](docs/engineering/RENDERING.md) · [Compiler issues](docs/engineering/COMPILER_ISSUES.md) · [Stage 1 prototype](docs/history/STAGE1.md) · [Stage 2 benchmarks](docs/history/BENCHMARKS.md) · [Stage 3 logs](results/third/)
+[Rendering](docs/engineering/RENDERING.md) · [Compiler issues](docs/engineering/COMPILER_ISSUES.md) · [Stage 1 prototype](docs/history/STAGE1.md) · [Stage 2 benchmarks](docs/history/BENCHMARKS.md) · [Stage 3 tests and benchmarks](docs/engineering/STAGE3.md)
 
 ## Build and run
 
@@ -50,6 +50,22 @@ In Controls, select an action and press its new key. Continue restores a checkpo
 
 Move sideways when the Warden locks its aim. Solid cover stops eye beams. Leave the red circle before a slam. Cross the lava bridges to reach the side rooms and elevated escape routes. Green crosses restore health and gold cells replenish ammunition.
 
+## Graphics modes
+
+Choose **Settings → Ray Tracing** and then **Apply / Back**. Use **RT Probes** for dynamic indirect lighting at interactive frame rates on the tested RTX 4070. **Path X3** is the slower per-surface reference mode. The graphics preset and ray mode are independent. The Exposure EV control adjusts the HDR signal before tone mapping.
+
+| GOOSE_RT | Mode | Lighting |
+|---:|---|---|
+| 0 | Raster | Filtered directional shadows and screen-space reflections |
+| 1 | RT Shadows | Hardware visibility queries for the moving emitter |
+| 2 | Hybrid | Secondary reflection and transmission rays on selected materials |
+| 3 | Path X3 | Up to three secondary interactions and spatial denoising |
+| 4 | RT Probes | Direct ray shadows plus a dynamic world-space irradiance lattice |
+
+Set the environment variable only to override the menu. Modes 1–4 require Vulkan acceleration structures, buffer device addresses and ray queries. To play with probes on the primary display, run `GOOSE_RT=4 ./FriedGooseArena`. Select Ultra in Settings for the quality used in the report.
+
+[Native 4K capture](screenshots/third/arena-4k.png) · [Eye beams](screenshots/third/beam.png) · [Upper gallery](screenshots/third/gallery.png) · [Turbine hall](screenshots/third/turbine.png) · [Path X3](screenshots/third/path.png)
+
 ## Architecture
 
 - The [main loop](arena/main.goose), [foundry](arena/foundry.goose), [galleries](arena/annex.goose), [boss model](arena/goose.goose), [enemy behavior](arena/warden.goose), [combat](arena/combat.goose) and [menus](arena/menu.goose) live in the game directory.
@@ -66,6 +82,6 @@ For a headless capture with no audio hardware, run
 GOOSE_AUDIO=null GOOSE_BATCH=1 GOOSE_WIDTH=1920 GOOSE_SHOT=1 ./FriedGooseArena
 ```
 
-Choose the menu (1), combat (2), close-up (3), gallery (4) or turbine hall (5) with `GOOSE_SHOT`. BMPs go to `screenshots/`. For a timed run use `GOOSE_FRAMES=300`, `GOOSE_WIDTH=3840` and `GOOSE_QUALITY=3`. Presets 0–3 correspond to Low, Medium, High and Ultra. The benchmark warms up for 30 frames and disables VSync by default. `GOOSE_FIXED=1` advances the simulation at a fixed step while measuring real elapsed time. Match the display size to the render size and check both in the log.
+Choose the menu (1), combat (2), close-up (3), gallery (4), turbine hall (5) or inspection glass (6) with `GOOSE_SHOT`. BMPs go to `screenshots/`. For a timed run use `GOOSE_FRAMES=300`, `GOOSE_WIDTH=3840` and `GOOSE_QUALITY=3`. Presets 0–3 correspond to Low, Medium, High and Ultra. The benchmark warms up for 30 frames and disables VSync by default. `GOOSE_FIXED=1` advances the simulation at a fixed step while measuring real elapsed time. Match the display size to the render size and check both in the log.
 
 `GOOSE_WSI=1` requests a swapchain. `GOOSE_WSI=0` selects the X11 fallback and `GOOSE_SHM=0` disables shared memory. The [stage 2 gallery](screenshots/game-4k.png) also includes the [settings](screenshots/settings.png), [pause screen](screenshots/pause-4k.png) and [boss](screenshots/warden.png).
