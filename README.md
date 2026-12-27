@@ -19,7 +19,7 @@ GOOSE_WIDTH=3840 ./FriedGooseArena
 
 ## Сборка
 
-В каталоге toolchain лежит проверенный [релиз SnowWing](https://github.com/Endorpheen/Fried-Goose/releases/tag/v0.3.6-preview-snowwing), скачанный из Endorpheen/Fried-Goose. Исходный проект компилятора не менялся.
+Для сборки нужен проверенный [релиз SnowWing](https://github.com/Endorpheen/Fried-Goose/releases/tag/v0.3.6-preview-snowwing), скачанный из Endorpheen/Fried-Goose. Исходный проект компилятора не менялся.
 
 | Что проверено | Значение |
 |---|---|
@@ -43,6 +43,14 @@ toolchain/fried-goose --threads 1 --emit-native-obj build/builder.o build.goose
 gcc -no-pie build/builder.o -o build/builder
 build/builder
 sha256sum -c results/SHA256SUMS
+```
+
+Для чистой копии сначала распакуй дистрибутив в toolchain. При наличии доступа к релизу и установленного GitHub CLI выполни перед командами сборки
+
+```sh
+mkdir -p toolchain
+gh release download v0.3.6-preview-snowwing -R Endorpheen/Fried-Goose -p "*.tar.gz*" -D toolchain
+(cd toolchain && sha256sum -c *.tar.gz.sha256 && tar xf *.tar.gz --strip-components=1)
 ```
 
 Лимит стека увеличивается для компилятора. Игра проверена с обычным стеком. Повторная сборка в этом окружении дала побайтово одинаковый ELF. На другом дистрибутиве системный линковщик и стартовые объекты могут изменить хеш.
