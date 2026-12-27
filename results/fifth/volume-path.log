@@ -1,0 +1,95 @@
+ALSA stereo 48000
+Parallel audio worker
+Parallel geometry worker
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Virtual geometry pages 108
+GPU draw packets 1399
+Compact hit records 32 bytes
+Vulkan host import / MIT-SHM
+Dedicated transfer queue / two full-resolution targets
+Warmup vertices 299514
+Menu 7
+Final drain us 15724
+Motion events 1
+Fixed simulation 60 Hz
+Quality 3
+Final vertices 339048
+Drawn detail pages 36
+Fine detail pages 36
+Page uploads 108
+Width 3840
+Height 2160
+Frames 1657
+Elapsed us 26442269
+FPS x100 6266
+Frame us 15957
+Shots fired 97
+Active weapon 1
+Armor absorbed 0
+Warden HP 0
+Pelicans killed 12
+Pelican bites 0
+Wave 4
+Boss attacks 7
+Damage events 5
+Player health 45
+Phase 3
+Hits 60
+Max feet mm 920
+End X mm -3799
+End Z mm -4636
+Yaw mrad 2072
+Simulation us 207
+Mixer us 2
+Boss mesh us 3825
+Other mesh us 2910
+Submit and wait us 7755
+Display us 1242
+CPU pct x100 6181
+GPU device pct x100 9927
+NVML samples 102
+GPU command us 15345
+Timestamp pairs 1657
+p50 us 16295
+p95 us 19065
+p99 us 20075
+Worst us 21465
+Stddev us 2132
+Over 16.67 ms 730
+Minor faults 13
+Major faults 0
+1pct low FPS x100 4878
+0.1pct low FPS x100 4699
+Over 50 ms 0
+Worst frame 1384
+Navigation builds 19
+Navigation max us 1840
+Max frame navigation us 0
+Max frame simulation us 374
+Max frame geometry us 8528
+Max frame submit us 11259
+Max frame display us 1296
+Present avg us 0
+Present peak us 0
+GPU wait avg us 7523
+GPU wait max us 13191
+Acquire and display wait avg us 47
+Async copy us 1494
+Async copies 1657
+GPU build and RT data us 1094
+GPU probes and cull us 130
+GPU shadow map us 761
+GPU HDR and rays us 11851
+GPU pyramid us 148
+GPU post us 1357
+GPU transfer us 0
+GPU HDR and rays max us 15725
+Visible packets 568
+Peak RSS KiB 350672
+NVML graphics bytes 520458240
+ALSA frames 1349600
+Dropped frames 0
+Narrated cues 0

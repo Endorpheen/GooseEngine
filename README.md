@@ -2,7 +2,7 @@
 
 Goose Engine is an experimental Vulkan 3D engine for Linux x86-64. Its demo, Fried Goose Arena, opens in a distorted apartment, then drops the player into a foundry occupied by three waves of demon pelicans and the Cinder Warden. The engine, game, SPIR-V generator, audio mixer, UI, build tool and tests are written in Goose and compiled with Fried Goose SnowWing.
 
-![The Cinder Warden in the Crucible](screenshots/fifth/final-battle.png)
+![The Cinder Warden in the Crucible](screenshots/fifth/volume-battle.png)
 
 The development build adds [English narration](docs/game/VOICE.md), a rebuilt apartment, articulated plumage and frame-time profiling. See [Stage 5 measurements and scene comparisons](docs/engineering/STAGE5.md). The v0.4.0 download predates these changes.
 

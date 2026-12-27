@@ -64,3 +64,35 @@ The new wing mesh has asymmetric edges, twisting vanes, filtered barbs and lumin
 | [RT Probes](../../results/fifth/material-probes.log) |142.34|97.30|89.49|9.785|11.301|0|
 
 Path X3 consumed 15.252 ms of GPU command time on average. HDR and ray queries accounted for 11.651 ms, post for 1.470 ms, acceleration and ray data for 1.054 ms, and directional shadows for 0.803 ms. Device utilization was 99.48%. Average throughput exceeded 60 FPS but the frame budget was missed on 40.1% of frames. The earlier [campaign](../../results/fifth/campaign-path.log) at 8b355c6 averaged 62.76 FPS. Small differences in single runs can be noise.
+
+## Forged geometry, lighting and smoke at c072af9
+
+[Combat](../../screenshots/fifth/volume-battle.png) · [Plumage](../../screenshots/fifth/volume-warden.png) · [Path X3](../../screenshots/fifth/volume-path.png) · [Regression output](../../results/fifth/tests.log)
+
+Column inserts use chamfered sections. Suspended lamps hang from elliptical links with a circular cross section and continuous normals. Four staggered rows follow the neck centerline. The direct diffuse term now accounts for Fresnel and metalness independently of sky fill. High and Ultra shadow filtering estimates penumbra width from depth comparisons around each receiver. This is a finite approximation to an extended source, not a sampled area light.
+
+Separate smoke and flame volumes integrate extinction along each view ray. The renderer orders them by camera-space center and applies their transmittance to the indirect buffer as well as direct lighting. Overlapping volumes can still exchange order. There is no temporal blending or reduced internal resolution in these tests.
+
+### Same replay on the release binary and the development build
+
+The reference executable matches the [v0.4.0 SHA-256 manifest](../../results/fourth/assets.sha256). Repeat the command above with each executable. The release includes the final drain in its last interval, which can increase its maximum. The release does not report percentile lows. Values below use the original logs without retrofitting a different profiler.
+
+| Mode | v0.4.0 FPS | Current FPS | 1% low | 0.1% low | P99 ms before → after | Max ms before → after | Over 16.67 ms before → after |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Raster | [93.96](../../results/fifth/baseline-raster.log) | [146.01](../../results/fifth/volume-raster.log) |106.07|93.43|14.605 → 8.825|21.384 → 11.079|5 → 0|
+| RT Shadows | [90.96](../../results/fifth/baseline-shadows.log) | [140.98](../../results/fifth/volume-shadows.log) |97.91|87.25|14.135 → 9.675|19.383 → 11.736|2 → 0|
+| Hybrid | [87.01](../../results/fifth/baseline-hybrid.log) | [123.77](../../results/fifth/volume-hybrid.log) |89.54|84.57|14.765 → 10.755|22.822 → 11.965|4 → 0|
+| Path X3 | [53.60](../../results/fifth/baseline-path.log) | [62.66](../../results/fifth/volume-path.log) |48.78|46.99|23.135 → 20.075|32.061 → 21.465|1328 → 730|
+| RT Probes | [91.18](../../results/fifth/baseline-probes.log) | [138.59](../../results/fifth/volume-probes.log) |95.01|90.88|14.045 → 10.165|21.290 → 11.080|1 → 0|
+
+| Mode | CPU % | GPU % | GPU commands ms | Peak RSS MiB | Graphics MiB |
+|---|---:|---:|---:|---:|---:|
+| Raster |128.20|85.02|3.933|234.84|318.04|
+| RT Shadows |125.90|92.26|5.156|372.29|425.91|
+| Hybrid |112.11|97.92|6.975|375.04|489.72|
+| Path X3 |61.81|99.27|15.345|342.45|496.35|
+| RT Probes |124.53|91.65|5.344|371.63|426.10|
+
+All ten runs ended with 12 kills, 60 boss hits, zero boss HP and 45 player HP. The final Path X3 frame grew from 280,302 to 339,048 vertices with 36 of 36 drawn detail pages at full detail in both runs. The [deck regression](../../results/fifth/volume-deck.log) again showed zero additional marker pixels in both views.
+
+The current Path X3 run missed the budget on 44.1% of frames, up from 40.1% in the preceding material pass. No interval exceeded 50 ms. Boss and other geometry stages averaged 3.825 and 2.910 ms respectively. GPU wait averaged 7.523 ms with no major page faults. The combined HDR and ray stage averaged 11.851 ms and peaked at 15.725 ms. Acceleration and ray data took 1.094 ms, shadow rendering 0.761 ms and post 1.357 ms on average. A sustained 60 FPS in Path X3 remains unverified. These single runs cannot establish desktop pacing or rare long-session stalls.
