@@ -130,7 +130,11 @@ fn shader(vertex:bool)->i64 {
         save4(14,pos);save4(15,22);save4(16,23);save4(18,21);
     } else {
         load4(23,18);
-        if post {save4(13,postColor());}else if firePass{save4(13,fireColor());if extra==1{save4(3100,vector(lit(0.0),lit(0.0),lit(0.0),lit(0.0)));}}else{save4(13,shade());}
+        if post {save4(13,postColor());}else if firePass{
+            let volume=fireColor();save4(13,volume);
+            // Composite the same transmittance over indirect radiance, retaining the normal guide.
+            if extra==1{save4(3100,vector(lit(0.0),lit(0.0),lit(0.0),component(volume,3)));}
+        }else{save4(13,shade());}
     }
     op(1,253);op(1,56);
     return finishModule(body);

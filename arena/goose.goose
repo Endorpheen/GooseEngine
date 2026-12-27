@@ -232,18 +232,36 @@ fn animate(t:f64){
     actors[0].y=1.38+0.045*sin(t*6.2)+maxf(0.0,actors[0].life)*0.87;
     actors[0].z=0.34*cos(t*0.93);
 }
-struct Plume {x:f64,y:f64,z:f64,r:f64,h:f64,b:f64}
+struct Plume {x:f64,y:f64,z:f64,r:f64,h:f64,b:f64,smoke:bool}
 var plumes:Plume[256];
 var plumeCount:i64=0;
 fn flame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64){
-    if modelOn && plumeCount<256{plumes[plumeCount]=Plume{x:modelX(x,z),y:y,z:modelZ(x,z),r:r,h:h,b:bend};plumeCount+=1;return;}
-    if plumeCount<256{plumes[plumeCount]=Plume{x:x,y:y,z:z,r:r,h:h,b:bend};plumeCount+=1;}
+    if modelOn && plumeCount<256{plumes[plumeCount]=Plume{x:modelX(x,z),y:y,z:modelZ(x,z),r:r,h:h,b:bend,smoke:false};plumeCount+=1;return;}
+    if plumeCount<256{plumes[plumeCount]=Plume{x:x,y:y,z:z,r:r,h:h,b:bend,smoke:false};plumeCount+=1;}
 }
 fn flushFire(){
     fireStart=countV;
-    var i:i64=0;
+    let fires=plumeCount;var i:i64=0;
+    while i<fires && plumeCount<256{
+        let p=plumes[..][i];
+        if p.h>0.001 && p.r>0.11{
+            plumes[plumeCount]=Plume{x:p.x+0.57*p.b,y:p.y+0.32*p.h,z:p.z,r:p.r*1.94,h:p.h*1.59,b:p.b*1.33,smoke:true};
+            plumeCount+=1;
+        }
+        i+=1;
+    }
+    // Composite the proxy centers back to front in camera space.
+    var depth:f64[256];i=0;let sx=sin(yaw)*cos(pitch);let sy=sin(pitch);let sz=cos(yaw)*cos(pitch);
     while i<plumeCount{
-        let p=plumes[..][i];emitFlame(p.x,p.y,p.z,p.r,p.h,p.b);i+=1;
+        let p=plumes[..][i];let d=(p.x+0.5*p.b)*sx+(p.y+0.5*p.h)*sy+p.z*sz;
+        var j=i;while j>0{
+            if depth[..][j-1]>=d{break;}
+            depth[j]=depth[..][j-1];plumes[j]=plumes[..][j-1];j-=1;
+        }
+        depth[j]=d;plumes[j]=p;i+=1;
+    }
+    i=0;while i<plumeCount{
+        let p=plumes[..][i];emitFlame(p.x,p.y,p.z,p.r,p.h,p.b,p.smoke);i+=1;
     }
     plumeCount=0;
 }

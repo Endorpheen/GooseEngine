@@ -4,8 +4,8 @@ fn volumeQuad(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,a:f64,b:f64,c:f64,r:f64,h:f
     point(x,y,z,r,h,1.0);point(x+dx,y+dy,z+dz,r,h,1.0);point(x+a,y+b,z+c,r,h,1.0);
     point(x+a,y+b,z+c,r,h,1.0);point(x+dx,y+dy,z+dz,r,h,1.0);point(x+dx+a,y+dy+b,z+dz+c,r,h,1.0);
 }
-fn emitFlame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64){
-    surfaceMode=3.0;density=1.0;
+fn emitFlame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64,smoke:bool){
+    surfaceMode=3.0;if smoke{surfaceMode=3.5;}density=1.0;
     let mid=x+bend*0.5;let w=r+absf(bend)*0.5;
     material(mid,y+0.5*h,z,bend);
     var a=mid-w;if eyeX>mid{a=mid+w;}
@@ -23,6 +23,7 @@ fn flameSpace(p:Ray,r:i64,h:i64,tilt:i64)->Ray{
 fn fireColor()->i64{
     let param=pushRow(4);let time=component(param,3);
     let center=unpackRay(21);let radius=component(22,0);let heightF=component(22,1);let tilt=component(22,2);
+    let smoke=above(component(22,3),3.25);
     let origin=unpackRay(param);let entry=unpackRay(23);
     let p=flameSpace(diff3(entry,center),radius,heightF,tilt);
     let d=norm(flameSpace(diff3(entry,origin),radius,heightF,tilt));
@@ -33,8 +34,8 @@ fn fireColor()->i64{
     let length=ext(31,chord);
     let count=3+settings[6]*2;
     let step=scale(length,2.0/(count as f64));
-    let phase=plus(scale(center.x,13.7),scale(center.z,4.35));
-    let flow=scale(time,6.1);
+    let phase=plus(scale(center.x,4.7),scale(center.z,2.35));
+    let flow=mulf(time,branchValue(lit(2.48),lit(6.1),smoke));
     let flutter=scale(ext(13,plus(scale(time,11.8),scale(phase,0.32))),0.43);
     var trans=lit(1.0);var redLight=lit(0.0);var greenLight=lit(0.0);var blueLight=lit(0.0);
     var i:i64=0;
@@ -55,13 +56,16 @@ fn fireColor()->i64{
         let rim=sat(scale(inv(dp(q,q)),5.6));
         let temperature=sat(plus(scale(fuel,1.53),scale(inv(v),0.11)));
         let ash=mulf(sq(v),sat(plus(subf(lit(0.39),radial),turbulence)));
-        let density=mulf(rim,plus(scale(fuel,5.7),scale(ash,2.3)));
+        let cloud=sat(plus(subf(plus(lit(0.31),scale(v,0.61)),radial),scale(turbulence,1.14)));
+        let sootDensity=mulf(mulf(cloud,inv(v)),scale(rim,1.52));
+        let density=branchValue(sootDensity,mulf(rim,plus(scale(fuel,5.7),scale(ash,2.3))),smoke);
         let absorption=inv(ext(27,scale(mulf(step,density),-1.0)));
         let weight=mulf(trans,absorption);
-        let energy=mulf(weight,temperature);
+        // Scattering from below decays as the rising smoke cools.
+        let energy=mulf(weight,branchValue(scale(sq(inv(v)),0.062),temperature,smoke));
         redLight=plus(redLight,plus(scale(weight,0.034),scale(energy,5.65)));
         greenLight=plus(greenLight,plus(scale(weight,0.028),scale(mulf(energy,sq(temperature)),1.92)));
-        blueLight=plus(blueLight,plus(scale(weight,0.031),scale(mulf(energy,sq(sq(temperature))),0.28)));
+        blueLight=plus(blueLight,plus(scale(weight,0.052),scale(mulf(energy,sq(sq(temperature))),0.28)));
         trans=mulf(trans,inv(absorption));i+=1;
     }
     return vector(redLight,greenLight,blueLight,inv(trans));
