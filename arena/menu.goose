@@ -12,7 +12,7 @@ var matchTime:f64=0.0;
 var stepTimer:f64=0.0;
 var configPath:i64=0;
 var gamePath:i64=0;
-var checkpoint:f64[11];
+var checkpoint:f64[40];
 var canResume:bool=false;
 var qualityChanged:bool=false;
 fn saveSettings(){
@@ -41,16 +41,22 @@ fn loadSettings(){
     }
     let file=fopen(gamePath,cs("rb\0"));
     if file!=0{
-        canResume=fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,11,file)==11 && checkpoint[10]==245.0;
+        let n=fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,40,file);
+        canResume=(n==11 && checkpoint[10]==245.0) || (n==40 && checkpoint[10]==246.0);
         fclose(file);
     }
 }
 fn saveGame(){
     if bench!=0 || !active{return;}
     checkpoint[0]=eyeX;checkpoint[1]=feet;checkpoint[2]=eyeZ;checkpoint[3]=yaw;checkpoint[4]=pitch;
-    checkpoint[5]=health as f64;checkpoint[6]=ammo as f64;checkpoint[7]=bossHP as f64;checkpoint[8]=matchTime;checkpoint[9]=hits as f64;checkpoint[10]=245.0;
+    checkpoint[5]=health as f64;checkpoint[6]=ammo as f64;checkpoint[7]=bossHP as f64;checkpoint[8]=matchTime;checkpoint[9]=hits as f64;checkpoint[10]=246.0;
+    checkpoint[11]=reserve as f64;checkpoint[12]=actors[0].x;checkpoint[13]=bossFloor;checkpoint[14]=actors[0].z;
+    checkpoint[15]=rotC;checkpoint[16]=rotS;checkpoint[17]=attackCount as f64;checkpoint[18]=memory;checkpoint[19]=recovery;
+    checkpoint[20]=lastX;checkpoint[21]=lastZ;checkpoint[22]=vy;checkpoint[23]=reloadTime;checkpoint[24]=damage;
+    checkpoint[25]=lockedX;checkpoint[26]=lockedY;checkpoint[27]=lockedZ;
+    var j:i64=0;while j<12{checkpoint[28+j]=pickupTimer[j];j+=1;}
     let f=fopen(gamePath,cs("wb\0"));
-    if f!=0 {canResume=fwrite(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,11,f)==11;fclose(f);}
+    if f!=0 {canResume=fwrite(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,40,f)==40;fclose(f);}
 }
 fn startGame(resume:bool){
     if !resume || !active{
@@ -61,6 +67,13 @@ fn startGame(resume:bool){
         if resume && canResume{
             eyeX=checkpoint[0];feet=checkpoint[1];eyeZ=checkpoint[2];yaw=checkpoint[3];pitch=checkpoint[4];eyeY=feet+1.72;
             health=checkpoint[5] as i64;ammo=checkpoint[6] as i64;bossHP=checkpoint[7] as i64;matchTime=checkpoint[8];hits=checkpoint[9] as i64;
+            if checkpoint[10]==246.0{
+                reserve=checkpoint[11] as i64;actors[0].x=checkpoint[12];bossFloor=checkpoint[13];actors[0].z=checkpoint[14];actors[0].y=1.08+bossFloor;
+                rotC=checkpoint[15];rotS=checkpoint[16];attackCount=checkpoint[17] as i64;memory=checkpoint[18];alert=memory>0.0;recovery=maxf(0.6,checkpoint[19]);
+                lastX=checkpoint[20];lastZ=checkpoint[21];vy=checkpoint[22];reloadTime=checkpoint[23];damage=checkpoint[24];
+                lockedX=checkpoint[25];lockedY=checkpoint[26];lockedZ=checkpoint[27];
+                var j:i64=0;while j<12{pickupTimer[j]=checkpoint[28+j];j+=1;}
+            }else if wall(eyeX,feet+0.29,eyeZ,0.28,1.55){eyeX=0.0;eyeZ= -6.4;feet=0.0;eyeY=1.72;}
         }
     }
     active=true;page=0;releaseMouse();grab();saveGame();

@@ -48,4 +48,12 @@ fn testEncounter(){
     if page!=0 || health!=100 || ammo!=36 || bossHP!=60 || phase!=1{finish(77);}
     bossHP=1;explodeAt(0.0,1.0,0.0,true);if page!=7{finish(78);}
     puts(cs("PASS defeat, restart and victory\0"));
+    gamePath=cs("build/roundtrip.sav\0");configPath=cs("build/roundtrip.cfg\0");
+    bench=0;startGame(false);reserve=17;health=56;bossHP=36;actors[0].x=4.2;actors[0].z=8.0;pickupTimer[2]=6.0;
+    saveGame();active=false;reserve=0;resetBoss();
+    let file=fopen(gamePath,cs("rb\0"));if file==0{finish(79);}
+    if fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,40,file)!=40{finish(80);}fclose(file);
+    bench=1;startGame(true);
+    if reserve!=17 || health!=56 || bossHP!=36 || actors[0].x!=4.2 || actors[0].z!=8.0 || pickupTimer[2]!=6.0{finish(81);}
+    puts(cs("PASS checkpoint preserves boss, supplies and reserve\0"));
 }
