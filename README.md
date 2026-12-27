@@ -26,19 +26,19 @@ chmod +x FriedGooseArena
 
 Use X11 or XWayland, XRandR, Xext, ALSA, Vulkan 1.2 with a graphics queue, glibc and libm. Install the corresponding development libraries and GCC for linking. SnowWing emits native objects directly. GCC supplies the system startup objects and invokes the linker. The build generates no C source.
 
-The public release includes the matching SnowWing toolchain. Skip this first block if you already have the extracted compiler and matching standard library in `toolchain/`.
+The development build uses the [Fried Goose v0.3.7-preview SnowWing release](https://github.com/Endorpheen/Fried-Goose/releases/tag/v0.3.7-preview-snowwing). The original v0.4.0 game release retains its matching 0.3.6 toolchain. Skip this first block if you already have the extracted compiler and matching standard library in `toolchain/`.
 
 ```sh
 mkdir -p toolchain
-gh release download v0.4.0 -R Endorpheen/GooseEngine -p "fried-goose-*.tar.gz" -p SHA256SUMS -D toolchain
-(cd toolchain && sha256sum --ignore-missing -c SHA256SUMS && tar xf *.tar.gz --strip-components=1)
+gh release download v0.3.7-preview-snowwing -R Endorpheen/Fried-Goose -p "fried-goose-v0.3.7-preview-snowwing-linux-x86_64.tar.gz*" -D toolchain
+(cd toolchain && sha256sum -c fried-goose-v0.3.7-preview-snowwing-linux-x86_64.tar.gz.sha256 && tar xf fried-goose-v0.3.7-preview-snowwing-linux-x86_64.tar.gz --strip-components=1)
 ```
 
 Keep [the voice assets](audio/en/) in the source tree. The builder embeds them in the executable. From the repository root, verify the compiler, build the game and run the tests.
 
 ```sh
 mkdir -p build screenshots
-echo '5af3ecbe1262e8124d1bfc60e5c8886c398aca7cbdbf23be75f32cbfa5cac29d  toolchain/fried-goose' | sha256sum -c -
+echo 'a952eb08adae9c4f4ed5898df73205b58a98a90be3e4a7b9b29234337e4ec3e0  toolchain/fried-goose' | sha256sum -c -
 toolchain/fried-goose --version
 ulimit -s 1048576
 export GOOSE_HOME="$PWD/build" GOOSE_STDLIB="$PWD/toolchain/stdlib" TMPDIR="$PWD/build"
@@ -48,7 +48,7 @@ build/builder
 ./FriedGooseArena
 ```
 
-SnowWing v0.3.6-preview reports Git revision `75723b0eb4012947f2cd6eb7116201145625759b`. The [builder](build.goose) runs the [physics](tests/physics.goose), [encounter](tests/encounter.goose) and [mixer](tests/audio.goose) tests. The [compiler register](docs/engineering/COMPILER_ISSUES.md) includes minimal examples and workarounds.
+SnowWing v0.3.7-preview reports Git revision `94ac037ff4c32d2e351adc4d35ef8c6e117dcf06`. See the [five-mode compiler comparison](docs/engineering/SNOWWING037.md). The [builder](build.goose) runs the [physics](tests/physics.goose), [encounter](tests/encounter.goose) and [mixer](tests/audio.goose) tests. The [compiler register](docs/engineering/COMPILER_ISSUES.md) includes minimal examples and workarounds.
 
 ## Play
 

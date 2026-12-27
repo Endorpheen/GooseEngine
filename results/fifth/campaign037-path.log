@@ -1,0 +1,102 @@
+ALSA stereo 48000
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Virtual geometry pages 108
+GPU draw packets 1793
+Compact hit records 32 bytes
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 117144
+Vulkan host import / MIT-SHM
+Dedicated transfer queue / two full-resolution targets
+Warmup vertices 375270
+Menu 7
+Final drain us 14582
+Motion events 1
+Fixed simulation 60 Hz
+Quality 3
+Marchers 0
+Peak GPU skeletons 3
+Skinned vertices 57318
+Final vertices 420717
+Drawn detail pages 36
+Fine detail pages 36
+Page uploads 108
+Width 3840
+Height 2160
+Frames 1657
+Elapsed us 25230047
+FPS x100 6567
+Frame us 15226
+Shots fired 97
+Active weapon 1
+Armor absorbed 0
+Warden HP 0
+Pelicans killed 12
+Pelican bites 0
+Wave 4
+Boss attacks 7
+Damage events 5
+Player health 45
+Phase 3
+Hits 60
+Max feet mm 920
+End X mm -3799
+End Z mm -4636
+Yaw mrad 2072
+Simulation us 306
+Mixer us 3
+Boss mesh us 455
+Other mesh us 3549
+Submit and wait us 9779
+Display us 1119
+CPU pct x100 3723
+GPU device pct x100 9908
+NVML samples 97
+GPU command us 14531
+Timestamp pairs 1657
+p50 us 15325
+p95 us 17505
+p99 us 18225
+Worst us 19278
+Stddev us 1534
+Over 16.67 ms 311
+Minor faults 7
+Major faults 0
+1pct low FPS x100 5396
+0.1pct low FPS x100 5243
+Over 50 ms 0
+Worst frame 1072
+Navigation builds 19
+Navigation max us 4705
+Max frame navigation us 0
+Max frame simulation us 218
+Max frame geometry us 5245
+Max frame submit us 12309
+Max frame display us 1492
+Present avg us 0
+Present peak us 0
+GPU wait avg us 9491
+GPU wait max us 12966
+Acquire and display wait avg us 52
+Async copy us 1428
+Async copies 1657
+GPU build and RT data us 971
+GPU probes and cull us 122
+GPU shadow map us 442
+GPU HDR and rays us 11442
+GPU pyramid us 149
+GPU post us 1402
+GPU transfer us 0
+GPU HDR and rays max us 13976
+Visible packets 850
+Peak RSS KiB 572468
+NVML graphics bytes 924487680
+ALSA frames 1349600
+Dropped frames 0
+Narrated cues 0

@@ -1,0 +1,101 @@
+ALSA stereo 48000
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 1
+Virtual geometry pages 108
+GPU draw packets 1784
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 117144
+Vulkan host import / MIT-SHM
+Dedicated transfer queue / two full-resolution targets
+Warmup vertices 373566
+Menu 7
+Final drain us 8573
+Motion events 1
+Fixed simulation 60 Hz
+Quality 3
+Marchers 0
+Peak GPU skeletons 3
+Skinned vertices 57318
+Final vertices 419013
+Drawn detail pages 36
+Fine detail pages 36
+Page uploads 108
+Width 3840
+Height 2160
+Frames 1657
+Elapsed us 8870106
+FPS x100 18680
+Frame us 5353
+Shots fired 97
+Active weapon 1
+Armor absorbed 0
+Warden HP 0
+Pelicans killed 12
+Pelican bites 0
+Wave 4
+Boss attacks 7
+Damage events 5
+Player health 45
+Phase 3
+Hits 60
+Max feet mm 920
+End X mm -3799
+End Z mm -4636
+Yaw mrad 2072
+Simulation us 252
+Mixer us 2
+Boss mesh us 390
+Other mesh us 3043
+Submit and wait us 822
+Display us 833
+CPU pct x100 9032
+GPU device pct x100 9742
+NVML samples 35
+GPU command us 4356
+Timestamp pairs 1657
+p50 us 5265
+p95 us 6755
+p99 us 7645
+Worst us 11093
+Stddev us 811
+Over 16.67 ms 0
+Minor faults 7
+Major faults 0
+1pct low FPS x100 11631
+0.1pct low FPS x100 9383
+Over 50 ms 0
+Worst frame 1381
+Navigation builds 19
+Navigation max us 4027
+Max frame navigation us 0
+Max frame simulation us 426
+Max frame geometry us 5104
+Max frame submit us 5543
+Max frame display us 13
+Present avg us 0
+Present peak us 0
+GPU wait avg us 457
+GPU wait max us 3554
+Acquire and display wait avg us 213
+Async copy us 1536
+Async copies 1657
+GPU build and RT data us 862
+GPU probes and cull us 127
+GPU shadow map us 341
+GPU HDR and rays us 2267
+GPU pyramid us 127
+GPU post us 629
+GPU transfer us 0
+GPU HDR and rays max us 4004
+Visible packets 848
+Peak RSS KiB 572720
+NVML graphics bytes 810848256
+ALSA frames 1349600
+Dropped frames 0
+Narrated cues 0
