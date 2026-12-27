@@ -20,3 +20,4 @@
 !results/*.log
 core
 core.*
+!results/modern/*.log

@@ -51,6 +51,7 @@ var nextActor:i64=1;
 var cooldown:f64=0.0;
 var hits:i64=0;
 fn shoot(){
+    ammo-=1;soundAt(1,eyeX,eyeY,eyeZ,1.03);
     let i=nextActor;
     nextActor=1+nextActor%63;
     actors[i]=Actor{x:eyeX,y:eyeY,z:eyeZ,vx:sin(yaw)*cos(pitch)*23.0,vy:sin(pitch)*23.0,vz:cos(yaw)*cos(pitch)*23.0,life:2.0};
@@ -67,9 +68,9 @@ fn updateActors(dt:f64,fire:bool){
             actors[i].x+=dt*actors[i].vx;actors[i].y+=dt*actors[i].vy;actors[i].z+=dt*actors[i].vz;
             let x=actors[i].x;let y=actors[i].y;let z=actors[i].z;
             let a=x-actors[0].x;let b=y-actors[0].y;let c=z-actors[0].z;
-            if wall(x,y,z,0.06,0.06) {actors[i].life=0.0;}
+            if wall(x,y,z,0.06,0.06) {actors[i].life=0.0;explodeAt(x,y,z,false);}
             else if a*a+b*b+c*c<1.38 || (absf(a+0.83)<0.48 && b>0.0 && b<1.88 && absf(c+0.28)<0.53){
-                actors[i].life=0.0;actors[0].life=0.32;hits+=1;
+                actors[i].life=0.0;actors[0].life=0.32;hits+=1;explodeAt(x,y,z,true);
             }
         }
         i+=1;

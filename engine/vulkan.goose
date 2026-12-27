@@ -35,6 +35,7 @@ extern fn vkDestroyDevice(a:i64,b:i64);
 extern fn vkDestroyInstance(a:i64,b:i64);
 var width:i64=1280;
 var height:i64=720;
+var adapter:i64=0;
 var device:i64=0;
 var instance:i64=0;
 var queue:i64=0;
@@ -58,6 +59,7 @@ fn check(result:i32){
 }
 fn gpu()->i64 {
     let ci=record(1);
+    instanceExtensions(ci);
     let out=record(0);
     check(vkCreateInstance(addr(ci),0,addr(out)));
     instance=read64(out);
@@ -86,6 +88,7 @@ fn gpu()->i64 {
     put(q+20,family);put(q+24,1);linkAt(q+32,q+48);put(q+48,0x3f800000);
     let dc=record(3);
     put(dc+20,1);linkAt(dc+24,q);
+    deviceExtensions(dc,physical,family);adapter=physical;
     check(vkCreateDevice(physical,addr(dc),0,addr(out)));
     device=read64(out);
     vkGetDeviceQueue(device,family,0,addr(out));queue=read64(out);
@@ -149,15 +152,18 @@ var views:i64=0;
 var colorTarget:i64=0;
 var depthTarget:i64=0;
 fn targets(){
-    colorTarget=target(44,17,1);depthTarget=target(126,32,2);
+    var format:i64=97;var use:i64=20;var finalState:i64=5;
+    if post {format=44;use=17;finalState=6;}
+    colorTarget=target(format,use,1);depthTarget=target(126,32,2);
     views=record(0);wide(views,read64(colorTarget));wide(views+8,read64(depthTarget));
     let a=record(0);
-    put(a+4,44);put(a+8,1);put(a+12,1);put(a+20,2);put(a+24,1);put(a+32,6);
+    put(a+4,format);put(a+8,1);put(a+12,1);put(a+20,2);put(a+24,1);put(a+32,finalState);
     put(a+40,126);put(a+44,1);put(a+48,1);put(a+52,1);put(a+56,2);put(a+60,1);put(a+68,3);
     let refs=record(0);put(refs+4,2);put(refs+8,1);put(refs+12,3);
     let sub=record(0);put(sub+24,1);linkAt(sub+32,refs);linkAt(sub+48,refs+8);
     let dep=record(0);put(dep+4,4294967295);put(dep+8,1024);put(dep+12,4096);
     put(dep+16,256);put(dep+20,2048);
+    if !post {put(dep+12,128);put(dep+20,32);}
     let rp=record(38);
     put(rp+20,2);linkAt(rp+24,a);put(rp+32,1);linkAt(rp+40,sub);put(rp+48,1);linkAt(rp+56,dep);
     let out=record(0);
@@ -173,7 +179,8 @@ fn floatAt(o:i64,v:f64){
 var layoutHandle:i64=0;
 fn graphics(){
     let out=record(0);
-    let layout=record(30);put(layout+32,1);linkAt(layout+40,layout+48);put(layout+48,1);put(layout+56,64);
+    let layout=record(30);put(layout+32,1);linkAt(layout+40,layout+48);put(layout+48,17);put(layout+56,128);
+    if post{put(layout+20,1);linkAt(layout+24,layout+80);wide(layout+80,setLayout);}
     check(vkCreatePipelineLayout(device,addr(layout),0,addr(out)));
     layoutHandle=read64(out);
     let st=record(18);
@@ -209,11 +216,11 @@ var pool:i64=0;
 fn initRenderer(){
     let family=gpu();
     allocations=record(0);
-    vertices=buffer(12000000,128);
+    vertices=buffer(31200000,128);
     vertexMap=bindResource(read64(vertices),false);
     pixels=buffer(width*height*4,2);
     pixelMap=bindResource(read64(pixels),false);
-    targets();graphics();
+    preparePost();
     let cp=record(39);put(cp+16,2);put(cp+20,family);
     let out=record(0);
     check(vkCreateCommandPool(device,addr(cp),0,addr(out)));pool=read64(out);
@@ -223,24 +230,30 @@ fn initRenderer(){
     passInfo=record(43);wide(passInfo+16,renderPass);wide(passInfo+24,framebuffer);
     put(passInfo+40,width);put(passInfo+44,height);put(passInfo+48,2);
     let clear=record(0);put(clear+16,0x3f800000);linkAt(passInfo+56,clear);
+    hdrInfo=record(0);memcpy(addr(hdrInfo),addr(passInfo),64);wide(hdrInfo+16,hdrPass);wide(hdrInfo+24,hdrFrame);
     region=record(0);put(region+16,1);put(region+28,1);
     put(region+44,width);put(region+48,height);put(region+52,1);
     submit=record(4);put(submit+40,1);linkAt(submit+48,out);
+    swapInit(adapter);
 }
 var data:f32[49152];
 var countV:i64=0;
 fn draw(){
+    if !acquire(){return;}
     flushMesh();
     check(vkBeginCommandBuffer(commands,addr(beginInfo)));
+    renderWorld();
     vkCmdBeginRenderPass(commands,addr(passInfo),0);
     vkCmdBindPipeline(commands,0,pipeline);
-    vkCmdPushConstants(commands,layoutHandle,1,0,64,addr(matrix));
+    vkCmdPushConstants(commands,layoutHandle,17,0,128,addr(matrix));
+    vkCmdBindDescriptorSets(commands,0,layoutHandle,0,1,addr(desc),0,0);
     vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
-    vkCmdDraw(commands,countV,1,0,0);
+    vkCmdDraw(commands,3,1,0,0);
     vkCmdEndRenderPass(commands);
-    vkCmdCopyImageToBuffer(commands,colorImage,6,read64(pixels),1,addr(region));
+    if direct {swapCopy();}else{vkCmdCopyImageToBuffer(commands,colorImage,6,read64(pixels),1,addr(region));}
     check(vkEndCommandBuffer(commands));
     check(vkQueueSubmit(queue,1,addr(submit),0));
+    if direct{swapPresent();}
     check(vkQueueWaitIdle(queue));
 }
 extern fn vkDestroyShaderModule(d:i64,h:i64,a:i64);
@@ -254,8 +267,10 @@ extern fn vkDestroyImage(d:i64,h:i64,a:i64);
 extern fn vkDestroyBuffer(d:i64,h:i64,a:i64);
 extern fn vkFreeMemory(d:i64,h:i64,a:i64);
 fn shutdownRenderer(){
+    swapClose();
     vkDestroyCommandPool(device,pool,0);
     vkDestroyPipeline(device,pipeline,0);vkDestroyPipelineLayout(device,layoutHandle,0);
+    releasePost();
     vkDestroyFramebuffer(device,framebuffer,0);vkDestroyRenderPass(device,renderPass,0);
     vkDestroyImageView(device,read64(colorTarget),0);vkDestroyImageView(device,read64(depthTarget),0);
     vkDestroyImage(device,colorImage,0);vkDestroyImage(device,read64(depthTarget+8),0);

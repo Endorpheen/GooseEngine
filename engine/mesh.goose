@@ -11,6 +11,8 @@ fn rowAt(index:i64,x:f64,y:f64,z:f64,offset:f64){
     floatAt(m+12,offset-x*eyeX-y*eyeY-z*eyeZ);
 }
 fn camera(){
+    floatAt(matrix+64,eyeX);floatAt(matrix+68,eyeY);floatAt(matrix+72,eyeZ);
+    floatAt(matrix+80,actors[0].x);floatAt(matrix+84,actors[0].y+0.55);floatAt(matrix+88,actors[0].z);floatAt(matrix+92,1.3);
     let c=cos(yaw);let s=sin(yaw);let u=sin(pitch);let v=cos(pitch);
     let scale=1.48;
     let horizontal=scale*(height as f64)/(width as f64);
@@ -23,13 +25,14 @@ var buffered:i64=0;
 var staticCount:i64=0;
 fn flushMesh(){
     if buffered==0{return;}
-    if countV>1000000 {finish(11);}
+    if countV>650000 {finish(11);}
     memcpy(vertexMap+(countV-buffered)*48,unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(data[0])) as i64,buffered*48);
     buffered=0;
 }
 var red:f64=1.0;
 var green:f64=1.0;
 var blue:f64=1.0;
+var surfaceMode:f64=0.0;
 var grain:f64=0.0;
 var density:f64=18.0;
 fn material(r:f64,g:f64,b:f64,texture:f64){red=r;green=g;blue=b;grain=texture;}
@@ -38,6 +41,7 @@ fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
     data[i]=x as f32;data[i+1]=y as f32;data[i+2]=z as f32;data[i+3]=1.0;
     data[i+4]=(red*light) as f32;data[i+5]=(green*light) as f32;data[i+6]=(blue*light) as f32;data[i+7]=1.0;
     data[i+8]=(u*density) as f32;data[i+9]=(v*density) as f32;data[i+10]=grain as f32;
+    data[i+11]=surfaceMode as f32;
     buffered+=1;countV+=1;
     if buffered==4096 {flushMesh();}
 }

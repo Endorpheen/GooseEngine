@@ -28,62 +28,79 @@ fn memoryReport(){
     }
 }
 fn main(){
-    width=option("GOOSE_WIDTH\0",1280);height=width*9/16;
-    if width<640 || width>3840 {finish(8);}
-    let batch=option("GOOSE_BATCH\0",0);
-    var frames=option("GOOSE_FRAMES\0",0);
+    batch=option("GOOSE_BATCH\0",0);bench=option("GOOSE_FRAMES\0",0);
     let shot=option("GOOSE_SHOT\0",0);
-    if batch!=0 && frames==0 {frames=100;}
-    initRenderer();matrix=record(0);foundry();
-    eyeY=1.72;eyeZ=-5.4;
-    if shot==2 {eyeX=6.37;eyeZ=-3.4;eyeY=2.58;yaw=-1.05;pitch=-0.14;}
-    if shot==3 {eyeX=-2.3;eyeZ=-3.67;yaw=0.54;pitch=0.023;}
-    if batch==0 {openWindow();}
-    var t:f64=0.0;
+    if batch!=0 && bench==0{bench=100;}
+    loadSettings();fontInit();
+    if bench!=0{
+        settings[2]=option("GOOSE_SYNC\0",0);settings[13]=0;
+        var k:i64=3;while k<=7{settings[k]=option("GOOSE_QUALITY\0",2);k+=1;}
+    }
+    openSound();savedCursor=cursor;
+    if option("GOOSE_PLAY\0",0)!=0 || (bench!=0 && shot!=1 && option("GOOSE_MENU\0",0)==0){startGame(false);}
+    startGraphics();
+    if shot==2{eyeZ= -6.4;}
+    if shot==3{eyeX= -2.35;eyeZ= -4.81;yaw=0.48;pitch=0.054;}
     var start=now();var prev=start;var last=start;
     var n:i64=0;var interval:i64=0;
-    var apex:f64=0.0;
+    var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
     while running {
         let clock=now();
-        let delta=minf(0.06,clock-prev);prev=clock;
-        if batch==0 {input();}
-        var remaining=delta;
-        while remaining>0.0{
-            let dt=minf(remaining,0.008);
-            t+=dt;
-            if shot==0 {movePlayer(dt,axis(25,39),axis(40,38),keys[65]);}
-            animate(t);updateActors(dt,trigger || pressed || keys[37]);pressed=false;
-            remaining-=dt;
+        let delta=minf(0.08,clock-prev);prev=clock;
+        if batch==0{input();}
+        if rebuild{stopGraphics();startGraphics();prev=now();continue;}
+        ambient+=delta;roar-=delta;wing-=delta;bubble-=delta;
+        if roar<=0.0{soundAt(8,actors[0].x,2.1,actors[0].z,2.1);roar=6.9;}
+        if wing<=0.0{soundAt(7,actors[0].x,1.8,actors[0].z,2.6);wing=1.5;}
+        if bubble<=0.0{soundAt(11,3.55*cos(ambient*2.7),0.0,eyeZ+sin(ambient)*3.0,0.28);bubble=0.47+0.19*sin(ambient*3.0);}
+        if !active && page!=0{
+            yaw=0.37+0.095*sin(ambient*0.23);pitch=0.073;
+            eyeX= -3.48+0.25*cos(ambient*0.21);eyeZ= -4.43;eyeY=1.53+sin(ambient*0.31)*0.09;
+            animate(ambient);
+        }else if page==0{
+            var remaining=delta;
+            while remaining>0.0 && page==0{
+                let dt=minf(remaining,0.008);
+                matchTime+=dt;animate(matchTime);
+                if shot==0{combat(dt);}
+                remaining-=dt;
+            }
         }
-        camera();effects(t);draw();
+        audioTick();
+        floatAt(matrix+76,ambient);
+        camera();effects(ambient);interface(ambient);draw();
         apex=maxf(apex,feet);
-        if batch==0 {
-            if (n==1 || clock-last>=0.5) {stats((interval as f64)/(clock-last));last=clock;interval=0;}
-            present();
+        if n==1 || clock-last>=0.5 {
+            fpsValue=((interval as f64)/(clock-last)) as i64;frameTenths=((clock-last)*10000.0/(interval as f64)) as i64;
+            last=clock;interval=0;
         }
+        present();
         if shot!=0 && n==0 {
             running=false;
-            if shot==1 {capture("screenshots/altar.bmp\0");}
-            if shot==2 {capture("screenshots/gallery.bmp\0");}
-            if shot==3 {capture("screenshots/fire.bmp\0");}
+            if shot==1{capture("screenshots/menu.bmp\0");}
+            if shot==2{capture("screenshots/battle.bmp\0");}
+    if shot==2{eyeZ= -6.4;}
+            if shot==3{capture("screenshots/warden.bmp\0");}
+        }
+        var cap=capValue();
+        if !direct && settings[2]==1 && (cap==0 || cap>60){cap=60;}
+        if cap>0{
+            let wait=1.0/(cap as f64)-(now()-clock);
+            if wait>0.0{usleep((wait*1000000.0) as i32);}
         }
         n+=1;interval+=1;
-        if n==30 {start=now();}
-        if frames>0 && n>=frames+30 {running=false;}
+        if n==30{start=now();}
+        if bench>0 && n>=bench+30{running=false;}
     }
     if n>30{
         let seconds=now()-start;
-        logNum("Width %ld\n\0",width);logNum("Frames %ld\n\0",n-30);
+        logNum("Width %ld\n\0",width);logNum("Height %ld\n\0",height);logNum("Frames %ld\n\0",n-30);
         logNum("Elapsed us %ld\n\0",(seconds*1000000.0) as i64);
         logNum("FPS x100 %ld\n\0",((n-30) as f64*100.0/seconds) as i64);
         logNum("Frame us %ld\n\0",(seconds*1000000.0/((n-30) as f64)) as i64);
-        logNum("Hits %ld\n\0",hits);
-        logNum("Max feet mm %ld\n\0",(apex*1000.0) as i64);
-        logNum("End Z mm %ld\n\0",(eyeZ*1000.0) as i64);
-        logNum("Yaw mrad %ld\n\0",(yaw*1000.0) as i64);
-        if frames>0 {memoryReport();}
+        logNum("Hits %ld\n\0",hits);logNum("Max feet mm %ld\n\0",(apex*1000.0) as i64);
+        logNum("End Z mm %ld\n\0",(eyeZ*1000.0) as i64);logNum("Yaw mrad %ld\n\0",(yaw*1000.0) as i64);
+        if bench>0{memoryReport();}
     }
-    if display!=0 {XCloseDisplay(display);}
-    shutdownRenderer();
-    finish(0);
+    saveGame();stopGraphics();closeSound();finish(0);
 }

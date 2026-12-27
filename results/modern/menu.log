@@ -1,0 +1,36 @@
+ALSA stereo 48000
+Fullscreen 1
+Display width 1920
+NVIDIA GeForce RTX 4070
+Readback memory flags 14
+XPutImage fallback
+Menu 3
+Setting index 3
+Value 3
+Setting index 8
+Value 8
+Menu 1
+Fullscreen 1
+Display width 1920
+NVIDIA GeForce RTX 4070
+Readback memory flags 14
+XPutImage fallback
+Fullscreen 0
+Display width 1280
+NVIDIA GeForce RTX 4070
+Readback memory flags 14
+XPutImage fallback
+Menu 2
+Menu 4
+Menu 2
+Width 1280
+Height 720
+Frames 240
+Elapsed us 5464892
+FPS x100 4391
+Frame us 22770
+Hits 3
+Max feet mm 1286
+End Z mm -3923
+Yaw mrad 260
+ALSA frames 241524

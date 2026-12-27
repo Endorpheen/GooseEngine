@@ -1,0 +1,271 @@
+var page:i64=1;
+var selection:i64=0;
+var parentPage:i64=1;
+var rebinding:bool=false;
+var active:bool=false;
+var health:i64=100;
+var ammo:i64=36;
+var bossHP:i64=60;
+var reloadTime:f64=0.0;
+var damage:f64=0.0;
+var matchTime:f64=0.0;
+var stepTimer:f64=0.0;
+var configPath:i64=0;
+var gamePath:i64=0;
+var checkpoint:f64[11];
+var canResume:bool=false;
+var qualityChanged:bool=false;
+fn saveSettings(){
+    if bench!=0{return;}
+    let f=fopen(configPath,cs("wb\0"));
+    if f!=0 {fwrite(unsafe_c_bits(unsafe_c_address<c_ptr<i64>>(settings[0])) as i64,8,32,f);fclose(f);}
+}
+fn loadSettings(){
+    configPath=getenv(cs("GOOSE_CONFIG\0"));gamePath=getenv(cs("GOOSE_SAVE\0"));
+    if configPath==0{configPath=cs("arena.cfg\0");}
+    if gamePath==0{gamePath=cs("arena.sav\0");}
+    settings[1]=1;settings[2]=1;settings[3]=2;settings[4]=2;settings[5]=2;settings[6]=2;settings[7]=2;
+    settings[8]=7;settings[9]=5;settings[10]=8;settings[11]=5;settings[12]=1;settings[13]=0;
+    settings[16]=25;settings[17]=39;settings[18]=38;settings[19]=40;settings[20]=65;settings[21]=37;settings[22]=27;
+    let f=fopen(configPath,cs("rb\0"));
+    if f!=0 {
+        var temp:i64[32];
+        if fread(unsafe_c_bits(unsafe_c_address<c_ptr<i64>>(temp[0])) as i64,8,32,f)==32 {
+            var j:i64=0;
+            while j<23{
+                if temp[j]>=0 && temp[j]<=limitFor(j) && (j<16 || temp[j]>=8) && (j!=11 || temp[j]>0){settings[j]=temp[j];}
+                j+=1;
+            }
+        }
+        fclose(f);
+    }
+    let file=fopen(gamePath,cs("rb\0"));
+    if file!=0{
+        canResume=fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,11,file)==11 && checkpoint[10]==245.0;
+        fclose(file);
+    }
+}
+fn saveGame(){
+    if bench!=0 || !active{return;}
+    checkpoint[0]=eyeX;checkpoint[1]=feet;checkpoint[2]=eyeZ;checkpoint[3]=yaw;checkpoint[4]=pitch;
+    checkpoint[5]=health as f64;checkpoint[6]=ammo as f64;checkpoint[7]=bossHP as f64;checkpoint[8]=matchTime;checkpoint[9]=hits as f64;checkpoint[10]=245.0;
+    let f=fopen(gamePath,cs("wb\0"));
+    if f!=0 {canResume=fwrite(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,11,f)==11;fclose(f);}
+}
+fn startGame(resume:bool){
+    if !resume || !active{
+        var i:i64=0;while i<64 {actors[i].life=0.0;i+=1;}
+        hits=0;health=100;ammo=36;bossHP=60;matchTime=0.0;damage=0.0;reloadTime=0.0;
+        vy=0.0;feet=0.0;eyeX=0.0;eyeY=1.72;eyeZ= -6.4;pitch=0.05;yaw=0.0;cooldown=0.0;
+        if resume && canResume{
+            eyeX=checkpoint[0];feet=checkpoint[1];eyeZ=checkpoint[2];yaw=checkpoint[3];pitch=checkpoint[4];eyeY=feet+1.72;
+            health=checkpoint[5] as i64;ammo=checkpoint[6] as i64;bossHP=checkpoint[7] as i64;matchTime=checkpoint[8];hits=checkpoint[9] as i64;
+        }
+    }
+    active=true;page=0;releaseMouse();grab();saveGame();
+}
+fn showPage(p:i64){
+    if p==2 {saveGame();}
+    if page==1 || page==2 {parentPage=page;}
+    page=p;selection=0;rebinding=false;
+    releaseMouse();
+    logNum("Menu %ld\n\0",page);
+}
+fn limitFor(i:i64)->i64{
+    if i==0 || i==13{return 4;}
+    if i==1 || i==2 || i==12{return 1;}
+    if i>=3 && i<=7{return 3;}
+    if i>=16{return 255;}
+    return 10;
+}
+fn rows()->i64{
+    if page==3{return 15;}
+    if page==4{return 8;}
+    if page==5{return 1;}
+    if page==2{return 5;}
+    if page>=6{return 2;}
+    return 6;
+}
+fn rowHeight()->i64{if page==3{return 43;}return 61;}
+fn rowY()->i64{if page==3{return 166;}if page==5{return 665;}if page==4{return 245;}return 367;}
+fn backMenu(){
+    if qualityChanged {rebuild=true;qualityChanged=false;}
+    if page==2{startGame(true);}
+    else if page==1 {if active{startGame(true);}else{selection=5;}}
+    else {showPage(parentPage);}
+}
+fn changeOption(dir:i64){
+    let i=selection;
+    let max=limitFor(i);
+    settings[i]=(settings[i]+dir+max+1)%(max+1);
+    if i==11 && settings[i]==0 {if dir>0{settings[i]=1;}else{settings[i]=10;}}
+    if i==3 {var j:i64=4;while j<=7{settings[j]=settings[3];j+=1;}}
+    if i<=7 {qualityChanged=true;}
+    logNum("Setting index %ld\n\0",i);logNum("Value %ld\n\0",settings[i]);
+    saveSettings();
+}
+fn choose(){
+    soundAt(9,eyeX,eyeY,eyeZ,0.65);
+    if page==3{if selection==14{backMenu();}else{changeOption(1);}return;}
+    if page==4{if selection==7{backMenu();}else{rebinding=true;}return;}
+    if page==5{backMenu();return;}
+    if page>=6{if selection==0{startGame(false);}else{showPage(1);}return;}
+    if page==2{
+        if selection==0{startGame(true);}
+        else if selection==1{showPage(3);}
+        else if selection==2{showPage(4);}
+        else if selection==3{saveGame();active=false;showPage(1);}
+        else{running=false;}
+        return;
+    }
+    if selection==0{startGame(false);}
+    else if selection==1{if canResume || active{startGame(true);}else{selection=0;}}
+    else if selection==2{showPage(3);}
+    else if selection==3{showPage(4);}
+    else if selection==4{showPage(5);}
+    else {running=false;}
+}
+fn keyAction(k:i64){
+    if rebinding {
+        if k!=9 && k>=8 && k<256 && k!=36 {
+            var j:i64=16;while j<=22{if settings[j]==k{settings[j]=settings[16+selection];}j+=1;}
+            settings[16+selection]=k;saveSettings();
+        }
+        rebinding=false;return;
+    }
+    if page==0 {
+        if k==9 {showPage(2);}
+        if k==settings[22] && ammo<36 && reloadTime<=0.0{reloadTime=0.84;soundAt(9,eyeX,eyeY,eyeZ,1.0);}
+        return;
+    }
+    if k==9 {backMenu();return;}
+    if k==36 || k==65 {choose();return;}
+    if k==111 || k==116 || k==25 || k==39{
+        var d:i64=1;if k==111 || k==25{d= -1;}
+        selection=(selection+rows()+d)%rows();soundAt(9,eyeX,eyeY,eyeZ,0.32);
+    }
+    if page==3 && selection<14 && (k==113 || k==114){
+        if k==113{changeOption(-1);}else{changeOption(1);}
+        soundAt(9,eyeX,eyeY,eyeZ,0.37);
+    }
+}
+fn menuPointer(click:bool){
+    if rebinding{return;}
+    var edge:i64=532;if page==3 || page==4 {edge=727;}
+    if pointerX>=74 && pointerX<edge && pointerY>=rowY() && pointerY<rowY()+rows()*rowHeight(){
+        let next=(pointerY-rowY())/rowHeight();
+        if selection!=next{soundAt(9,eyeX,eyeY,eyeZ,0.32);}
+        selection=next;
+        if click {if page==3 && pointerX<515 && selection<14{changeOption(-1);}else{choose();}}
+    }
+}
+fn menuName(i:i64)->const u8[:]{
+    if page==3{
+        if i==0{return "RESOLUTION";}if i==1{return "FULLSCREEN";}if i==2{return "VSYNC";}if i==3{return "GRAPHICS";}
+        if i==4{return "SHADOWS";}if i==5{return "REFLECTIONS";}if i==6{return "VOLUMETRICS";}if i==7{return "ANTI ALIASING";}
+        if i==8{return "MASTER";}if i==9{return "MUSIC";}if i==10{return "EFFECTS";}if i==11{return "MOUSE SPEED";}
+        if i==12{return "SHOW FPS";}if i==13{return "FPS LIMIT";}return "APPLY / BACK";
+    }
+    if page==4{
+        if i==0{return "FORWARD";}if i==1{return "BACK";}if i==2{return "LEFT";}if i==3{return "RIGHT";}
+        if i==4{return "JUMP";}if i==5{return "FIRE / LMB";}if i==6{return "RELOAD";}return "BACK TO MENU";
+    }
+    if page==5{return "BACK";}
+    if page>=6{if i==0{return "NEW GAME";}return "MAIN MENU";}
+    if page==2{if i==0{return "RESUME";}if i==1{return "SETTINGS";}if i==2{return "CONTROLS";}if i==3{return "MAIN MENU";}return "EXIT";}
+    if i==0{return "NEW GAME";}if i==1{return "CONTINUE";}if i==2{return "SETTINGS";}if i==3{return "CONTROLS";}if i==4{return "CREDITS";}return "EXIT";
+}
+fn capValue()->i64{
+    let n=settings[13];
+    if n==1{return 30;}if n==2{return 60;}if n==3{return 120;}if n==4{return 144;}return 0;
+}
+fn optionName(i:i64)->const u8[:]{
+    let n=settings[i];
+    if i==0{
+        if n==1{return "1280 X 720";}if n==2{return "1920 X 1080";}if n==3{return "2560 X 1440";}if n==4{return "3840 X 2160";}return "AUTO";
+    }
+    if i==1 || i==2 || i==12{if n==0{return "OFF";}return "ON";}
+    if i>=3 && i<=7{
+        if n==0{return "LOW";}if n==1{return "MEDIUM";}if n==2{return "HIGH";}return "ULTRA";
+    }
+    if i==13 && n==0{return "UNLIMITED";}
+    return "";
+}
+fn keyName(k:i64)->const u8[:]{
+    if k==65{return "SPACE";}if k==37{return "CTRL";}if k==50{return "SHIFT";}
+    if k==111{return "UP";}if k==116{return "DOWN";}if k==113{return "LEFT";}if k==114{return "RIGHT";}
+    return "";
+}
+fn drawMenu(t:f64){
+    var w:i64=542;if page==3 || page==4 {w=752;}
+    rect(0,0,w,900,0x0d1118);rect(w,0,2,900,0x582e22);
+    rect(78,66,38,5,0xff682c);labelAt(128,61,"GOOSE ENGINE    /    02",2,0xf29154);
+    if page==1 {
+        labelAt(77,131,"FRIED",12,0xffefe0);labelAt(77,226,"GOOSE",12,0xffefe0);
+        labelAt(77,326,"A R E N A    /    THE CRUCIBLE",2,0xea8656);
+    }
+    if page==2{labelAt(78,185,"PAUSED",10,0xffefe0);}
+    if page==3{labelAt(78,98,"SETTINGS",6,0xffefe0);}
+    if page==4{labelAt(78,128,"CONTROLS",7,0xffefe0);labelAt(78,207,"SELECT A KEY TO REBIND",2,0xaaadb6);}
+    if page==5{
+        labelAt(78,154,"CREDITS",8,0xffefe0);labelAt(78,307,"GOOSE ENGINE",4,0xff7639);
+        labelAt(78,373,"FRIED GOOSE / SNOWWING",2,0xf0dfd2);labelAt(78,420,"VULKAN   /   LINUX",2,0xf0dfd2);
+        labelAt(78,468,"AUDIO   /   GOOSE MIXER",2,0xf0dfd2);
+    }
+    if page==6{labelAt(78,179,"FALLEN",9,0xec6a42);}
+    if page==7{labelAt(78,179,"VICTORY",9,0xffd69a);}
+    var i:i64=0;
+    while i<rows(){
+        let y=rowY()+rowHeight()*i;
+        var col:i64=0xb3b6bc;
+        if page==1 && i==1 && !canResume{col=0x5b606b;}
+        if i==selection{
+            rect(76,y,w-110,rowHeight()-5,0x38221f);rect(76,y,5,rowHeight()-5,0xff6327);
+            col=0xffdbad;letter(92,y+rowHeight()/2-9,62,2,0xff8037);
+        }
+        var size:i64=3;if page==3{size=2;}
+        labelAt(124,y+rowHeight()/2-size*4,menuName(i),size,col);
+        if page==3 && i<14 {
+            let name=optionName(i);let sy=y+13;
+            if name.len>0{labelAt(492,sy,name,2,col);}
+            else{var n=settings[i];if i==13{n=capValue();}number(552,sy,n,2,col);}
+            if i==selection{letter(452,sy,60,2,0xff682c);letter(666,sy,62,2,0xff682c);}
+        }
+        if page==4 && i<7{
+            let k=settings[16+i];let name=keyName(k);
+            if rebinding && selection==i {labelAt(480,y+21,"PRESS KEY",2,0xff963c);}
+            else if name.len>0{labelAt(480,y+21,name,2,col);}
+            else if k>=24 && k<=33{letter(480,y+21,keyLetter("QWERTYUIOP",k-24),3,col);}
+            else if k>=38 && k<=46{letter(480,y+21,keyLetter("ASDFGHJKL",k-38),3,col);}
+            else if k>=52 && k<=58{letter(480,y+21,keyLetter("ZXCVBNM",k-52),3,col);}
+            else{number(532,y+21,k,2,col);}
+        }
+        i+=1;
+    }
+    rect(78,831,w-132,1,0x50342e);
+    labelAt(78,854,"ENTER SELECT   /   ESC BACK",2,0xa9a5a3);
+    rect(w-2,402+(sin(t)*320.0) as i64,4,50,0xff7429);
+}
+fn interface(t:f64){
+    surfaceMode=10.0;
+    if page!=0 {drawMenu(t);}
+    else {
+        rect(56,786,259,74,0x0d1118);rect(1285,786,259,74,0x0d1118);
+        labelAt(74,801,"HEALTH",2,0xf87e4c);number(276,799,health,5,0xfff1de);
+        meter(74,841,219,health,100,0xff592c);
+        labelAt(1302,801,"PLASMA",2,0x67e6ec);number(1500,799,ammo,5,0xfff1de);meter(1302,841,219,ammo,36,0x67e6ec);
+        rect(577,41,446,42,0x0d1118);labelAt(688,51,"THE CINDER WARDEN",2,0xffc48d);
+        meter(577,76,446,bossHP,60,0xe44927);
+        var col:i64=0xfff1cd;if actors[0].life>0.17{col=0xff4a20;}
+        rect(784,449,9,2,col);rect(807,449,9,2,col);rect(799,434,2,9,col);rect(799,457,2,9,col);
+        if actors[0].life>0.17 {labelAt(781,480,"HIT",2,col);}
+        if reloadTime>0.0{labelAt(758,526,"RELOAD",2,0x6eedff);}
+        if damage>0.0{rect(0,0,1600,7,0xff370e);rect(0,893,1600,7,0xff370e);}
+        if settings[12]==1{
+            rect(35,42,236,36,0x0d1118);number(88,53,fpsValue,2,0xffdfb8);labelAt(111,53,"FPS",2,0xffdfb8);
+            number(182,53,frameTenths/10,2,0xffdfb8);letter(194,53,46,2,0xffdfb8);number(206,53,frameTenths%10,2,0xffdfb8);labelAt(228,53,"MS",2,0xffdfb8);
+        }
+    }
+    surfaceMode=0.0;
+}
+fn keyLetter(name:const u8[:],idx:i64)->i64 {return name[idx] as i64;}

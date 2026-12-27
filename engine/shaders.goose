@@ -1,94 +1,125 @@
-// Direct SPIR-V 1.0 lowering for two graphics stages.
-// Locations 0/1/2 carry world coordinates, lit albedo and texture coordinates.
+// SPIR-V 1.0 graphics assembler. Constants are collected before the function body.
 var words:i64=0;
 var codeBase:i64=0;
+var serial:i64=64;
+var literalCount:i64=0;
+var literals:u32[1024];
+var post:bool=false;
+var settings:i64[32];
 fn word(v:i64){put(codeBase+4*words,v);words+=1;}
 fn op(n:i64,id:i64){word(n*65536+id);}
+fn fresh()->i64 {serial+=1;return serial;}
 fn location(id:i64,slot:i64){op(4,71);word(id);word(30);word(slot);}
-fn variable(id:i64,storage:i64){
-    op(4,59);word(5+storage);word(id);word(storage);
-}
+fn variable(id:i64,storage:i64){op(4,59);word(5+storage);word(id);word(storage);}
 fn load4(id:i64,source:i64){op(4,61);word(4);word(id);word(source);}
 fn save4(dest:i64,value:i64){op(3,62);word(dest);word(value);}
-fn scalar(id:i64,bits:i64){op(4,43);word(3);word(id);word(bits);}
-fn arithmetic(ins:i64,id:i64,a:i64,b:i64){
-    op(5,ins);word(3);word(id);word(a);word(b);
+fn lit(x:f64)->i64 {
+    floatAt(codeBase+126000,x);
+    let b=mem[(codeBase+126000)/4];
+    var i:i64=0;
+    while i<literalCount{if literals[i]==b{return 4096+i;}i+=1;}
+    literals[i]=b;literalCount+=1;return 4096+i;
 }
-fn unary(ins:i64,id:i64,a:i64){
-    op(6,12);word(3);word(id);word(9);word(ins);word(a);
+fn binaryOp(ins:i64,a:i64,b:i64)->i64{
+    let id=fresh();op(5,ins);word(3);word(id);word(a);word(b);return id;
 }
-fn channel(id:i64,k:i64){
-    op(5,81);word(3);word(id);word(22);word(k);
+fn plus(a:i64,b:i64)->i64{return binaryOp(129,a,b);}
+fn subf(a:i64,b:i64)->i64{return binaryOp(131,a,b);}
+fn mulf(a:i64,b:i64)->i64{return binaryOp(133,a,b);}
+fn divf(a:i64,b:i64)->i64{return binaryOp(136,a,b);}
+fn scale(a:i64,b:f64)->i64{return mulf(a,lit(b));}
+fn sq(a:i64)->i64{return mulf(a,a);}
+fn ext(ins:i64,a:i64)->i64{
+    let id=fresh();op(6,12);word(3);word(id);word(9);word(ins);word(a);return id;
+}
+fn ext2(ins:i64,a:i64,b:i64)->i64{
+    let id=fresh();op(7,12);word(3);word(id);word(9);word(ins);word(a);word(b);return id;
+}
+fn sat(a:i64)->i64{return ext2(37,lit(1.0),ext2(40,lit(0.0),a));}
+fn inv(a:i64)->i64{return subf(lit(1.0),a);}
+fn blend(a:i64,b:i64,t:i64)->i64{return plus(a,mulf(subf(b,a),t));}
+fn component(vec:i64,k:i64)->i64{
+    let id=fresh();op(5,81);word(3);word(id);word(vec);word(k);return id;
+}
+fn vector(a:i64,b:i64,c:i64,d:i64)->i64{
+    let id=fresh();op(7,80);word(4);word(id);word(a);word(b);word(c);word(d);return id;
+}
+fn branchValue(a:i64,b:i64,test:i64)->i64{
+    let id=fresh();op(6,169);word(3);word(id);word(test);word(a);word(b);return id;
+}
+fn above(a:i64,b:f64)->i64{
+    let id=fresh();let v=lit(b);op(5,186);word(17);word(id);word(a);word(v);return id;
+}
+fn pushRow(index:i64)->i64{
+    let id=fresh();op(5,65);word(40);word(id);word(41);word(43+index);
+    let result=fresh();load4(result,id);return result;
 }
 fn shader(vertex:bool)->i64 {
-    codeBase=record(0);
-    cursor+=2048;
-    words=0;
-    word(0x07230203);word(65536);word(0);word(64);word(0);
+    codeBase=record(0);cursor+=126208;
+    serial=64;words=0;literalCount=0;
+    word(0x07230203);word(65536);word(0);word(5120);word(0);
     op(2,17);word(1);
     op(6,11);word(9);word(0x4c534c47);word(0x6474732e);word(0x3035342e);word(0);
     op(3,14);word(0);word(1);
-    if vertex {op(11,15);word(0);} else {op(8,15);word(4);}
-    word(10);word(0x6e69616d);word(0);
-    word(11);word(12);word(13);
+    if vertex {op(12,15);word(0);} else {op(9,15);word(4);}
+    word(10);word(0x6e69616d);word(0);word(11);word(12);word(13);word(18);
     if vertex {word(14);word(15);word(16);} else {op(3,16);word(10);word(7);}
-    location(11,0);location(12,1);
+    location(11,0);location(12,1);location(18,2);
     if vertex {
-        location(13,2);
-        op(4,71);word(14);word(11);word(0);
+        location(13,2);op(4,71);word(14);word(11);word(0);
         location(15,0);location(16,1);
-        op(3,71);word(38);word(2);
-        var j:i64=0;
-        while j<4 {op(5,72);word(38);word(j);word(35);word(16*j);j+=1;}
     } else {location(13,0);}
-    op(2,19);word(1);
-    op(3,33);word(2);word(1);
-    op(3,22);word(3);word(32);
-    op(4,23);word(4);word(3);word(4);
-    op(4,32);word(6);word(1);word(4);
-    op(4,32);word(8);word(3);word(4);
-    variable(11,1);variable(12,1);
-    if vertex {
-        variable(13,1);variable(14,3);variable(15,3);variable(16,3);
-        op(6,30);word(38);word(4);word(4);word(4);word(4);
-        op(4,32);word(39);word(9);word(38);
-        op(4,32);word(40);word(9);word(4);
-        op(4,59);word(39);word(41);word(9);
-        op(4,21);word(42);word(32);word(0);
-        var k:i64=0;
-        while k<4 {op(4,43);word(42);word(43+k);word(k);k+=1;}
-    } else {
-        variable(13,3);
-        scalar(17,0x414fd639);scalar(18,0x429c774c);scalar(19,0x462aaa00);
-        scalar(20,0x3f800000);
+    op(3,71);word(38);word(2);
+    var j:i64=0;
+    while j<8 {op(5,72);word(38);word(j);word(35);word(16*j);j+=1;}
+    if post && !vertex{
+        op(4,71);word(55);word(34);word(0);
+        op(4,71);word(55);word(33);word(0);
     }
+    op(2,19);word(1);op(3,33);word(2);word(1);
+    op(3,22);word(3);word(32);op(4,23);word(4);word(3);word(4);
+    op(4,32);word(6);word(1);word(4);op(4,32);word(8);word(3);word(4);
+    op(2,20);word(17);
+    variable(11,1);variable(12,1);
+    if vertex {variable(13,1);variable(14,3);variable(15,3);variable(16,3);variable(18,3);}
+    else {variable(13,3);variable(18,1);}
+    op(10,30);word(38);j=0;while j<8{word(4);j+=1;}
+    op(4,32);word(39);word(9);word(38);op(4,32);word(40);word(9);word(4);
+    op(4,59);word(39);word(41);word(9);
+    op(4,21);word(42);word(32);word(0);
+    j=0;while j<8{op(4,43);word(42);word(43+j);word(j);j+=1;}
+    if post && !vertex{
+        op(4,23);word(51);word(3);word(2);
+        op(9,25);word(52);word(3);word(1);word(0);word(0);word(0);word(1);word(0);
+        op(3,27);word(53);word(52);op(4,32);word(54);word(0);word(53);
+        op(4,59);word(54);word(55);word(0);
+    }
+    let body=words;words+=4096;
     op(5,54);word(1);word(10);word(0);word(2);
-    op(2,248);word(30);
-    load4(21,11);load4(22,12);
+    op(2,248);word(30);load4(21,11);load4(22,12);
     if vertex {
-        var row:i64=0;
-        while row<4 {
-            op(5,65);word(40);word(47+row);word(41);word(43+row);
-            load4(51+row,47+row);
-            op(5,148);word(3);word(55+row);word(51+row);word(21);
-            row+=1;
+        load4(23,13);
+        let mode=component(23,3);
+        let screen=above(mode,9.5);
+        var coords:i64[4];j=0;
+        while j<4{
+            let row=pushRow(j);
+            let d=fresh();op(5,148);word(3);word(d);word(row);word(21);
+            coords[j]=branchValue(component(21,j),d,screen);j+=1;
         }
-        op(7,80);word(4);word(59);word(55);word(56);word(57);word(58);
-        load4(23,13);save4(14,59);save4(15,22);save4(16,23);
+        let pos=vector(coords[0],coords[1],coords[2],coords[3]);
+        save4(14,pos);save4(15,22);save4(16,23);save4(18,21);
     } else {
-        // Quantized UV hash produces perspective-correct, repeating mineral grain.
-        channel(23,0);channel(24,1);channel(25,2);
-        unary(8,26,23);unary(8,27,24);
-        arithmetic(133,28,26,17);arithmetic(133,29,27,18);
-        arithmetic(129,31,28,29);unary(13,32,31);
-        arithmetic(133,33,32,19);unary(10,34,33);
-        arithmetic(133,35,34,25);arithmetic(131,36,20,35);
-        op(5,142);word(4);word(37);word(21);word(36);
-        save4(13,37);
+        load4(23,18);
+        if post {save4(13,postColor());}else{save4(13,shade());}
     }
     op(1,253);op(1,56);
-    let info=record(16);
-    wide(info+24,words*4);linkAt(info+32,codeBase);
+    let end=words;
+    if serial>=4096 || end>31000 {finish(71);}
+    words=body;j=0;
+    while j<literalCount{op(4,43);word(3);word(4096+j);word(literals[j] as i64);j+=1;}
+    j=body+4096;while j<end {word(get(codeBase+j*4));j+=1;}
+    let info=record(16);wide(info+24,words*4);linkAt(info+32,codeBase);
     let out=record(0);
     check(vkCreateShaderModule(device,addr(info),0,addr(out)));
     return read64(out);

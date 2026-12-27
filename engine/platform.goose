@@ -22,7 +22,7 @@ fn option(s:const u8[:],d:i64)->i64 {
     return d;
 }
 // Zero-initialized arena for aligned driver records. Offsets are bytes.
-var mem:u32[65536];
+var mem:u32[262144];
 var cursor:i64=16;
 fn addr(o:i64)->i64 { return unsafe_c_bits(unsafe_c_address<c_ptr<u32>>(mem[0])) as i64 + o; }
 fn put(o:i64,v:i64){mem[o/4]=v as u32;}
@@ -33,7 +33,7 @@ fn linkAt(o:i64,p:i64){wide(o,addr(p));}
 fn record(kind:i64)->i64 {
     let o=cursor;
     cursor+=256;
-    if cursor>262144 {finish(90);}
+    if cursor>1048576 {finish(90);}
     put(o,kind);
     return o;
 }
