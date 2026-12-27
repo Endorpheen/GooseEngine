@@ -69,7 +69,3 @@ GOOSE_AUDIO=null GOOSE_BATCH=1 GOOSE_WIDTH=1920 GOOSE_SHOT=1 ./FriedGooseArena
 Choose the menu (1), combat (2), close-up (3), gallery (4) or turbine hall (5) with `GOOSE_SHOT`. BMPs go to `screenshots/`. For a timed run use `GOOSE_FRAMES=300`, `GOOSE_WIDTH=3840` and `GOOSE_QUALITY=3`. Presets 0–3 correspond to Low, Medium, High and Ultra. The benchmark warms up for 30 frames and disables VSync by default. `GOOSE_FIXED=1` advances the simulation at a fixed step while measuring real elapsed time. Match the display size to the render size and check both in the log.
 
 `GOOSE_WSI=1` requests a swapchain. `GOOSE_WSI=0` selects the X11 fallback and `GOOSE_SHM=0` disables shared memory. The [stage 2 gallery](screenshots/game-4k.png) also includes the [settings](screenshots/settings.png), [pause screen](screenshots/pause-4k.png) and [boss](screenshots/warden.png).
-
-## Repository language
-
-Use English for documentation, source comments, commit messages and technical reports. Keep the main README in the repository root and all other Markdown files under `docs/`. Use relative links for repository content.
