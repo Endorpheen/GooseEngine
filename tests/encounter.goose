@@ -52,7 +52,7 @@ fn testEncounter(){
     bench=0;startGame(false);reserve=17;health=56;bossHP=36;actors[0].x=4.2;actors[0].z=8.0;pickupTimer[2]=6.0;
     saveGame();active=false;reserve=0;resetBoss();
     let file=fopen(gamePath,cs("rb\0"));if file==0{finish(79);}
-    if fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,40,file)!=40{finish(80);}fclose(file);
+    if fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,76,file)!=76{finish(80);}fclose(file);
     bench=1;startGame(true);
     if reserve!=17 || health!=56 || bossHP!=36 || actors[0].x!=4.2 || actors[0].z!=8.0 || pickupTimer[2]!=6.0{finish(81);}
     puts(cs("PASS checkpoint preserves boss, supplies and reserve\0"));
@@ -60,7 +60,7 @@ fn testEncounter(){
 extern fn atan2(y:f64,x:f64)->f64;
 // Exercise the full fight using the same movement, collision and reload logic.
 fn fightSequence(){
-    bench=1;settings[16]=25;settings[17]=39;settings[18]=38;settings[19]=40;settings[20]=65;settings[21]=37;
+    bossOnly=true;bench=1;settings[16]=25;settings[17]=39;settings[18]=38;settings[19]=40;settings[20]=65;settings[21]=37;
     startGame(false);
     var i:i64=0;
     while i<2500 && page==0{matchTime+=0.008;combat(0.008);i+=1;}

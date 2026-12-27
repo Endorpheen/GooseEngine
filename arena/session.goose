@@ -40,5 +40,9 @@ fn startGraphics(){
     endGraphicsSetup(page==0);
 }
 fn updateEmitter(){
+    if active && !bossLive && waveNo<=3{
+        var j:i64=0;while j<spawned{let h=flock[..][j];if h.hp>0{setEmitter(h.x+h.s*1.35,h.y+0.87,h.z-h.c*1.35,1.08);return;}j+=1;}
+        setEmitter(0.0,2.4,0.0,0.26);return;
+    }
     setEmitter(actors[0].x+1.65*rotS,actors[0].y+1.04,actors[0].z-1.65*rotC,0.89+0.08*sin(matchTime*7.0));
 }

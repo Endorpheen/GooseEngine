@@ -16,7 +16,7 @@ fn combat(dt:f64){
     let forward=axis(settings[16],settings[17]);let right=axis(settings[19],settings[18]);
     movePlayer(dt,forward,right,keys[settings[20]]);
     let dx=eyeX-actors[0].x;let dz=eyeZ-actors[0].z;
-    if dx*dx+dz*dz<1.6 && absf(eyeY-actors[0].y)<1.9{eyeX=prevX;eyeZ=prevZ;}
+    if bossLive && dx*dx+dz*dz<1.6 && absf(eyeY-actors[0].y)<1.9{eyeX=prevX;eyeZ=prevZ;}
     if before && !grounded && vy>0.0 {soundAt(5,eyeX,feet,eyeZ,0.96);}
     if !before && grounded{soundAt(6,eyeX,feet,eyeZ,0.95);}
     stepTimer-=dt;
@@ -29,7 +29,7 @@ fn combat(dt:f64){
     let fire=(trigger || pressed || keys[settings[21]]) && ammo>0 && reloadTime<=0.0;
     updateActors(dt,fire);pressed=false;
     if ammo==0 && reserve>0 && reloadTime<=0.0{reloadTime=1.1;}
-    service(dt);bossTick(dt);
+    service(dt);encounterTick(dt);
     if feet< -0.22 || (feet<0.086 && eyeZ>39.82 && eyeZ<41.7 && absf(eyeX)<9.0){hurt(11);}
 }
 fn weapon(t:f64){
@@ -66,6 +66,7 @@ fn detonation(t:f64){
             i+=1;
         }
     }
+    if !bossLive && waveNo==4{power=2.2*(2.5-entryTime);x=wardenX;y=bossFloor+1.6;z=wardenZ;}
     if state==2{power=2.3;x=eyePosX[1];y=eyePosY[1];z=eyePosZ[1];}
     floatAt(matrix+96,x);floatAt(matrix+100,y);floatAt(matrix+104,z);floatAt(matrix+108,power);
     if page==0 && inspectPass!=10{weapon(t);}
@@ -131,6 +132,10 @@ fn updateActors(dt:f64,fire:bool){
             let ax=x-actors[0].x;let b=y-actors[0].y;let az=z-actors[0].z;
             let a=ax*rotC+az*rotS;let c=az*rotC-ax*rotS;
             if wall(x,y,z,0.06,0.06) || cast(x,y,z,-dt*projectiles[i].vx,-dt*projectiles[i].vy,-dt*projectiles[i].vz,0.05)<1.0 {actors[i].life=0.0;explodeAt(x,y,z,false);}
+            else if !bossLive{
+                let enemy=nearestHunter(x,y,z,0.58);
+                if enemy>=0{actors[i].life=0.0;strikeHunter(enemy,1);explodeAt(x,y,z,false);}
+            }
             else if a*a+b*b+c*c<1.38 || (absf(a+0.43)<0.49 && b>0.0 && b<2.22 && absf(c+0.46)<0.55){
                 actors[i].life=0.0;actors[0].life=0.32;hits+=1;explodeAt(x,y,z,true);
             }

@@ -167,9 +167,8 @@ fn bird(t:f64){
 }
 fn effects(t:f64){
     countV=staticCount;
-    originX=actors[0].x;originZ=actors[0].z;modelOn=true;
-    bird(t);modelOn=false;mark(3);
-    if active{attacks(t);supplies(t);}
+    drawEnemies(t);mark(3);
+    if active{if bossLive{attacks(t);}supplies(t);}
     forgeWheel(0.0,3.7,11.0,1.36,t*0.18);
     var i:i64=1;
     while i<64{

@@ -25,7 +25,7 @@ fn main(){
     batch=option("GOOSE_BATCH\0",0);bench=option("GOOSE_FRAMES\0",0);
     if bench<0{finish(19);}
     let shot=option("GOOSE_SHOT\0",0);
-    let sequence=option("GOOSE_FIXED\0",0)!=0 && bench>0;
+    let sequence=(option("GOOSE_FIXED\0",0)!=0 && bench>0) || shot==9;
     if shot!=0 {batch=1;}
     if batch!=0 && bench==0{bench=100;}
     loadSettings();fontInit();
@@ -35,6 +35,7 @@ fn main(){
         if option("GOOSE_QUALITY\0",2)<0 || option("GOOSE_QUALITY\0",2)>3{finish(19);}
         var k:i64=3;while k<=7{settings[k]=option("GOOSE_QUALITY\0",2);k+=1;}
     }
+    bossOnly=bench>0 && (option("GOOSE_BOSS\0",0)!=0 || (shot!=0 && shot!=9));
     openSound();startWorker();if bench>0{initMetrics();}savedCursor=cursor;
     if option("GOOSE_PLAY\0",0)!=0 || (bench!=0 && shot!=1 && option("GOOSE_MENU\0",0)==0){startGame(false);}
     startGraphics();
@@ -55,8 +56,8 @@ fn main(){
         if batch==0{input();if !running{break;}}
         if rebuild{stopGraphics();startGraphics();prev=now();continue;}
         ambient+=delta;roar-=delta;wing-=delta;bubble-=delta;
-        if roar<=0.0{soundAt(8,actors[0].x,2.1,actors[0].z,2.1);roar=6.9;}
-        if wing<=0.0{soundAt(7,actors[0].x,1.8,actors[0].z,2.6);wing=1.5;}
+        if (bossLive || !active) && roar<=0.0{soundAt(8,actors[0].x,2.1,actors[0].z,2.1);roar=6.9;}
+        if (bossLive || !active) && wing<=0.0{soundAt(7,actors[0].x,1.8,actors[0].z,2.6);wing=1.5;}
         if bubble<=0.0{soundAt(11,3.55*cos(ambient*2.7),0.0,eyeZ+sin(ambient)*3.0,0.28);bubble=0.47+0.19*sin(ambient*3.0);}
         if !active && page!=0{
             rotS=0.0;rotC=1.0;armSpan=1.0;state=0;
@@ -68,8 +69,8 @@ fn main(){
             while remaining>0.0 && page==0{
                 let dt=minf(remaining,0.008);
                 matchTime+=dt;
-                if shot!=0{animate(matchTime);}
-                if shot==0{combat(dt);}
+                if shot!=0 && shot!=9{animate(matchTime);}
+                if shot==0 || shot==9{combat(dt);}
                 remaining-=dt;
             }
         }
@@ -89,7 +90,7 @@ fn main(){
         present();completeMix();
         mark(6);
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
-        if shot!=0 && n==0 {
+        if (shot!=0 && shot!=9 && n==0) || (shot==9 && n==88){
             running=false;
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
@@ -99,6 +100,7 @@ fn main(){
             if shot==6{capture("screenshots/prism.bmp\0");}
             if shot==7{capture("screenshots/exhaust.bmp\0");}
             if shot==8{capture("screenshots/coolant.bmp\0");}
+            if shot==9{capture("screenshots/flock.bmp\0");}
         }
         var cap=capValue();
         if !direct && settings[2]==1 && (cap==0 || cap>60){cap=60;}
@@ -125,6 +127,7 @@ fn main(){
         logNum("Elapsed us %ld\n\0",(seconds*1000000.0) as i64);
         logNum("FPS x100 %ld\n\0",((n-30) as f64*100.0/seconds) as i64);
         logNum("Frame us %ld\n\0",(seconds*1000000.0/((n-30) as f64)) as i64);
+        logNum("Pelicans killed %ld\n\0",killed);logNum("Pelican bites %ld\n\0",bites);logNum("Wave %ld\n\0",waveNo);
         logNum("Boss attacks %ld\n\0",attackCount);logNum("Damage events %ld\n\0",hurtCount);logNum("Player health %ld\n\0",health);logNum("Phase %ld\n\0",phase);
         logNum("Hits %ld\n\0",hits);logNum("Max feet mm %ld\n\0",(apex*1000.0) as i64);
         logNum("End Z mm %ld\n\0",(eyeZ*1000.0) as i64);logNum("Yaw mrad %ld\n\0",(yaw*1000.0) as i64);

@@ -50,5 +50,6 @@ fn main(){
     logNum("Collider count %ld\n\0",total);
     testEncounter();
     fightSequence();
+    testFlock();
     finish(0);
 }
