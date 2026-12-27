@@ -52,7 +52,7 @@ fn wings(x:f64,y:f64,z:f64,t:f64,worker:bool){
                 if !worker{surfaceMode=0.0;}
                 }
                 if !worker && layer==0 && i%2==0{
-                    flame(x+side*out*0.94,qy+lift-0.47,qz+0.38-0.66*s,0.155,0.39+0.42*hl,side*(0.14+wave*0.1));
+                    flame(x+side*out*0.94,qy+lift-0.47,qz+0.38-0.66*s,0.146+noiseA*0.082,0.41+0.77*noiseA+0.156*sin(t*8.6+s*31.7),side*(0.16+wave*0.18+0.114*sin(t*6.5+s*18.1)));
                 }
                 i+=1;
             }

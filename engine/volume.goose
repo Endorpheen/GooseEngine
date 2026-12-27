@@ -35,26 +35,33 @@ fn fireColor()->i64{
     let step=scale(length,2.0/(count as f64));
     let phase=plus(scale(center.x,13.7),scale(center.z,4.35));
     let flow=scale(time,6.1);
+    let flutter=scale(ext(13,plus(scale(time,11.8),scale(phase,0.32))),0.43);
     var trans=lit(1.0);var redLight=lit(0.0);var greenLight=lit(0.0);var blueLight=lit(0.0);
     var i:i64=0;
     while i<count{
         let q=sum3(closest,times3(d,scale(length,((2*i+1) as f64)/(count as f64)-1.0)));
         let v=plus(scale(q.y,0.5),lit(0.5));
-        let flicker=ext(13,plus(scale(time,11.8),scale(phase,0.32)));
-        let wave=subf(plus(phase,scale(q.y,3.5)),plus(flow,scale(flicker,0.43)));
-        let x=plus(q.x,mulf(scale(v,0.39),ext(13,plus(wave,scale(q.z,3.1)))));
-        let z=plus(q.z,mulf(scale(v,0.25),ext(14,plus(wave,scale(q.x,3.8)))));
-        let noise=ext(13,plus(scale(x,8.0),plus(scale(wave,1.3),scale(z,5.2))));
+        // Warp a rising sheet with intersecting vortices in local flame space.
+        let wave=subf(plus(phase,scale(q.y,4.7)),plus(flow,flutter));
+        let roll=ext(13,plus(wave,plus(scale(q.z,3.8),scale(q.x,2.1))));
+        let swirl=ext(14,plus(scale(wave,1.37),subf(scale(q.x,5.1),scale(q.z,2.9))));
+        let x=plus(q.x,mulf(scale(v,0.54),roll));
+        let z=plus(q.z,mulf(scale(v,0.39),swirl));
         let radial=plus(sq(x),sq(z));
-        let eddy=ext(13,plus(scale(wave,2.4),plus(scale(x,14.6),scale(z,8.4))));
-        let fuel=sat(subf(plus(inv(v),plus(scale(noise,0.168),scale(eddy,0.092))),radial));
-        let density=mulf(fuel,inv(scale(v,0.6)));
-        let absorption=inv(ext(27,scale(mulf(step,density),-4.9)));
+        let coarse=ext(13,plus(plus(scale(wave,2.1),scale(x,8.0)),plus(scale(z,5.2),scale(swirl,1.75))));
+        let fine=ext(14,plus(subf(scale(wave,3.7),scale(x,16.9)),plus(scale(z,11.3),scale(coarse,1.2))));
+        let turbulence=plus(scale(coarse,0.24),plus(scale(fine,0.125),scale(roll,0.13)));
+        let fuel=sat(subf(plus(sq(inv(v)),turbulence),radial));
+        let rim=sat(scale(inv(dp(q,q)),5.6));
+        let temperature=sat(plus(scale(fuel,1.53),scale(inv(v),0.11)));
+        let ash=mulf(sq(v),sat(plus(subf(lit(0.39),radial),turbulence)));
+        let density=mulf(rim,plus(scale(fuel,5.7),scale(ash,2.3)));
+        let absorption=inv(ext(27,scale(mulf(step,density),-1.0)));
         let weight=mulf(trans,absorption);
-        let energy=mulf(weight,fuel);
-        redLight=plus(redLight,scale(energy,6.1));
-        greenLight=plus(greenLight,scale(mulf(energy,fuel),2.3));
-        blueLight=plus(blueLight,scale(mulf(energy,sq(fuel)),0.34));
+        let energy=mulf(weight,temperature);
+        redLight=plus(redLight,plus(scale(weight,0.034),scale(energy,5.65)));
+        greenLight=plus(greenLight,plus(scale(weight,0.028),scale(mulf(energy,sq(temperature)),1.92)));
+        blueLight=plus(blueLight,plus(scale(weight,0.031),scale(mulf(energy,sq(sq(temperature))),0.28)));
         trans=mulf(trans,inv(absorption));i+=1;
     }
     return vector(redLight,greenLight,blueLight,inv(trans));
