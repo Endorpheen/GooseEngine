@@ -11,6 +11,7 @@ fn explodeAt(x:f64,y:f64,z:f64,hit:bool){
     }
 }
 fn combat(dt:f64){
+    moveLifts(dt);
     let before=grounded;
     let prevX=eyeX;let prevZ=eyeZ;
     let forward=axis(settings[16],settings[17]);let right=axis(settings[19],settings[18]);
@@ -29,7 +30,7 @@ fn combat(dt:f64){
     let fire=(trigger || pressed || keys[settings[21]]) && ammo>0 && reloadTime<=0.0;
     updateActors(dt,fire);pressed=false;
     if ammo==0 && reserve>0 && reloadTime<=0.0{reloadTime=1.1;}
-    service(dt);encounterTick(dt);
+    service(dt);armorTick(dt);encounterTick(dt);
     if feet< -0.22 || (feet<0.086 && eyeZ>39.82 && eyeZ<41.7 && absf(eyeX)<9.0){hurt(11);}
 }
 fn weapon(t:f64){

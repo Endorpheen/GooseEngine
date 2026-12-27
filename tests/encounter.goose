@@ -52,7 +52,7 @@ fn testEncounter(){
     bench=0;startGame(false);reserve=17;health=56;bossHP=36;actors[0].x=4.2;actors[0].z=8.0;pickupTimer[2]=6.0;
     saveGame();active=false;reserve=0;resetBoss();
     let file=fopen(gamePath,cs("rb\0"));if file==0{finish(79);}
-    if fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,76,file)!=76{finish(80);}fclose(file);
+    if fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,90,file)!=90{finish(80);}fclose(file);
     bench=1;startGame(true);
     if reserve!=17 || health!=56 || bossHP!=36 || actors[0].x!=4.2 || actors[0].z!=8.0 || pickupTimer[2]!=6.0{finish(81);}
     puts(cs("PASS checkpoint preserves boss, supplies and reserve\0"));

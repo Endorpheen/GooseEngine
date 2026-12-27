@@ -51,5 +51,6 @@ fn main(){
     testEncounter();
     fightSequence();
     testFlock();
+    testUtilities();
     finish(0);
 }

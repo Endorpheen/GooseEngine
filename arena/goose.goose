@@ -167,6 +167,7 @@ fn bird(t:f64){
 }
 fn effects(t:f64){
     countV=staticCount;
+    let savedC=rotC;let savedS=rotS;machines(t);rotC=savedC;rotS=savedS;
     drawEnemies(t);mark(3);
     if active{if bossLive{attacks(t);}supplies(t);}
     forgeWheel(0.0,3.7,11.0,1.36,t*0.18);

@@ -36,7 +36,7 @@ fn input(){
 }
 fn startGraphics(){
     beginGraphics();
-    foundry();bakeNavigation();detailPages();
+    foundry();bakeNavigation();installLifts();detailPages();
     endGraphicsSetup(page==0);
 }
 fn updateEmitter(){

@@ -70,6 +70,7 @@ fn voiceSample(k:i64,t:f64,p:f64,n:f64)->f64{
     }
     if k==9{return e*(sin(4300.0*t)+0.34*sin(7600.0*t));}
     if k==10{return e*(sin(1800.0*t+39.0*sin(44.0*t))+0.41*n);}
+    if k==17{return e*(0.6*sin(4260.0*t)+0.52*sin(6390.0*t)+0.21*sin(780.0*t));}
     if k==15{let chirp=6760.0*t+262.0*sin(13.3*t)+6.0*sin(156.0*t);return (sin(chirp)+0.26*sin(2.07*chirp)+n*0.13)*sin(3.14159265*p)*0.54;}
     if k==16{return e*(0.39*sin(12430.0*t/(1.0+8.0*t))+0.55*filterA);}
     if k==12{return sin(960.0*t+5930.0*t*t)*sin(3.14159265*p)*0.66;}

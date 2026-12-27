@@ -58,6 +58,8 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("engine/mesh.goose\0");
     includeFile("engine/world.goose\0");
     includeFile("engine/navigation.goose\0");
+    includeFile("engine/lifts.goose\0");
+    includeFile("arena/utilities.goose\0");
     includeFile("arena/warden.goose\0");
     includeFile("arena/flock.goose\0");
     includeFile("engine/window.goose\0");

@@ -41,3 +41,23 @@ fn testFlock(){
     if bites==0 || health>=100 || bossLive || waveNo!=1{finish(103);}
     puts(cs("PASS hostile flock, damage and wave cap\0"));
 }
+fn testUtilities(){
+    installLifts();resetUtilities();yaw=0.0;eyeX=0.0;eyeZ=31.01;vy=0.0;feet=0.0;grounded=true;
+    var i:i64=0;
+    while i<706{moveLifts(0.008);movePlayer(0.008,0.0,0.0,false);i+=1;}
+    if absf(feet-6.0)>0.001{finish(104);}
+    i=0;while i<81{moveLifts(0.008);movePlayer(0.008,1.0,0.0,false);i+=1;}
+    if feet<5.99 || eyeZ<34.0{finish(105);}
+    puts(cs("PASS lift carries player to upper deck and permits exit\0"));
+    eyeX=22.64;eyeZ=2.0;feet=0.0;grounded=true;vy=0.0;liftClock[2]=0.0;solids[liftIDs[2]].y= -0.125;
+    i=0;while i<581{moveLifts(0.008);movePlayer(0.008,0.0,0.0,false);i+=1;}
+    if absf(feet-3.6)>0.01{finish(106);}
+    i=0;while i<520{moveLifts(0.008);movePlayer(0.008,0.0,0.0,false);i+=1;}
+    if absf(feet)>0.01{finish(107);}
+    puts(cs("PASS moving platform ascent and descent\0"));
+    eyeX=0.0;eyeZ= -10.0;page=0;health=100;damage=0.0;
+    armorTick(0.01);armorTick(0.01);if armor!=45{finish(108);}
+    hurt(30);if health!=90 || armor!=25{finish(109);}
+    damage=0.0;hurt(60);if health!=55 || armor!=0{finish(110);}
+    puts(cs("PASS armor pickup, absorption and depletion\0"));
+}

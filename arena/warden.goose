@@ -29,7 +29,8 @@ fn resetBoss(){
 }
 fn hurt(amount:i64){
     if damage>0.0 || page!=0{return;}
-    health-=amount;damage=0.48;hurtCount+=1;
+    var absorbed=(amount*2)/3;if absorbed>armor{absorbed=armor;}
+    armor-=absorbed;armorBlocks+=absorbed;health-=amount-absorbed;damage=0.48;hurtCount+=1;
     soundAt(10,eyeX,eyeY,eyeZ,1.3);
     if health<=0 {health=0;active=false;showPage(6);}
 }
