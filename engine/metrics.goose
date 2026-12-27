@@ -147,7 +147,7 @@ fn waitEnd(index:i64){
     latest[index]=dt;accumulated[index]+=dt;
 }
 fn noteFrame(us:f64){
-    if timedFrames>0{sampleWindow[timedFrames-1]=us;}
+    if timedFrames>0 && timedFrames<=16384{sampleWindow[timedFrames-1]=us;}
     if us>50000.0{over50+=1;}
     latest[9]=lastRoute;lastRoute=0.0;
     var i:i64=1;
