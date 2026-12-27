@@ -1,0 +1,66 @@
+# Stage 5 measurements and visual comparisons
+
+## What the tests cover
+
+The deterministic combat replay runs through the three waves and boss defeat. It skips film playback, uses one weapon and does not visit every room. A separate motion test stresses input and the stairs. The [dialogue tests](../game/VOICE.md) cover the prologue and both endings independently.
+
+For a matched run use a 3840 × 2160 X server on the RTX 4070, the [source build](../../README.md), an unused configuration path and the NVIDIA Vulkan driver. The measured runs used Xvfb with MIT-SHM, a dedicated transfer queue and ALSA null. They measure real render throughput without monitor refresh pacing. A desktop compositor and physical audio output can behave differently.
+
+```sh
+Xvfb :188 -screen 0 3840x2160x24 -nolisten tcp -noreset &
+server=$!
+sleep 1
+export DISPLAY=:188 GOOSE_AUDIO=null GOOSE_CONFIG=build/profile.cfg GOOSE_SAVE=build/profile.sav
+export GOOSE_WIDTH=3840 GOOSE_QUALITY=3 GOOSE_FIXED=1 GOOSE_FRAMES=1657 GOOSE_REPLAY=1
+for mode in 0 1 2 3 4
+do
+    GOOSE_RT=$mode ./FriedGooseArena > "build/campaign-$mode.log"
+done
+kill "$server"
+```
+
+The simulation advances at 60 Hz. After 30 warmup frames, the benchmark measures 1,657 frames using wall time. Average FPS includes the final queue drain. Frame percentiles use individual intervals. Each low is the reciprocal of the mean duration of the slowest fraction, rounded up to a whole number of frames. The 0.1% low here represents just two frames. GPU timings use Vulkan timestamp pairs. CPU usage is process time relative to one core, GPU utilization is device-wide, RSS is a high-water mark and graphics memory is sampled per process. CPU and GPU intervals overlap.
+
+## Frame spikes
+
+- [Input stress](../../results/fifth/motion-hashes.log). The original scalar index expression generated a 1 MiB copy on each platform memory read. This affected both X11 event handling and clock sampling. With 96 injected events per frame the instrumented build ran at [18.36 FPS](../../results/fifth/mouse-old-96.log) with 284 intervals over 50 ms. Slice indexing and fewer event reads reached [161.51 FPS](../../results/fifth/mouse-new-96.log) with zero such intervals. Captures matched. Repeat with replay unset, GOOSE_TRAVERSE=1, GOOSE_MOTION_EVENTS=0, 16 or 96, GOOSE_RT=0 and GOOSE_FRAMES=300. Profiling itself amplified the old copy cost. This stress test establishes a mechanism, not the event rate of a particular mouse. See [FG-GE-009](COMPILER_ISSUES.md).
+- [Presentation](../../results/fifth/wsi-profile.log). Forced WSI on the virtual display blocked in presentation. Frame fences and per-image semaphores replace queue-wide waits. The [fallback run](../../results/fifth/failover.log) exercises the switch after persistent stalls. For physical desktop diagnosis run `GOOSE_PROFILE=1 GOOSE_TRACE=1 ./FriedGooseArena` in a fresh shell and exit normally.
+- [Directional depth](../../results/fifth/depth-match.log). Restore the static D32 map before drawing moving casters. This consumes 64 MiB at 4096². The measured shadow pass went from [1.777](../../results/fifth/depth-before.log) to [0.703 ms](../../results/fifth/depth-after.log).
+- [Transfer](../../results/fifth/async-match.log). A second full-size output target allows an independent copy queue to overlap presentation with rendering. The boss run changed from [57.50](../../results/fifth/async-before.log) to [59.03 FPS](../../results/fifth/async-after.log). Both paired optimizations retained identical final pixels.
+
+## Upper deck
+
+An occluded marker did not penetrate the opaque depth pass. A marker below the gallery but visible past its lip did enter the screen-space reflection. The depth tolerance accepted samples below the reflecting plane. The renderer now reconstructs sample height at the texel center and checks the side of the plane. Secondary reflection directions also respect the geometric hemisphere. No floor geometry was added.
+
+In [isolated reflection tests](../../results/fifth/floor.log), toggling the lower marker added 969 and 5,778 marker-colored pixels in views 5 and 6 respectively. Both differences became zero. Warm reflections remained. Use GOOSE_BATCH=1, GOOSE_WIDTH=1280, GOOSE_SHOT=16, GOOSE_PASS=8, GOOSE_DECK=5 or 6 and GOOSE_MARKER=0 or 1. The [pixel counter](../../tests/deck_pixels.goose) reads DECK_IMAGE. These views isolate a specific reflection leak, not every possible clipping case.
+
+[Reflection before](../../screenshots/fifth/ssr-before.png) · [Reflection after](../../screenshots/fifth/ssr-after.png)
+
+## Matched views
+
+These 1920 × 1080 Ultra raster stills isolate appearance from 4K throughput. The gameplay pairs compare v0.4.0 with 30d4d73. The film pairs show the apartment revision at 1719bbf, before subsequent material edits. Use GOOSE_SHOT=15 with the film number and cue in milliseconds for those pairs.
+
+| Scene | v0.4.0 | Revised |
+|---|---|---|
+| Boss, shot 2 | [Before](../../screenshots/fifth/original-battle.png) | [After](../../screenshots/fifth/final-battle.png) |
+| Face and wings, shot 3 | [Before](../../screenshots/fifth/original-warden.png) | [After](../../screenshots/fifth/final-warden.png) |
+| First wave, shot 9 | [Before](../../screenshots/fifth/original-flock.png) | [After](../../screenshots/fifth/final-flock.png) |
+| Gallery, shot 4 | [Before](../../screenshots/fifth/original-gallery3.png) | [After](../../screenshots/fifth/final-gallery3.png) |
+| Apartment, 1 / 2700 | [Before](../../screenshots/fifth/original-1-2700.png) | [After](../../screenshots/fifth/updated-1-2700.png) |
+| Distortion, 1 / 13900 | [Before](../../screenshots/fifth/original-1-13900.png) | [After](../../screenshots/fifth/updated-1-13900.png) |
+| Escape, 2 / 9000 | [Before](../../screenshots/fifth/original-2-9000.png) | [After](../../screenshots/fifth/updated-2-9000.png) |
+| Captivity, 3 / 9500 | [Before](../../screenshots/fifth/original-3-9500.png) | [After](../../screenshots/fifth/updated-3-9500.png) |
+
+The new wing mesh has asymmetric edges, twisting vanes, filtered barbs and luminous tips. The flame volume integrates warped sheets, temperature and soot along the viewing ray. Material height derivatives perturb normals, and pitting affects both roughness and albedo. These are procedural approximations. The character remains stylized and the fire has no fluid simulation. There is no matched cross-engine benchmark.
+
+## Material revision at 30d4d73
+
+| Mode and log | FPS | 1% low | 0.1% low | P99 ms | Max ms | Over 16.67 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| [Raster](../../results/fifth/material-raster.log) |147.73|103.83|93.45|9.005|11.025|0|
+| [RT Shadows](../../results/fifth/material-shadows.log) |143.26|98.32|91.27|9.775|11.024|0|
+| [Hybrid](../../results/fifth/material-hybrid.log) |124.52|90.35|83.14|10.675|12.334|0|
+| [Path X3](../../results/fifth/material-path.log) |62.43|48.36|46.31|20.325|21.801|664|
+| [RT Probes](../../results/fifth/material-probes.log) |142.34|97.30|89.49|9.785|11.301|0|
+
+Path X3 consumed 15.252 ms of GPU command time on average. HDR and ray queries accounted for 11.651 ms, post for 1.470 ms, acceleration and ray data for 1.054 ms, and directional shadows for 0.803 ms. Device utilization was 99.48%. Average throughput exceeded 60 FPS but the frame budget was missed on 40.1% of frames. The earlier [campaign](../../results/fifth/campaign-path.log) at 8b355c6 averaged 62.76 FPS. Small differences in single runs can be noise.

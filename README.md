@@ -2,7 +2,9 @@
 
 Goose Engine is an experimental Vulkan 3D engine for Linux x86-64. Its demo, Fried Goose Arena, opens in a distorted apartment, then drops the player into a foundry occupied by three waves of demon pelicans and the Cinder Warden. The engine, game, SPIR-V generator, audio mixer, UI, build tool and tests are written in Goose and compiled with Fried Goose SnowWing.
 
-![Demon pelicans in the Crucible](screenshots/fourth/flock-4k.png)
+![The Cinder Warden in the Crucible](screenshots/fifth/final-battle.png)
+
+The development build adds [English narration](docs/game/VOICE.md), a rebuilt apartment, articulated plumage and frame-time profiling. See [Stage 5 measurements and scene comparisons](docs/engineering/STAGE5.md). The v0.4.0 download predates these changes.
 
 [Rendering](docs/engineering/RENDERING.md) · [Compiler issues](docs/engineering/COMPILER_ISSUES.md) · [Stage 1 prototype](docs/history/STAGE1.md) · [Stage 2 benchmarks](docs/history/BENCHMARKS.md) · [Stage 3 tests and benchmarks](docs/engineering/STAGE3.md)
 
@@ -30,7 +32,7 @@ gh release download v0.4.0 -R Endorpheen/GooseEngine -p "fried-goose-*.tar.gz" -
 (cd toolchain && sha256sum --ignore-missing -c SHA256SUMS && tar xf *.tar.gz --strip-components=1)
 ```
 
-From the repository root, verify the compiler, build the game and run the tests.
+Keep [the voice assets](audio/en/) in the source tree. The builder embeds them in the executable. From the repository root, verify the compiler, build the game and run the tests.
 
 ```sh
 mkdir -p build screenshots
@@ -88,7 +90,7 @@ Set the environment variable only to override the menu. Modes 1–4 require Vulk
 - [Mesh generation](engine/mesh.goose) builds static and dynamic triangle lists. [World simulation](engine/world.goose) handles box collisions, steps, jumps and projectiles in substeps of at most 8 ms. [Navigation](engine/navigation.goose) handles routes and segment tests.
 - The [Vulkan backend](engine/vulkan.goose) renders linear HDR and distance into RGBA16F with D32 depth, then writes BGRA8. The [SPIR-V encoder](engine/shaders.goose), [lighting](engine/light.goose) and [post-processing](engine/post.goose) are separate modules. Hardware ray queries require device support.
 - The [window layer](engine/window.goose) uses X11 and XRandR. [WSI](engine/present.goose) uses a GPU blit, semaphores and vkQueuePresentKHR. Without DRI3 or NV-GLX, a matching virtual display can use Vulkan host memory imported from MIT-SHM, with XPutImage as a fallback. Swapchain VSync selects FIFO. The fallback uses a 60 FPS cap when VSync is requested.
-- [UI](engine/ui.goose) draws lettering, meters and panels as triangles. [Audio](engine/audio.goose) mixes 32 voices at 48 kHz stereo with spatial panning, distance attenuation, two feedback delays and separate music and effects levels. Set `GOOSE_AUDIO` to an ALSA PCM device and `GOOSE_RECORD` to a path for raw stereo signed 16-bit little-endian samples.
+- [UI](engine/ui.goose) draws lettering, meters and panels as triangles. [Audio](engine/audio.goose) mixes 32 voices at 48 kHz stereo with spatial panning, distance attenuation, two feedback delays and separate music, dialogue and effects levels. Set `GOOSE_AUDIO` to an ALSA PCM device and `GOOSE_RECORD` to a path for raw stereo signed 16-bit little-endian samples.
 
 ## Capture and measure
 
