@@ -38,7 +38,7 @@ fn shadowTarget(){
     put(lightInfo+40,lightSize);put(lightInfo+44,lightSize);put(lightInfo+48,1);linkAt(lightInfo+56,lightInfo+64);floatAt(lightInfo+64,1.0);
     lightMatrix=record(0);
     floatAt(lightMatrix,1.0/39.0);floatAt(lightMatrix+4,0.65/39.0);
-    floatAt(lightMatrix+20,0.57/31.0);floatAt(lightMatrix+24,1.0/31.0);
+    floatAt(lightMatrix+20,0.57/51.0);floatAt(lightMatrix+24,1.0/51.0);
     floatAt(lightMatrix+36,-0.0625);floatAt(lightMatrix+44,0.875);floatAt(lightMatrix+60,1.0);
     let s=record(31);put(s+20,1);put(s+24,1);put(s+32,2);put(s+36,2);put(s+40,2);put(s+56,1);put(s+60,3);
     check(vkCreateSampler(device,addr(s),0,addr(out)));lightSampler=read64(out);
@@ -72,7 +72,7 @@ fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64)->i64{
     if !shadowed(){return lit(1.0);}
     op(4,61);word(53);word(56);word(55);
     let u=plus(lit(0.5),scale(plus(x,scale(y,0.65)),0.5/39.0));
-    let v=plus(lit(0.5),scale(plus(z,scale(y,0.57)),0.5/31.0));
+    let v=plus(lit(0.5),scale(plus(z,scale(y,0.57)),0.5/51.0));
     let bias=plus(lit(1.7/(lightSize as f64)),scale(inv(nDotL),0.0085));
     let ref=subf(subf(lit(0.875),scale(y,0.0625)),bias);
     var amount=lit(0.0);var i:i64=0;

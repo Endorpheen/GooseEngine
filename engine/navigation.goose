@@ -28,27 +28,27 @@ fn cast(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,r:f64)->f64{
     return t;
 }
 // Half-metre cells for a hovering actor. Obstacles are expanded by body radius.
-var blocked:bool[11040];
-var altitude:f64[11040];
-var route:i64[11040];
-var frontier:i64[11040];
+var blocked:bool[21120];
+var altitude:f64[21120];
+var route:i64[21120];
+var frontier:i64[21120];
 var queued:i64=0;
 var goalCell:i64= -1;
 fn cell(x:f64,z:f64)->i64{
-    return (clamp(floor(2.0*x+60.0),0.0,119.0) as i64)+120*(clamp(floor(2.0*z+46.0),0.0,91.0) as i64);
+    return (clamp(floor(2.0*x+60.0),0.0,119.0) as i64)+120*(clamp(floor(2.0*z+88.0),0.0,175.0) as i64);
 }
 fn gridX(q:i64)->f64{return ((q%120) as f64)*0.5-29.75;}
-fn gridZ(q:i64)->f64{return ((q/120) as f64)*0.5-22.75;}
+fn gridZ(q:i64)->f64{return ((q/120) as f64)*0.5-43.75;}
 fn bakeNavigation(){
     goalCell= -1;
     var i:i64=0;
-    while i<11040 {blocked[i]=false;altitude[i]=0.0;route[i]= -1;i+=1;}
+    while i<21120 {blocked[i]=false;altitude[i]=0.0;route[i]= -1;i+=1;}
     i=0;
     while i<total{
         let s=solids[..][i];i+=1;
         let top=s.y+s.h;
         if top<0.02 || s.y-s.h>=5.91{continue;}
-        let floorTile=top<1.01 || (top<=3.61 && (s.h<=0.23 || s.w<=0.26 || s.d<=0.17));
+        let floorTile=top<1.01 || (top<=6.01 && (s.h<=0.23 || s.w<=0.26 || s.d<=0.17));
         var radius:f64=0.76;
         if floorTile{radius=0.3;}
         let a=cell(s.x-s.w-radius,s.z-s.d-radius);
@@ -66,7 +66,7 @@ fn bakeNavigation(){
     }
 }
 fn visitCell(from:i64,to:i64){
-    if to<0 || to>=11040 || blocked[..][to] || route[..][to]>=0{return;}
+    if to<0 || to>=21120 || blocked[..][to] || route[..][to]>=0{return;}
     route[to]=from;frontier[queued]=to;queued+=1;
 }
 fn findRoute(x:f64,z:f64){
@@ -75,7 +75,7 @@ fn findRoute(x:f64,z:f64){
     goalCell=target;
     var best:f64=100000.0;var goal=target;
     var i:i64=0;
-    while i<11040{
+    while i<21120{
         route[i]= -1;
         if blocked[..][target] && !blocked[..][i]{
             let dx=gridX(i)-x;let dz=gridZ(i)-z;let dist=dx*dx+dz*dz;

@@ -39,6 +39,15 @@ fn main(){
     i=0;while i<573{movePlayer(0.008,0.0,-1.0,false);i+=1;}
     if eyeX> -25.0 || absf(feet-3.6)>0.001{finish(53);}
     puts(cs("PASS west stairs and opposite bridge\0"));
+    eyeX=8.0;eyeZ=19.5;feet=3.6;vy=0.0;
+    i=0;while i<320{movePlayer(0.008,1.0,0.0,false);i+=1;}
+    if eyeZ<33.0 || absf(feet-6.0)>0.01{finish(54);}
+    puts(cs("PASS exhaust cathedral ascent to six metres\0"));
+    eyeX= -8.0;eyeZ= -19.0;feet=0.0;vy=0.0;
+    i=0;while i<362{movePlayer(0.008,-1.0,0.0,false);i+=1;}
+    if eyeZ> -34.9 || feet>0.01{finish(55);}
+    puts(cs("PASS lower coolant works bypass\0"));
+    logNum("Collider count %ld\n\0",total);
     testEncounter();
     fightSequence();
     finish(0);

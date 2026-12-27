@@ -42,6 +42,8 @@ fn main(){
     if shot==4{eyeX=27.32;eyeZ= -13.1;eyeY=5.32;yaw= -1.02;pitch= -0.238;}
     if shot==5{eyeX= -0.4;eyeZ= -21.4;eyeY=5.32;yaw=0.0;pitch= -0.27;}
     if shot==6{eyeX=17.6;eyeZ= -5.42;eyeY=3.85;yaw=0.18;pitch=0.0;}
+    if shot==7{eyeX=7.8;eyeZ=25.3;eyeY=5.32;yaw= -0.42;pitch=0.04;}
+    if shot==8{eyeX= -12.1;eyeZ= -37.2;eyeY=2.63;yaw=1.28;pitch=0.12;}
     var start=now();var prev=start;var last=start;
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
@@ -95,6 +97,8 @@ fn main(){
             if shot==4{capture("screenshots/gallery3.bmp\0");}
             if shot==5{capture("screenshots/turbine.bmp\0");}
             if shot==6{capture("screenshots/prism.bmp\0");}
+            if shot==7{capture("screenshots/exhaust.bmp\0");}
+            if shot==8{capture("screenshots/coolant.bmp\0");}
         }
         var cap=capValue();
         if !direct && settings[2]==1 && (cap==0 || cap>60){cap=60;}

@@ -32,11 +32,19 @@ fn panel(x:f64,y:f64,z:f64,w:f64,h:f64){
 }
 fn detailPages(){
     if !streaming{return;}
+    var wing:f64= -1.0;while wing<=1.0{
+        var bay:i64= -5;while bay<=5{
+            let x=(bay as f64)*4.91;
+            panel(x,3.8,wing*42.615,3.03,4.2);panel(x,8.9,wing*42.615,3.03,4.3);bay+=1;
+        }
+        wing+=2.0;
+    }
     var s:f64= -1.0;
     while s<=1.0{
         var i:i64=0;
         while i<23{
             let x=(i as f64)*2.45-26.95;
+            if portalGap(x){i+=1;continue;}
             panel(x,2.1,s*22.38,1.97,2.6);panel(x,6.18,s*22.38,1.97,2.6);
             i+=1;
         }

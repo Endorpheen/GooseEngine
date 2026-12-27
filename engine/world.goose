@@ -1,5 +1,5 @@
 struct Solid {x:f64,y:f64,z:f64,w:f64,h:f64,d:f64}
-var solids:Solid[512];
+var solids:Solid[768];
 var total:i64=0;
 fn solid(x:f64,y:f64,z:f64,w:f64,h:f64,d:f64){
     solids[total]=Solid{x:x,y:y,z:z,w:w*0.5,h:h*0.5,d:d*0.5};

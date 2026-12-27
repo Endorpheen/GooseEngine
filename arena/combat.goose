@@ -30,7 +30,7 @@ fn combat(dt:f64){
     updateActors(dt,fire);pressed=false;
     if ammo==0 && reserve>0 && reloadTime<=0.0{reloadTime=1.1;}
     service(dt);bossTick(dt);
-    if feet< -0.22 {hurt(11);}
+    if feet< -0.22 || (feet<0.086 && eyeZ>39.82 && eyeZ<41.7 && absf(eyeX)<9.0){hurt(11);}
 }
 fn weapon(t:f64){
     let kick=maxf(0.0,cooldown/0.18);

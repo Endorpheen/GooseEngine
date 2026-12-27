@@ -40,10 +40,10 @@ fn probeShader()->i64{
     op(4,59);word(62);word(63);word(7);op(4,61);word(58);word(3010);word(60);
     op(4,61);word(11);word(15);word(14);op(5,81);word(42);word(16);word(15);word(0);
     let cellID=asFloat(16);
-    let layer=ext(8,scale(cellID,1.0/768.0));
-    let z=ext(8,scale(subf(cellID,scale(layer,768.0)),1.0/32.0));
+    let layer=ext(8,scale(cellID,1.0/1408.0));
+    let z=ext(8,scale(subf(cellID,scale(layer,1408.0)),1.0/32.0));
     let x=scale(ext(10,scale(cellID,1.0/32.0)),32.0);
-    let p=Ray{x:subf(scale(x,2.0),lit(31.0)),y:plus(scale(layer,1.4),lit(0.65)),z:subf(scale(z,2.0),lit(23.0))};
+    let p=Ray{x:subf(scale(x,2.0),lit(31.0)),y:plus(scale(layer,1.4),lit(0.65)),z:subf(scale(z,2.0),lit(43.0))};
     let light=unpackRay(pushRow(5));let blank=packRay(gray(lit(0.0)));
     let head=fresh();let inner=fresh();let cont=fresh();let done=fresh();
     let counter=fresh();let sum=fresh();let next=fresh();let updated=fresh();
@@ -74,14 +74,14 @@ fn initProbes(){
     check(vkCreateComputePipelines(device,0,1,addr(cp),0,addr(out)));probePipe=read64(out);
     vkDestroyShaderModule(device,module,0);
     probeBarrier=record(46);put(probeBarrier+16,64);put(probeBarrier+20,32);
-    puts(cs("Dynamic probe GI 32 x 24 x 8, 12 paths, two bounces\0"));
+    puts(cs("Dynamic probe GI 32 x 44 x 8, 12 paths, two bounces\0"));
 }
 fn updateProbes(){
     if !probeGI{return;}
     vkCmdBindPipeline(commands,1,probePipe);
     vkCmdBindDescriptorSets(commands,1,probeLayout,0,1,addr(raySet),0,0);
     vkCmdPushConstants(commands,probeLayout,32,0,128,addr(matrix));
-    vkCmdDispatch(commands,96,1,1);
+    vkCmdDispatch(commands,176,1,1);
     vkCmdPipelineBarrier(commands,2048,128,0,1,addr(probeBarrier),0,0,0,0);
 }
 fn closeProbes(){
@@ -92,14 +92,14 @@ fn lattice(p:Ray,n:Ray)->Ray{
     let point=sum3(p,times3(n,lit(0.36)));
     let x=ext2(37,lit(30.999),ext2(40,lit(0.0),plus(scale(point.x,0.5),lit(15.5))));
     let y=ext2(37,lit(6.999),ext2(40,lit(0.0),scale(subf(point.y,lit(0.65)),1.0/1.4)));
-    let z=ext2(37,lit(22.999),ext2(40,lit(0.0),plus(scale(point.z,0.5),lit(11.5))));
-    let base=plus(ext(8,x),plus(scale(ext(8,z),32.0),scale(ext(8,y),768.0)));
+    let z=ext2(37,lit(42.999),ext2(40,lit(0.0),plus(scale(point.z,0.5),lit(21.5))));
+    let base=plus(ext(8,x),plus(scale(ext(8,z),32.0),scale(ext(8,y),1408.0)));
     let u=ext(10,x);let v=ext(10,y);let w=ext(10,z);
     var sum=gray(lit(0.0));var i:i64=0;
     while i<8{
         var a=u;var b=v;var c=w;
         if i%2==0{a=inv(a);}if (i&2)==0{b=inv(b);}if i<4{c=inv(c);}
-        let index=asIndex(plus(base,lit(((i%2)+768*((i/2)%2)+32*(i/4)) as f64)));
+        let index=asIndex(plus(base,lit(((i%2)+1408*((i/2)%2)+32*(i/4)) as f64)));
         let value=fresh();load4(value,probePtr(index));
         sum=sum3(sum,times3(unpackRay(value),mulf(mulf(a,b),c)));i+=1;
     }

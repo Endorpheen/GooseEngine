@@ -142,7 +142,7 @@ fn accelerationInit(){
     let bw=record(35);wide(bw+16,read64(raySet));put(bw+24,1);put(bw+32,1);put(bw+36,7);
     linkAt(bw+48,bw+64);wide(bw+64,read64(rayVertices));wide(bw+80,31200000);
     vkUpdateDescriptorSets(device,1,addr(bw),0,0);
-    if probeGI{probeBuffer=rtBuffer(98304,32,false);put(bw+24,2);wide(bw+64,read64(probeBuffer));wide(bw+80,98304);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
+    if probeGI{probeBuffer=rtBuffer(180224,32,false);put(bw+24,2);wide(bw+64,read64(probeBuffer));wide(bw+80,180224);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
 }
 fn traceSetIndex()->i64{if compilingProbes{return 0;}if shadowed(){return 1;}return 0;}
 fn rebuildAcceleration(){
