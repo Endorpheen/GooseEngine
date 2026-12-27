@@ -16,6 +16,8 @@ gcc -no-pie build/stack.o -o build/stack
 
 [Reproducer](../../tests/stack.goose). A static global should not require proportional stack space. For 12 million f32 elements, main reserves 0x5b8d930 bytes. The early game build failed before the first frame with an 8 MiB stack. Inspect the stack subtraction in main without executing the crashing case. The engine now uploads batches of 4,096 vertices.
 
+The first parallel pose implementation reproduced this problem with a 2,359,296-element f32 array. The main stack reservation was 0x18f3b20 bytes. A heap allocation with independent 256-vertex staging blocks brought it down to 0x705b30 bytes. Verified the resulting executable with an 8 MiB stack.
+
 ## FG-GE-002 · Exit terminates only the calling thread
 
 [Reproducer](../../tests/thread_exit.goose). The declared libc exit function should flush output and terminate the process. The compiler emits Linux syscall 60 instead. The Vulkan driver threads stayed alive after the main thread exited. Check main and the missing external reference to exit. Calling an explicit symbol alias, `extern "exit" fn finish(code:i32);`, restores libc behavior.

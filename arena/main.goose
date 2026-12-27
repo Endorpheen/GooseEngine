@@ -42,7 +42,7 @@ fn main(){
         var k:i64=3;while k<=7{settings[k]=option("GOOSE_QUALITY\0",2);k+=1;}
     }
     bossOnly=bench>0 && (option("GOOSE_BOSS\0",0)!=0 || (shot>=2 && shot<=8));
-    openBank();openSound();startWorker();startGeometry(unsafe_c_callback<MixerEntry>(featherJob));if profiling{initMetrics();}savedCursor=cursor;
+    openBank();openSound();startWorker();startGeometry(unsafe_c_callback<MixerEntry>(featherJob));startRigs(unsafe_c_callback<MixerEntry>(visitorWorker));if profiling{initMetrics();}savedCursor=cursor;
     if option("GOOSE_PLAY\0",0)!=0 || (bench!=0 && shot!=1 && option("GOOSE_MENU\0",0)==0){startGame(false);}
     startGraphics();
     let reel=option("GOOSE_FILM\0",0);
@@ -110,6 +110,7 @@ fn main(){
         if page==0{tension=0.39+0.43*(1.0-(bossHP as f64)/60.0)+maxf(0.0,cooldown);}
         intensity+=(tension-intensity)*delta*3.0;
         mark(1);
+        if film==0 && !emptyBath{startVisitors();}
         if sequence{submitMix(800);}else{audioTick();}
         mark(2);
         floatAt(matrix+76,ambient);
@@ -178,5 +179,5 @@ fn main(){
         logNum("End Z mm %ld\n\0",(eyeZ*1000.0) as i64);logNum("Yaw mrad %ld\n\0",(yaw*1000.0) as i64);
         if profiling{reportMetrics();packetStats();memoryReport();}
     }
-    saveGame();stopGraphics();stopGeometry();stopWorker();closeSound();free(bank);logNum("Narrated cues %ld\n\0",spoken);finish(0);
+    saveGame();stopGraphics();stopRigs();stopGeometry();stopWorker();closeSound();free(bank);logNum("Narrated cues %ld\n\0",spoken);finish(0);
 }

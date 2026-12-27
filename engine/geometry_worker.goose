@@ -54,3 +54,31 @@ fn batchPoint(worker:bool,x:f64,y:f64,z:f64,u:f64,v:f64,l:f64){
         geometryUsed=0;geometryOutput+=3456;
     }
 }
+
+// Persistent lanes. Each mailbox owns two semaphores and a native thread ID.
+// The producer never publishes a new pose before the preceding join.
+var rigMail:i64=0;var rigWorkers:i64=0;var rigPending:bool=false;
+fn startRigs(callback:MixerEntry){
+    poseHeap=calloc(3*65536,48);if poseHeap==0{finish(175);}
+    rigMail=record(0);cursor+=512;
+    var limit=option("GOOSE_THREADS\0",6)-3;
+    while rigWorkers<3 && rigWorkers<limit{
+        let lane=rigMail+256*rigWorkers;
+        if sem_init(addr(lane),0,0)!=0{break;}
+        if sem_init(addr(lane+32),0,0)!=0{sem_destroy(addr(lane));break;}
+        let context=unsafe_c_ptr<c_ptr<void>>((rigWorkers+1) as u64);
+        if pthread_create(addr(lane+64),0,callback,context)!=0{
+            sem_destroy(addr(lane+32));sem_destroy(addr(lane));break;
+        }
+        rigWorkers+=1;
+    }
+    logNum("Rig workers %ld\n\0",rigWorkers);
+}
+fn stopRigs(){
+    while rigWorkers>0{
+        rigWorkers-=1;let lane=rigMail+256*rigWorkers;
+        put(lane+80,0);sem_post(addr(lane));pthread_join(read64(lane+64),0);
+        sem_destroy(addr(lane));sem_destroy(addr(lane+32));
+    }
+    free(poseHeap);poseHeap=0;
+}

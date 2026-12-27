@@ -103,6 +103,9 @@ fn curved(x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
     if modelOn{data[i+8]=((nx*rotC-nz*rotS)*inv) as f32;data[i+7]=((nx*rotS+nz*rotC)*inv) as f32;}
 }
 fn oval(x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
+    rigOval(-1,x,y,z,w,h,d,lean,taper,n);
+}
+fn rigOval(id:i64,x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
     var j:i64=0;
     var rings:i64=5;if n>=13{rings=11;}
     while j<rings {
@@ -119,8 +122,8 @@ fn oval(x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
             let bottom=s*(1.0-s*taper)+taper*cp*cp;let top=t*(1.0-t*taper)+taper*cq*cq;
             let ay=(bottom-lean*nx*cp)/h;let by=(bottom-lean*mx*cp)/h;
             let cy=(top-lean*nx*cq)/h;let dy=(top-lean*mx*cq)/h;
-            curved(ax,low,az,nx*cp,ay,nz*cp);curved(cx,high,cz,nx*cq,cy,nz*cq);curved(bx,low,bz,mx*cp,by,mz*cp);
-            curved(bx,low,bz,mx*cp,by,mz*cp);curved(cx,high,cz,nx*cq,cy,nz*cq);curved(dx,high,dz,mx*cq,dy,mz*cq);
+            smoothVertex(id,ax,low,az,nx*cp,ay,nz*cp);smoothVertex(id,cx,high,cz,nx*cq,cy,nz*cq);smoothVertex(id,bx,low,bz,mx*cp,by,mz*cp);
+            smoothVertex(id,bx,low,bz,mx*cp,by,mz*cp);smoothVertex(id,cx,high,cz,nx*cq,cy,nz*cq);smoothVertex(id,dx,high,dz,mx*cq,dy,mz*cq);
             i+=1;
         }
         j+=1;
