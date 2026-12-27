@@ -220,7 +220,7 @@ fn keyName(k:i64)->const u8[:]{
 fn drawMenu(t:f64){
     var w:i64=542;if page==3 || page==4 {w=752;}
     rect(0,0,w,900,0x0d1118);rect(w,0,2,900,0x582e22);
-    ribbon(78,115,91,110,52,60,0xff682c);ribbon(87,109,99,104,64,74,0xffae5f);labelAt(128,61,"GOOSE ENGINE    /    02",2,0xf29154);
+    ribbon(78,115,91,110,52,60,0xff682c);ribbon(87,109,99,104,64,74,0xffae5f);labelAt(128,61,"GOOSE ENGINE    /    03",2,0xf29154);
     if page==1 {
         displayWord(72,119,"FRIED",0xffefe0,19);displayWord(62,211,"GOOSE",0xff713b,9);
         labelAt(76,318,"A R E N A",3,0xffdebc);rect(262,329,46,2,0xc3512b);labelAt(330,324,"THE CRUCIBLE",2,0xcdab98);

@@ -233,16 +233,20 @@ fn graphics(){
     vkDestroyShaderModule(device,vs,0);vkDestroyShaderModule(device,fs,0);
 }
 var pool:i64=0;
+var graphicsFamily:i64=0;
 fn initRenderer(){
     queryPool=0;codeBase=0;
-    let family=gpu();
+    graphicsFamily=gpu();
     let deviceProps=record(0);cursor+=4096;vkGetPhysicalDeviceProperties(adapter,addr(deviceProps));initStamps(deviceProps);
     allocations=record(0);
     if rayMode!=0{vertices=rtBuffer(31200000,524449,true);vertexMap=read64(vertices+16);}
     else{vertices=buffer(31200000,128);vertexMap=bindResource(read64(vertices),false);}
     outputBuffer();
-    countV=0;buffered=0;total=0;foundry();bakeNavigation();accelerationInit();
-    openPages();detailPages();preparePages();
+    countV=0;buffered=0;total=0;openPages();
+}
+fn prepareScene(){
+    let family=graphicsFamily;accelerationInit();
+    preparePages();
     preparePost();
     prepareIndirect();
     initProbes();

@@ -12,7 +12,6 @@ fn rowAt(index:i64,x:f64,y:f64,z:f64,offset:f64){
 }
 fn camera(){
     floatAt(matrix+64,eyeX);floatAt(matrix+68,eyeY);floatAt(matrix+72,eyeZ);
-    floatAt(matrix+80,actors[0].x+1.65*rotS);floatAt(matrix+84,actors[0].y+1.04);floatAt(matrix+88,actors[0].z-1.65*rotC);floatAt(matrix+92,0.89+0.08*sin(matchTime*7.0));
     let c=cos(yaw);let s=sin(yaw);let u=sin(pitch);let v=cos(pitch);
     floatAt(matrix+112,v);floatAt(matrix+116,u);
     let scale=1.48;
@@ -127,4 +126,7 @@ fn sleeve(x:f64,y:f64,z:f64,r:f64,endRadius:f64,length:f64,n:i64){
         meshTriangle(x+r*v,y+r*u,z,x+endRadius*c,y+endRadius*s,z+length,x+endRadius*v,y+endRadius*u,z+length);
         i+=1;
     }
+}
+fn setEmitter(x:f64,y:f64,z:f64,power:f64){
+    floatAt(matrix+80,x);floatAt(matrix+84,y);floatAt(matrix+88,z);floatAt(matrix+92,power);
 }

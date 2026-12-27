@@ -125,49 +125,13 @@ fn grab(){
         XWarpPointer(display,0,window,0,0,0,0,displayW/2,displayH/2);
     }
 }
-fn input(){
-    var dx:i64=0;var dy:i64=0;
-    while XPending(display)>0{
-        XNextEvent(display,addr(event));
-        let kind=get(event);let code=get(event+84);
-        if kind==33 && read64(event+56)==closeAtom {running=false;}
-        if kind==2 || kind==3 {
-            if code<256 {keys[code]=kind==2;}
-            if kind==2 {
-                if code==36 && (get(event+80)&8)!=0 {settings[1]=1-settings[1];saveSettings();rebuild=true;return;}
-                keyAction(code);
-            }
-        }
-        if kind==4 || kind==6 {
-            if captured && kind==6{dx=get(event+64)-displayW/2;dy=get(event+68)-displayH/2;}
-            pointerX=get(event+64)*1600/displayW;pointerY=get(event+68)*900/displayH;
-            if page!=0 {menuPointer(kind==4 && code==1);}
-            else if kind==4 && code==1 {if !captured{grab();}trigger=true;pressed=true;}
-        }
-        if kind==5 && code==1{trigger=false;}
-        if kind==9 {focus=true;}
-        if kind==10 && get(event+44)==0 {
-            focus=false;releaseMouse();
-            if page==0 && bench==0{showPage(2);}
-        }
-    }
-    if captured && page==0{
-        if dx!=0 || dy!=0 {
-            let gain=(settings[11] as f64)*0.0005;
-            yaw+=(dx as f64)*gain;
-            pitch=clamp(pitch-(dy as f64)*gain,-1.47,1.47);
-            XWarpPointer(display,0,window,0,0,0,0,displayW/2,displayH/2);
-            XFlush(display);
-        }
-    }
-}
 fn axis(a:i64,b:i64)->f64{
     var v:f64=0.0;
     if keys[a]{v+=1.0;}
     if keys[b]{v-=1.0;}
     return v;
 }
-fn startGraphics(){
+fn beginGraphics(){
     cursor=savedCursor;
     memset(addr(cursor),0,1048576-cursor);
     openWindow();
@@ -180,11 +144,14 @@ fn startGraphics(){
         if !preferWSI {width=displayW;height=displayH;}
     }
     initRenderer();matrix=record(0);
+}
+fn endGraphicsSetup(capturePointer:bool){
+    prepareScene();
     if display!=0 && !direct && !shared{
         puts(cs("XPutImage fallback\0"));
         imageHandle=XCreateImage(display,XDefaultVisual(display,screen),XDefaultDepth(display,screen),2,0,pixelMap,width,height,32,width*4);
     }
-    if page==0 {grab();}
+    if capturePointer {grab();}
     rebuild=false;
 }
 fn stopGraphics(){

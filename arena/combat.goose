@@ -107,3 +107,34 @@ fn receiver(){
         side+=2.0;
     }
 }
+var nextActor:i64=1;
+var cooldown:f64=0.0;
+var hits:i64=0;
+fn shoot(){
+    ammo-=1;soundAt(1,eyeX,eyeY,eyeZ,1.03);
+    let i=nextActor;
+    nextActor=1+nextActor%63;
+    actors[i]=Actor{x:eyeX,y:eyeY,z:eyeZ,vx:sin(yaw)*cos(pitch)*23.0,vy:sin(pitch)*23.0,vz:cos(yaw)*cos(pitch)*23.0,life:2.0};
+    cooldown=0.18;
+}
+fn updateActors(dt:f64,fire:bool){
+    var projectiles=actors[..];
+    cooldown-=dt;
+    if fire && cooldown<=0.0 {shoot();}
+    actors[0].life-=dt;
+    var i:i64=1;
+    while i<64 {
+        if projectiles[i].life>0.0 {
+            actors[i].life=projectiles[i].life-dt;
+            actors[i].x=projectiles[i].x+dt*projectiles[i].vx;actors[i].y=projectiles[i].y+dt*projectiles[i].vy;actors[i].z=projectiles[i].z+dt*projectiles[i].vz;
+            let x=projectiles[i].x;let y=projectiles[i].y;let z=projectiles[i].z;
+            let ax=x-actors[0].x;let b=y-actors[0].y;let az=z-actors[0].z;
+            let a=ax*rotC+az*rotS;let c=az*rotC-ax*rotS;
+            if wall(x,y,z,0.06,0.06) || cast(x,y,z,-dt*projectiles[i].vx,-dt*projectiles[i].vy,-dt*projectiles[i].vz,0.05)<1.0 {actors[i].life=0.0;explodeAt(x,y,z,false);}
+            else if a*a+b*b+c*c<1.38 || (absf(a+0.43)<0.49 && b>0.0 && b<2.22 && absf(c+0.46)<0.55){
+                actors[i].life=0.0;actors[0].life=0.32;hits+=1;explodeAt(x,y,z,true);
+            }
+        }
+        i+=1;
+    }
+}
