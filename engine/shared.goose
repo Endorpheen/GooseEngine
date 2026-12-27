@@ -98,6 +98,7 @@ extern fn XFlush(d:i64)->i32;
 var displaying:i64= -1;
 fn finishDisplay(){if displaying>=0{XSync(display,0);displaying= -1;}}
 fn displayShared(index:i64){
+    waitCopy(index);
     var image=imageHandle;
     if index==1{image=secondImage;}
     XShmPutImage(display,window,gc,image,0,0,0,0,width,height,0);

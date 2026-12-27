@@ -87,12 +87,13 @@ fn gpu()->i64 {
     while family<get(count) && (get(props+family*24)&1)==0 {family+=1;}
     if family==get(count){finish(4);}
     let q=record(2);
-    put(q+20,family);put(q+24,1);linkAt(q+32,q+48);put(q+48,0x3f800000);
+    put(q+20,family);put(q+24,1);linkAt(q+32,q+96);put(q+96,0x3f800000);
     let dc=record(3);
     enableIndirect(dc,physical,(get(props+family*24)&2)!=0);
     put(dc+20,1);linkAt(dc+24,q);
     deviceExtensions(dc,physical,family);adapter=physical;
     enableShared(dc,physical);
+    enableTransfer(dc,q,props,get(count),family);
     rayFeatures(dc,physical,deviceVersion);
     check(vkCreateDevice(physical,addr(dc),0,addr(out)));
     device=read64(out);
@@ -139,6 +140,7 @@ fn buffer(size:i64,usage:i64)->i64 {
 }
 fn target(format:i64,usage:i64,aspect:i64)->i64 {
     let im=record(14);
+    if dma && format==44{put(im+60,1);put(im+64,2);linkAt(im+72,familyIndices);}
     put(im+20,1);put(im+24,format);put(im+28,width);put(im+32,height);
     put(im+36,1);put(im+40,1);put(im+44,1);put(im+48,1);put(im+56,usage);
     if format==97 && usage==23{put(im+40,levels);}
@@ -271,6 +273,8 @@ fn prepareScene(){
     submit=record(4);put(submit+40,1);linkAt(submit+48,out);
     swapInit(adapter);
     if !direct{outputBuffer();}
+    if !overlap{dma=false;}
+    setupTransfer();
     put(passInfo+48,1);
 }
 var data:f32[49152];
@@ -298,6 +302,7 @@ fn draw(){
     stageMark(4);
     makePyramid();
     stageMark(5);
+    chooseOutput();
     vkCmdBeginRenderPass(commands,addr(passInfo),0);
     vkCmdBindPipeline(commands,0,pipeline);
     vkCmdPushConstants(commands,layoutHandle,17,0,128,addr(matrix));
@@ -306,12 +311,13 @@ fn draw(){
     vkCmdDraw(commands,3,1,0,0);
     vkCmdEndRenderPass(commands);
     stageMark(6);
-    if direct {swapCopy();}else{vkCmdCopyImageToBuffer(commands,colorImage,6,read64(pixels),1,addr(region));}
+    if direct {swapCopy();}else if !dma{vkCmdCopyImageToBuffer(commands,colorImage,6,read64(pixels),1,addr(region));}
     if queryPool!=0{vkCmdWriteTimestamp(commands,8192,queryPool,7);}
     check(vkEndCommandBuffer(commands));
     if overlap && displaying==slot{waitStart();finishDisplay();waitEnd(8);}
     var fence:i64=0;if direct{fence=read64(renderFence);}
     check(vkQueueSubmit(queue,1,addr(submit),fence));
+    if dma{sendCopy();}
     if direct{pendingDraw=true;swapPresent();slot=1-slot;dynamicBase=slot*180000;return;}
     if overlap{inFlight=true;slot=1-slot;dynamicBase=slot*180000;return;}
     waitStart();check(vkQueueWaitIdle(queue));waitEnd(7);readStamps();
@@ -327,6 +333,7 @@ extern fn vkDestroyImage(d:i64,h:i64,a:i64);
 extern fn vkDestroyBuffer(d:i64,h:i64,a:i64);
 extern fn vkFreeMemory(d:i64,h:i64,a:i64);
 fn shutdownRenderer(){
+    closeTransfer();
     if queryPool!=0{vkDestroyQueryPool(device,queryPool,0);queryPool=0;}
     swapClose();
     vkDestroyCommandPool(device,pool,0);

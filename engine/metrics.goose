@@ -131,6 +131,7 @@ fn beginProfile(){
     profileTrace=option("GOOSE_TRACE\0",0)!=0;
 }
 fn startProfile(){
+    transferTime=0.0;transfers=0;
     var i:i64=0;while i<8{buckets[i]=0.0;phasePeak[i]=0.0;i+=1;}
     i=0;while i<12{hostPeak[i]=0.0;latest[i]=0.0;i+=1;}
     routes=0;routePeak=0.0;
@@ -201,6 +202,7 @@ fn reportProfile(){
     logNum("GPU wait avg us %ld\n\0",stageCost(7));logNum("GPU wait max us %ld\n\0",(hostPeak[7]*1000000.0) as i64);
     logNum("Acquire and display wait avg us %ld\n\0",stageCost(8));
     if gpuCount>0{
+        if transfers>0{logNum("Async copy us %ld\n\0",(transferTime/((transfers as f64)*1000.0)) as i64);logNum("Async copies %ld\n\0",transfers);}
         logNum("GPU build and RT data us %ld\n\0",gpuStage(1));logNum("GPU probes and cull us %ld\n\0",gpuStage(2));
         logNum("GPU shadow map us %ld\n\0",gpuStage(3));logNum("GPU HDR and rays us %ld\n\0",gpuStage(4));
         logNum("GPU pyramid us %ld\n\0",gpuStage(5));logNum("GPU post us %ld\n\0",gpuStage(6));
