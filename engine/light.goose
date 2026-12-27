@@ -60,6 +60,13 @@ fn shade()->i64{
     let shaft=falloff(scale(sq(featherU),710.0));
     let featherArc=plus(scale(texV,287.0),plus(scale(featherU,23.0),scale(sq(featherU),16.7)));
     let bandwidth=plus(ext(4,deriv(featherArc,207)),ext(4,deriv(featherArc,208)));
+    // Helper lanes participate in every screen derivative before exiting.
+    if rayMode!=0{
+        let helper=fresh();let done=fresh();let active=fresh();
+        op(4,61);word(17);word(helper);word(3151);
+        op(3,247);word(active);word(0);op(4,250);word(helper);word(done);word(active);
+        op(2,248);word(done);op(1,253);op(2,248);word(active);
+    }
     let featherFilter=inv(sat(scale(subf(bandwidth,lit(1.03)),0.43)));
     let barbs=mulf(featherFilter,ext(13,featherArc));
     let down=mulf(inv(sat(scale(bandwidth,0.083))),ext(13,scale(featherArc,0.247)));
