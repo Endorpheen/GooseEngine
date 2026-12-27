@@ -225,7 +225,7 @@ fn initRenderer(){
     let family=gpu();
     let deviceProps=record(0);cursor+=4096;vkGetPhysicalDeviceProperties(adapter,addr(deviceProps));initStamps(deviceProps);
     allocations=record(0);
-    if rayMode!=0{vertices=rtBuffer(31200000,524448,true);vertexMap=read64(vertices+16);}
+    if rayMode!=0{vertices=rtBuffer(31200000,524449,true);vertexMap=read64(vertices+16);}
     else{vertices=buffer(31200000,128);vertexMap=bindResource(read64(vertices),false);}
     outputBuffer();
     countV=0;buffered=0;total=0;foundry();bakeNavigation();accelerationInit();

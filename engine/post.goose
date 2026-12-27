@@ -63,7 +63,7 @@ fn renderWorld(){
     vkCmdDraw(commands,fireStart-staticCount,1,staticCount+dynamicBase,0);
     vkCmdDraw(commands,staticCount-3,1,3,0);
     vkCmdBindPipeline(commands,0,firePipeline);
-    if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
+    if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
     vkCmdEndRenderPass(commands);
 }
 fn fetch(u:i64,v:i64)->i64{return levelAt(u,v,0);}
@@ -112,7 +112,7 @@ fn postColor()->i64{
         }
     }
     var reflection=orig;
-    if settings[5]>0{reflection=floorTrace(u,v,depth,param);}
+    if settings[5]>0 && rayMode<2{reflection=floorTrace(u,v,depth,param);}
     let ui=above(depth,0.0001);
     c=0;
     while c<3{
@@ -121,7 +121,7 @@ fn postColor()->i64{
             let contrast=sat(scale(ext(4,subf(light,smooth[c])),2.4));
             light=blend(light,smooth[c],scale(contrast,0.28-0.032*(settings[7] as f64)));
         }
-        if settings[5]>0 && inspectPass!=7{light=plus(light,scale(mulf(component(reflection,c),component(reflection,3)),0.19));}
+        if settings[5]>0 && rayMode<2 && inspectPass!=7{light=plus(light,scale(mulf(component(reflection,c),component(reflection,3)),0.19));}
         let hdr=mulf(vignette,plus(mulf(light,ao),bloom[c]));
         let aces=divf(mulf(hdr,plus(scale(hdr,2.51),lit(0.03))),plus(mulf(hdr,plus(scale(hdr,2.43),lit(0.59))),lit(0.14)));
         smooth[c]=branchValue(ext(31,sat(aces)),component(orig,c),ui);

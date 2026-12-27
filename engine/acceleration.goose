@@ -16,6 +16,8 @@ var buildInfos:i64[3];
 var buildRanges:i64[3];
 var geometries:i64[3];
 var accelerationAddresses:i64[3];
+extern fn vkCmdCopyBuffer(cmd:i64,src:i64,dst:i64,num:i64,regions:i64);
+var rayVertices:i64=0;var copyRegion:i64=0;var transferBarrier:i64=0;
 var leafInput:i64=0;
 var instanceBuffer:i64=0;
 var workBuffer:i64=0;
@@ -103,7 +105,8 @@ fn accelerationInit(){
     if rayMode==0{return;}
     firstBuild=true;workBytes=0;
     buildingAS=rtProc("vkCmdBuildAccelerationStructuresKHR\0");
-    leafInput=gpuPointer(read64(vertices));
+    rayVertices=rtBuffer(31200000,524322,false);leafInput=gpuPointer(read64(rayVertices));
+    copyRegion=record(0);transferBarrier=record(46);put(transferBarrier+16,4096);put(transferBarrier+20,32);
     makeStructure(0,3,(staticCount-3)/3);
     makeStructure(1,staticCount,60000);
     instanceBuffer=rtBuffer(128,524288,true);
@@ -133,13 +136,17 @@ fn accelerationInit(){
     let ac=record(1000150007);put(ac+16,1);linkAt(ac+24,ac+32);wide(ac+32,structures[2]);linkAt(wr+8,ac);
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
     let bw=record(35);wide(bw+16,read64(raySet));put(bw+24,1);put(bw+32,1);put(bw+36,7);
-    linkAt(bw+48,bw+64);wide(bw+64,read64(vertices));wide(bw+80,31200000);
+    linkAt(bw+48,bw+64);wide(bw+64,read64(rayVertices));wide(bw+80,31200000);
     vkUpdateDescriptorSets(device,1,addr(bw),0,0);
 }
 fn traceSetIndex()->i64{if shadowed(){return 1;}return 0;}
 fn rebuildAcceleration(){
     if rayMode==0{return;}
     let build=unsafe_c_fnptr<BuildAS>(unsafe_c_ptr<c_ptr<void>>(buildingAS));
+    if firstBuild{wide(copyRegion+16,staticCount*48);vkCmdCopyBuffer(commands,read64(vertices),read64(rayVertices),1,addr(copyRegion));}
+    let offset=(staticCount+dynamicBase)*48;wide(copyRegion,offset);wide(copyRegion+8,offset);wide(copyRegion+16,(movingEnd-staticCount)*48);
+    vkCmdCopyBuffer(commands,read64(vertices),read64(rayVertices),1,addr(copyRegion));
+    vkCmdPipelineBarrier(commands,4096,33554560,0,1,addr(transferBarrier),0,0,0,0);
     wide(geometries[1]+48,leafInput+(staticCount+dynamicBase)*48);
     put(buildRanges[1],(movingEnd-staticCount)/3);
     floatAt(matrix+120,(staticCount+dynamicBase) as f64);
@@ -156,5 +163,6 @@ fn releaseAcceleration(){
     vkDestroyDescriptorPool(device,rayPool,0);vkDestroyDescriptorSetLayout(device,rayLayout,0);
     var i:i64=3;
     while i>0{i-=1;destroy(device,structures[i],0);vkDestroyBuffer(device,asBuffers[i],0);}
+    vkDestroyBuffer(device,read64(rayVertices),0);
     vkDestroyBuffer(device,read64(instanceBuffer),0);vkDestroyBuffer(device,read64(workBuffer),0);
 }

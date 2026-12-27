@@ -25,7 +25,7 @@ fn shade()->i64{
     let eye=Ray{x:subf(component(param,0),x),y:subf(component(param,1),y),z:subf(component(param,2),z)};
     let view=norm(eye);let distance=ext(31,dp(eye,eye));
     let mode=component(22,3);let amount=component(22,2);
-    let hand=above(scale(mode,-1.0),1.5);
+    let hand=above(inv(ext(4,plus(mode,lit(2.0)))),0.6);
     let u=branchValue(component(22,0),plus(x,scale(z,0.719)),hand);let v=branchValue(component(22,1),plus(y,scale(z,0.933)),hand);
     let tex=field(scale(u,3.8),scale(v,3.8));
     let grainA=field(scale(u,37.0),scale(v,37.0));
@@ -64,6 +64,10 @@ fn shade()->i64{
     let key=sat(dp(normal,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)}));
     let visibility=visibilityAt(x,y,z,sat(ext(4,dp(faceN,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)}))));
     let shadow=branchValue(lit(1.0),plus(lit(0.20),scale(visibility,0.80)),hand);
+    var indirect=gray(lit(0.0));
+    if rayMode>=2{indirect=transport(position,normal,view,rough,mode,metal,unpackRay(lamp));}
+    let transmitted=above(scale(mode,-1.0),2.5);
+    let reflectedEnergy=plus(lit(0.042),scale(ext2(26,inv(nv),lit(5.0)),0.958));
     let phase=scale(t,0.33);
     let turbulence=field(plus(scale(x,2.3),phase),plus(scale(z,2.3),scale(tex,1.9)));
     let flow=field(plus(scale(x,6.0),turbulence),plus(scale(z,6.0),scale(phase,1.83)));
@@ -91,7 +95,13 @@ fn shade()->i64{
         let bounce=plus(scale(lava,fire*3.4),scale(arc,ice*3.0));
         let ambient=plus(lit(0.17*cold),scale(key,1.4*cold));
         let rim=scale(mulf(sq(inv(nv)),sat(scale(y,0.63))),0.13*cold);
-        let lighting=plus(plus(mulf(base,plus(bounce,mulf(ambient,shadow))),directLight),rim);
+        var lighting=plus(plus(mulf(base,plus(bounce,mulf(ambient,shadow))),directLight),rim);
+        if rayMode>=2{
+            var radiance=indirect.x;if i==1{radiance=indirect.y;}if i==2{radiance=indirect.z;}
+            let response=blend(blend(reflectedEnergy,sat(base),metal),sat(base),sat(scale(subf(rough,lit(0.5)),18.0)));
+            let delta=mulf(response,ext2(37,radiance,lit(4.0)));
+            lighting=branchValue(blend(mulf(src,radiance),lighting,reflectedEnergy),plus(lighting,delta),transmitted);
+        }
         let litColor=branchValue(scale(sq(src),2.5),lighting,hot);
         let lavaColor=scale(molten,fire);
         let world=branchValue(lavaColor,litColor,river);
@@ -99,6 +109,7 @@ fn shade()->i64{
         rgb[i]=branchValue(src,blend(world,air,fog),ui);
         i+=1;
     }
+    if inspectPass==13{return vector(indirect.x,indirect.y,indirect.z,lit(0.0));}
     if inspectPass==12{return vector(rtVisibility,rtVisibility,rtVisibility,lit(0.0));}
     if inspectPass==11{return vector(visibility,visibility,visibility,lit(0.0));}
     if inspectPass==9{return vector(scale(plus(normal.x,lit(1.0)),0.5),scale(plus(normal.y,lit(1.0)),0.5),scale(plus(normal.z,lit(1.0)),0.5),lit(0.0));}

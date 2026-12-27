@@ -115,10 +115,10 @@ fn shader(vertex:bool)->i64 {
             let d=fresh();op(5,148);word(3);word(d);word(row);word(21);
             coords[j]=branchValue(component(21,j),d,screen);j+=1;
         }
-        let hand=above(scale(mode,-1.0),1.5);
+        let hand=above(ext(4,plus(mode,lit(2.0))),0.4);
         let zWorld=plus(scale(coords[2],0.84),scale(coords[3],0.16));
         let zHand=plus(scale(coords[2],0.12),scale(coords[3],0.015));
-        if !makingDepth{coords[2]=branchValue(coords[2],branchValue(zHand,zWorld,hand),screen);}
+        if !makingDepth{coords[2]=branchValue(coords[2],branchValue(zWorld,zHand,hand),screen);}
         let pos=vector(coords[0],coords[1],coords[2],coords[3]);
         save4(14,pos);save4(15,22);save4(16,23);save4(18,21);
     } else {

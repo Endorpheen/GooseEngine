@@ -46,3 +46,106 @@ fn localVisibility(position:Ray,normal:Ray,toLight:Ray)->i64{
     let hit=trace(origin,norm(toLight),limit,true);
     return branchValue(lit(0.0),lit(1.0),hit);
 }
+fn chooseRay(condition:i64,a:Ray,b:Ray)->Ray{
+    return Ray{x:branchValue(a.x,b.x,condition),y:branchValue(a.y,b.y,condition),z:branchValue(a.z,b.z,condition)};
+}
+fn product(a:Ray,b:Ray)->Ray{return Ray{x:mulf(a.x,b.x),y:mulf(a.y,b.y),z:mulf(a.z,b.z)};}
+fn diff3(a:Ray,b:Ray)->Ray{return Ray{x:subf(a.x,b.x),y:subf(a.y,b.y),z:subf(a.z,b.z)};}
+fn gray(a:i64)->Ray{return Ray{x:a,y:a,z:a};}
+fn unpackRay(a:i64)->Ray{return Ray{x:component(a,0),y:component(a,1),z:component(a,2)};}
+fn packRay(a:Ray)->i64{return vector(a.x,a.y,a.z,lit(1.0));}
+fn integerOp(ins:i64,a:i64,b:i64)->i64{
+    let id=fresh();op(5,ins);word(42);word(id);word(a);word(b);return id;
+}
+fn atVertex(index:i64)->i64{
+    let p=fresh();op(6,65);word(3004);word(p);word(3003);word(43);word(index);
+    let id=fresh();load4(id,p);return id;
+}
+fn intersectionValue(ins:i64,ty:i64)->i64{
+    let id=fresh();op(5,ins);word(ty);word(id);word(63);word(44);return id;
+}
+fn pathIndex()->i64{
+    let inst=intersectionValue(6019,42);
+    let tri=intersectionValue(6023,42);
+    let offset=component(pushRow(7),2);
+    let dynamic=fresh();op(4,109);word(42);word(dynamic);word(offset);
+    let base=integerOp(128,46,integerOp(132,inst,integerOp(130,dynamic,46)));
+    return integerOp(128,integerOp(132,tri,3006),integerOp(132,base,46));
+}
+fn surfaceDirection(n:Ray,incoming:Ray,rough:i64,mode:i64,xi:i64,rand:i64)->Ray{
+    let s=subf(scale(xi,2.0),lit(1.0));let r=ext(31,sat(inv(sq(s))));
+    let phi=scale(rand,6.283185307);
+    let sphere=Ray{x:mulf(r,ext(14,phi)),y:s,z:mulf(r,ext(13,phi))};
+    let cosI=sat(scale(dp(incoming,n),-1.0));
+    let reflected=sum3(incoming,times3(n,scale(cosI,2.0)));
+    let gloss=norm(sum3(reflected,times3(sphere,scale(sq(rough),0.38))));
+    let diffuse=norm(sum3(n,sphere));
+    let eta=lit(0.675675676);
+    let cosT=ext(31,sat(inv(mulf(sq(eta),inv(sq(cosI))))));
+    let bent=sum3(times3(incoming,eta),times3(n,subf(mulf(eta,cosI),cosT)));
+    let glass=above(scale(mode,-1.0),2.5);
+    let d=chooseRay(above(rough,0.51),diffuse,gloss);
+    return chooseRay(glass,bent,d);
+}
+fn pathMerge(value:Ray,other:Ray,end:i64,miss:i64)->Ray{
+    let id=packRay(value);let exitHit=fresh();
+    op(2,249);word(exitHit);op(2,248);word(exitHit);op(2,249);word(end);
+    op(2,248);word(miss);let ambient=packRay(other);op(2,249);word(end);
+    op(2,248);word(end);let result=fresh();op(7,245);word(4);word(result);word(id);word(exitHit);word(ambient);word(miss);
+    return unpackRay(result);
+}
+fn pathBranch(hit:i64,end:i64,miss:i64){
+    let yes=fresh();op(3,247);word(end);word(0);op(4,250);word(hit);word(yes);word(miss);op(2,248);word(yes);
+}
+// At each committed intersection sample a local emitter and a continuation
+// direction. Cosine-weighted diffuse sampling cancels the Lambert cosine/pdf.
+recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
+    let hit=trace(p,d,lit(88.0),false);
+    let end=fresh();let miss=fresh();pathBranch(hit,end,miss);
+    let index=pathIndex();
+    let t=intersectionValue(6018,3);
+    let origin=sum3(p,times3(d,t));
+    let a=unpackRay(atVertex(index));let b=unpackRay(atVertex(integerOp(128,index,46)));
+    let c=unpackRay(atVertex(integerOp(128,index,49)));
+    let raw=norm(cross3(diff3(b,a),diff3(c,a)));
+    let n=times3(raw,ext(6,scale(dp(raw,d),-1.0)));
+    let mat=unpackRay(atVertex(integerOp(128,index,44)));
+    let params=atVertex(integerOp(128,index,45));
+    let tex=component(params,2);let mode=component(params,3);
+    let base=Ray{x:sat(sq(mat.x)),y:sat(sq(mat.y)),z:sat(sq(mat.z))};
+    let emission=chooseRay(above(ext2(40,mat.x,mat.z),1.43),times3(product(mat,mat),lit(1.6)),gray(lit(0.0)));
+    let l=diff3(lamp,origin);
+    var visibility=lit(1.0);
+    if rayMode>=3 {visibility=localVisibility(origin,n,l);}
+    let power=mulf(visibility,mulf(sat(dp(n,norm(l))),falloff(scale(dp(l,l),0.34))));
+    let source=Ray{x:scale(power,1.9),y:scale(power,0.39),z:scale(power,0.058)};
+    let env=Ray{x:lit(0.035),y:lit(0.055),z:lit(0.093)};
+    var result=sum3(emission,product(base,sum3(source,times3(env,sat(n.y)))));
+    if remaining>1{
+        let xi=hash2(plus(origin.x,seed),origin.z);
+        let rand=hash2(origin.y,plus(origin.z,scale(seed,0.57)));
+        let rough=subf(lit(0.93),scale(tex,1.07));
+        let next=surfaceDirection(n,d,rough,mode,xi,rand);
+        let point=sum3(origin,times3(next,lit(0.012)));
+        let continuation=bouncePath(point,next,lamp,plus(seed,lit(1.39)),remaining-1);
+        result=sum3(result,product(base,continuation));
+    }
+    return pathMerge(result,env,end,miss);
+}
+fn transport(position:Ray,n:Ray,view:Ray,rough:i64,mode:i64,metal:i64,lamp:Ray)->Ray{
+    let pixel=component(pushRow(7),3);
+    let u=plus(position.x,scale(position.z,0.823));
+    let v=plus(position.y,scale(position.z,0.361));
+    let xi=hash2(plus(u,pixel),v);let rand=hash2(plus(v,pixel),scale(u,2.304));
+    let glass=above(scale(mode,-1.0),2.5);
+    let eligible=branchValue(lit(1.0),metal,glass);
+    var flag=above(eligible,0.41);
+    if rayMode>=3{flag=above(scale(mode,-1.0),-1.49);}
+    let end=fresh();let miss=fresh();pathBranch(flag,end,miss);
+    var depth:i64=1;if rayMode>=3{depth=3;}
+    let incoming=times3(view,lit(-1.0));
+    let out=surfaceDirection(n,incoming,rough,mode,xi,rand);
+    let from=sum3(position,times3(out,lit(0.014)));
+    let e=bouncePath(from,out,lamp,xi,depth);
+    return pathMerge(e,gray(lit(0.0)),end,miss);
+}
