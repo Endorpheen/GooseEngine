@@ -129,7 +129,10 @@ fn liquidColor()->i64{
     let under=above(scale(component(pushRow(7),3),-1.0),0.5);
     let a=plus(plus(scale(pos.x,16.8),scale(pos.z,9.253)),scale(t,1.96));
     let b=plus(subf(scale(pos.z,25.86),scale(pos.x,14.13)),scale(t,2.55));
-    let n=times3(norm(sum3(unpackRay(21),Ray{x:plus(scale(ext(14,a),-0.01238),scale(ext(14,b),0.00553)),y:lit(0.0),z:plus(scale(ext(14,b),-0.01011),scale(ext(14,a),-0.00682))})),branchValue(lit(-1.0),lit(1.0),under));
+    let sheetNormal=times3(norm(sum3(unpackRay(21),Ray{x:plus(scale(ext(14,a),-0.01238),scale(ext(14,b),0.00553)),y:lit(0.0),z:plus(scale(ext(14,b),-0.01011),scale(ext(14,a),-0.00682))})),branchValue(lit(-1.0),lit(1.0),under));
+    let detached=above(scale(component(22,3),-1.0),0.5);
+    let radial=norm(Ray{x:component(22,0),y:component(22,1),z:component(21,3)});
+    let n=chooseRay(detached,times3(radial,ext(6,dp(radial,view))),sheetNormal);
     let cosI=sat(dp(n,view));let eta=branchValue(lit(1.333),lit(0.75018755),under);
     let discriminant=inv(mulf(sq(eta),inv(sq(cosI))));
     let cosT=ext(31,sat(discriminant));
@@ -140,7 +143,7 @@ fn liquidColor()->i64{
     let rs=divf(subf(s,cosT),ext2(40,lit(0.00001),plus(s,cosT)));
     let rp=divf(subf(cosI,p),ext2(40,lit(0.00001),plus(cosI,p)));
     let f=branchValue(scale(plus(sq(rs),sq(rp)),0.5),lit(1.0),above(discriminant,0.0));
-    let bed=component(22,2);
+    let bed=branchValue(subf(pos.y,lit(0.038)),component(22,2),detached);
     let path=divf(subf(pos.y,bed),ext2(40,lit(0.13),scale(transmitted.y,-1.0)));
     let base=sum3(pos,times3(transmitted,path));
     let grid=ext2(37,ext(10,scale(base.x,2.0)),ext(10,scale(base.z,2.0)));
@@ -169,7 +172,10 @@ fn liquidColor()->i64{
         through=chooseRay(under,mirror,through);
     }
     if inspectPass==15{return vector(mirror.x,mirror.y,mirror.z,ext(31,dp(viewer,viewer)));}
-    let energy=sum3(times3(mirror,f),times3(through,inv(f)));
+    let clear=sum3(times3(mirror,f),times3(through,inv(f)));
+    let highlight=ext2(26,sat(dp(reflected,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)})),lit(63.0));
+    let foam=plus(scale(sq(inv(cosI)),0.72),scale(highlight,3.8));
+    let energy=chooseRay(detached,sum3(clear,Ray{x:scale(foam,0.68),y:scale(foam,0.86),z:foam}),clear);
     return vector(energy.x,energy.y,energy.z,ext(31,dp(viewer,viewer)));
 }
 // Merge both branches at the same control-flow join so the first intersection
@@ -186,17 +192,17 @@ fn waterMerge(directHit:Ray,background:Ray,tail:Ray,end:i64,miss:i64)->Ray{
     indirectWater=unpackRay(secondary);return unpackRay(primary);
 }
 fn crownPoint(r:Ripple,a:f64,f:f64){
-    let shape=0.64+0.24*sin(a*7.0)+0.13*cos(a*13.0);
+    let shape=0.74+0.13*sin(a*7.0)+0.061*cos(a*13.0)+0.08*sin(a*5.0+9.0*r.age);
     let lift=sin(3.141592654*r.age/0.39);
-    let radius=0.062+r.age*1.92+lift*(0.035+0.19*f*f)*shape;
-    let y=reservoir.level-0.057+lift*r.power*2.43*shape*f;
-    curved(r.x+radius*cos(a),y,r.z+radius*sin(a),cos(a),0.12-f*0.64,sin(a));
+    let radius=0.062+r.age*1.92+lift*(0.092*sin(f*4.3)+0.18*f*f)*shape;
+    let y=reservoir.level-0.057+lift*r.power*1.76*shape*f;
+    curved(r.x+radius*cos(a),y,r.z+radius*sin(a),cos(a),0.12-f*0.64+0.29*cos(4.3*f)+0.16*sin(a*7.0),sin(a));
 }
 fn crown(r:Ripple){
-    var i:i64=0;while i<48{
-        let a=(i as f64)*0.130899694;let b=a+0.130899694;
-        var j:i64=0;while j<3{
-            let u=(j as f64)/3.0;let v=u+1.0/3.0;
+    var i:i64=0;while i<72{
+        let a=(i as f64)*0.087266463;let b=a+0.087266463;
+        var j:i64=0;while j<6{
+            let u=(j as f64)/6.0;let v=u+1.0/6.0;
             material(0.14+u*0.68,0.56+u*0.62,0.69+u*0.67,0.29);
             crownPoint(r,a,u);crownPoint(r,b,u);crownPoint(r,a,v);
             crownPoint(r,b,u);crownPoint(r,b,v);crownPoint(r,a,v);j+=1;
