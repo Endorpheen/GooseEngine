@@ -245,8 +245,11 @@ fn initRenderer(){
     graphicsFamily=gpu();
     let deviceProps=record(0);cursor+=4096;vkGetPhysicalDeviceProperties(adapter,addr(deviceProps));initStamps(deviceProps);
     allocations=record(0);
-    if rayMode!=0{vertices=rtBuffer(31200000,524449,true);vertexMap=read64(vertices+16);}
-    else{vertices=buffer(31200000,128);vertexMap=bindResource(read64(vertices),false);}
+    mappedScene=mapSceneBuffer();
+    if !mappedScene{
+        if rayMode!=0{vertices=rtBuffer(31200000,524449,true);vertexMap=read64(vertices+16);}
+        else{vertices=buffer(31200000,128);vertexMap=bindResource(read64(vertices),false);}
+    }
     pixels=0;pixelMap=0;
     countV=0;buffered=0;total=0;openPages();
 }
@@ -360,4 +363,30 @@ fn capture(name:const u8[:]){
     put(h+20,width);put(h+24,0-height);put(h+28,2097153);
     fwrite(addr(h),1,2,f);fwrite(addr(h+4),1,52,f);
     fwrite(pixelMap,4,width*height,f);fclose(f);
+}
+
+// A coherent device-local aperture lets both mesh workers write directly
+// to the frame slot. A device without a suitable heap keeps the staging path.
+var mappedScene:bool=false;
+fn mapSceneBuffer()->bool{
+    if option("GOOSE_DIRECT_VERTICES\0",1)==0{return false;}
+    var usage:i64=128;if rayMode!=0{usage=524449|131072;}
+    let b=buffer(31200000,usage);let h=read64(b);let req=record(0);
+    vkGetBufferMemoryRequirements(device,h,addr(req));
+    let ai=record(5);wide(ai+16,read64(req));
+    if rayMode!=0{let f=record(1000060000);put(f+16,2);linkAt(ai+8,f);}
+    let out=record(0);var i:i64=0;
+    while i<get(memoryTypes){
+        let index=i;i+=1;
+        if (get(req+16)&(1<<index))==0 || (get(memoryTypes+4+index*8)&7)!=7{continue;}
+        put(ai+24,index);
+        if vkAllocateMemory(device,addr(ai),0,addr(out))!=0{continue;}
+        let m=read64(out);
+        if vkMapMemory(device,m,0,read64(req),0,addr(out))!=0{vkFreeMemory(device,m,0);continue;}
+        check(vkBindBufferMemory(device,h,m,0));
+        wide(allocations+8*get(allocations)+8,m);put(allocations,get(allocations)+1);
+        vertices=b;vertexMap=read64(out);wide(b+16,vertexMap);
+        puts(cs("Direct coherent device-local vertex writes\0"));return true;
+    }
+    vkDestroyBuffer(device,h,0);return false;
 }
