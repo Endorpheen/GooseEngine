@@ -28,3 +28,14 @@ gcc -no-pie build/stack.o -o build/stack
 ## FG-GE-005 · индекс строкового литерала
 
 SnowWing v0.3.6-preview, 75723b0eb4012947f2cd6eb7116201145625759b. [Пример](tests/literal.goose). При сборке нативного объекта ожидается допустимая индексация от 0 до 9 после проверки диапазона. Получено «native IR string index is not proven within the literal bounds». Временное решение — передать литерал функции с параметром const u8[:] и индексировать срез, как в keyLetter.
+
+## FG-GE-006 · копирование целого массива при индексном чтении поля
+
+Fried Goose v0.3.6-preview SnowWing, 75723b0eb4012947f2cd6eb7116201145625759b. [Минимальный пример](tests/indexed.goose).
+
+```sh
+toolchain/fried-goose --threads 1 --emit-native-obj build/indexed.o tests/indexed.goose
+objdump -d build/indexed.o | grep -A24 'sample>:'
+```
+
+Ожидалась проверка границы и загрузка одного поля по адресу элемента. Фактически sample резервирует 0x20c0 байт стека и перед проверкой индекса вызывает копирование 0x2000 байт, всех 512 структур Pair. Аналогично в overlaps движка копировались блоки по 0x6000 байт. При замене тела на `let s=p[..];return s[i].x;` размер стека примера падает до 0x110 байт, копирование массива исчезает. Компилятор не менялся.

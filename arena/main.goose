@@ -46,6 +46,7 @@ fn main(){
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
     while running {
         let clock=now();
+        mark(0);
         var delta=minf(0.08,clock-prev);prev=clock;
         if sequence{delta=1.0/60.0;}
         if batch==0{input();if !running{break;}}
@@ -72,15 +73,18 @@ fn main(){
         var tension:f64=0.12;
         if page==0{tension=0.39+0.43*(1.0-(bossHP as f64)/60.0)+maxf(0.0,cooldown);}
         intensity+=(tension-intensity)*delta*3.0;
+        mark(1);
         if sequence{renderSound(800);}else{audioTick();}
+        mark(2);
         floatAt(matrix+76,ambient);
-        camera();effects(ambient);detonation(ambient);interface(ambient);flushFire();draw();
+        camera();effects(ambient);detonation(ambient);interface(ambient);flushFire();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
         if n==1 || clock-last>=0.5 {
             fpsValue=((interval as f64)/(clock-last)) as i64;frameTenths=((clock-last)*10000.0/(interval as f64)) as i64;
             last=clock;interval=0;
         }
         present();
+        mark(6);
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if shot!=0 && n==0 {
             running=false;
@@ -102,6 +106,9 @@ fn main(){
         if bench>0 && n>=bench+30{running=false;}
     }
     drainFrames();
+    if option("GOOSE_CAPTURE_LAST\0",0)!=0 && !direct{
+        let saved=pixelMap;if overlap{pixelMap+=(1-slot)*pixelStride;}capture("build/last.bmp\0");pixelMap=saved;
+    }
     if n>30{
         let seconds=now()-start;
         if sequence{puts(cs("Fixed simulation 60 Hz\0"));}

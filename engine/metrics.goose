@@ -61,6 +61,7 @@ fn initMetrics(){
     loadHandle=read64(loadData);loadQuery=dlsym(lib,cs("nvmlDeviceGetUtilizationRates\0")) as u64;
 }
 fn startTimer(){
+    var i:i64=0;while i<10{accumulated[i]=0.0;i+=1;}
     cpuStart=cpuTime();lastStamp=now();nextLoad=lastStamp+0.25;gpuTime=0.0;gpuCount=0;
 }
 fn tickTimer(){
@@ -81,6 +82,7 @@ fn quantile(n:i64)->i64{
     return 0;
 }
 fn reportMetrics(){
+    logNum("Simulation us %ld\n\0",stageCost(1));logNum("Mixer us %ld\n\0",stageCost(2));logNum("Boss mesh us %ld\n\0",stageCost(3));logNum("Other mesh us %ld\n\0",stageCost(4));logNum("Submit and wait us %ld\n\0",stageCost(5));logNum("Display us %ld\n\0",stageCost(6));
     let mean=sumWall/(timedFrames as f64);
     logNum("CPU pct x100 %ld\n\0",((cpuTime()-cpuStart)*10000000000.0/sumWall) as i64);
     if gpuSamples>0{logNum("GPU device pct x100 %ld\n\0",gpuLoad*100/gpuSamples);logNum("NVML samples %ld\n\0",gpuSamples);}
@@ -89,3 +91,12 @@ fn reportMetrics(){
     logNum("Worst us %ld\n\0",longest as i64);logNum("Stddev us %ld\n\0",sqrt(maxf(0.0,sumSquares/(timedFrames as f64)-mean*mean)) as i64);
     logNum("Over 16.67 ms %ld\n\0",late);
 }
+var accumulated:f64[10];
+var markTime:f64=0.0;
+fn mark(index:i64){
+    if bench==0{return;}
+    let clock=now();
+    if index>0{accumulated[index]+=clock-markTime;}
+    markTime=clock;
+}
+fn stageCost(index:i64)->i64{return (accumulated[index]*1000000.0/(timedFrames as f64)) as i64;}
