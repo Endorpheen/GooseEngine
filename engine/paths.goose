@@ -129,6 +129,7 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     let source=Ray{x:scale(power,1.9),y:scale(power,0.39),z:scale(power,0.058)};
     let env=Ray{x:lit(0.135),y:lit(0.18),z:lit(0.267)};
     var result=sum3(emission,product(base,sum3(source,times3(env,plus(lit(0.38),scale(sat(n.y),0.62))))));
+    var continuationLight=gray(lit(0.0));
     if remaining>1{
         let xi=hash2(plus(origin.x,seed),origin.z);
         let rand=hash2(origin.y,plus(origin.z,scale(seed,0.57)));
@@ -136,8 +137,17 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
         let next=surfaceDirection(n,d,rough,mode,xi,rand);
         let point=sum3(origin,times3(next,lit(0.012)));
         let continuation=bouncePath(point,next,lamp,plus(seed,lit(1.39)),remaining-1);
-        result=sum3(result,product(base,continuation));
+        continuationLight=product(base,continuation);
+        if !liquidPass || remaining!=3{result=sum3(result,continuationLight);}
     }
+    if waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){
+        let under=above(scale(component(pushRow(7),3),-1.0),0.5);
+        let flux=causticFlux(origin.x,origin.z,component(pushRow(4),3));
+        let light=sum3(result,times3(base,plus(lit(0.46),scale(flux,0.81))));
+        result=chooseRay(under,result,medium(light,t));
+        if remaining==3{continuationLight=chooseRay(under,continuationLight,diff3(medium(continuationLight,t),medium(gray(lit(0.0)),t)));}
+    }
+    if liquidPass && remaining==3{return waterMerge(result,env,continuationLight,end,miss);}
     return pathMerge(result,env,end,miss);
 }
 fn transport(position:Ray,n:Ray,geometric:Ray,view:Ray,rough:i64,mode:i64,metal:i64,lamp:Ray)->Ray{

@@ -1,3 +1,4 @@
+var immersedL:f64=0.0;var immersedR:f64=0.0;
 // Stereo PCM mixer, 48 kHz. ALSA is used only as the output device.
 extern fn snd_pcm_open(out:i64,name:i64,stream:i32,mode:i32)->i32;
 extern fn snd_pcm_set_params(p:i64,format:i32,access:i32,ch:i32,rate:i32,resample:i32,latency:i32)->i32;
@@ -47,6 +48,7 @@ fn soundAt(kind:i64,x:f64,y:f64,z:f64,gain:f64){
     if kind==9 {span=4700;}
     if kind==11 {span=29000;}
     if kind==18{span=24000;}if kind==19{span=6100;}if kind==20{span=31500;}if kind==21{span=48000;}
+    if kind==23{span=22600;}if kind==24{span=86000;}
     if kind==22{span=92000;}
     if kind==15{span=15840;}if kind==16{span=21300;}
     if kind==12{span=33600;}if kind==13{span=20600;}
@@ -77,6 +79,8 @@ fn voiceSample(k:i64,t:f64,p:f64,n:f64)->f64{
     if k==19{return e*(0.64*n+0.44*sin(6300.0*t+4.0*sin(t*410.0))+0.64*sin(1220.0*t));}
     if k==20{return e*(sin(274.0*t+48.0*sin(t*11.0))+0.82*filterB+0.72*n/(1.0+20.0*t));}
     if k==21{return e*(0.83*sin(1140.0*t/(1.0+6.0*t))+0.49*sin(4570.0*t-1850.0*t*t)+sin(184.0*t)+0.4*filterA);}
+    if k==23{return e*(0.78*filterA+0.28*n*sin(t*53.0)+0.4*sin(1320.0*t+5900.0*t*t+10.0*sin(t*28.0)));}
+    if k==24{return sin(3.14159265*p)*(0.35*sin(374.0*t+12.0*sin(t*8.0))+0.31*sin(381.0*t+0.4*sin(t*36.0))+0.21*sin(2310.0*t-336.0*t*t+16.0*sin(t*12.0))+0.35*filterB);}
     if k==22{return sin(3.14159265*p)*(0.51*sin(187.0*t+26.0*sin(t*5.1))+0.41*sin(173.0*t)+0.28*filterA+0.14*sin(1120.0*t+870.0*t*t));}
     if k==15{let chirp=6760.0*t+262.0*sin(13.3*t)+6.0*sin(156.0*t);return (sin(chirp)+0.26*sin(2.07*chirp)+n*0.13)*sin(3.14159265*p)*0.54;}
     if k==16{return e*(0.39*sin(12430.0*t/(1.0+8.0*t))+0.55*filterA);}
@@ -142,7 +146,12 @@ fn renderSound(frames:i64){
         let mood=music*(0.164*drone+(0.25+0.18*intensity)*beat+0.054*sin(t*690.7+sin(t*0.43))+intensity*(0.31*anvil+0.053*rush));
         var dialogue:f64=0.0;var bed:f64=1.0;
         if voiced{dialogue=voiceSampleAt(i);bed=duck;}
-        let outL=master*(bed*(fx*(left+l)+mood)+dialogue);let outR=master*(bed*(fx*(right+r)+mood)+dialogue);
+        var outL=master*(bed*(fx*(left+l)+mood)+dialogue);var outR=master*(bed*(fx*(right+r)+mood)+dialogue);
+        if submerged(){
+            immersedL+=0.077*(outL-immersedL);immersedR+=0.077*(outR-immersedR);
+            let rumble=master*fx*(0.073*filterB+0.028*sin(t*278.0+sin(t*3.1)));
+            outL=immersedL+rumble;outR=immersedR+rumble;
+        }else{immersedL=outL;immersedR=outR;}
         samples[2*i]=(outL*32000.0/(1.0+absf(outL))) as i16;
         samples[2*i+1]=(outR*32000.0/(1.0+absf(outR))) as i16;
         mixed+=1;i+=1;

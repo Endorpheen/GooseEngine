@@ -29,6 +29,7 @@ fn preparePost(){
         depthOnly=true;graphics();earlyPipe=pipeline;earlyLayout=layoutHandle;depthOnly=false;
     }
     preparePyramid();
+    liquidPass=true;graphics();waterLayout=layoutHandle;waterPipe=pipeline;liquidPass=false;
     firePass=true;graphics();fireLayout=layoutHandle;firePipeline=pipeline;firePass=false;
     let out=record(0);
     let s=record(31);
@@ -52,6 +53,7 @@ fn preparePost(){
 }
 fn releasePost(){
     if earlyPipe!=0{vkDestroyPipeline(device,earlyPipe,0);vkDestroyPipelineLayout(device,earlyLayout,0);earlyPipe=0;}
+    vkDestroyPipeline(device,waterPipe,0);vkDestroyPipelineLayout(device,waterLayout,0);
     vkDestroyPipeline(device,firePipeline,0);vkDestroyPipelineLayout(device,fireLayout,0);
     vkDestroyPipeline(device,hdrPipeline,0);vkDestroyPipelineLayout(device,hdrLayout,0);
     freeShadow();
@@ -68,7 +70,7 @@ fn renderWorld(){
         vkCmdBindPipeline(commands,0,earlyPipe);
         vkCmdPushConstants(commands,earlyLayout,17,0,128,addr(matrix));
         bindSceneVertices();
-        vkCmdDraw(commands,fireStart-staticCount,1,staticCount+dynamicBase,0);
+        vkCmdDraw(commands,waterStart-staticCount,1,staticCount+dynamicBase,0);
         staticDraw();
     }
     vkCmdBindPipeline(commands,0,hdrPipeline);
@@ -76,9 +78,13 @@ fn renderWorld(){
     if rayMode!=0{vkCmdBindDescriptorSets(commands,0,hdrLayout,traceSetIndex(),1,addr(raySet),0,0);}
     vkCmdPushConstants(commands,hdrLayout,17,0,128,addr(matrix));
     bindSceneVertices();
-    vkCmdDraw(commands,fireStart-staticCount,1,staticCount+dynamicBase,0);
+    vkCmdDraw(commands,waterStart-staticCount,1,staticCount+dynamicBase,0);
     staticDraw();
     renderPages();
+    if fireStart>waterStart{
+        vkCmdBindPipeline(commands,0,waterPipe);
+        vkCmdDraw(commands,fireStart-waterStart,1,waterStart+dynamicBase,0);
+    }
     vkCmdBindPipeline(commands,0,firePipeline);
     if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
     vkCmdEndRenderPass(commands);
@@ -142,6 +148,7 @@ fn postColor()->i64{
     var reflection=orig;
     if settings[5]>0 && rayMode<2{reflection=floorTrace(u,v,depth,param);}
     let ui=above(depth,0.0001);
+    let immersed=above(scale(component(pushRow(7),3),-1.0),0.5);
     c=0;
     while c<3{
         let base=branchValue(component(warped,c),component(orig,c),inside);var light=base;
@@ -151,6 +158,8 @@ fn postColor()->i64{
         }
         if settings[5]>0 && rayMode<2 && inspectPass!=7{light=plus(light,scale(mulf(component(reflection,c),component(reflection,3)),0.19));}
         if rayMode>=2{var bounce=denoised.x;if c==1{bounce=denoised.y;}if c==2{bounce=denoised.z;}light=plus(light,bounce);if inspectPass==14{light=bounce;}}
+        let inWater=medium(gray(light),depth);var wet=inWater.x;if c==1{wet=inWater.y;}if c==2{wet=inWater.z;}
+        light=branchValue(wet,light,immersed);
         let hdr=scale(mulf(vignette,plus(mulf(light,ao),bloom[c])),exposureScale());
         let aces=divf(mulf(hdr,plus(scale(hdr,2.51),lit(0.03))),plus(mulf(hdr,plus(scale(hdr,2.43),lit(0.59))),lit(0.14)));
         smooth[c]=mulf(fade,branchValue(ext(31,sat(aces)),component(orig,c),ui));

@@ -54,19 +54,12 @@ fn shade()->i64{
     let reliefWeight=mulf(mulf(detailFade,sat(scale(bump,8.0))),limit);
     let normal=norm(diff3(times3(n,sign),times3(slope,reliefWeight)));
     let metal=sat(mulf(sat(scale(subf(amount,lit(0.2)),10.0)),subf(plus(lit(0.54),scale(tex,0.47)),scale(oxide,0.36))));
-    let rough=ext2(40,lit(0.16),subf(plus(lit(0.183),plus(plus(scale(pattern,0.31),scale(mulf(pits,detailFade),0.116)),scale(inv(metal),0.29))),scale(scratch,0.029)));
+    let roughDry=ext2(40,lit(0.16),subf(plus(lit(0.183),plus(plus(scale(pattern,0.31),scale(mulf(pits,detailFade),0.116)),scale(inv(metal),0.29))),scale(scratch,0.029)));
     let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
     let featherU=ext(4,texU);
     let shaft=falloff(scale(sq(featherU),710.0));
     let featherArc=plus(scale(texV,287.0),plus(scale(featherU,23.0),scale(sq(featherU),16.7)));
     let bandwidth=plus(ext(4,deriv(featherArc,207)),ext(4,deriv(featherArc,208)));
-    // Helper lanes participate in every screen derivative before exiting.
-    if rayMode!=0{
-        let helper=fresh();let done=fresh();let active=fresh();
-        op(4,61);word(17);word(helper);word(3151);
-        op(3,247);word(active);word(0);op(4,250);word(helper);word(done);word(active);
-        op(2,248);word(done);op(1,253);op(2,248);word(active);
-    }
     let featherFilter=inv(sat(scale(subf(bandwidth,lit(1.03)),0.43)));
     let barbs=mulf(featherFilter,ext(13,featherArc));
     let down=mulf(inv(sat(scale(bandwidth,0.083))),ext(13,scale(featherArc,0.247)));
@@ -77,7 +70,21 @@ fn shade()->i64{
     let growth=plus(scale(v,112.0),plus(scale(tex,2.3),scale(ext(13,scale(u,2.7)),3.2)));
     let ring=plus(lit(0.83),plus(scale(ext(13,growth),0.096),scale(ext(13,scale(growth,2.7)),0.039)));
     let weave=plus(lit(0.87),scale(mulf(ext(13,scale(x,438.0)),ext(13,scale(plus(y,z),397.0))),0.074));
-    let albedo=branchValue(mulf(ring,baseTex),branchValue(weave,branchValue(plume,baseTex,above(mode,0.5)),cloth),wood);
+    let ordinary=branchValue(mulf(ring,baseTex),branchValue(weave,branchValue(plume,baseTex,above(mode,0.5)),cloth),wood);
+    let tile=above(inv(scale(ext(4,subf(mode,lit(0.46))),41.0)),0.5);
+    let rough=branchValue(plus(lit(0.135),scale(wear,0.12)),roughDry,tile);
+    let cellU=scale(texU,2.0);let cellV=scale(texV,2.0);
+    let seam=ext2(37,ext(10,cellU),ext(10,cellV));
+    let pixelSpan=plus(plus(ext(4,deriv(cellU,207)),ext(4,deriv(cellU,208))),plus(ext(4,deriv(cellV,207)),ext(4,deriv(cellV,208))));
+    // Helper lanes participate in every screen derivative before exiting.
+    if rayMode!=0{
+        let helper=fresh();let done=fresh();let active=fresh();
+        op(4,61);word(17);word(helper);word(3151);
+        op(3,247);word(active);word(0);op(4,250);word(helper);word(done);word(active);
+        op(2,248);word(done);op(1,253);op(2,248);word(active);
+    }
+    let enamel=blend(plus(lit(0.39),scale(sat(scale(seam,47.0)),0.62)),lit(0.994),sat(scale(pixelSpan,9.0)));
+    let albedo=branchValue(mulf(enamel,plus(lit(0.92),scale(wear,0.087))),ordinary,tile);
     let l=Ray{x:subf(component(lamp,0),x),y:subf(component(lamp,1),y),z:subf(component(lamp,2),z)};
     let s=Ray{x:subf(component(bolt,0),x),y:subf(component(bolt,1),y),z:subf(component(bolt,2),z)};
     let light=norm(l);let h=norm(sum3(view,light));
@@ -167,6 +174,10 @@ fn shade()->i64{
         let lambert=mulf(base,plus(windowLight,scale(mulf(mulf(pool,nl),warm),tungsten*1.66)));
         let room=plus(lambert,plus(scale(directLight,0.44),scale(mulf(visibility,keyReflection),cold*1.44)));
         lighting=branchValue(room,lighting,indoor);
+        let gel=blend(lit(fire),lit(ice),sat(plus(lit(0.5),scale(z,0.024))));
+        let bounceTint=plus(lit(0.32*cold),scale(gel,0.48));
+        let glazed=plus(mulf(base,bounceTint),plus(scale(keyReflection,cold*2.5),directLight));
+        lighting=branchValue(glazed,lighting,tile);
         let featherLight=plus(scale(incandescence,fire*2.88),scale(mulf(featherMask,sq(shaft)),cold*0.107));
         lighting=plus(lighting,featherLight);
         let litColor=branchValue(mulf(scale(sq(src),2.5),blend(lit(1.0),patina,stencilMask)),lighting,hot);

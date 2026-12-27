@@ -80,5 +80,9 @@ fn testBathRoute(){
     i=0;while i<450{movePlayer(0.008,-1.0,0.0,true);i+=1;}
     if eyeX>=54.0{logNum("Pool exit mm %ld\n\0",(eyeX*1000.0) as i64);logNum("Feet mm %ld\n\0",(feet*1000.0) as i64);finish(171);}
     yaw=0.0;pitch=0.0;vy=0.0;
+    disturb(62.0,3.0,0.22);let crest=poolHeight(62.0,3.0,0.0);
+    waterTick(2.72,eyeX,eyeZ,feet);
+    if absf(crest-poolHeight(62.0,3.0,0.0)-0.22)>0.0001{finish(172);}
+    puts(cs("PASS local wave impulse and decay\0"));
     puts(cs("PASS dive, flotation and powered exit onto the pool deck\0"));
 }

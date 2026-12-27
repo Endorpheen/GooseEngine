@@ -13,9 +13,10 @@ fn explodeAt(x:f64,y:f64,z:f64,hit:bool){
 fn combat(dt:f64){
     switchTime-=dt;moveLifts(dt);
     let before=grounded;
-    let prevX=eyeX;let prevZ=eyeZ;
+    let prevX=eyeX;let prevZ=eyeZ;let oldFeet=feet;
     let forward=axis(settings[16],settings[17]);let right=axis(settings[19],settings[18]);
     movePlayer(dt,forward,right,keys[settings[20]]);
+    waterTick(dt,prevX,prevZ,oldFeet);
     let dx=eyeX-actors[0].x;let dz=eyeZ-actors[0].z;
     if bossLive && dx*dx+dz*dz<1.6 && absf(eyeY-actors[0].y)<1.9{eyeX=prevX;eyeZ=prevZ;}
     if before && !grounded && vy>0.0 {soundAt(5,eyeX,feet,eyeZ,0.96);}
@@ -130,6 +131,7 @@ fn updateActors(dt:f64,fire:bool){
             actors[i].life=projectiles[i].life-dt;
             actors[i].x=projectiles[i].x+dt*projectiles[i].vx;actors[i].y=projectiles[i].y+dt*projectiles[i].vy;actors[i].z=projectiles[i].z+dt*projectiles[i].vz;
             let x=projectiles[i].x;let y=projectiles[i].y;let z=projectiles[i].z;
+            if overWater(x,z) && (y-reservoir.level)*(y-dt*projectiles[i].vy-reservoir.level)<0.0{disturb(x,z,0.15);soundAt(23,x,y,z,0.63);}
             let ax=x-actors[0].x;let b=y-actors[0].y;let az=z-actors[0].z;
             let a=ax*rotC+az*rotS;let c=az*rotC-ax*rotS;
             if wall(x,y,z,0.06,0.06) || cast(x,y,z,-dt*projectiles[i].vx,-dt*projectiles[i].vy,-dt*projectiles[i].vz,0.05)<1.0 {actors[i].life=0.0;splash(x-dt*projectiles[i].vx,y-dt*projectiles[i].vy,z-dt*projectiles[i].vz,-1,id);explodeAt(x,y,z,false);}

@@ -52,6 +52,7 @@ fn main(){
     if shot==5{eyeX= -0.4;eyeZ= -21.4;eyeY=5.32;yaw=0.0;pitch= -0.27;}
     if shot==6{eyeX=17.6;eyeZ= -5.42;eyeY=3.85;yaw=0.18;pitch=0.0;}
     if shot==17 || option("GOOSE_BATH\0",0)!=0{eyeX=48.2;eyeZ= -6.73;feet=0.0;eyeY=1.72;yaw=1.134;pitch= -0.063;}
+    if shot==18{eyeX=59.0;eyeZ=4.0;feet= -3.32;eyeY= -1.60;yaw=1.49;pitch=0.08;}
     if shot==16{floorCheck=option("GOOSE_DECK\0",1);floorMarker=option("GOOSE_MARKER\0",0)!=0;floorCamera(floorCheck);}
     if shot==7{eyeX=7.8;eyeZ=25.3;eyeY=5.32;yaw= -0.42;pitch=0.04;}
     if shot==8{eyeX= -12.1;eyeZ= -37.2;eyeY=2.63;yaw=1.28;pitch=0.12;}
@@ -101,8 +102,9 @@ fn main(){
         mark(2);
         floatAt(matrix+76,ambient);
         camera();
-        if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);movingEnd=countV;detonation(ambient);interface(ambient);}
-        floatAt(matrix+124,curtain);flushFire();joinGeometry();mark(4);draw();mark(5);
+        if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);droplets();movingEnd=countV;detonation(ambient);interface(ambient);}
+        floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
+        waterMesh(ambient);flushFire();joinGeometry();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
         if n==1 || clock-last>=0.5 {
             fpsValue=((interval as f64)/(clock-last)) as i64;frameTenths=((clock-last)*10000.0/(interval as f64)) as i64;
@@ -114,7 +116,7 @@ fn main(){
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if (shot!=0 && shot!=9 && n==0) || (shot==9 && n==88){
             running=false;
-            if shot==17{capture("screenshots/baths.bmp\0");}
+            if shot>=17 && shot<=22{capture("screenshots/baths.bmp\0");}
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
             if shot==3{capture("screenshots/warden.bmp\0");}
