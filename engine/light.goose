@@ -62,7 +62,7 @@ fn shade()->i64{
         let penumbra=0.85+0.38*(settings[4] as f64);
         shadow=inv(scale(mulf(sat(scale(subf(l.y,lit(0.52)),2.0)),falloff(scale(sq(d),penumbra))),0.91));
     }
-    let floorN=sq(normal.y);
+    let floorN=mulf(sq(normal.y),sat(subf(lit(1.0),y)));
     var reflection=lit(0.0);
     if settings[5]>0{
         let rx=subf(scale(mulf(normal.x,nv),2.0),view.x);

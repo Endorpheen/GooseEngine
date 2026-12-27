@@ -178,6 +178,7 @@ fn bird(t:f64){
 fn effects(t:f64){
     countV=staticCount;
     bird(t);
+    forgeWheel(0.0,3.7,11.0,1.36,t*0.18);
     var i:i64=1;
     while i<64{
         if actors[i].life>0.0 && actors[i].life<1.967{

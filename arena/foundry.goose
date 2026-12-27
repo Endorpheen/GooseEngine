@@ -55,7 +55,7 @@ fn foundry(){
     surfaceMode=0.0;density=18.0;
     iron();
     solidBox(0.0,-0.73,0.0,24.0,0.5,26.0);
-    solidBox(0.0,8.2,0.0,24.0,0.4,26.0);
+    solidBox(0.0,11.2,0.0,24.0,0.4,26.0);
     var side:f64=-1.0;
     while side<=1.0 {
         iron();
@@ -72,7 +72,7 @@ fn foundry(){
             j+=1;
         }
         var k:i64=0;
-        while k<12{
+        while k<17{
             let y=0.34+(k as f64)*0.67;
             var t:i64=-10;
             while t<10 {
@@ -125,9 +125,9 @@ fn foundry(){
     var i:i64=-3;
     while i<=3{
         let z=(i as f64)*3.65;
-        iron();box(0.0,7.75,z,23.5,0.49,0.72);
-        steel();box(0.0,7.46,z,23.5,0.14,0.87);
-        ember();box(0.0,7.37,z,5.5,0.06,0.12);
+        iron();box(0.0,10.75,z,23.5,0.49,0.72);
+        steel();box(0.0,10.46,z,23.5,0.14,0.87);
+        ember();box(0.0,10.37,z,5.5,0.06,0.12);
         i+=1;
     }
     iron();box(0.0,3.7,12.14,8.9,7.4,0.48);
@@ -143,7 +143,7 @@ fn foundry(){
     iron();solidBox(0.0,0.09,0.0,4.1,0.18,3.9);
     ember();box(0.0,0.14,0.0,4.14,0.052,3.94);
     steel();solidBox(0.0,0.24,0.0,3.73,0.12,3.62);
-    hearth();flushMesh();staticCount=countV;
+    sanctuary();hearth();flushMesh();staticCount=countV;
 }
 // Bake warm spill into the individual cast iron plates.
 fn hearth(){
@@ -161,5 +161,120 @@ fn hearth(){
             j+=1;
         }
         i+=1;
+    }
+}
+// Vault ribs and wheel segments share an extruded sector mesh.
+fn sector(x:f64,y:f64,z:f64,r:f64,thickness:f64,depth:f64,a:f64,b:f64){
+    let u=cos(a);let v=sin(a);let s=cos(b);let t=sin(b);let k=r+thickness;
+    let ax=x+r*u;let ay=y+r*v;let bx=x+r*s;let by=y+r*t;
+    let cx=x+k*u;let cy=y+k*v;let dx=x+k*s;let dy=y+k*t;
+    meshTriangle(ax,ay,z,bx,by,z,cx,cy,z);
+    meshTriangle(cx,cy,z,bx,by,z,dx,dy,z);
+    face(ax,ay,z,bx-ax,by-ay,0.0,0.0,0.0,depth,0.5);
+    face(cx,cy,z,dx-cx,dy-cy,0.0,0.0,0.0,depth,0.96);
+    face(ax,ay,z,cx-ax,cy-ay,0.0,0.0,0.0,depth,0.63);
+    face(bx,by,z,dx-bx,dy-by,0.0,0.0,0.0,depth,0.58);
+    meshTriangle(ax,ay,z+depth,cx,cy,z+depth,bx,by,z+depth);
+    meshTriangle(cx,cy,z+depth,dx,dy,z+depth,bx,by,z+depth);
+}
+fn bronze(){material(0.52,0.291,0.128,0.43);}
+fn vault(z:f64){
+    var i:i64=0;
+    while i<28{
+        let a=(i as f64)*0.1121997376;
+        steel();sector(0.0,3.8,z,4.59,0.98,0.69,a,a+0.111);
+        bronze();sector(0.0,3.8,z-0.09,4.58,0.14,0.87,a,a+0.1105);
+        iron();sector(0.0,3.8,z-0.055,4.86,0.41,0.8,a,a+0.107);
+        ember();sector(0.0,3.8,z-0.071,4.96,0.037,0.02,a+0.012,a+0.095);
+        if i%2==0{bronze();sector(0.0,3.8,z-0.131,4.51,0.83,0.94,a,a+0.022);}
+        i+=1;
+    }
+}
+fn forgeWheel(x:f64,y:f64,z:f64,size:f64,phase:f64){
+    var i:i64=0;
+    while i<32{
+        let a=(i as f64)*0.19634954+phase;
+        bronze();sector(x,y,z,1.31*size,0.26*size,0.17,a,a+0.194);
+        steel();sector(x,y,z+0.07,1.54*size,0.21*size,0.16,a,a+0.102);
+        gold();sector(x,y,z-0.02,1.39*size,0.043*size,0.03,a+0.025,a+0.17);
+        if i%4==0{
+            iron();sector(x,y,z+0.18,0.33*size,0.99*size,0.17,a,a+0.15);
+            ember();sector(x,y,z+0.158,0.49*size,0.67*size,0.02,a+0.044,a+0.071);
+        }
+        i+=1;
+    }
+    steel();sleeve(x,y,z,0.22*size,0.446*size,0.25,24);
+    gold();sleeve(x,y,z+0.04,0.001,0.21*size,0.04,24);
+}
+fn buttress(x:f64,z:f64){
+    var i:i64=0;
+    while i<13{
+        let u=(i as f64)*0.43;
+        let y=0.96+u;
+        bronze();box(x,y,z,0.16,0.29,0.13);
+        steel();box(x,y,z-0.093,0.12,0.16,0.08);
+        if i%3==0{gold();box(x,y,z-0.144,0.041,0.043,0.017);}
+        i+=1;
+    }
+}
+fn chainLine(x:f64,z:f64,length:i64){
+    var i:i64=0;
+    while i<length {
+        let y=7.6-0.235*(i as f64);
+        var w:f64=0.078;var d:f64=0.0;
+        if i%2==0 {w=0.0;d=0.078;}
+        bronze();box(x-w,y,z-d,0.047,0.285,0.047);box(x+w,y,z+d,0.047,0.285,0.047);
+        steel();box(x,y+0.14,z,0.046+2.0*w,0.047,0.046+2.0*d);box(x,y-0.14,z,0.046+2.0*w,0.047,0.046+2.0*d);
+        i+=1;
+    }
+    let y=7.6-0.235*(length as f64);
+    iron();box(x,y,z,0.54,0.15,0.54);box(x,y-0.67,z,0.58,0.14,0.58);
+    gold();box(x,y-0.35,z,0.34,0.57,0.34);
+    var s:f64= -1.0;while s<=1.0{
+        bronze();box(x+0.17*s,y-0.35,z-0.195,0.064,0.61,0.064);box(x+0.17*s,y-0.35,z+0.195,0.064,0.61,0.064);s+=2.0;
+    }
+}
+fn sanctuary(){
+    vault(4.68);vault(-5.34);vault(10.03);
+    var side:f64= -1.0;
+    while side<=1.0{
+        var i:i64=0;
+        while i<5{
+            let z= -10.0+5.0*(i as f64);
+            buttress(side*4.77,z-0.78);buttress(side*6.13,z-0.78);
+            bronze();box(side*5.45,3.62,z-0.69,1.23,5.84,0.19);
+            iron();box(side*5.45,3.61,z-0.813,0.92,5.49,0.18);
+            ember();box(side*5.45,3.61,z-0.924,0.32,4.97,0.068);
+            gold();box(side*5.45,3.61,z-0.966,0.069,4.84,0.029);
+            if i%2==0 {solid(side*5.45,3.62,z-0.76,1.56,6.14,0.46);}
+            i+=1;
+        }
+        chainLine(side*3.93,2.4,16);chainLine(side*2.74,7.15,11);
+        chainLine(side*3.86,-7.77,14);
+        i=0;
+        while i<13{
+            let z= -12.0+2.0*(i as f64);
+            var j:i64=0;
+            while j<4{
+                let y=1.42+1.26*(j as f64);
+                steel();box(side*7.07,y,z,0.18,1.17,1.91);
+                iron();box(side*6.951,y,z,0.107,0.90,1.62);
+                bronze();box(side*6.89,y+0.027,z,0.055,0.071,1.21);
+                j+=1;
+            }
+            if absf(z)>2.0 {solid(side*7.05,3.3,z,0.34,5.0,2.0);}
+            bronze();box(side*6.87,3.29,z-0.99,0.19,5.64,0.12);
+            i+=1;
+        }
+        solid(side*7.05,3.6,0.0,0.34,5.56,5.0);
+        i=0;
+        while i<19{
+            let z= -11.88+(i as f64)*1.32;
+            steel();box(side*2.315,0.019,z,0.362,0.06,1.268);
+            iron();box(side*2.315,0.059,z,0.24,0.036,1.15);
+            bronze();box(side*2.315,0.084,z,0.177,0.02,0.046);
+            i+=1;
+        }
+        side+=2.0;
     }
 }
