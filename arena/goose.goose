@@ -2,26 +2,31 @@
 fn vane(worker:bool,x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,widthQ:f64,curl:f64,heat:f64){
     let invLen=widthQ/sqrt(dx*dx+dy*dy+0.001);
     let wx= -dy*invLen;let wy=dx*invLen;
-    var px=x;var py=y;var pz=z;var pw:f64=0.16;
+    var sections:i64=6;if curl< -0.3 || absf(dx)>0.88{sections=12;}
+    let phase=19.84*heat+widthQ*47.0;
+    var px=x;var py=y;var pz=z;var pw:f64=0.16;var prevLeft:f64=0.16;var prevRight:f64=0.16;
     var i:i64=1;
-    while i<=6{
-        let t=(i as f64)/6.0;let bow=t*(1.0-t);
+    while i<=sections{
+        let t=(i as f64)/(sections as f64);let start=((i-1) as f64)/(sections as f64);let bow=t*(1.0-t);
         let qx=x+t*dx;let qy=y+t*dy+curl*bow;let qz=z+t*dz-0.44*bow;
         let qw=sqrt(maxf(0.0,4.0*bow))*(1.15-t*0.57);
-        let coal=0.23+0.46*t+0.33*heat;
-        let glow=heat*t*t;
-        batchMaterial(worker,coal+glow*0.61,coal*0.47+0.08,coal*0.21+0.09,0.19);
-        if glow>0.63 {batchMaterial(worker,2.14,0.44+0.47*heat,0.057,0.06);}
+        let soot=0.42+0.29*heat;
+        batchMaterial(worker,soot,soot*0.81,soot*0.66,0.058+0.126*heat);
+        let leftEdge=qw*(0.78+0.11*sin(t*35.1+phase)-0.25*maxf(0.0,sin(t*51.7+phase)));
+        let rightEdge=qw*(1.16+0.17*cos(t*25.6+phase)-0.31*maxf(0.0,sin(t*48.1-phase)));
         var side:f64= -1.0;
         while side<=1.0{
-            let a=px+side*pw*wx;let b=py+side*pw*wy;
-            let c=qx+side*qw*wx;let d=qy+side*qw*wy;
-            let l=0.78+0.18*side;
-            batchPoint(worker,px,py,pz-0.042*pw,0.0,t-0.1667,l);batchPoint(worker,a,b,pz,side,t-0.1667,0.52);batchPoint(worker,qx,qy,qz-0.042*qw,0.0,t,l);
-            batchPoint(worker,qx,qy,qz-0.042*qw,0.0,t,l);batchPoint(worker,a,b,pz,side,t-0.1667,0.52);batchPoint(worker,c,d,qz,side,t,0.67);
+            var prev=prevLeft;var next=leftEdge;
+            if side>0.0{prev=prevRight;next=rightEdge;}
+            let a=px+side*prev*wx;let b=py+side*prev*wy;
+            let c=qx+side*next*wx;let d=qy+side*next*wy;
+            let fold0=side*widthQ*prev*(start-0.4)*0.61;let fold1=side*widthQ*next*(t-0.4)*0.61;
+            let l=0.99+0.085*side;let edge=0.71+0.077*side;
+            batchPoint(worker,px,py,pz-0.039*pw,0.0,start,l);batchPoint(worker,a,b,pz+fold0,side,start,edge);batchPoint(worker,qx,qy,qz-0.039*qw,0.0,t,l);
+            batchPoint(worker,qx,qy,qz-0.039*qw,0.0,t,l);batchPoint(worker,a,b,pz+fold0,side,start,edge);batchPoint(worker,c,d,qz+fold1,side,t,edge);
             side+=2.0;
         }
-        px=qx;py=qy;pz=qz;pw=qw;i+=1;
+        px=qx;py=qy;pz=qz;pw=qw;prevLeft=leftEdge;prevRight=rightEdge;i+=1;
     }
 }
 fn wings(x:f64,y:f64,z:f64,t:f64,worker:bool){
@@ -87,7 +92,7 @@ fn bird(t:f64){
     let neck=x-0.46;let head=y+1.81+bob;
     let gape=maxf(0.0,sin(t*4.2))*0.017+maxf(0.0,actors[0].life)*0.273;
     let eyelid=clamp(0.86+0.12*sin(t*3.1)-0.71*maxf(0.0,cos(t*1.52+1.9)*56.0-55.0),0.14,1.0);
-    if geometryRunning{wingY=y;wingTime=t;reserveGeometry(10944);}
+    if geometryRunning{wingY=y;wingTime=t;reserveGeometry(21888);}
     wings(x,y,z,t,false);
     var side:f64= -1.0;
     while side<=1.0{

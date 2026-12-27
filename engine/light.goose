@@ -50,10 +50,12 @@ fn shade()->i64{
     let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
     let featherU=ext(4,texU);
     let shaft=falloff(scale(sq(featherU),710.0));
-    let featherArc=plus(scale(texV,184.0),plus(scale(featherU,11.0),scale(sq(featherU),13.3)));
-    let featherFilter=inv(sat(scale(plus(ext(4,deriv(featherArc,207)),ext(4,deriv(featherArc,208))),0.31)));
+    let featherArc=plus(scale(texV,287.0),plus(scale(featherU,23.0),scale(sq(featherU),16.7)));
+    let bandwidth=plus(ext(4,deriv(featherArc,207)),ext(4,deriv(featherArc,208)));
+    let featherFilter=inv(sat(scale(subf(bandwidth,lit(1.03)),0.43)));
     let barbs=mulf(featherFilter,ext(13,featherArc));
-    let plume=scale(plus(plus(lit(1.0),scale(barbs,0.19)),scale(shaft,0.34)),1.18);
+    let down=mulf(inv(sat(scale(bandwidth,0.083))),ext(13,scale(featherArc,0.247)));
+    let plume=plus(plus(plus(lit(0.91),scale(barbs,0.22)),scale(shaft,0.47)),scale(down,0.135));
     let baseTex=plus(lit(0.74),mulf(amount,scale(subf(pattern,lit(0.5)),2.75)));
     let wood=above(inv(scale(ext(4,subf(mode,lit(0.17))),15.0)),0.5);
     let cloth=above(inv(scale(ext(4,subf(mode,lit(0.34))),15.0)),0.5);
@@ -92,6 +94,8 @@ fn shade()->i64{
     let reflectedEnergy=plus(lit(0.042),scale(ext2(26,inv(nv),lit(5.0)),0.958));
     let phase=scale(t,0.33);
     let featherMask=sat(inv(scale(ext(4,subf(mode,lit(1.0))),4.0)));
+    let tipHeat=sat(scale(subf(plus(mulf(texV,plus(lit(0.37),scale(amount,4.14))),scale(barbs,0.027)),lit(0.723)),3.48));
+    let incandescence=mulf(mulf(sq(tipHeat),featherMask),sat(scale(subf(component(21,0),lit(0.064)),4.9)));
     let turbulence=field(plus(scale(x,2.3),phase),plus(scale(z,2.3),scale(tex,1.9)));
     let flow=field(plus(scale(x,6.0),turbulence),plus(scale(z,6.0),scale(phase,1.83)));
     let crust=sat(scale(subf(plus(turbulence,scale(flow,0.42)),lit(0.57)),4.5));
@@ -144,6 +148,8 @@ fn shade()->i64{
         let lambert=mulf(base,plus(windowLight,scale(mulf(mulf(pool,nl),warm),tungsten*1.66)));
         let room=plus(lambert,plus(scale(directLight,0.44),scale(mulf(visibility,keyReflection),cold*1.44)));
         lighting=branchValue(room,lighting,indoor);
+        let featherLight=plus(scale(incandescence,fire*2.88),scale(mulf(featherMask,sq(shaft)),cold*0.107));
+        lighting=plus(lighting,featherLight);
         let litColor=branchValue(mulf(scale(sq(src),2.5),blend(lit(1.0),patina,stencilMask)),lighting,hot);
         let lavaColor=scale(molten,fire);
         let world=branchValue(lavaColor,litColor,river);
