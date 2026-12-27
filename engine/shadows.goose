@@ -23,7 +23,7 @@ fn shadowTarget(){
     let currentW=width;let currentH=height;
     lightSize=1024;if settings[4]==2{lightSize=2048;}if settings[4]==3{lightSize=4096;}
     width=lightSize;height=lightSize;
-    lightDepth=target(126,36,2);
+    lightDepth=target(126,39,2);
     let a=record(0);put(a+4,126);put(a+8,1);put(a+12,1);put(a+20,2);put(a+24,1);put(a+32,4);
     let ref=record(0);put(ref+4,3);
     let sub=record(0);linkAt(sub+48,ref);
@@ -37,6 +37,7 @@ fn shadowTarget(){
     width=currentW;height=currentH;
     lightInfo=record(43);wide(lightInfo+16,lightPass);wide(lightInfo+24,lightFrame);
     put(lightInfo+40,lightSize);put(lightInfo+44,lightSize);put(lightInfo+48,1);linkAt(lightInfo+56,lightInfo+64);floatAt(lightInfo+64,1.0);
+    prepareStaticDepth(rp,a);
     lightMatrix=record(0);
     floatAt(lightMatrix,1.0/39.0);floatAt(lightMatrix+4,0.65/39.0);
     floatAt(lightMatrix+20,0.57/51.0);floatAt(lightMatrix+24,1.0/51.0);
@@ -63,14 +64,13 @@ fn renderShadow(){
         floatAt(lightMatrix+20,0.57/51.0);floatAt(lightMatrix+24,1.0/51.0);floatAt(lightMatrix+28,0.0);floatAt(lightMatrix+44,0.875);
     }
     if !shadowed(){return;}
-    vkCmdBeginRenderPass(commands,addr(lightInfo),0);
-    vkCmdBindPipeline(commands,0,lightPipe);vkCmdPushConstants(commands,lightLayout,17,0,128,addr(lightMatrix));
-    vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
-    if !interiorPass{vkCmdDraw(commands,casterEnd-3,1,3,0);}
+    if !interiorPass && staticDepth!=0{cachedCasters();}
+    else{beginLight(lightInfo);if !interiorPass{vkCmdDraw(commands,casterEnd-3,1,3,0);}}
     let first=staticCount+casterSkip;vkCmdDraw(commands,movingEnd-first,1,first+dynamicBase,0);
     vkCmdEndRenderPass(commands);
 }
 fn freeShadow(){
+    closeStaticDepth();
     if lightPipe==0{return;}
     vkDestroyPipeline(device,lightPipe,0);vkDestroyPipelineLayout(device,lightLayout,0);
     vkDestroyDescriptorPool(device,lightPool,0);vkDestroyDescriptorSetLayout(device,lightSetLayout,0);vkDestroySampler(device,lightSampler,0);
