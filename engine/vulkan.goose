@@ -59,7 +59,7 @@ fn check(result:i32){
 }
 fn gpu()->i64 {
     let ci=record(1);
-    let app=record(0);put(app+44,4198400);linkAt(ci+24,app);
+    let app=record(0);put(app+44,4202496);linkAt(ci+24,app);
     instanceExtensions(ci);
     let out=record(0);
     check(vkCreateInstance(addr(ci),0,addr(out)));
@@ -78,6 +78,7 @@ fn gpu()->i64 {
     }
     vkGetPhysicalDeviceProperties(physical,addr(props));
     puts(addr(props+20));
+    let deviceVersion=get(props);
     memoryTypes=record(0);cursor+=1024;
     vkGetPhysicalDeviceMemoryProperties(physical,addr(memoryTypes));
     put(count,64);
@@ -91,6 +92,7 @@ fn gpu()->i64 {
     put(dc+20,1);linkAt(dc+24,q);
     deviceExtensions(dc,physical,family);adapter=physical;
     enableShared(dc,physical);
+    rayFeatures(dc,physical,deviceVersion);
     check(vkCreateDevice(physical,addr(dc),0,addr(out)));
     device=read64(out);
     vkGetDeviceQueue(device,family,0,addr(out));queue=read64(out);
@@ -184,6 +186,7 @@ fn graphics(){
     let layout=record(30);put(layout+32,1);linkAt(layout+40,layout+48);put(layout+48,17);put(layout+56,128);
     if post{put(layout+20,1);linkAt(layout+24,layout+80);wide(layout+80,setLayout);}
     if !post && !makingDepth && !firePass && shadowed(){put(layout+20,1);linkAt(layout+24,layout+80);wide(layout+80,lightSetLayout);}
+    if !post && !makingDepth && !firePass && rayMode!=0{put(layout+20,1+traceSetIndex());linkAt(layout+24,layout+80);wide(layout+80+8*traceSetIndex(),rayLayout);}
     check(vkCreatePipelineLayout(device,addr(layout),0,addr(out)));
     layoutHandle=read64(out);
     let st=record(18);
@@ -222,9 +225,10 @@ fn initRenderer(){
     let family=gpu();
     let deviceProps=record(0);cursor+=4096;vkGetPhysicalDeviceProperties(adapter,addr(deviceProps));initStamps(deviceProps);
     allocations=record(0);
-    vertices=buffer(31200000,128);
-    vertexMap=bindResource(read64(vertices),false);
+    if rayMode!=0{vertices=rtBuffer(31200000,524448,true);vertexMap=read64(vertices+16);}
+    else{vertices=buffer(31200000,128);vertexMap=bindResource(read64(vertices),false);}
     outputBuffer();
+    countV=0;buffered=0;total=0;foundry();bakeNavigation();accelerationInit();
     preparePost();
     let cp=record(39);put(cp+16,2);put(cp+20,family);
     let out=record(0);
@@ -254,6 +258,7 @@ fn draw(){
     flushMesh();
     check(vkBeginCommandBuffer(commands,addr(beginInfo)));
     if queryPool!=0{vkCmdResetQueryPool(commands,queryPool,0,2);vkCmdWriteTimestamp(commands,1,queryPool,0);}
+    rebuildAcceleration();
     renderShadow();
     renderWorld();
     makePyramid();
@@ -289,6 +294,7 @@ fn shutdownRenderer(){
     vkDestroyCommandPool(device,pool,0);
     vkDestroyPipeline(device,pipeline,0);vkDestroyPipelineLayout(device,layoutHandle,0);
     releasePost();
+    releaseAcceleration();
     vkDestroyFramebuffer(device,framebuffer,0);vkDestroyRenderPass(device,renderPass,0);
     vkDestroyImageView(device,read64(colorTarget),0);vkDestroyImageView(device,read64(depthTarget),0);
     vkDestroyImage(device,colorImage,0);vkDestroyImage(device,read64(depthTarget+8),0);

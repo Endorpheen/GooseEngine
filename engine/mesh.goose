@@ -12,7 +12,7 @@ fn rowAt(index:i64,x:f64,y:f64,z:f64,offset:f64){
 }
 fn camera(){
     floatAt(matrix+64,eyeX);floatAt(matrix+68,eyeY);floatAt(matrix+72,eyeZ);
-    floatAt(matrix+80,actors[0].x);floatAt(matrix+84,actors[0].y+0.55);floatAt(matrix+88,actors[0].z);floatAt(matrix+92,1.3);
+    floatAt(matrix+80,actors[0].x+1.65*rotS);floatAt(matrix+84,actors[0].y+1.04);floatAt(matrix+88,actors[0].z-1.65*rotC);floatAt(matrix+92,0.89+0.08*sin(matchTime*7.0));
     let c=cos(yaw);let s=sin(yaw);let u=sin(pitch);let v=cos(pitch);
     floatAt(matrix+112,v);floatAt(matrix+116,u);
     let scale=1.48;

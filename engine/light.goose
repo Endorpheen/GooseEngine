@@ -55,7 +55,10 @@ fn shade()->i64{
     let distribution=divf(a2,plus(lit(0.0001),scale(sq(plus(mulf(sq(nh),subf(a2,lit(1.0))),lit(1.0))),3.14159)));
     let vis=divf(lit(0.25),mulf(blend(nv,lit(1.0),k),blend(nl,lit(1.0),k)));
     let fresnel=ext2(26,inv(sat(dp(view,h))),lit(5.0));
-    let warm=mulf(component(lamp,3),falloff(scale(dp(l,l),0.38)));
+    let position=Ray{x:x,y:y,z:z};
+    var rtVisibility=lit(1.0);
+    if rayMode!=0{rtVisibility=localVisibility(position,normal,l);}
+    let warm=mulf(rtVisibility,mulf(component(lamp,3),falloff(scale(dp(l,l),0.38))));
     let arc=mulf(component(bolt,3),falloff(scale(dp(s,s),0.9)));
     let lava=falloff(plus(scale(sq(subf(ext(4,x),lit(3.55))),1.7),scale(sq(y),0.55)));
     let key=sat(dp(normal,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)}));
@@ -96,6 +99,7 @@ fn shade()->i64{
         rgb[i]=branchValue(src,blend(world,air,fog),ui);
         i+=1;
     }
+    if inspectPass==12{return vector(rtVisibility,rtVisibility,rtVisibility,lit(0.0));}
     if inspectPass==11{return vector(visibility,visibility,visibility,lit(0.0));}
     if inspectPass==9{return vector(scale(plus(normal.x,lit(1.0)),0.5),scale(plus(normal.y,lit(1.0)),0.5),scale(plus(normal.z,lit(1.0)),0.5),lit(0.0));}
     return vector(rgb[0],rgb[1],rgb[2],branchValue(lit(0.0),branchValue(scale(distance,-1.0),distance,river),ui));

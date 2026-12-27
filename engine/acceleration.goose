@@ -1,0 +1,160 @@
+// Vulkan 1.2 acceleration structures. Native entry points come from the device.
+extern fn vkGetBufferDeviceAddress(d:i64,info:i64)->i64;
+extern fn vkGetPhysicalDeviceFeatures2(dev:i64,p:i64);
+type GetSizes=c_fnptr(i64,i64,i64,i64,i64)->void;
+type CreateAS=c_fnptr(i64,i64,i64,i64)->i32;
+type DestroyAS=c_fnptr(i64,i64,i64)->void;
+type GetASAddress=c_fnptr(i64,i64)->i64;
+type BuildAS=c_fnptr(i64,i64,i64,i64)->void;
+var rayMode:i64=0;
+var rayLayout:i64=0;
+var raySet:i64=0;
+var rayPool:i64=0;
+var structures:i64[3];
+var asBuffers:i64[3];
+var buildInfos:i64[3];
+var buildRanges:i64[3];
+var geometries:i64[3];
+var accelerationAddresses:i64[3];
+var leafInput:i64=0;
+var instanceBuffer:i64=0;
+var workBuffer:i64=0;
+var workBytes:i64=0;
+var asBarrier:i64=0;
+var firstBuild:bool=true;
+var buildingAS:u64=0;
+var supportedRT:bool=false;
+fn rtProc(name:const u8[:])->u64{
+    let p=vkGetDeviceProcAddr(device,cs(name));if p==0{puts(cs(name));finish(85);}return p;
+}
+fn rayFeatures(dc:i64,physical:i64,version:i64){
+    rayMode=option("GOOSE_RT\0",settings[14]);
+    if rayMode<0 || rayMode>3{finish(85);}
+    supportedRT=false;
+    if version>=4202496{
+        let f=record(1000059000);cursor+=256;
+        let rq=record(1000348013);let acc=record(1000150013);let bda=record(1000257000);
+        linkAt(f+8,rq);linkAt(rq+8,acc);linkAt(acc+8,bda);
+        vkGetPhysicalDeviceFeatures2(physical,addr(f));
+        supportedRT=get(rq+16)!=0 && get(acc+16)!=0 && get(bda+16)!=0;
+    }
+    if rayMode==0{return;}
+    if !supportedRT{puts(cs("Vulkan ray queries unavailable for requested GOOSE_RT mode\0"));finish(85);}
+    let rq=record(1000348013);let acc=record(1000150013);let bda=record(1000257000);
+    linkAt(dc+8,rq);linkAt(rq+8,acc);linkAt(acc+8,bda);
+    put(rq+16,1);put(acc+16,1);put(bda+16,1);
+    let list=record(0);let n=get(dc+48);
+    if n>0{memcpy(addr(list),read64(dc+56),8*n);}
+    wide(list+8*n,cs("VK_KHR_ray_query\0"));
+    wide(list+8*n+8,cs("VK_KHR_acceleration_structure\0"));
+    wide(list+8*n+16,cs("VK_KHR_deferred_host_operations\0"));
+    put(dc+48,n+3);linkAt(dc+56,list);
+    logNum("Hardware ray query mode %ld\n\0",rayMode);
+}
+fn gpuPointer(h:i64)->i64{
+    let i=record(1000244001);wide(i+16,h);return vkGetBufferDeviceAddress(device,addr(i));
+}
+fn rtBuffer(bytes:i64,usage:i64,host:bool)->i64{
+    let b=buffer(bytes,usage|131072);let h=read64(b);let req=record(0);
+    vkGetBufferMemoryRequirements(device,h,addr(req));
+    var mask:i64=1;if host{mask=6;}
+    var i:i64=0;
+    while i<get(memoryTypes){
+        if (get(req+16)&(1<<i))!=0 && (get(memoryTypes+4+i*8)&mask)==mask{break;}
+        i+=1;
+    }
+    if i==get(memoryTypes){finish(86);}
+    let ai=record(5);wide(ai+16,read64(req));put(ai+24,i);
+    let f=record(1000060000);put(f+16,2);linkAt(ai+8,f);
+    let out=record(0);check(vkAllocateMemory(device,addr(ai),0,addr(out)));
+    let m=read64(out);wide(allocations+8*get(allocations)+8,m);put(allocations,get(allocations)+1);
+    check(vkBindBufferMemory(device,h,m,0));
+    if host{check(vkMapMemory(device,m,0,read64(req),0,addr(out)));wide(b+16,read64(out));}
+    return b;
+}
+fn makeStructure(index:i64,start:i64,primitives:i64){
+    let sizes=unsafe_c_fnptr<GetSizes>(unsafe_c_ptr<c_ptr<void>>(rtProc("vkGetAccelerationStructureBuildSizesKHR\0")));
+    let create=unsafe_c_fnptr<CreateAS>(unsafe_c_ptr<c_ptr<void>>(rtProc("vkCreateAccelerationStructureKHR\0")));
+    let address=unsafe_c_fnptr<GetASAddress>(unsafe_c_ptr<c_ptr<void>>(rtProc("vkGetAccelerationStructureDeviceAddressKHR\0")));
+    let top=index==2;
+    let geo=record(1000150006);geometries[index]=geo;
+    put(geo+88,1);
+    var kind:i64=1;
+    if top{
+        kind=0;put(geo+16,2);put(geo+24,1000150004);wide(geo+48,gpuPointer(read64(instanceBuffer)));
+    }else{
+        put(geo+24,1000150005);put(geo+40,106);wide(geo+48,leafInput+start*48);
+        wide(geo+56,48);put(geo+64,primitives*3-1);put(geo+68,1000165000);
+    }
+    let bi=record(1000150000);buildInfos[index]=bi;
+    put(bi+16,kind);put(bi+20,4);if index==1{put(bi+20,8);}
+    put(bi+48,1);linkAt(bi+56,geo);
+    let r=record(primitives);linkAt(r+16,r);buildRanges[index]=r;
+    let sz=record(1000150020);sizes(device,1,addr(bi),addr(r),addr(sz));
+    if read64(sz+32)>workBytes{workBytes=read64(sz+32);}
+    let bufferInfo=rtBuffer(read64(sz+16),1048576,false);
+    asBuffers[index]=read64(bufferInfo);
+    let ci=record(1000150017);wide(ci+24,read64(bufferInfo));wide(ci+40,read64(sz+16));put(ci+48,kind);
+    let out=record(0);check(create(device,addr(ci),0,addr(out)));
+    structures[index]=read64(out);wide(bi+40,read64(out));
+    let ad=record(1000150002);wide(ad+16,read64(out));accelerationAddresses[index]=address(device,addr(ad));
+}
+fn accelerationInit(){
+    if rayMode==0{return;}
+    firstBuild=true;workBytes=0;
+    buildingAS=rtProc("vkCmdBuildAccelerationStructuresKHR\0");
+    leafInput=gpuPointer(read64(vertices));
+    makeStructure(0,3,(staticCount-3)/3);
+    makeStructure(1,staticCount,60000);
+    instanceBuffer=rtBuffer(128,524288,true);
+    let entries=record(0);var i:i64=0;
+    while i<2{
+        let p=entries+i*64;
+        floatAt(p,1.0);floatAt(p+20,1.0);floatAt(p+40,1.0);
+        put(p+48,4278190080+i);wide(p+56,accelerationAddresses[i]);i+=1;
+    }
+    memcpy(read64(instanceBuffer+16),addr(entries),128);
+    makeStructure(2,0,2);
+    workBuffer=rtBuffer(workBytes+4096,32,false);
+    let scratch=(gpuPointer(read64(workBuffer))+4095)&(-4096);
+    i=0;while i<3{wide(buildInfos[i]+72,scratch);i+=1;}
+    asBarrier=record(46);put(asBarrier+16,4194304);put(asBarrier+20,6291456);
+    let out=record(0);
+    let sl=record(32);put(sl+20,2);linkAt(sl+24,sl+32);
+    put(sl+36,1000150000);put(sl+40,1);put(sl+44,16);
+    put(sl+56,1);put(sl+60,7);put(sl+64,1);put(sl+68,16);
+    check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));rayLayout=read64(out);
+    let dp=record(33);put(dp+20,1);put(dp+24,2);linkAt(dp+32,dp+40);
+    put(dp+40,1000150000);put(dp+44,1);put(dp+48,7);put(dp+52,1);
+    check(vkCreateDescriptorPool(device,addr(dp),0,addr(out)));rayPool=read64(out);
+    let ds=record(34);wide(ds+16,rayPool);put(ds+24,1);linkAt(ds+32,ds+40);wide(ds+40,rayLayout);
+    raySet=record(0);check(vkAllocateDescriptorSets(device,addr(ds),addr(raySet)));
+    let wr=record(35);wide(wr+16,read64(raySet));put(wr+32,1);put(wr+36,1000150000);
+    let ac=record(1000150007);put(ac+16,1);linkAt(ac+24,ac+32);wide(ac+32,structures[2]);linkAt(wr+8,ac);
+    vkUpdateDescriptorSets(device,1,addr(wr),0,0);
+    let bw=record(35);wide(bw+16,read64(raySet));put(bw+24,1);put(bw+32,1);put(bw+36,7);
+    linkAt(bw+48,bw+64);wide(bw+64,read64(vertices));wide(bw+80,31200000);
+    vkUpdateDescriptorSets(device,1,addr(bw),0,0);
+}
+fn traceSetIndex()->i64{if shadowed(){return 1;}return 0;}
+fn rebuildAcceleration(){
+    if rayMode==0{return;}
+    let build=unsafe_c_fnptr<BuildAS>(unsafe_c_ptr<c_ptr<void>>(buildingAS));
+    wide(geometries[1]+48,leafInput+(staticCount+dynamicBase)*48);
+    put(buildRanges[1],(movingEnd-staticCount)/3);
+    floatAt(matrix+120,(staticCount+dynamicBase) as f64);
+    var i:i64=1;if firstBuild{i=0;firstBuild=false;}
+    while i<3{
+        build(commands,1,addr(buildInfos[i]),addr(buildRanges[i]+16));
+        vkCmdPipelineBarrier(commands,33554432,33554560,0,1,addr(asBarrier),0,0,0,0);
+        i+=1;
+    }
+}
+fn releaseAcceleration(){
+    if rayMode==0{return;}
+    let destroy=unsafe_c_fnptr<DestroyAS>(unsafe_c_ptr<c_ptr<void>>(rtProc("vkDestroyAccelerationStructureKHR\0")));
+    vkDestroyDescriptorPool(device,rayPool,0);vkDestroyDescriptorSetLayout(device,rayLayout,0);
+    var i:i64=3;
+    while i>0{i-=1;destroy(device,structures[i],0);vkDestroyBuffer(device,asBuffers[i],0);}
+    vkDestroyBuffer(device,read64(instanceBuffer),0);vkDestroyBuffer(device,read64(workBuffer),0);
+}

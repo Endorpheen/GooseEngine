@@ -55,14 +55,17 @@ fn pushRow(index:i64)->i64{
     let result=fresh();load4(result,id);return result;
 }
 fn shader(vertex:bool)->i64 {
+    let rt=rayMode!=0 && !vertex && !firePass && !post;
     if codeBase==0{codeBase=record(0);cursor+=126208;}
     serial=64;words=0;literalCount=0;
-    word(0x07230203);word(65536);word(0);word(5120);word(0);
+    word(0x07230203);if rt{word(66560);}else{word(65536);}word(0);word(5120);word(0);
     op(2,17);word(1);
+    if rt{pathCapabilities();}
     op(6,11);word(9);word(0x4c534c47);word(0x6474732e);word(0x3035342e);word(0);
     op(3,14);word(0);word(1);
-    if vertex {op(12,15);word(0);} else {op(9,15);word(4);}
+    if vertex {op(12,15);word(0);} else if rt{if shadowed(){op(13,15);}else{op(12,15);}word(4);}else {op(9,15);word(4);}
     word(10);word(0x6e69616d);word(0);word(11);word(12);word(13);word(18);
+    if rt {word(41);word(60);word(3003);if shadowed(){word(55);}}
     if vertex {word(14);word(15);word(16);} else {op(3,16);word(10);word(7);}
     if !vertex && !post && !firePass{op(3,16);word(10);word(9);}
     location(11,0);location(12,1);location(18,2);
@@ -77,6 +80,7 @@ fn shader(vertex:bool)->i64 {
         op(4,71);word(55);word(34);word(0);
         op(4,71);word(55);word(33);word(0);
     }
+    if rt{pathDecorations();}
     op(2,19);word(1);op(3,33);word(2);word(1);
     op(3,22);word(3);word(32);op(4,23);word(4);word(3);word(4);
     op(4,32);word(6);word(1);word(4);op(4,32);word(8);word(3);word(4);
@@ -95,9 +99,12 @@ fn shader(vertex:bool)->i64 {
         op(3,27);word(53);word(52);op(4,32);word(54);word(0);word(53);
         op(4,59);word(54);word(55);word(0);
     }
+    if rt{pathTypes();}
     let body=words;words+=4096;
     op(5,54);word(1);word(10);word(0);word(2);
-    op(2,248);word(30);load4(21,11);load4(22,12);
+    op(2,248);word(30);
+    if rt{op(4,59);word(62);word(63);word(7);op(4,61);word(58);word(3010);word(60);}
+    load4(21,11);load4(22,12);
     if vertex {
         load4(23,13);
         let mode=component(23,3);
@@ -120,7 +127,7 @@ fn shader(vertex:bool)->i64 {
     }
     op(1,253);op(1,56);
     let end=words;
-    if serial>=4096 || end>31000 {finish(71);}
+    if serial>=3000 || end>31000 {finish(71);}
     words=body;j=0;
     while j<literalCount{op(4,43);word(3);word(4096+j);word(literals[j] as i64);j+=1;}
     j=body+4096;while j<end {word(get(codeBase+j*4));j+=1;}

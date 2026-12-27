@@ -57,12 +57,13 @@ fn renderWorld(){
     vkCmdBeginRenderPass(commands,addr(hdrInfo),0);
     vkCmdBindPipeline(commands,0,hdrPipeline);
     if shadowed(){vkCmdBindDescriptorSets(commands,0,hdrLayout,0,1,addr(lightSet),0,0);}
+    if rayMode!=0{vkCmdBindDescriptorSets(commands,0,hdrLayout,traceSetIndex(),1,addr(raySet),0,0);}
     vkCmdPushConstants(commands,hdrLayout,17,0,128,addr(matrix));
     vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
     vkCmdDraw(commands,fireStart-staticCount,1,staticCount+dynamicBase,0);
     vkCmdDraw(commands,staticCount-3,1,3,0);
     vkCmdBindPipeline(commands,0,firePipeline);
-    if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
+    if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
     vkCmdEndRenderPass(commands);
 }
 fn fetch(u:i64,v:i64)->i64{return levelAt(u,v,0);}
