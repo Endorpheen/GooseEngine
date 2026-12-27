@@ -1,14 +1,16 @@
-# Goose Engine · Modern Fried Goose Arena
+# Goose Engine · Fried Goose Arena
 
-Экспериментальный 3D-движок и интерактивная арена для Linux x86-64. Исходники движка, игры, сборщика, тестов, микшера, интерфейса и генератора SPIR-V написаны на Goose. Собирается нативным Fried Goose SnowWing.
+Goose Engine is an experimental Vulkan 3D engine for Linux x86-64. Its demo, Fried Goose Arena, pits the player against the Cinder Warden in a volcanic foundry. The engine, game, SPIR-V generator, audio mixer, UI, build tool and tests are written in Goose and compiled with Fried Goose SnowWing.
 
-![Главное меню](screenshots/menu.png)
+![Fried Goose Arena main menu](screenshots/menu.png)
 
-[Бой в 4K](screenshots/game-4k.png) · [Настройки](screenshots/settings.png) · [Пауза](screenshots/pause-4k.png) · [Босс](screenshots/warden.png) · [Технологии](RENDERING.md) · [Замеры и тесты](BENCHMARKS.md)
+[Rendering](docs/engineering/RENDERING.md) · [Compiler issues](docs/engineering/COMPILER_ISSUES.md) · [Stage 1 prototype](docs/history/STAGE1.md) · [Stage 2 benchmarks](docs/history/BENCHMARKS.md) · [Stage 3 logs](results/third/)
 
-## Сборка
+## Build and run
 
-Нужны X11 или XWayland, XRandR, Xext, ALSA, Vulkan с графической очередью, glibc и libm. Для линковки нужны соответствующие библиотеки разработки и GCC как драйвер линковщика. Генерации C нет. Компилятор не распространяется с проектом. Для скачивания требуется доступ к релизу [Fried Goose](https://github.com/Endorpheen/Fried-Goose/releases/tag/v0.3.6-preview-snowwing). Если дистрибутив уже распакован в toolchain, пропусти первую группу команд.
+Use X11 or XWayland, XRandR, Xext, ALSA, Vulkan 1.2 with a graphics queue, glibc and libm. Install the corresponding development libraries and GCC for linking. SnowWing emits native objects directly. GCC supplies the system startup objects and invokes the linker. The build generates no C source.
+
+The compiler is distributed separately. You need access to the [SnowWing release](https://github.com/Endorpheen/Fried-Goose/releases/tag/v0.3.6-preview-snowwing). Skip this first block if you already have the extracted compiler and matching standard library in `toolchain/`.
 
 ```sh
 mkdir -p toolchain
@@ -16,7 +18,7 @@ gh release download v0.3.6-preview-snowwing -R Endorpheen/Fried-Goose -p "*.tar.
 (cd toolchain && sha256sum -c *.tar.gz.sha256 && tar xf *.tar.gz --strip-components=1)
 ```
 
-В корне проекта выполни
+From the repository root, verify the compiler, build the game and run the tests.
 
 ```sh
 mkdir -p build screenshots
@@ -30,28 +32,44 @@ build/builder
 ./FriedGooseArena
 ```
 
-[Сборщик](build.goose) также запускает [проверки физики](tests/physics.goose) и [микшера](tests/audio.goose). Версия SnowWing v0.3.6-preview сообщает Git 75723b0eb4012947f2cd6eb7116201145625759b. [Реестр ограничений и минимальные примеры](COMPILER_ISSUES.md).
+SnowWing v0.3.6-preview reports Git revision `75723b0eb4012947f2cd6eb7116201145625759b`. The [builder](build.goose) runs the [physics](tests/physics.goose), [encounter](tests/encounter.goose) and [mixer](tests/audio.goose) tests. The [compiler register](docs/engineering/COMPILER_ISSUES.md) includes minimal examples and workarounds.
 
-## Управление
+## Play
 
-Первый запуск открывает главное меню в разрешении основного монитора. Мышь или стрелки выбирают пункт, Enter подтверждает, Esc возвращает назад или ставит игру на паузу. В настройках ← и → меняют значения, Apply / Back применяет изменения рендера. Alt+Enter переключает окно и полный экран без изменения разрешения рабочего стола. При потере фокуса захват снимается.
+On first launch the menu opens at the primary monitor's resolution. Use the mouse or arrow keys to select an item, Enter to confirm and Esc to go back or pause. In Settings, change values with the left and right arrows and choose **Apply / Back**. Alt+Enter switches between fullscreen and windowed mode without changing the desktop resolution. Losing focus releases the mouse.
 
-WASD — движение, мышь — обзор, пробел — прыжок, ЛКМ или левый Ctrl — огонь, R — перезарядка. В Controls выбери действие и нажми новую клавишу. Continue использует контрольную точку при паузе или выходе. Настройки и прогресс хранятся в arena.cfg и arena.sav в рабочем каталоге и исключены из Git.
+| Action | Default control |
+|---|---|
+| Move and look | WASD and mouse |
+| Jump | Space |
+| Fire | Left mouse button or left Ctrl |
+| Reload | R |
+| Pause | Esc |
 
-## Архитектура
+In Controls, select an action and press its new key. Continue restores a checkpoint saved on pause or exit. The local files `arena.cfg` and `arena.sav` are ignored by Git.
 
-- [Сцена и цикл](arena/main.goose), [арена](arena/foundry.goose), [босс](arena/goose.goose), [бой](arena/combat.goose) и [экраны](arena/menu.goose) находятся отдельно от движка.
-- [Геометрия](engine/mesh.goose) формирует статические и динамические списки треугольников. [Мир](engine/world.goose) обрабатывает AABB, ступени, прыжки и снаряды с шагом до 8 мс.
-- [Vulkan](engine/vulkan.goose) использует два прохода. Первый записывает линейный HDR и расстояние в RGBA16F с D32, второй выводит BGRA8. [Кодировщик](engine/shaders.goose) строит SPIR-V на Goose. [Освещение](engine/light.goose) и [постобработка](engine/post.goose) отделены от него.
-- [Окно](engine/window.goose) использует X11 и XRandR. [WSI](engine/present.goose) выполняет GPU blit в swapchain, синхронизацию семафорами и vkQueuePresentKHR. На виртуальных экранах без DRI3 и NV-GLX при совпадающем размере движок пробует импортировать сегмент MIT-SHM в буфер Vulkan, затем использует XPutImage при отсутствии поддержки. Синхронизация swapchain использует FIFO, при выключении выбирается доступный быстрый режим. У резервного вывода нет физической вертикальной синхронизации, там используется ограничение 60 кадров/с.
-- [Интерфейс](engine/ui.goose) выводит шрифт, шкалы и панели треугольниками через Vulkan. [Звук](engine/audio.goose) формирует стереосигнал 48 кГц, микширует 32 голоса с панорамированием и затуханием по расстоянию, двумя линиями задержки и раздельными уровнями музыки и эффектов. Вывод идёт через ALSA. GOOSE_AUDIO выбирает PCM-устройство, GOOSE_RECORD задаёт путь для записи микса в формате s16le stereo 48000.
+Move sideways when the Warden locks its aim. Solid cover stops eye beams. Leave the red circle before a slam. Cross the lava bridges to reach the side rooms and elevated escape routes. Green crosses restore health and gold cells replenish ammunition.
 
-## Проверки
+## Architecture
 
-[Первый этап и его измерения](STAGE1.md) относятся к коммиту b2c860b. Для запуска текущей версии без экрана и звуковой карты можно выполнить
+- The [main loop](arena/main.goose), [foundry](arena/foundry.goose), [galleries](arena/annex.goose), [boss model](arena/goose.goose), [enemy behavior](arena/warden.goose), [combat](arena/combat.goose) and [menus](arena/menu.goose) live in the game directory.
+- [Mesh generation](engine/mesh.goose) builds static and dynamic triangle lists. [World simulation](engine/world.goose) handles box collisions, steps, jumps and projectiles in substeps of at most 8 ms. [Navigation](engine/navigation.goose) handles routes and segment tests.
+- The [Vulkan backend](engine/vulkan.goose) renders linear HDR and distance into RGBA16F with D32 depth, then writes BGRA8. The [SPIR-V encoder](engine/shaders.goose), [lighting](engine/light.goose) and [post-processing](engine/post.goose) are separate modules. Hardware ray queries require device support.
+- The [window layer](engine/window.goose) uses X11 and XRandR. [WSI](engine/present.goose) uses a GPU blit, semaphores and vkQueuePresentKHR. Without DRI3 or NV-GLX, a matching virtual display can use Vulkan host memory imported from MIT-SHM, with XPutImage as a fallback. Swapchain VSync selects FIFO. The fallback uses a 60 FPS cap when VSync is requested.
+- [UI](engine/ui.goose) draws lettering, meters and panels as triangles. [Audio](engine/audio.goose) mixes 32 voices at 48 kHz stereo with spatial panning, distance attenuation, two feedback delays and separate music and effects levels. Set `GOOSE_AUDIO` to an ALSA PCM device and `GOOSE_RECORD` to a path for raw stereo signed 16-bit little-endian samples.
+
+## Capture and measure
+
+For a headless capture with no audio hardware, run
 
 ```sh
 GOOSE_AUDIO=null GOOSE_BATCH=1 GOOSE_WIDTH=1920 GOOSE_SHOT=1 ./FriedGooseArena
 ```
 
-GOOSE_SHOT выбирает меню (1), игровой вид (2) или крупный план (3). Кадры сохраняются в screenshots. Для оконного измерения задай GOOSE_FRAMES=300, GOOSE_WIDTH=3840 и GOOSE_QUALITY=2. Значения качества от 0 до 3 соответствуют Low, Medium, High, Ultra. Во время замера действует прогрев 30 кадров, синхронизация по умолчанию отключена. GOOSE_WSI=1 запрашивает swapchain, GOOSE_WSI=0 выбирает резервный путь X11, добавление GOOSE_SHM=0 отключает MIT-SHM. Для сопоставления используй экран того же размера, что и кадр, и сверяй размеры по выводу программы.
+Choose the menu (1), combat (2), close-up (3), gallery (4) or turbine hall (5) with `GOOSE_SHOT`. BMPs go to `screenshots/`. For a timed run use `GOOSE_FRAMES=300`, `GOOSE_WIDTH=3840` and `GOOSE_QUALITY=3`. Presets 0–3 correspond to Low, Medium, High and Ultra. The benchmark warms up for 30 frames and disables VSync by default. `GOOSE_FIXED=1` advances the simulation at a fixed step while measuring real elapsed time. Match the display size to the render size and check both in the log.
+
+`GOOSE_WSI=1` requests a swapchain. `GOOSE_WSI=0` selects the X11 fallback and `GOOSE_SHM=0` disables shared memory. The [stage 2 gallery](screenshots/game-4k.png) also includes the [settings](screenshots/settings.png), [pause screen](screenshots/pause-4k.png) and [boss](screenshots/warden.png).
+
+## Repository language
+
+Use English for documentation, source comments, commit messages and technical reports. Keep the main README in the repository root and all other Markdown files under `docs/`. Use relative links for repository content.
