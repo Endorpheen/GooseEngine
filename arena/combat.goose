@@ -35,13 +35,14 @@ fn combat(dt:f64){
 }
 fn weapon(t:f64){
     let kick=clamp(cooldown/intervalFor(equipped),0.0,1.0);
-    let load=sin(reloadTime*3.74);
+    let load=sin(clamp(reloadTime/1.1,0.0,1.0)*3.14159265);
     localMesh=true;
+    let roll=0.51*load-0.094*kick*kick+0.012*sin(t*2.42);rollC=cos(roll);rollS=sin(roll);
     syaw=sin(yaw);cyaw=cos(yaw);spitch=sin(pitch);cpitch=cos(pitch);
-    localX=0.357+0.006*sin(t*2.7);localY= -0.361+0.006*sin(t*3.2)-0.25*load+kick*kick*0.032;
+    localX=0.357+load*0.047+0.006*sin(t*2.7);localY= -0.361+0.006*sin(t*3.2)-0.25*load+kick*kick*0.032;
     localZ=0.074-(0.061+0.022*(equipped as f64))*kick*kick+load*0.042;
     localY-=maxf(0.0,switchTime)*1.14;
-    drawGun(equipped,t,kick);
+    drawGun(equipped,t,kick);gunFurniture(equipped,t,kick);
     if equipped==4 && kick>0.38{weaponLight(4);sleeve(0.0,0.0,1.07,0.131,0.009,0.79*kick,12);}
     if kick>0.63 && equipped==1{
         weaponLight(1);sleeve(-0.09,0.043,1.051,0.078,0.001,0.41*kick,8);sleeve(0.09,0.043,1.051,0.078,0.001,0.41*kick,8);

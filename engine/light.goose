@@ -48,8 +48,12 @@ fn shade()->i64{
     let metal=sat(mulf(sat(scale(subf(amount,lit(0.2)),10.0)),subf(plus(lit(0.54),scale(tex,0.47)),scale(oxide,0.36))));
     let rough=ext2(40,lit(0.16),subf(plus(lit(0.183),plus(scale(pattern,0.31),scale(inv(metal),0.29))),scale(scratch,0.029)));
     let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
-    let barbs=ext(13,plus(scale(texV,163.0),scale(ext(4,texU),19.0)));
-    let plume=scale(plus(lit(1.0),scale(barbs,0.16)),1.18);
+    let featherU=ext(4,texU);
+    let shaft=falloff(scale(sq(featherU),710.0));
+    let featherArc=plus(scale(texV,184.0),plus(scale(featherU,11.0),scale(sq(featherU),13.3)));
+    let featherFilter=inv(sat(scale(plus(ext(4,deriv(featherArc,207)),ext(4,deriv(featherArc,208))),0.31)));
+    let barbs=mulf(featherFilter,ext(13,featherArc));
+    let plume=scale(plus(plus(lit(1.0),scale(barbs,0.19)),scale(shaft,0.34)),1.18);
     let baseTex=plus(lit(0.74),mulf(amount,scale(subf(pattern,lit(0.5)),2.75)));
     let wood=above(inv(scale(ext(4,subf(mode,lit(0.17))),15.0)),0.5);
     let cloth=above(inv(scale(ext(4,subf(mode,lit(0.34))),15.0)),0.5);
@@ -87,6 +91,7 @@ fn shade()->i64{
     let transmitted=above(scale(mode,-1.0),2.5);
     let reflectedEnergy=plus(lit(0.042),scale(ext2(26,inv(nv),lit(5.0)),0.958));
     let phase=scale(t,0.33);
+    let featherMask=sat(inv(scale(ext(4,subf(mode,lit(1.0))),4.0)));
     let turbulence=field(plus(scale(x,2.3),phase),plus(scale(z,2.3),scale(tex,1.9)));
     let flow=field(plus(scale(x,6.0),turbulence),plus(scale(z,6.0),scale(phase,1.83)));
     let crust=sat(scale(subf(plus(turbulence,scale(flow,0.42)),lit(0.57)),4.5));
@@ -115,7 +120,8 @@ fn shade()->i64{
         let bounce=plus(scale(lava,fire*3.4),mulf(scale(arc,ice*3.0),sat(dp(normal,norm(s)))));
         let ambient=plus(lit(0.17*cold),scale(key,1.4*cold));
         let rim=scale(mulf(sq(inv(nv)),sat(scale(y,0.63))),0.13*cold);
-        var lighting=plus(plus(mulf(base,plus(bounce,mulf(ambient,shadow))),directLight),rim);
+        let sheen=mulf(mulf(featherMask,sq(inv(nv))),scale(plus(lit(0.48),shaft),fire*0.68));
+        var lighting=plus(plus(mulf(base,plus(bounce,mulf(ambient,shadow))),directLight),plus(rim,sheen));
         let keyReflection=mulf(keySpec,mulf(key,blend(f0,lit(1.0),keyEdge)));
         lighting=plus(lighting,scale(mulf(shadow,keyReflection),cold*1.72));
         if probeGI{var gi=indirect.x;if i==1{gi=indirect.y;}if i==2{gi=indirect.z;}lighting=plus(lighting,mulf(base,gi));}

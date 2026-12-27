@@ -86,6 +86,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("arena/annex.goose\0");
     includeFile("arena/districts.goose\0");
     includeFile("arena/inscriptions.goose\0");
+    includeFile("arena/forge_detail.goose\0");
     includeFile("engine/metrics.goose\0");
     includeFile("arena/goose.goose\0");
     includeFile("arena/pelican.goose\0");

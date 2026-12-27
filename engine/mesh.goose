@@ -41,6 +41,7 @@ fn material(r:f64,g:f64,b:f64,texture:f64){red=r;green=g;blue=b;grain=texture;}
 var exhibit:bool=false;var exX:f64=0.0;var exY:f64=0.0;var exZ:f64=0.0;var exC:f64=1.0;var exS:f64=0.0;
 var silhouette:bool=false;
 var sceneBend:f64=0.0;var sceneTime:f64=0.0;
+var rollC:f64=1.0;var rollS:f64=0.0;
 var localMesh:bool=false;
 var localX:f64=0.0;var localY:f64=0.0;var localZ:f64=0.0;
 var syaw:f64=0.0;var cyaw:f64=1.0;var cpitch:f64=1.0;var spitch:f64=0.0;
@@ -58,7 +59,7 @@ fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
     if exhibit{data[i]=(exX+(x*exC-(z-0.67)*exS)*1.48) as f32;data[i+1]=(exY+y*1.48) as f32;data[i+2]=(exZ+(x*exS+(z-0.67)*exC)*1.48) as f32;}
     if modelOn{data[i]=modelX(x,z) as f32;data[i+2]=modelZ(x,z) as f32;}
     if localMesh{
-        let lx=x+localX-z*0.16;let ly=y+localY+z*0.074;let lz=z+localZ;
+        let lx=x*rollC-y*rollS+localX-z*0.16;let ly=y*rollC+x*rollS+localY+z*0.074;let lz=z+localZ;
         let horizontal=lz*cpitch-ly*spitch;
         data[i]=(eyeX+lx*cyaw+horizontal*syaw) as f32;
         data[i+1]=(eyeY+ly*cpitch+lz*spitch) as f32;

@@ -38,7 +38,7 @@ fn wings(x:f64,y:f64,z:f64,t:f64,worker:bool){
                 let noiseA=noise(s,a);
                 let out=armSpan*(2.73+0.91*sin(s*2.9)+0.36*noiseA)*(1.0-a*0.158);
                 let hl=0.32+0.63*noiseA;
-                let lift=(0.06+2.57*s+wave*b+0.17*noiseA)*(1.0-a*0.144);
+                let lift=(0.06+2.57*s+wave*b+0.17*noiseA+0.091*sin(t*6.4-5.3*s-0.58*a)+0.029*sin(t*11.36+s*14.2))*(1.0-a*0.144);
                 let root=0.23+0.48*s;
                 let qx=x+side*root;let qy=y+0.06+s*0.32;let qz=z+0.15-0.116*a;
                 if worker || !geometryRunning{
@@ -85,6 +85,8 @@ fn bird(t:f64){
     let hit=maxf(0.0,actors[0].life)*0.59;
     let bob=sin(t*3.1)*0.056;
     let neck=x-0.46;let head=y+1.81+bob;
+    let gape=maxf(0.0,sin(t*4.2))*0.017+maxf(0.0,actors[0].life)*0.273;
+    let eyelid=clamp(0.86+0.12*sin(t*3.1)-0.71*maxf(0.0,cos(t*1.52+1.9)*56.0-55.0),0.14,1.0);
     if geometryRunning{wingY=y;wingTime=t;reserveGeometry(10944);}
     wings(x,y,z,t,false);
     var side:f64= -1.0;
@@ -107,23 +109,32 @@ fn bird(t:f64){
     surfaceMode=1.0;
     var j:i64=0;
     while j<6{
+        let sway=0.021*sin(t*4.8+(j as f64)*0.413);
         var k:i64=0;
         while k<15{
             let angle=((k as f64)-7.0+0.35*((j%2) as f64))*0.193;
             let a=(j as f64)/6.0;
-            let r=0.74+0.11*sin(3.14*a);
+            let r=0.74+0.11*sin(3.14*a)+sway;
             let start=x+r*sin(angle);let h=y+0.42-a*0.83;
             let front=z-r*cos(angle);
-            quill(start,h,front,0.18*sin(angle),-0.36,0.064,0.127,0.1,0.08+noise(angle,a)*0.46);
+            quill(start,h,front,0.14*sin(angle)+sway,-0.397-0.039*sin(angle*14.37),0.071,0.127,0.1,0.08+noise(angle,a)*0.46);
             k+=1;
         }
         j+=1;
     }
     surfaceMode=0.0;
+    var crest:i64=0;
+    while crest<24{
+        let theta=(crest as f64)*0.261799388;let ca=cos(theta);let sa=sin(theta);
+        let f=noise(theta,1.42);let curl=sin(t*3.1+theta)*0.04;
+        surfaceMode=1.0;
+        quill(neck+ca*0.35,head+0.061+f*0.07+minf(0.0,sa)*0.18,z-0.64+sa*0.31,ca*(0.175+curl)+0.124,-0.41-0.12*f,sa*0.11+0.127,0.072,0.143,f*0.41);
+        surfaceMode=0.0;crest+=1;
+    }
     // Blackened bill seam, amber upper ridge and paired hot eyes.
     material(0.3,0.077,0.025,0.16);
-    oval(neck-0.328,head-0.155,z-0.993,0.37,0.087,0.212,0.09,0.17,16);
-    iron();oval(neck-0.328,head-0.112,z-1.007,0.377,0.038,0.212,0.068,0.12,16);
+    oval(neck-0.328,head-0.155-gape,z-0.993,0.37,0.087,0.212,0.09,0.17,16);
+    iron();oval(neck-0.328,head-0.112-0.5*gape,z-1.007,0.377,0.038+0.49*gape,0.212,0.068,0.12,16);
     material(1.32,0.565,0.071,0.097);
     oval(neck-0.327,head-0.057,z-1.004,0.384,0.111,0.219,0.114,0.39,18);
     iron();oval(neck-0.43,head-0.011,z-1.171,0.045,0.022,0.021,0.005,0.0,7);
@@ -131,8 +142,8 @@ fn bird(t:f64){
     while side<=1.0{
         let ex=neck-0.085+side*0.218;let ez=z-0.916-side*0.072;
         iron();oval(ex,head+0.049,ez,0.134,0.112,0.078,side*0.01,0.0,13);
-        material(2.72,0.57,0.02,0.0);oval(ex-0.017,head+0.044,ez-0.054,0.083,0.057,0.046,side*0.024,0.0,11);
-        gold();oval(ex-0.021,head+0.044,ez-0.095,0.018,0.041,0.016,0.0,0.0,7);
+        material(2.72,0.57,0.02,0.0);oval(ex-0.017,head+0.044,ez-0.054,0.083,0.057*eyelid,0.046,side*0.024,0.0,11);
+        gold();oval(ex-0.021,head+0.044,ez-0.095,0.018,0.041*eyelid,0.016,0.0,0.0,7);
         material(0.26,0.145,0.065,0.38);oval(ex,head+0.147,ez-0.018,0.172,0.072,0.075,side*0.126,0.17,13);
         side+=2.0;
     }
