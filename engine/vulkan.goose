@@ -238,6 +238,7 @@ fn initRenderer(){
     else{vertices=buffer(31200000,128);vertexMap=bindResource(read64(vertices),false);}
     outputBuffer();
     countV=0;buffered=0;total=0;foundry();bakeNavigation();accelerationInit();
+    openPages();detailPages();preparePages();
     preparePost();
     prepareIndirect();
     let cp=record(39);put(cp+16,2);put(cp+20,family);
@@ -307,6 +308,7 @@ fn shutdownRenderer(){
     vkDestroyPipeline(device,pipeline,0);vkDestroyPipelineLayout(device,layoutHandle,0);
     releasePost();
     closeIndirect();
+    closePages();
     releaseAcceleration();
     vkDestroyFramebuffer(device,framebuffer,0);vkDestroyRenderPass(device,renderPass,0);
     vkDestroyImageView(device,read64(colorTarget),0);vkDestroyImageView(device,read64(depthTarget),0);

@@ -66,6 +66,7 @@ fn renderWorld(){
     vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
     vkCmdDraw(commands,fireStart-staticCount,1,staticCount+dynamicBase,0);
     staticDraw();
+    renderPages();
     vkCmdBindPipeline(commands,0,firePipeline);
     if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
     vkCmdEndRenderPass(commands);

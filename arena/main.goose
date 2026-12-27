@@ -114,6 +114,7 @@ fn main(){
         if sequence{puts(cs("Fixed simulation 60 Hz\0"));}
         logNum("Quality %ld\n\0",settings[3]);
         logNum("Final vertices %ld\n\0",countV);
+        logNum("Drawn detail pages %ld\n\0",residentCount);logNum("Fine detail pages %ld\n\0",finePages);logNum("Page uploads %ld\n\0",pageUploads);
         logNum("Width %ld\n\0",width);logNum("Height %ld\n\0",height);logNum("Frames %ld\n\0",n-30);
         logNum("Elapsed us %ld\n\0",(seconds*1000000.0) as i64);
         logNum("FPS x100 %ld\n\0",((n-30) as f64*100.0/seconds) as i64);
