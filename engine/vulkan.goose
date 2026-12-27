@@ -276,22 +276,27 @@ fn prepareScene(){
 var data:f32[49152];
 var countV:i64=0;
 fn draw(){
-    if !acquire(){return;}
+    waitStart();if !acquire(){return;}waitEnd(8);
     if overlap {
         previousReady=inFlight;
-        if inFlight{check(vkQueueWaitIdle(queue));readStamps();}
+        if inFlight{waitStart();check(vkQueueWaitIdle(queue));waitEnd(7);readStamps();}
         if countV-staticCount>180000{finish(11);}
         wide(region,slot*pixelStride);
     }
     flushMesh();
     check(vkBeginCommandBuffer(commands,addr(beginInfo)));
-    if queryPool!=0{vkCmdResetQueryPool(commands,queryPool,0,2);vkCmdWriteTimestamp(commands,1,queryPool,0);}
+    if queryPool!=0{vkCmdResetQueryPool(commands,queryPool,0,8);vkCmdWriteTimestamp(commands,1,queryPool,0);}
     rebuildAcceleration();
+    stageMark(1);
     updateProbes();
     cullScene();
+    stageMark(2);
     renderShadow();
+    stageMark(3);
     renderWorld();
+    stageMark(4);
     makePyramid();
+    stageMark(5);
     vkCmdBeginRenderPass(commands,addr(passInfo),0);
     vkCmdBindPipeline(commands,0,pipeline);
     vkCmdPushConstants(commands,layoutHandle,17,0,128,addr(matrix));
@@ -299,14 +304,15 @@ fn draw(){
     vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
     vkCmdDraw(commands,3,1,0,0);
     vkCmdEndRenderPass(commands);
+    stageMark(6);
     if direct {swapCopy();}else{vkCmdCopyImageToBuffer(commands,colorImage,6,read64(pixels),1,addr(region));}
-    if queryPool!=0{vkCmdWriteTimestamp(commands,8192,queryPool,1);}
+    if queryPool!=0{vkCmdWriteTimestamp(commands,8192,queryPool,7);}
     check(vkEndCommandBuffer(commands));
-    if overlap && displaying==slot{finishDisplay();}
+    if overlap && displaying==slot{waitStart();finishDisplay();waitEnd(8);}
     check(vkQueueSubmit(queue,1,addr(submit),0));
     if direct{swapPresent();}
     if overlap{inFlight=true;slot=1-slot;dynamicBase=slot*180000;return;}
-    check(vkQueueWaitIdle(queue));readStamps();
+    waitStart();check(vkQueueWaitIdle(queue));waitEnd(7);readStamps();
 }
 extern fn vkDestroyShaderModule(d:i64,h:i64,a:i64);
 extern fn vkDestroyCommandPool(d:i64,h:i64,a:i64);

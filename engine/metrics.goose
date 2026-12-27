@@ -35,14 +35,18 @@ fn initStamps(props:i64){
     var ns:f32=0.0;
     memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(ns)) as i64,addr(props+720),4);
     stampScale=ns as f64;
-    let info=record(11);put(info+20,2);put(info+24,2);
+    let info=record(11);put(info+20,2);put(info+24,8);
     queryStorage=record(0);
     if vkCreateQueryPool(device,addr(info),0,addr(queryStorage))==0{queryPool=read64(queryStorage);}
 }
 fn readStamps(){
     if queryPool==0{return;}
-    if vkGetQueryPoolResults(device,queryPool,0,2,16,addr(queryStorage),8,1)==0{
-        gpuTime+=(read64(queryStorage+8)-read64(queryStorage)) as f64*stampScale;gpuCount+=1;
+    if vkGetQueryPoolResults(device,queryPool,0,8,64,addr(queryStorage),8,1)==0{
+        gpuTime+=(read64(queryStorage+56)-read64(queryStorage)) as f64*stampScale;gpuCount+=1;
+        var i:i64=1;while i<8{
+            let ns=((read64(queryStorage+i*8)-read64(queryStorage+i*8-8)) as f64)*stampScale;
+            buckets[i]+=ns;phasePeak[i]=maxf(phasePeak[i],ns);i+=1;
+        }
     }
 }
 fn cpuTime()->f64{
@@ -50,6 +54,7 @@ fn cpuTime()->f64{
 }
 type UtilQuery=c_fnptr(i64,i64)->i32;
 fn initMetrics(){
+    beginProfile();
     loadData=record(0);
     let lib=dlopen(cs("libnvidia-ml.so.1\0"),1);
     if lib==0{return;}
@@ -61,6 +66,7 @@ fn initMetrics(){
     loadHandle=read64(loadData);loadQuery=dlsym(lib,cs("nvmlDeviceGetUtilizationRates\0")) as u64;
 }
 fn startTimer(){
+    startProfile();
     var i:i64=0;while i<10{accumulated[i]=0.0;i+=1;}
     cpuStart=cpuTime();lastStamp=now();nextLoad=lastStamp+0.25;gpuTime=0.0;gpuCount=0;
 }
@@ -70,6 +76,7 @@ fn tickTimer(){
     histogram[bin]=histogram[..][bin]+1;timedFrames+=1;
     sumSquares+=us*us;sumWall+=us;longest=maxf(longest,us);
     if us>16666.6667 {late+=1;}
+    noteFrame(us);
     if t>=nextLoad && loadQuery!=0{
         let query=unsafe_c_fnptr<UtilQuery>(unsafe_c_ptr<c_ptr<void>>(loadQuery));
         if query(loadHandle,addr(loadData))==0 {gpuLoad+=get(loadData);gpuSamples+=1;}
@@ -90,13 +97,107 @@ fn reportMetrics(){
     logNum("p50 us %ld\n\0",quantile(50));logNum("p95 us %ld\n\0",quantile(95));logNum("p99 us %ld\n\0",quantile(99));
     logNum("Worst us %ld\n\0",longest as i64);logNum("Stddev us %ld\n\0",sqrt(maxf(0.0,sumSquares/(timedFrames as f64)-mean*mean)) as i64);
     logNum("Over 16.67 ms %ld\n\0",late);
+    reportProfile();
 }
 var accumulated:f64[10];
 var markTime:f64=0.0;
 fn mark(index:i64){
     if bench==0{return;}
     let clock=now();
-    if index>0{accumulated[index]+=clock-markTime;}
+    if index>0{latest[index]=clock-markTime;accumulated[index]+=clock-markTime;}
     markTime=clock;
 }
 fn stageCost(index:i64)->i64{return (accumulated[index]*1000000.0/(timedFrames as f64)) as i64;}
+var buckets:f64[8];
+var phasePeak:f64[8];
+var hostPeak:f64[12];
+var latest:f64[12];
+var waitBegin:f64=0.0;
+var lastRoute:f64=0.0;
+var sampleWindow:f64[16384];
+var routePeak:f64=0.0;
+var peakIndex:i64=0;
+var worstStages:f64[12];
+var startMinor:i64=0;var startMajor:i64=0;
+var usageSlot:i64=0;
+var over50:i64=0;
+
+
+var routes:i64=0;
+var profileTrace:bool=false;
+fn beginProfile(){
+    usageSlot=record(0);
+    profileTrace=option("GOOSE_TRACE\0",0)!=0;
+}
+fn startProfile(){
+    var i:i64=0;while i<8{buckets[i]=0.0;phasePeak[i]=0.0;i+=1;}
+    i=0;while i<12{hostPeak[i]=0.0;latest[i]=0.0;i+=1;}
+    routes=0;routePeak=0.0;
+    getrusage(0,addr(usageSlot));startMinor=read64(usageSlot+64);startMajor=read64(usageSlot+72);
+}
+fn stageMark(i:i64){
+    if queryPool!=0{vkCmdWriteTimestamp(commands,8192,queryPool,i);}
+}
+fn waitStart(){if bench!=0{waitBegin=now();}}
+fn waitEnd(index:i64){
+    if bench==0{return;}
+    let dt=now()-waitBegin;
+    latest[index]=dt;accumulated[index]+=dt;
+}
+fn noteFrame(us:f64){
+    if timedFrames<=16384{sampleWindow[timedFrames-1]=us;}
+    if us>50000.0{over50+=1;}
+    latest[9]=lastRoute;lastRoute=0.0;
+    var i:i64=1;
+    while i<10{
+        if latest[i]>hostPeak[i]{hostPeak[i]=latest[i];}
+        if us>=longest{worstStages[i]=latest[i];peakIndex=timedFrames;}
+        i+=1;
+    }
+    if profileTrace && (us>25000.0 || latest[9]>0.002){
+        logNum("Slow frame %ld\n\0",timedFrames);
+        logNum("Interval us %ld\n\0",us as i64);logNum("Route us %ld\n\0",(latest[9]*1000000.0) as i64);
+        logNum("Simulation us %ld\n\0",(latest[1]*1000000.0) as i64);
+        logNum("Waiting us %ld\n\0",((latest[7]+latest[8])*1000000.0) as i64);
+    }
+}
+fn slowRate(divisor:i64)->i64{
+    let take=(timedFrames+divisor-1)/divisor;
+    if timedFrames>16384 || timedFrames==0{return 0;}
+    var worst:f64[164];var i:i64=0;
+    while i<take{worst[i]=0.0;i+=1;}i=0;
+    while i<timedFrames{
+        let us=sampleWindow[..][i];var j=take-1;
+        if us>worst[j]{
+            while j>0 && worst[j-1]<us{worst[j]=worst[j-1];j-=1;}
+            worst[j]=us;
+        }
+        i+=1;
+    }
+    var sum:f64=0.0;i=0;while i<take{sum+=worst[i];i+=1;}
+    return ((take as f64)*100000000.0/sum) as i64;
+}
+fn reportProfile(){
+    getrusage(0,addr(usageSlot));
+    logNum("Minor faults %ld\n\0",read64(usageSlot+64)-startMinor);
+    logNum("Major faults %ld\n\0",read64(usageSlot+72)-startMajor);
+    if timedFrames<=16384{
+        logNum("1pct low FPS x100 %ld\n\0",slowRate(100));logNum("0.1pct low FPS x100 %ld\n\0",slowRate(1000));
+    }
+    logNum("Over 50 ms %ld\n\0",over50);logNum("Worst frame %ld\n\0",peakIndex);
+    logNum("Navigation builds %ld\n\0",routes);logNum("Navigation max us %ld\n\0",(routePeak*1000000.0) as i64);
+    logNum("Max frame navigation us %ld\n\0",(worstStages[9]*1000000.0) as i64);
+    logNum("Max frame simulation us %ld\n\0",(worstStages[1]*1000000.0) as i64);
+    logNum("Max frame geometry us %ld\n\0",((worstStages[3]+worstStages[4])*1000000.0) as i64);
+    logNum("Max frame submit us %ld\n\0",(worstStages[5]*1000000.0) as i64);
+    logNum("Max frame display us %ld\n\0",(worstStages[6]*1000000.0) as i64);
+    logNum("GPU wait avg us %ld\n\0",stageCost(7));logNum("GPU wait max us %ld\n\0",(hostPeak[7]*1000000.0) as i64);
+    logNum("Acquire and display wait avg us %ld\n\0",stageCost(8));
+    if gpuCount>0{
+        logNum("GPU build and RT data us %ld\n\0",gpuStage(1));logNum("GPU probes and cull us %ld\n\0",gpuStage(2));
+        logNum("GPU shadow map us %ld\n\0",gpuStage(3));logNum("GPU HDR and rays us %ld\n\0",gpuStage(4));
+        logNum("GPU pyramid us %ld\n\0",gpuStage(5));logNum("GPU post us %ld\n\0",gpuStage(6));
+        logNum("GPU transfer us %ld\n\0",gpuStage(7));logNum("GPU HDR and rays max us %ld\n\0",(phasePeak[4]/1000.0) as i64);
+    }
+}
+fn gpuStage(i:i64)->i64{return (buckets[i]/(1000.0*(gpuCount as f64))) as i64;}

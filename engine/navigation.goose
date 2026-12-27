@@ -72,6 +72,7 @@ fn visitCell(from:i64,to:i64){
 fn findRoute(x:f64,z:f64){
     let target=cell(x,z);
     if target==goalCell{return;}
+    let began=now();
     goalCell=target;
     var best:f64=100000.0;var goal=target;
     var i:i64=0;
@@ -91,6 +92,7 @@ fn findRoute(x:f64,z:f64){
         if cur%120<119{visitCell(cur,cur+1);}
         visitCell(cur,cur+120);visitCell(cur,cur-120);
     }
+    lastRoute=now()-began;routePeak=maxf(routePeak,lastRoute);routes+=1;
 }
 fn waypoint(at:i64)->i64{
     if route[..][at]<0{return at;}

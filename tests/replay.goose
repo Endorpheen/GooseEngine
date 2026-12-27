@@ -23,3 +23,15 @@ fn recordedInput(){
     keys[settings[19]]=state==1 && action<0.24 && eyeX<0.79;
     keys[settings[18]]=state==0 && eyeX>0.15;
 }
+// Fixed traversal under real collision, navigation, enemy and audio load.
+fn traverseFrame(n:i64){
+    keys[settings[16]]=false;keys[settings[17]]=false;
+    keys[settings[18]]=false;keys[settings[19]]=false;trigger=false;
+    yaw=0.0;pitch= -0.07;
+    if n<16{keys[settings[17]]=true;}
+    else if n<302{keys[settings[19]]=true;}
+    else if n<582{keys[settings[16]]=true;}
+    else if n<812{keys[settings[18]]=true;}
+    else{keys[settings[17]]=true;}
+    if n>290 && n<380{pitch= -0.77;}
+}

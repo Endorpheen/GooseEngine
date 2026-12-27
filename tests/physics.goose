@@ -55,5 +55,6 @@ fn main(){
     testArsenal();
     testStory();
     testCampaign();
+    testPacing();
     finish(0);
 }

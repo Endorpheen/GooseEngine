@@ -27,6 +27,7 @@ fn main(){
     let shot=option("GOOSE_SHOT\0",0);
     let sequence=(option("GOOSE_FIXED\0",0)!=0 && bench>0) || shot==9;
     let replay=sequence && option("GOOSE_REPLAY\0",0)!=0;
+    let traverse=sequence && option("GOOSE_TRAVERSE\0",0)!=0;
     let grabFrame=option("GOOSE_SNAPSHOT\0",-1);
     if shot!=0 {batch=1;}
     if batch!=0 && bench==0{bench=100;}
@@ -77,6 +78,7 @@ fn main(){
             animate(ambient);
         }else if page==0{
             if replay{recordedInput();}
+            if traverse{traverseFrame(n);}
             var remaining=delta;
             while remaining>0.0 && page==0{
                 let dt=minf(remaining,0.008);
@@ -126,8 +128,8 @@ fn main(){
             if wait>0.0{usleep((wait*1000000.0) as i32);}
         }
         n+=1;interval+=1;
-        if n==30{drainFrames();start=now();if bench>0{startTimer();}}
-        if bench>0 && n>30{if n==bench+30{drainFrames();}tickTimer();}
+        if n==30{drainFrames();start=now();if bench>0{startTimer();start=lastStamp;}}
+        if bench>0 && n>30{tickTimer();}
         if bench>0 && n>=bench+30{running=false;}
     }
     drainFrames();
@@ -136,6 +138,7 @@ fn main(){
         let saved=pixelMap;if overlap{pixelMap+=(1-slot)*pixelStride;}capture("build/last.bmp\0");pixelMap=saved;
     }
     if n>30{
+        if bench>0{logNum("Final drain us %ld\n\0",((timedEnd-lastStamp)*1000000.0) as i64);}
         let seconds=timedEnd-start;
         if sequence{puts(cs("Fixed simulation 60 Hz\0"));}
         logNum("Quality %ld\n\0",settings[3]);
@@ -149,6 +152,7 @@ fn main(){
         logNum("Pelicans killed %ld\n\0",killed);logNum("Pelican bites %ld\n\0",bites);logNum("Wave %ld\n\0",waveNo);
         logNum("Boss attacks %ld\n\0",attackCount);logNum("Damage events %ld\n\0",hurtCount);logNum("Player health %ld\n\0",health);logNum("Phase %ld\n\0",phase);
         logNum("Hits %ld\n\0",hits);logNum("Max feet mm %ld\n\0",(apex*1000.0) as i64);
+        logNum("End X mm %ld\n\0",(eyeX*1000.0) as i64);
         logNum("End Z mm %ld\n\0",(eyeZ*1000.0) as i64);logNum("Yaw mrad %ld\n\0",(yaw*1000.0) as i64);
         if bench>0{reportMetrics();packetStats();memoryReport();}
     }
