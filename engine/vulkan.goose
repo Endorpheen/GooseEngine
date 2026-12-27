@@ -216,7 +216,9 @@ fn graphics(){
 }
 var pool:i64=0;
 fn initRenderer(){
+    queryPool=0;
     let family=gpu();
+    let deviceProps=record(0);cursor+=4096;vkGetPhysicalDeviceProperties(adapter,addr(deviceProps));initStamps(deviceProps);
     allocations=record(0);
     vertices=buffer(31200000,128);
     vertexMap=bindResource(read64(vertices),false);
@@ -243,12 +245,13 @@ fn draw(){
     if !acquire(){return;}
     if overlap {
         previousReady=inFlight;
-        if inFlight{check(vkQueueWaitIdle(queue));}
+        if inFlight{check(vkQueueWaitIdle(queue));readStamps();}
         if countV-staticCount>180000{finish(11);}
         wide(region,slot*pixelStride);
     }
     flushMesh();
     check(vkBeginCommandBuffer(commands,addr(beginInfo)));
+    if queryPool!=0{vkCmdResetQueryPool(commands,queryPool,0,2);vkCmdWriteTimestamp(commands,1,queryPool,0);}
     renderWorld();
     vkCmdBeginRenderPass(commands,addr(passInfo),0);
     vkCmdBindPipeline(commands,0,pipeline);
@@ -258,11 +261,12 @@ fn draw(){
     vkCmdDraw(commands,3,1,0,0);
     vkCmdEndRenderPass(commands);
     if direct {swapCopy();}else{vkCmdCopyImageToBuffer(commands,colorImage,6,read64(pixels),1,addr(region));}
+    if queryPool!=0{vkCmdWriteTimestamp(commands,8192,queryPool,1);}
     check(vkEndCommandBuffer(commands));
     check(vkQueueSubmit(queue,1,addr(submit),0));
     if direct{swapPresent();}
     if overlap{inFlight=true;slot=1-slot;dynamicBase=slot*180000;return;}
-    check(vkQueueWaitIdle(queue));
+    check(vkQueueWaitIdle(queue));readStamps();
 }
 extern fn vkDestroyShaderModule(d:i64,h:i64,a:i64);
 extern fn vkDestroyCommandPool(d:i64,h:i64,a:i64);
@@ -275,6 +279,7 @@ extern fn vkDestroyImage(d:i64,h:i64,a:i64);
 extern fn vkDestroyBuffer(d:i64,h:i64,a:i64);
 extern fn vkFreeMemory(d:i64,h:i64,a:i64);
 fn shutdownRenderer(){
+    if queryPool!=0{vkDestroyQueryPool(device,queryPool,0);queryPool=0;}
     swapClose();
     vkDestroyCommandPool(device,pool,0);
     vkDestroyPipeline(device,pipeline,0);vkDestroyPipelineLayout(device,layoutHandle,0);

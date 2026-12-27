@@ -53,8 +53,10 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("arena/menu.goose\0");
     includeFile("arena/combat.goose\0");
     includeFile("arena/foundry.goose\0");
+    includeFile("engine/metrics.goose\0");
     if game{
         includeFile("arena/goose.goose\0");
+
         includeFile("arena/main.goose\0");
     }else{includeFile("tests/audio.goose\0");includeFile("tests/physics.goose\0");}
     if fclose(out)!=0 {finish(8);}

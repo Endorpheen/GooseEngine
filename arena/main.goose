@@ -1,10 +1,3 @@
-extern fn getrusage(who:i32,data:i64)->i32;
-extern fn getpid()->i32;
-extern fn dlopen(name:i64,mode:i64)->i64;
-extern fn dlsym(lib:i64,name:i64)->i64;
-type InitFn=c_fnptr()->i32;
-type DeviceFn=c_fnptr(i64,i64)->i32;
-type ProcessFn=c_fnptr(i64,i64,i64)->i32;
 fn memoryReport(){
     let scratch=record(0);cursor+=8192;
     getrusage(0,addr(scratch));
@@ -41,7 +34,7 @@ fn main(){
         if option("GOOSE_QUALITY\0",2)<0 || option("GOOSE_QUALITY\0",2)>3{finish(19);}
         var k:i64=3;while k<=7{settings[k]=option("GOOSE_QUALITY\0",2);k+=1;}
     }
-    openSound();savedCursor=cursor;
+    openSound();if bench>0{initMetrics();}savedCursor=cursor;
     if option("GOOSE_PLAY\0",0)!=0 || (bench!=0 && shot!=1 && option("GOOSE_MENU\0",0)==0){startGame(false);}
     startGraphics();
     if shot==3{eyeX= -2.35;eyeZ= -4.81;yaw=0.48;pitch=0.054;}
@@ -97,7 +90,8 @@ fn main(){
             if wait>0.0{usleep((wait*1000000.0) as i32);}
         }
         n+=1;interval+=1;
-        if n==30{drainFrames();start=now();}
+        if n==30{drainFrames();start=now();if bench>0{startTimer();}}
+        if bench>0 && n>30{if n==bench+30{drainFrames();}tickTimer();}
         if bench>0 && n>=bench+30{running=false;}
     }
     drainFrames();
@@ -112,7 +106,7 @@ fn main(){
         logNum("Frame us %ld\n\0",(seconds*1000000.0/((n-30) as f64)) as i64);
         logNum("Hits %ld\n\0",hits);logNum("Max feet mm %ld\n\0",(apex*1000.0) as i64);
         logNum("End Z mm %ld\n\0",(eyeZ*1000.0) as i64);logNum("Yaw mrad %ld\n\0",(yaw*1000.0) as i64);
-        if bench>0{memoryReport();}
+        if bench>0{reportMetrics();memoryReport();}
     }
     saveGame();stopGraphics();closeSound();finish(0);
 }

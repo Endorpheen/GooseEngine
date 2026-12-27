@@ -101,7 +101,7 @@ fn displayShared(index:i64){
 }
 fn drainFrames(){
     if inFlight {
-        check(vkQueueWaitIdle(queue));
+        check(vkQueueWaitIdle(queue));readStamps();
         displayShared(1-slot);
         inFlight=false;previousReady=false;
     }

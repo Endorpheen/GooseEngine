@@ -1,0 +1,34 @@
+ALSA stereo 48000
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Vulkan host import / MIT-SHM
+Warmup vertices 197265
+Fixed simulation 60 Hz
+Quality 3
+Final vertices 197265
+Width 3840
+Height 2160
+Frames 300
+Elapsed us 4648474
+FPS x100 6453
+Frame us 15494
+Hits 0
+Max feet mm 0
+End Z mm -6400
+Yaw mrad 0
+CPU pct x100 6700
+GPU device pct x100 5411
+NVML samples 17
+GPU command us 6664
+Timestamp pairs 300
+p50 us 15465
+p95 us 19075
+p99 us 21815
+Worst us 28669
+Stddev us 2211
+Over 16.67 ms 65
+Peak RSS KiB 188324
+NVML graphics bytes 174424064
+ALSA frames 264000
+Dropped frames 0
