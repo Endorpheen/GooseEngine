@@ -80,13 +80,14 @@ fn shade()->i64{
     let fog=inv(ext(27,scale(distance,-0.032)));
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
     let ui=above(mode,9.5);let river=above(mode,1.5);
+    var reflected:i64[3];
     var rgb:i64[3];var i:i64=0;
     while i<3 {
         var fire:f64=1.0;var cold:f64=0.49;var sky:f64=0.059;var ice:f64=0.14;
         if i==1{fire=0.194;cold=0.71;sky=0.073;ice=0.75;}
         if i==2{fire=0.029;cold=1.0;sky=0.108;ice=1.0;}
         let src=component(21,i);
-        let base=sq(mulf(src,albedo));
+        let base=sat(sq(mulf(src,albedo)));
         let f0=blend(lit(0.042),base,metal);
         let f=blend(f0,lit(1.0),fresnel);
         let spec=mulf(mulf(distribution,vis),f);
@@ -100,7 +101,10 @@ fn shade()->i64{
             var radiance=indirect.x;if i==1{radiance=indirect.y;}if i==2{radiance=indirect.z;}
             let response=blend(blend(reflectedEnergy,sat(base),metal),sat(base),sat(scale(subf(rough,lit(0.5)),18.0)));
             let delta=mulf(response,ext2(37,radiance,lit(4.0)));
-            lighting=branchValue(blend(mulf(src,radiance),lighting,reflectedEnergy),plus(lighting,delta),transmitted);
+            let filtered=mulf(delta,inv(fog));
+            reflected[i]=branchValue(lit(0.0),branchValue(lit(0.0),filtered,hot),river);
+            lighting=branchValue(blend(mulf(src,radiance),lighting,reflectedEnergy),lighting,transmitted);
+            reflected[i]=branchValue(lit(0.0),reflected[i],transmitted);
         }
         let litColor=branchValue(scale(sq(src),2.5),lighting,hot);
         let lavaColor=scale(molten,fire);
@@ -108,6 +112,10 @@ fn shade()->i64{
         let air=plus(lit(sky),scale(haze,cold));
         rgb[i]=branchValue(src,blend(world,air,fog),ui);
         i+=1;
+    }
+    if rayMode>=2{
+        let guide=plus(normal.y,plus(scale(normal.x,0.44),scale(normal.z,0.19)));
+        save4(3100,vector(reflected[0],reflected[1],reflected[2],branchValue(lit(4.0),guide,ui)));
     }
     if inspectPass==13{return vector(indirect.x,indirect.y,indirect.z,lit(0.0));}
     if inspectPass==12{return vector(rtVisibility,rtVisibility,rtVisibility,lit(0.0));}

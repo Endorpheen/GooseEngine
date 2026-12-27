@@ -56,6 +56,7 @@ fn pushRow(index:i64)->i64{
 }
 fn shader(vertex:bool)->i64 {
     let rt=rayMode!=0 && !vertex && !firePass && !post;
+    var extra:i64=0;if rayMode>=2 && !post && !vertex{extra=1;}
     if codeBase==0{codeBase=record(0);cursor+=126208;}
     serial=64;words=0;literalCount=0;
     word(0x07230203);if rt{word(66560);}else{word(65536);}word(0);word(5120);word(0);
@@ -63,9 +64,10 @@ fn shader(vertex:bool)->i64 {
     if rt{pathCapabilities();}
     op(6,11);word(9);word(0x4c534c47);word(0x6474732e);word(0x3035342e);word(0);
     op(3,14);word(0);word(1);
-    if vertex {op(12,15);word(0);} else if rt{if shadowed(){op(13,15);}else{op(12,15);}word(4);}else {op(9,15);word(4);}
+    if vertex {op(12,15);word(0);} else if rt{if shadowed(){op(13+extra,15);}else{op(12+extra,15);}word(4);}else {op(9+extra,15);word(4);}
     word(10);word(0x6e69616d);word(0);word(11);word(12);word(13);word(18);
     if rt {word(41);word(60);word(3003);if shadowed(){word(55);}}
+    if extra==1{word(3100);}
     if vertex {word(14);word(15);word(16);} else {op(3,16);word(10);word(7);}
     if !vertex && !post && !firePass{op(3,16);word(10);word(9);}
     location(11,0);location(12,1);location(18,2);
@@ -81,6 +83,8 @@ fn shader(vertex:bool)->i64 {
         op(4,71);word(55);word(33);word(0);
     }
     if rt{pathDecorations();}
+    if extra==1{location(3100,1);}
+    if rayMode>=2 && post && !vertex{op(4,71);word(3101);word(34);word(0);op(4,71);word(3101);word(33);word(1);}
     op(2,19);word(1);op(3,33);word(2);word(1);
     op(3,22);word(3);word(32);op(4,23);word(4);word(3);word(4);
     op(4,32);word(6);word(1);word(4);op(4,32);word(8);word(3);word(4);
@@ -100,6 +104,8 @@ fn shader(vertex:bool)->i64 {
         op(4,59);word(54);word(55);word(0);
     }
     if rt{pathTypes();}
+    if extra==1{variable(3100,3);}
+    if rayMode>=2 && post && !vertex{op(4,59);word(54);word(3101);word(0);}
     let body=words;words+=4096;
     op(5,54);word(1);word(10);word(0);word(2);
     op(2,248);word(30);
@@ -123,7 +129,7 @@ fn shader(vertex:bool)->i64 {
         save4(14,pos);save4(15,22);save4(16,23);save4(18,21);
     } else {
         load4(23,18);
-        if post {save4(13,postColor());}else if firePass{save4(13,fireColor());}else{save4(13,shade());}
+        if post {save4(13,postColor());}else if firePass{save4(13,fireColor());if extra==1{save4(3100,vector(lit(0.0),lit(0.0),lit(0.0),lit(4.0)));}}else{save4(13,shade());}
     }
     op(1,253);op(1,56);
     let end=words;

@@ -33,14 +33,17 @@ fn preparePost(){
     check(vkCreateSampler(device,addr(s),0,addr(out)));sampler=read64(out);
     let sl=record(32);put(sl+20,1);linkAt(sl+24,sl+32);
     put(sl+36,1);put(sl+40,1);put(sl+44,16);
+    if rayMode>=2{put(sl+20,2);put(sl+56,1);put(sl+60,1);put(sl+64,1);put(sl+68,16);}
     check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));setLayout=read64(out);
     let dp=record(33);put(dp+20,1);put(dp+24,1);linkAt(dp+32,dp+40);put(dp+40,1);put(dp+44,1);
+    if rayMode>=2{put(dp+44,2);}
     check(vkCreateDescriptorPool(device,addr(dp),0,addr(out)));setPool=read64(out);
     let ds=record(34);wide(ds+16,setPool);put(ds+24,1);linkAt(ds+32,ds+40);wide(ds+40,setLayout);
     desc=record(0);check(vkAllocateDescriptorSets(device,addr(ds),addr(desc)));
     let wr=record(35);wide(wr+16,read64(desc));put(wr+32,1);put(wr+36,1);
     linkAt(wr+40,wr+64);wide(wr+64,sampler);wide(wr+72,radiance);put(wr+80,5);
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
+    if rayMode>=2{put(wr+24,1);wide(wr+72,read64(indirectImage));vkUpdateDescriptorSets(device,1,addr(wr),0,0);}
     post=true;targets();graphics();
 }
 fn releasePost(){
@@ -50,6 +53,7 @@ fn releasePost(){
     vkDestroyDescriptorPool(device,setPool,0);vkDestroyDescriptorSetLayout(device,setLayout,0);vkDestroySampler(device,sampler,0);
     vkDestroyFramebuffer(device,hdrFrame,0);vkDestroyRenderPass(device,hdrPass,0);
     vkDestroyImageView(device,radiance,0);
+    if rayMode>=2{vkDestroyImageView(device,read64(indirectImage),0);vkDestroyImage(device,read64(indirectImage+8),0);}
     vkDestroyImageView(device,read64(hdrTarget),0);vkDestroyImageView(device,read64(hdrDepth),0);
     vkDestroyImage(device,read64(hdrTarget+8),0);vkDestroyImage(device,read64(hdrDepth+8),0);
 }
@@ -77,6 +81,7 @@ fn postColor()->i64{
     let param=pushRow(4);let time=component(param,3);
     let px=lit(1.0/(width as f64));let py=lit(1.0/(height as f64));
     let orig=fetch(u,v);let depth=ext(4,component(orig,3));
+    var denoised=gray(lit(0.0));if rayMode>=2{denoised=filterTransport(u,v,depth,px,py);}
     let heat=scale(sat(scale(component(orig,3),-1.0)),0.85);
     let warp=mulf(mulf(px,heat),ext(13,plus(plus(scale(v,194.0),scale(time,6.0)),ext(13,scale(u,76.0)))));
     let warped=fetch(plus(u,warp),v);
@@ -122,6 +127,7 @@ fn postColor()->i64{
             light=blend(light,smooth[c],scale(contrast,0.28-0.032*(settings[7] as f64)));
         }
         if settings[5]>0 && rayMode<2 && inspectPass!=7{light=plus(light,scale(mulf(component(reflection,c),component(reflection,3)),0.19));}
+        if rayMode>=2{var bounce=denoised.x;if c==1{bounce=denoised.y;}if c==2{bounce=denoised.z;}light=plus(light,bounce);if inspectPass==14{light=bounce;}}
         let hdr=mulf(vignette,plus(mulf(light,ao),bloom[c]));
         let aces=divf(mulf(hdr,plus(scale(hdr,2.51),lit(0.03))),plus(mulf(hdr,plus(scale(hdr,2.43),lit(0.59))),lit(0.14)));
         smooth[c]=branchValue(ext(31,sat(aces)),component(orig,c),ui);

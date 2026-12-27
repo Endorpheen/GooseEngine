@@ -140,7 +140,7 @@ fn target(format:i64,usage:i64,aspect:i64)->i64 {
     let im=record(14);
     put(im+20,1);put(im+24,format);put(im+28,width);put(im+32,height);
     put(im+36,1);put(im+40,1);put(im+44,1);put(im+48,1);put(im+56,usage);
-    if format==97{put(im+40,levels);}
+    if format==97 && usage==23{put(im+40,levels);}
     let out=record(0);
     check(vkCreateImage(device,addr(im),0,addr(out)));
     let h=read64(out);
@@ -171,9 +171,16 @@ fn targets(){
     let rp=record(38);
     put(rp+20,2);linkAt(rp+24,a);put(rp+32,1);linkAt(rp+40,sub);put(rp+48,1);linkAt(rp+56,dep);
     let out=record(0);
+    if !post && rayMode>=2{
+        indirectImage=target(97,20,1);wide(views+16,read64(indirectImage));
+        memcpy(addr(a+72),addr(a),36);put(a+104,5);put(rp+20,3);
+        linkAt(sub+48,refs+16);put(refs+16,1);put(refs+20,3);put(refs+8,2);put(refs+12,2);put(sub+24,2);
+        put(dep+12,4224);put(dep+20,2080);
+    }
     check(vkCreateRenderPass(device,addr(rp),0,addr(out)));renderPass=read64(out);
     let fb=record(37);wide(fb+24,renderPass);put(fb+32,2);linkAt(fb+40,views);
     put(fb+48,width);put(fb+52,height);put(fb+56,1);
+    if !post && rayMode>=2{put(fb+32,3);}
     check(vkCreateFramebuffer(device,addr(fb),0,addr(out)));framebuffer=read64(out);
 }
 fn floatAt(o:i64,v:f64){
@@ -214,6 +221,7 @@ fn graphics(){
     put(gp+20,2);linkAt(gp+24,st);linkAt(gp+32,vi);linkAt(gp+40,ia);
     linkAt(gp+56,viewport);linkAt(gp+64,raster);linkAt(gp+72,multi);linkAt(gp+80,depth);
     linkAt(gp+88,blend);wide(gp+104,layoutHandle);wide(gp+112,renderPass);
+    if !post && !makingDepth && rayMode>=2 {put(blend+28,2);put(ba+60,15);}
     if makingDepth{put(gp+20,1);put(blend+28,0);wide(blend+32,0);}
     check(vkCreateGraphicsPipelines(device,0,1,addr(gp),0,addr(out)));
     pipeline=read64(out);
@@ -240,6 +248,7 @@ fn initRenderer(){
     put(passInfo+40,width);put(passInfo+44,height);put(passInfo+48,2);
     let clear=record(0);put(clear+16,0x3f800000);linkAt(passInfo+56,clear);
     hdrInfo=record(0);memcpy(addr(hdrInfo),addr(passInfo),64);wide(hdrInfo+16,hdrPass);wide(hdrInfo+24,hdrFrame);
+    if rayMode>=2{put(hdrInfo+48,3);}
     region=record(0);put(region+16,1);put(region+28,1);
     put(region+44,width);put(region+48,height);put(region+52,1);
     submit=record(4);put(submit+40,1);linkAt(submit+48,out);
