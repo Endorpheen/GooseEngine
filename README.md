@@ -2,6 +2,10 @@
 
 Экспериментальный 3D-движок и интерактивная арена для Linux x86-64. Исходники движка, игры, сборщика, тестов, микшера, интерфейса и генератора SPIR-V написаны на Goose. Собирается нативным Fried Goose SnowWing.
 
+![Главное меню](screenshots/menu.png)
+
+[Бой в 4K](screenshots/game-4k.png) · [Настройки](screenshots/settings.png) · [Пауза](screenshots/pause-4k.png) · [Босс](screenshots/warden.png) · [Технологии](RENDERING.md) · [Замеры и тесты](BENCHMARKS.md)
+
 ## Сборка
 
 Нужны X11 или XWayland, XRandR, Xext, ALSA, Vulkan с графической очередью, glibc и libm. Для линковки нужны соответствующие библиотеки разработки и GCC как драйвер линковщика. Генерации C нет. Компилятор не распространяется с проектом. Для скачивания требуется доступ к релизу [Fried Goose](https://github.com/Endorpheen/Fried-Goose/releases/tag/v0.3.6-preview-snowwing). Если дистрибутив уже распакован в toolchain, пропусти первую группу команд.
@@ -26,7 +30,7 @@ build/builder
 ./FriedGooseArena
 ```
 
-[Сборщик](build.goose) также запускает [проверки физики](tests/physics.goose). Версия SnowWing v0.3.6-preview сообщает Git 75723b0eb4012947f2cd6eb7116201145625759b. [Реестр ограничений и минимальные примеры](COMPILER_ISSUES.md).
+[Сборщик](build.goose) также запускает [проверки физики](tests/physics.goose) и [микшера](tests/audio.goose). Версия SnowWing v0.3.6-preview сообщает Git 75723b0eb4012947f2cd6eb7116201145625759b. [Реестр ограничений и минимальные примеры](COMPILER_ISSUES.md).
 
 ## Управление
 
