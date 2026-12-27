@@ -132,6 +132,10 @@ fn shader(vertex:bool)->i64 {
         if post {save4(13,postColor());}else if firePass{save4(13,fireColor());if extra==1{save4(3100,vector(lit(0.0),lit(0.0),lit(0.0),lit(4.0)));}}else{save4(13,shade());}
     }
     op(1,253);op(1,56);
+    return finishModule(body);
+}
+fn finishModule(body:i64)->i64{
+    var j:i64=0;
     let end=words;
     if serial>=3000 || end>31000 {finish(71);}
     words=body;j=0;

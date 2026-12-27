@@ -65,7 +65,7 @@ fn renderWorld(){
     vkCmdPushConstants(commands,hdrLayout,17,0,128,addr(matrix));
     vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
     vkCmdDraw(commands,fireStart-staticCount,1,staticCount+dynamicBase,0);
-    vkCmdDraw(commands,staticCount-3,1,3,0);
+    staticDraw();
     vkCmdBindPipeline(commands,0,firePipeline);
     if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
     vkCmdEndRenderPass(commands);

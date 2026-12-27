@@ -121,7 +121,7 @@ fn main(){
         logNum("Boss attacks %ld\n\0",attackCount);logNum("Damage events %ld\n\0",hurtCount);logNum("Player health %ld\n\0",health);logNum("Phase %ld\n\0",phase);
         logNum("Hits %ld\n\0",hits);logNum("Max feet mm %ld\n\0",(apex*1000.0) as i64);
         logNum("End Z mm %ld\n\0",(eyeZ*1000.0) as i64);logNum("Yaw mrad %ld\n\0",(yaw*1000.0) as i64);
-        if bench>0{reportMetrics();memoryReport();}
+        if bench>0{reportMetrics();packetStats();memoryReport();}
     }
     saveGame();stopGraphics();stopWorker();closeSound();finish(0);
 }

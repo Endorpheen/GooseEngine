@@ -1,0 +1,163 @@
+// Fixed pages of complete triangles. One compute invocation owns each command.
+extern fn vkCreateComputePipelines(a:i64,b:i64,c:i64,d:i64,e:i64,f:i64)->i32;
+extern fn vkCmdDispatch(a:i64,b:i64,c:i64,d:i64);
+extern fn vkCmdDrawIndirect(a:i64,b:i64,c:i64,d:i64,e:i64);
+extern fn vkGetPhysicalDeviceFeatures(a:i64,b:i64);
+var indirect:bool=false;
+var packetCount:i64=0;
+var commandsBuffer:i64=0;
+var commandMap:i64=0;
+var packets:i64=0;
+var cullLayout:i64=0;
+var cullPipeline:i64=0;
+var cullSet:i64=0;
+var cullSetLayout:i64=0;
+var cullPool:i64=0;
+var cullBarrier:i64=0;
+fn enableIndirect(dc:i64,physical:i64,compute:bool){
+    let features=record(0);vkGetPhysicalDeviceFeatures(physical,addr(features));
+    indirect=option("GOOSE_INDIRECT\0",1)!=0 && get(features+36)!=0 && compute;
+    if indirect {let used=record(0);put(used+36,1);linkAt(dc+64,used);}
+}
+fn boundPacket(first:i64,n:i64,info:i64){
+    let ptr=unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(data[0])) as i64;
+    memcpy(ptr,vertexMap+48*first,n*48);
+    let stream=data[..];
+    var lo:f64[3];var hi:f64[3];var i:i64=0;
+    while i<3 {lo[i]=100000.0;hi[i]= -100000.0;i+=1;}
+    i=0;
+    while i<n{
+        var k:i64=0;
+        while k<3{
+            let value=stream[i*12+k] as f64;
+            if value<lo[k]{lo[k]=value;}if value>hi[k]{hi[k]=value;}k+=1;
+        }
+        i+=1;
+    }
+    var r:f64=0.0;i=0;
+    while i<3{
+        floatAt(info+4*i,(lo[i]+hi[i])*0.5);
+        let half=(hi[i]-lo[i])*0.5;r+=half*half;i+=1;
+    }
+    floatAt(info+12,sqrt(r)+0.01);
+}
+fn packetShader()->i64{
+    serial=64;words=0;literalCount=0;
+    word(0x07230203);word(66304);word(0);word(5120);word(0);
+    op(2,17);word(1);
+    op(6,11);word(9);word(0x4c534c47);word(0x6474732e);word(0x3035342e);word(0);
+    op(3,14);word(0);word(1);
+    op(6,15);word(5);word(10);word(0x6e69616d);word(0);word(14);
+    op(6,16);word(10);word(17);word(64);word(1);word(1);
+    op(4,71);word(14);word(11);word(28);
+    op(3,71);word(38);word(2);
+    var i:i64=0;
+    while i<4{op(5,72);word(38);word(i);word(35);word(16*i);i+=1;}
+    i=0;
+    while i<2{
+        let id=20+i*6;
+        op(4,71);word(id);word(6);word(16);op(3,71);word(id+1);word(2);
+        op(5,72);word(id+1);word(0);word(35);word(0);
+        op(4,71);word(id+3);word(34);word(0);op(4,71);word(id+3);word(33);word(i);i+=1;
+    }
+    op(2,19);word(1);op(3,33);word(2);word(1);
+    op(3,22);word(3);word(32);op(4,23);word(4);word(3);word(4);
+    op(2,20);word(17);op(4,21);word(42);word(32);word(0);
+    op(4,23);word(11);word(42);word(3);op(4,23);word(12);word(42);word(4);
+    op(4,32);word(13);word(1);word(11);op(4,59);word(13);word(14);word(1);
+    op(6,30);word(38);word(4);word(4);word(4);word(4);
+    op(4,32);word(39);word(9);word(38);op(4,32);word(40);word(9);word(4);
+    op(4,59);word(39);word(41);word(9);
+    i=0;while i<4{op(4,43);word(42);word(43+i);word(i);i+=1;}
+    i=0;
+    while i<2{
+        let id=20+i*6;
+        op(3,29);word(id);if i==0{word(4);}else{word(12);}
+        op(3,30);word(id+1);word(id);op(4,32);word(id+2);word(12);word(id+1);
+        op(4,59);word(id+2);word(id+3);word(12);i+=1;
+    }
+    op(4,32);word(33);word(12);word(4);op(4,32);word(34);word(12);word(42);
+    let body=words;words+=4096;
+    op(5,54);word(1);word(10);word(0);word(2);op(2,248);word(35);
+    op(4,61);word(11);word(36);word(14);
+    op(5,81);word(42);word(37);word(36);word(0);
+    op(6,65);word(33);word(50);word(23);word(43);word(37);load4(51,50);
+    let center=vector(component(51,0),component(51,1),component(51,2),lit(1.0));
+    let radius=component(51,3);
+    var coord:i64[4];i=0;
+    while i<4{
+        let row=pushRow(i);let id=fresh();op(5,148);word(3);word(id);word(row);word(center);
+        coord[i]=id;i+=1;
+    }
+    let extent=ext2(40,ext(4,coord[0]),ext(4,coord[1]));
+    let visible=above(subf(plus(coord[3],scale(radius,2.1)),extent),0.0);
+    op(6,169);word(42);word(52);word(visible);word(44);word(43);
+    op(7,65);word(34);word(53);word(29);word(43);word(37);word(44);
+    save4(53,52);op(1,253);op(1,56);
+    return finishModule(body);
+}
+fn prepareIndirect(){
+    if !indirect{return;}
+    packetCount=(staticCount-3+191)/192;
+    let size=((packetCount+63)/64)*1024;
+    commandsBuffer=buffer(size,288);commandMap=bindResource(read64(commandsBuffer),false);
+    packets=buffer(size,32);let p=bindResource(read64(packets),false);
+    memset(commandMap,0,size);memset(p,0,size);
+    let entry=record(0);var i:i64=0;
+    while i<packetCount{
+        let first=3+i*192;
+        var count=staticCount-first;if count>192{count=192;}
+        boundPacket(first,count,entry);
+        memcpy(p+i*16,addr(entry),16);
+        put(entry,count);put(entry+4,1);put(entry+8,first);put(entry+12,0);
+        memcpy(commandMap+i*16,addr(entry),16);i+=1;
+    }
+    let out=record(0);let sl=record(32);put(sl+20,2);linkAt(sl+24,sl+32);
+    i=0;while i<2{let b=sl+32+i*24;put(b,i);put(b+4,7);put(b+8,1);put(b+12,32);i+=1;}
+    check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));cullSetLayout=read64(out);
+    let dp=record(33);put(dp+20,1);put(dp+24,1);linkAt(dp+32,dp+40);put(dp+40,7);put(dp+44,2);
+    check(vkCreateDescriptorPool(device,addr(dp),0,addr(out)));cullPool=read64(out);
+    let ds=record(34);wide(ds+16,cullPool);put(ds+24,1);linkAt(ds+32,ds+40);wide(ds+40,cullSetLayout);
+    cullSet=record(0);check(vkAllocateDescriptorSets(device,addr(ds),addr(cullSet)));
+    i=0;while i<2{
+        let wr=record(35);wide(wr+16,read64(cullSet));put(wr+24,i);put(wr+32,1);put(wr+36,7);
+        linkAt(wr+48,wr+64);wide(wr+64,read64(packets));if i==1{wide(wr+64,read64(commandsBuffer));}
+        wide(wr+80,size);vkUpdateDescriptorSets(device,1,addr(wr),0,0);i+=1;
+    }
+    let layout=record(30);put(layout+20,1);linkAt(layout+24,ds+40);
+    put(layout+32,1);linkAt(layout+40,layout+48);put(layout+48,32);put(layout+56,64);
+    check(vkCreatePipelineLayout(device,addr(layout),0,addr(out)));cullLayout=read64(out);
+    let module=packetShader();let cp=record(29);put(cp+24,18);put(cp+44,32);
+    wide(cp+48,module);wide(cp+56,cs("main\0"));wide(cp+72,cullLayout);
+    check(vkCreateComputePipelines(device,0,1,addr(cp),0,addr(out)));cullPipeline=read64(out);
+    vkDestroyShaderModule(device,module,0);
+    cullBarrier=record(46);put(cullBarrier+16,64);put(cullBarrier+20,1);
+    logNum("GPU draw packets %ld\n\0",packetCount);
+}
+fn cullScene(){
+    if !indirect{return;}
+    vkCmdBindPipeline(commands,1,cullPipeline);
+    vkCmdBindDescriptorSets(commands,1,cullLayout,0,1,addr(cullSet),0,0);
+    vkCmdPushConstants(commands,cullLayout,32,0,64,addr(matrix));
+    vkCmdDispatch(commands,(packetCount+63)/64,1,1);
+    vkCmdPipelineBarrier(commands,2048,2,0,1,addr(cullBarrier),0,0,0,0);
+}
+fn staticDraw(){
+    if indirect{vkCmdDrawIndirect(commands,read64(commandsBuffer),0,packetCount,16);}
+    else{vkCmdDraw(commands,staticCount-3,1,3,0);}
+}
+fn closeIndirect(){
+    if !indirect{return;}
+    vkDestroyPipeline(device,cullPipeline,0);vkDestroyPipelineLayout(device,cullLayout,0);
+    vkDestroyDescriptorPool(device,cullPool,0);vkDestroyDescriptorSetLayout(device,cullSetLayout,0);
+    vkDestroyBuffer(device,read64(packets),0);vkDestroyBuffer(device,read64(commandsBuffer),0);
+}
+fn packetStats(){
+    if !indirect{return;}
+    let readback=record(0);var i:i64=0;var shown:i64=0;
+    while i<packetCount{
+        memcpy(addr(readback),commandMap+i*16,16);
+        if get(readback+4)>0{shown+=1;}i+=1;
+    }
+    logNum("Visible packets %ld\n\0",shown);
+}

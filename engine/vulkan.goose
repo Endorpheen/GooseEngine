@@ -89,6 +89,7 @@ fn gpu()->i64 {
     let q=record(2);
     put(q+20,family);put(q+24,1);linkAt(q+32,q+48);put(q+48,0x3f800000);
     let dc=record(3);
+    enableIndirect(dc,physical,(get(props+family*24)&2)!=0);
     put(dc+20,1);linkAt(dc+24,q);
     deviceExtensions(dc,physical,family);adapter=physical;
     enableShared(dc,physical);
@@ -238,6 +239,7 @@ fn initRenderer(){
     outputBuffer();
     countV=0;buffered=0;total=0;foundry();bakeNavigation();accelerationInit();
     preparePost();
+    prepareIndirect();
     let cp=record(39);put(cp+16,2);put(cp+20,family);
     let out=record(0);
     check(vkCreateCommandPool(device,addr(cp),0,addr(out)));pool=read64(out);
@@ -268,6 +270,7 @@ fn draw(){
     check(vkBeginCommandBuffer(commands,addr(beginInfo)));
     if queryPool!=0{vkCmdResetQueryPool(commands,queryPool,0,2);vkCmdWriteTimestamp(commands,1,queryPool,0);}
     rebuildAcceleration();
+    cullScene();
     renderShadow();
     renderWorld();
     makePyramid();
@@ -303,6 +306,7 @@ fn shutdownRenderer(){
     vkDestroyCommandPool(device,pool,0);
     vkDestroyPipeline(device,pipeline,0);vkDestroyPipelineLayout(device,layoutHandle,0);
     releasePost();
+    closeIndirect();
     releaseAcceleration();
     vkDestroyFramebuffer(device,framebuffer,0);vkDestroyRenderPass(device,renderPass,0);
     vkDestroyImageView(device,read64(colorTarget),0);vkDestroyImageView(device,read64(depthTarget),0);
