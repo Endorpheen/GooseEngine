@@ -52,3 +52,13 @@ toolchain/fried-goose --threads 1 --emit-native-obj build/slice_write.o tests/sl
 ```
 
 The operation should either update a mutable element or produce an earlier diagnostic if unsupported. The native backend reports “native IR nested assignment requires writable addressable storage”, followed by a function verification failure. Read through the slice and write through the original array.
+
+## FG-GE-008 · Misleading field-order diagnostic
+
+Fried Goose v0.3.6-preview SnowWing, revision `75723b0eb4012947f2cd6eb7116201145625759b`. [Minimal record initializer](../../tests/record_order.goose).
+
+```sh
+toolchain/fried-goose --threads 1 --check tests/record_order.goose
+```
+
+The example supplies both fields, in reverse order. The compiler reports “missing field 'left'” even though the initializer contains `left:1`. The current language requires declaration order. The issue is the diagnostic, which should identify the unexpected order. Reordering the named fields to `Pair{left:1,right:2}` works.
