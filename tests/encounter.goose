@@ -57,7 +57,6 @@ fn testEncounter(){
     if reserve!=17 || health!=56 || bossHP!=36 || actors[0].x!=4.2 || actors[0].z!=8.0 || pickupTimer[2]!=6.0{finish(81);}
     puts(cs("PASS checkpoint preserves boss, supplies and reserve\0"));
 }
-extern fn atan2(y:f64,x:f64)->f64;
 // Exercise the full fight using the same movement, collision and reload logic.
 fn fightSequence(){
     bossOnly=true;bench=1;settings[16]=25;settings[17]=39;settings[18]=38;settings[19]=40;settings[20]=65;settings[21]=37;

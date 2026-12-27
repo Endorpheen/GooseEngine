@@ -26,6 +26,8 @@ fn main(){
     if bench<0{finish(19);}
     let shot=option("GOOSE_SHOT\0",0);
     let sequence=(option("GOOSE_FIXED\0",0)!=0 && bench>0) || shot==9;
+    let replay=sequence && option("GOOSE_REPLAY\0",0)!=0;
+    let grabFrame=option("GOOSE_SNAPSHOT\0",-1);
     if shot!=0 {batch=1;}
     if batch!=0 && bench==0{bench=100;}
     loadSettings();fontInit();
@@ -74,6 +76,7 @@ fn main(){
             eyeX= -0.12+0.1*cos(ambient*0.21);eyeZ= -6.13;eyeY=1.72+sin(ambient*0.31)*0.09;
             animate(ambient);
         }else if page==0{
+            if replay{recordedInput();}
             var remaining=delta;
             while remaining>0.0 && page==0{
                 let dt=minf(remaining,0.008);
@@ -100,6 +103,7 @@ fn main(){
         }
         present();completeMix();
         mark(6);
+        if sequence && batch!=0 && n==grabFrame{capture("build/replay.bmp\0");}
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if (shot!=0 && shot!=9 && n==0) || (shot==9 && n==88){
             running=false;
@@ -141,6 +145,7 @@ fn main(){
         logNum("Elapsed us %ld\n\0",(seconds*1000000.0) as i64);
         logNum("FPS x100 %ld\n\0",((n-30) as f64*100.0/seconds) as i64);
         logNum("Frame us %ld\n\0",(seconds*1000000.0/((n-30) as f64)) as i64);
+        logNum("Shots fired %ld\n\0",projectilesFired);logNum("Active weapon %ld\n\0",equipped+1);logNum("Armor absorbed %ld\n\0",armorBlocks);logNum("Warden HP %ld\n\0",bossHP);
         logNum("Pelicans killed %ld\n\0",killed);logNum("Pelican bites %ld\n\0",bites);logNum("Wave %ld\n\0",waveNo);
         logNum("Boss attacks %ld\n\0",attackCount);logNum("Damage events %ld\n\0",hurtCount);logNum("Player health %ld\n\0",health);logNum("Phase %ld\n\0",phase);
         logNum("Hits %ld\n\0",hits);logNum("Max feet mm %ld\n\0",(apex*1000.0) as i64);

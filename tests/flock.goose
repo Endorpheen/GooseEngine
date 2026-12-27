@@ -1,16 +1,3 @@
-fn aimHunter()->i64{
-    var distance:f64=1000.0;var index:i64= -1;var i:i64=0;
-    while i<5{
-        let h=flock[..][i];i+=1;
-        if h.hp<=0{continue;}
-        let x=h.x-eyeX;let z=h.z-eyeZ;let y=h.y-eyeY;
-        let d=sqrt(x*x+z*z);
-        if d<distance && cast(eyeX,eyeY,eyeZ,x,y,z,0.058)>=1.0 {
-            index=i-1;distance=d;yaw=atan2(x,z);pitch=atan2(y,d);
-        }
-    }
-    return index;
-}
 fn tryWaves(period:f64){
     bossOnly=false;bench=1;startGame(false);spawnPeriod=period;
     var i:i64=0;var seen:i64=0;var peak:i64=0;var arrival:bool=false;
@@ -60,4 +47,21 @@ fn testUtilities(){
     hurt(30);if health!=90 || armor!=25{finish(109);}
     damage=0.0;hurt(60);if health!=55 || armor!=0{finish(110);}
     puts(cs("PASS armor pickup, absorption and depletion\0"));
+}
+fn testCampaign(){
+    bossOnly=false;bench=1;startGame(false);
+    var n:i64=0;
+    while n<2400 && page==0{
+        recordedInput();
+        var remaining=1.0/60.0;
+        while remaining>0.0 && page==0{
+            let dt=minf(0.008,remaining);matchTime+=dt;combat(dt);remaining-=dt;
+        }
+        n+=1;
+    }
+    logNum("Campaign frames %ld\n\0",n);logNum("Campaign pelicans %ld\n\0",killed);
+    logNum("Campaign hits %ld\n\0",hits);logNum("Campaign health %ld\n\0",health);
+    logNum("Campaign shots %ld\n\0",projectilesFired);
+    if killed!=12 || page!=7 || bossHP!=0 || phase!=3 || health<=0{finish(132);}
+    puts(cs("PASS full encounter from first spawn through Warden defeat\0"));
 }

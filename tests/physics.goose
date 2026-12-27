@@ -54,5 +54,6 @@ fn main(){
     testUtilities();
     testArsenal();
     testStory();
+    testCampaign();
     finish(0);
 }
