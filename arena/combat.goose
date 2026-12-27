@@ -12,8 +12,11 @@ fn explodeAt(x:f64,y:f64,z:f64,hit:bool){
 }
 fn combat(dt:f64){
     let before=grounded;
+    let prevX=eyeX;let prevZ=eyeZ;
     let forward=axis(settings[16],settings[17]);let right=axis(settings[19],settings[18]);
     movePlayer(dt,forward,right,keys[settings[20]]);
+    let dx=eyeX-actors[0].x;let dz=eyeZ-actors[0].z;
+    if dx*dx+dz*dz<1.6 && absf(eyeY-actors[0].y)<1.9{eyeX=prevX;eyeZ=prevZ;}
     if before && !grounded && vy>0.0 {soundAt(5,eyeX,feet,eyeZ,0.96);}
     if !before && grounded{soundAt(6,eyeX,feet,eyeZ,0.95);}
     stepTimer-=dt;
@@ -22,15 +25,12 @@ fn combat(dt:f64){
         soundAt(k,eyeX,feet,eyeZ,0.75);stepTimer=0.32;
     }
     blastTime-=dt;damage-=dt;
-    if reloadTime>0.0{reloadTime-=dt;if reloadTime<=0.0{ammo=36;}}
+    if reloadTime>0.0{reloadTime-=dt;if reloadTime<=0.0{var rounds=36-ammo;if reserve<rounds{rounds=reserve;}ammo+=rounds;reserve-=rounds;}}
     let fire=(trigger || pressed || keys[settings[21]]) && ammo>0 && reloadTime<=0.0;
     updateActors(dt,fire);pressed=false;
-    if ammo==0 && reloadTime<=0.0{reloadTime=1.1;}
-    let dx=eyeX-actors[0].x;let dz=eyeZ-actors[0].z;
-    if damage<=0.0 && (feet< -0.22 || dx*dx+dz*dz<1.38){
-        health-=10;damage=0.69;soundAt(10,eyeX,eyeY,eyeZ,1.0);
-        if health<=0{health=0;active=false;showPage(6);}
-    }
+    if ammo==0 && reserve>0 && reloadTime<=0.0{reloadTime=1.1;}
+    service(dt);bossTick(dt);
+    if feet< -0.22 {hurt(11);}
 }
 fn weapon(t:f64){
     let kick=maxf(0.0,cooldown/0.18);
@@ -39,7 +39,6 @@ fn weapon(t:f64){
     syaw=sin(yaw);cyaw=cos(yaw);spitch=sin(pitch);cpitch=cos(pitch);
     localX=0.357+0.006*sin(t*2.7);localY= -0.361+0.006*sin(t*3.2)-0.25*load+kick*kick*0.032;
     localZ=0.074-0.068*kick*kick+load*0.042;
-    let cyan=0.76+sin(7.0*t)*0.13;
     receiver();
     if kick>0.63{
         let flash=(kick-0.63)*0.48;
@@ -67,6 +66,7 @@ fn detonation(t:f64){
             i+=1;
         }
     }
+    if state==2{power=2.3;x=eyePosX[1];y=eyePosY[1];z=eyePosZ[1];}
     floatAt(matrix+96,x);floatAt(matrix+100,y);floatAt(matrix+104,z);floatAt(matrix+108,power);
     if page==0 && inspectPass!=10{weapon(t);}
 }

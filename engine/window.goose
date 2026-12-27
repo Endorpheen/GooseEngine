@@ -180,7 +180,7 @@ fn startGraphics(){
         preferWSI=option("GOOSE_WSI\0",autoMode)!=0;
         if !preferWSI {width=displayW;height=displayH;}
     }
-    initRenderer();matrix=record(0);countV=0;buffered=0;total=0;foundry();
+    initRenderer();matrix=record(0);countV=0;buffered=0;total=0;foundry();bakeNavigation();
     if display!=0 && !direct && !shared{
         puts(cs("XPutImage fallback\0"));
         imageHandle=XCreateImage(display,XDefaultVisual(display,screen),XDefaultDepth(display,screen),2,0,pixelMap,width,height,32,width*4);

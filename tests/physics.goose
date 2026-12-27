@@ -39,5 +39,6 @@ fn main(){
     i=0;while i<573{movePlayer(0.008,0.0,-1.0,false);i+=1;}
     if eyeX> -25.0 || absf(feet-3.6)>0.001{finish(53);}
     puts(cs("PASS west stairs and opposite bridge\0"));
+    testEncounter();
     finish(0);
 }

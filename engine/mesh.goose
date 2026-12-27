@@ -41,10 +41,14 @@ fn material(r:f64,g:f64,b:f64,texture:f64){red=r;green=g;blue=b;grain=texture;}
 var localMesh:bool=false;
 var localX:f64=0.0;var localY:f64=0.0;var localZ:f64=0.0;
 var syaw:f64=0.0;var cyaw:f64=1.0;var cpitch:f64=1.0;var spitch:f64=0.0;
+var modelOn:bool=false;var originX:f64=0.0;var originZ:f64=0.0;var rotC:f64=1.0;var rotS:f64=0.0;
+fn modelX(x:f64,z:f64)->f64{return originX+rotC*(x-originX)-rotS*(z-originZ);}
+fn modelZ(x:f64,z:f64)->f64{return originZ+rotS*(x-originX)+rotC*(z-originZ);}
 fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
     if buffered==4096{flushMesh();}
     let i=buffered*12;
     data[i]=x as f32;data[i+1]=y as f32;data[i+2]=z as f32;data[i+3]=1.0;
+    if modelOn{data[i]=modelX(x,z) as f32;data[i+2]=modelZ(x,z) as f32;}
     if localMesh{
         let lx=x+localX-z*0.16;let ly=y+localY+z*0.074;let lz=z+localZ;
         let horizontal=lz*cpitch-ly*spitch;
@@ -86,6 +90,7 @@ fn curved(x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
     let i=buffered*12;let inv=1.0/sqrt(nx*nx+ny*ny+nz*nz+0.000000001);
     point(x,y,z,0.0,0.0,0.86);
     data[i+7]=(nz*inv) as f32;data[i+8]=(nx*inv) as f32;data[i+9]=(ny*inv) as f32;data[i+11]= -1.0;
+    if modelOn{data[i+8]=((nx*rotC-nz*rotS)*inv) as f32;data[i+7]=((nx*rotS+nz*rotC)*inv) as f32;}
 }
 fn oval(x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
     var j:i64=0;

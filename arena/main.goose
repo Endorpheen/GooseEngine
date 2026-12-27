@@ -55,14 +55,16 @@ fn main(){
         if wing<=0.0{soundAt(7,actors[0].x,1.8,actors[0].z,2.6);wing=1.5;}
         if bubble<=0.0{soundAt(11,3.55*cos(ambient*2.7),0.0,eyeZ+sin(ambient)*3.0,0.28);bubble=0.47+0.19*sin(ambient*3.0);}
         if !active && page!=0{
-            yaw=0.189+0.058*sin(ambient*0.23);pitch=0.073;
-            eyeX= -3.61+0.12*cos(ambient*0.21);eyeZ= -5.42;eyeY=1.72+sin(ambient*0.31)*0.09;
+            rotS=0.0;rotC=1.0;armSpan=1.0;state=0;
+            yaw= -0.366+0.038*sin(ambient*0.23);pitch=0.073;
+            eyeX= -0.12+0.1*cos(ambient*0.21);eyeZ= -6.13;eyeY=1.72+sin(ambient*0.31)*0.09;
             animate(ambient);
         }else if page==0{
             var remaining=delta;
             while remaining>0.0 && page==0{
                 let dt=minf(remaining,0.008);
-                matchTime+=dt;animate(matchTime);
+                matchTime+=dt;
+                if shot!=0{animate(matchTime);}
                 if shot==0{combat(dt);}
                 remaining-=dt;
             }
@@ -109,6 +111,7 @@ fn main(){
         logNum("Elapsed us %ld\n\0",(seconds*1000000.0) as i64);
         logNum("FPS x100 %ld\n\0",((n-30) as f64*100.0/seconds) as i64);
         logNum("Frame us %ld\n\0",(seconds*1000000.0/((n-30) as f64)) as i64);
+        logNum("Boss attacks %ld\n\0",attackCount);logNum("Damage events %ld\n\0",hurtCount);logNum("Player health %ld\n\0",health);logNum("Phase %ld\n\0",phase);
         logNum("Hits %ld\n\0",hits);logNum("Max feet mm %ld\n\0",(apex*1000.0) as i64);
         logNum("End Z mm %ld\n\0",(eyeZ*1000.0) as i64);logNum("Yaw mrad %ld\n\0",(yaw*1000.0) as i64);
         if bench>0{reportMetrics();memoryReport();}

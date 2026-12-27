@@ -40,7 +40,7 @@ fn emitFlame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64){
 fn wings(x:f64,y:f64,z:f64,t:f64){
     var side:f64= -1.0;
     while side<=1.0{
-        let wave=sin(t*4.2+side*0.13)*0.38;
+        var wave=sin(t*4.2+side*0.13)*0.38;if state==3{wave+=0.71;}if state==4{wave-=1.12;}
         var layer:i64=0;
         while layer<4{
             let a=layer as f64;
@@ -49,7 +49,7 @@ fn wings(x:f64,y:f64,z:f64,t:f64){
                 let s=(i as f64)/18.0;
                 let b=0.73+s*0.33;
                 let noiseA=noise(s,a);
-                let out=(2.73+0.91*sin(s*2.9)+0.36*noiseA)*(1.0-a*0.158);
+                let out=armSpan*(2.73+0.91*sin(s*2.9)+0.36*noiseA)*(1.0-a*0.158);
                 let hl=0.32+0.63*noiseA;
                 let lift=(0.06+2.57*s+wave*b+0.17*noiseA)*(1.0-a*0.144);
                 let root=0.23+0.48*s;
@@ -180,7 +180,9 @@ fn bird(t:f64){
 }
 fn effects(t:f64){
     countV=staticCount;
-    bird(t);
+    originX=actors[0].x;originZ=actors[0].z;modelOn=true;
+    bird(t);modelOn=false;
+    if active{attacks(t);supplies(t);}
     forgeWheel(0.0,3.7,11.0,1.36,t*0.18);
     var i:i64=1;
     while i<64{
@@ -212,6 +214,7 @@ struct Plume {x:f64,y:f64,z:f64,r:f64,h:f64,b:f64}
 var plumes:Plume[256];
 var plumeCount:i64=0;
 fn flame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64){
+    if modelOn && plumeCount<256{plumes[plumeCount]=Plume{x:modelX(x,z),y:y,z:modelZ(x,z),r:r,h:h,b:bend};plumeCount+=1;return;}
     if plumeCount<256{plumes[plumeCount]=Plume{x:x,y:y,z:z,r:r,h:h,b:bend};plumeCount+=1;}
 }
 fn flushFire(){

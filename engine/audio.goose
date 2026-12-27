@@ -46,6 +46,7 @@ fn soundAt(kind:i64,x:f64,y:f64,z:f64,gain:f64){
     if kind==7 {span=21120;}
     if kind==9 {span=4700;}
     if kind==11 {span=29000;}
+    if kind==12{span=33600;}if kind==13{span=20600;}
     let i=voiceNext;voiceNext=(voiceNext+1)%32;
     voices[i]=Voice{kind:kind,x:x,y:y,z:z,volume:gain,age:0,span:span,l:0.0,r:0.0};
 }
@@ -68,6 +69,9 @@ fn voiceSample(k:i64,t:f64,p:f64,n:f64)->f64{
     }
     if k==9{return e*(sin(4300.0*t)+0.34*sin(7600.0*t));}
     if k==10{return e*(sin(1800.0*t+39.0*sin(44.0*t))+0.41*n);}
+    if k==12{return sin(960.0*t+5930.0*t*t)*sin(3.14159265*p)*0.66;}
+    if k==13{return e*(0.62*sin(4100.0*t+14.0*sin(149.0*t))+sin(277.0*t)+0.4*n);}
+    if k==14{return e*(sin(1980.0*t)+0.59*sin(2970.0*t));}
     if k==11{return e*(sin(580.0*t+32.0*sin(7.0*t))+0.58*filterA);}
     return e*n;
 }

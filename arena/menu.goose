@@ -55,6 +55,7 @@ fn saveGame(){
 fn startGame(resume:bool){
     if !resume || !active{
         var i:i64=0;while i<64 {actors[i].life=0.0;i+=1;}
+        resetBoss();
         hits=0;health=100;ammo=36;bossHP=60;matchTime=0.0;damage=0.0;reloadTime=0.0;
         vy=0.0;feet=0.0;eyeX=0.0;eyeY=1.72;eyeZ= -6.4;pitch=0.05;yaw=0.0;cooldown=0.0;
         if resume && canResume{
@@ -135,7 +136,7 @@ fn keyAction(k:i64){
     }
     if page==0 {
         if k==9 {showPage(2);}
-        if k==settings[22] && ammo<36 && reloadTime<=0.0{reloadTime=0.84;soundAt(9,eyeX,eyeY,eyeZ,1.0);}
+        if k==settings[22] && reserve>0 && ammo<36 && reloadTime<=0.0{reloadTime=0.84;soundAt(9,eyeX,eyeY,eyeZ,1.0);}
         return;
     }
     if k==9 {if page>=6{showPage(1);}else{backMenu();}return;}
@@ -253,13 +254,18 @@ fn interface(t:f64){
         rect(56,786,259,74,0x0d1118);rect(1285,786,259,74,0x0d1118);
         labelAt(74,801,"HEALTH",2,0xf87e4c);number(276,799,health,5,0xfff1de);
         meter(74,841,219,health,100,0xff592c);
-        labelAt(1302,801,"PLASMA",2,0x67e6ec);number(1500,799,ammo,5,0xfff1de);meter(1302,841,219,ammo,36,0x67e6ec);
+        labelAt(1302,801,"RES",2,0x67e6ec);number(1391,801,reserve,2,0xffe6c6);number(1500,799,ammo,5,0xfff1de);meter(1302,841,219,ammo,36,0x67e6ec);
         rect(577,41,446,42,0x0d1118);labelAt(688,51,"THE CINDER WARDEN",2,0xffc48d);
         meter(577,76,446,bossHP,60,0xe44927);
         var col:i64=0xfff1cd;if actors[0].life>0.17{col=0xff4a20;}
         rect(784,449,9,2,col);rect(807,449,9,2,col);rect(799,434,2,9,col);rect(799,457,2,9,col);
         if actors[0].life>0.17 {labelAt(781,480,"HIT",2,col);}
         if reloadTime>0.0{labelAt(758,526,"RELOAD",2,0x6eedff);}
+        if ammo==0 && reserve==0{labelAt(656,531,"FIND AMMO / GOLD CELLS",2,0xffcd6b);}
+        if picked>0.0{if pickedKind==1{labelAt(721,699,"HEALTH UP",3,0x63ffe4);}else{labelAt(730,699,"AMMO UP",3,0xffce44);}}
+        number(978,51,phase,2,0xff712a);
+        if state==1{labelAt(672,136,"BEAM / STRAFE",3,0xff8437);}
+        if state==3{labelAt(674,136,"SLAM / EVADE",3,0xff5726);}
         if damage>0.0{rect(0,0,1600,7,0xff370e);rect(0,893,1600,7,0xff370e);}
         if settings[12]==1 && fpsValue>0{
             rect(35,42,236,36,0x0d1118);number(88,53,fpsValue,2,0xffdfb8);labelAt(111,53,"FPS",2,0xffdfb8);
