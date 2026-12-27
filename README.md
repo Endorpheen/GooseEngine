@@ -6,6 +6,8 @@ Goose Engine is an experimental Vulkan 3D engine for Linux x86-64. Its demo, Fri
 
 The development build adds [English narration](docs/game/VOICE.md), a rebuilt apartment, articulated plumage and frame-time profiling. See [Stage 5 measurements and scene comparisons](docs/engineering/STAGE5.md). The v0.4.0 download predates these changes.
 
+[Explore the east baths, moving reflections and underwater rendering](docs/engineering/BATHS.md)
+
 [Rendering](docs/engineering/RENDERING.md) · [Compiler issues](docs/engineering/COMPILER_ISSUES.md) · [Stage 1 prototype](docs/history/STAGE1.md) · [Stage 2 benchmarks](docs/history/BENCHMARKS.md) · [Stage 3 tests and benchmarks](docs/engineering/STAGE3.md)
 
 [Download v0.4.0 for Linux x86-64](https://github.com/Endorpheen/GooseEngine/releases/tag/v0.4.0) · [Run and build](docs/release/RUN-AND-BUILD.txt) · [Field guide](docs/game/CRUCIBLE.md) · [Stage 4 results](docs/engineering/STAGE4.md)
