@@ -32,3 +32,75 @@ fn combat(dt:f64){
         if health<=0{health=0;active=false;showPage(6);}
     }
 }
+fn weapon(t:f64){
+    let kick=maxf(0.0,cooldown/0.18);
+    let load=sin(reloadTime*3.74);
+    localMesh=true;
+    syaw=sin(yaw);cyaw=cos(yaw);spitch=sin(pitch);cpitch=cos(pitch);
+    localX=0.357+0.006*sin(t*2.7);localY= -0.361+0.006*sin(t*3.2)-0.25*load+kick*kick*0.032;
+    localZ=0.074-0.068*kick*kick+load*0.042;
+    let cyan=0.76+sin(7.0*t)*0.13;
+    material(0.245,0.28,0.34,0.29);
+    sleeve(0.0,0.0,0.28,0.143,0.0,-0.01,12);
+    sleeve(0.0,0.0,0.28,0.143,0.107,0.34,12);
+    sleeve(0.0,0.0,0.62,0.107,0.076,0.31,16);
+    material(0.058,0.078,0.1,0.45);
+    box(0.0,-0.076,0.53,0.27,0.16,0.49);
+    var i:i64=0;
+    while i<9{
+        let z=0.37+(i as f64)*0.067;
+        let r=0.153-(i as f64)*0.006;
+        material(0.34,0.405,0.49,0.39);
+        sleeve(0.0,0.0,z,r-0.022,r,0.009,12);
+        iron();sleeve(0.0,0.0,z+0.009,r,r,0.029,12);
+        material(0.074,cyan,1.58,0.02);
+        sleeve(0.0,0.0,z+0.039,r,r-0.025,0.007,12);i+=1;
+    }
+    var side:f64= -1.0;
+    while side<=1.0{
+        material(0.51,0.25,0.085,0.39);
+        box(side*0.102,0.06,0.56,0.047,0.099,0.412);
+        steel();box(side*0.098,0.084,0.54,0.052,0.072,0.36);
+        material(0.08,cyan,1.68,0.01);
+        box(side*0.098,0.122,0.59,0.016,0.009,0.23);
+        steel();box(side*0.072,0.106,0.866,0.035,0.087,0.26);
+        material(0.09,1.26,1.8,0.0);box(side*0.072,0.136,0.733,0.02,0.013,0.014);
+        side+=2.0;
+    }
+    iron();box(0.0,0.121,0.42,0.123,0.052,0.24);
+    steel();box(0.0,0.155,0.397,0.105,0.025,0.185);
+    iron();box(0.0,0.169,0.397,0.09,0.006,0.157);
+    i=0;
+    while i<9 {
+        if i*4<ammo{material(0.07,0.98,1.62,0.02);}else{material(0.18,0.096,0.06,0.05);}
+        box(0.0,0.174,0.331+(i as f64)*0.016,0.065,0.006,0.009);i+=1;
+    }
+    if kick>0.63{
+        let flash=(kick-0.63)*0.48;
+        material(0.36,2.4,3.8,0.0);
+        sleeve(0.0,0.0,0.986,0.068,flash,0.11,9);
+        sleeve(0.0,0.0,1.096,flash,0.002,0.54,9);
+    }
+    localMesh=false;
+}
+fn detonation(t:f64){
+    var power:f64=0.0;var x:f64=0.0;var y:f64=0.0;var z:f64=0.0;
+    if cooldown>0.08{
+        x=eyeX+sin(yaw);y=eyeY-0.1;z=eyeZ+cos(yaw);power=(cooldown-0.08)*11.0;
+    }
+    if blastTime>0.0{
+        power=blastTime*4.5;x=blastX;y=blastY;z=blastZ;
+        let f=1.0-blastTime/0.37;
+        var i:i64=0;
+        while i<39{
+            let k=i as f64;let a=k*2.39996;let r=f*(0.39+noise(k,3.0)*1.32);
+            let u=x+cos(a)*r;let b=y+r*(noise(k,1.0)*2.0-0.75)-f*f*0.49;let v=z+sin(a)*r;
+            let size=0.14*blastTime;
+            if i%3==0{material(2.5,0.79,0.09,0.0);}else{material(0.49,2.1,3.5,0.0);}
+            meshTriangle(u-size,b,v,u+size,b+size,v+size,u+cos(a)*0.13,b+size*3.0,v+sin(a)*0.13);
+            i+=1;
+        }
+    }
+    floatAt(matrix+96,x);floatAt(matrix+100,y);floatAt(matrix+104,z);floatAt(matrix+108,power);
+    if page==0{weapon(t);}
+}

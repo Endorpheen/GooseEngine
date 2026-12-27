@@ -79,7 +79,7 @@ fn shade()->i64{
         haze=scale(mulf(plus(lit(0.24),plus(scale(shaft,1.8),smoke)),sat(scale(distance,0.057))),0.065*(settings[6] as f64));
     }
     let fog=inv(ext(27,scale(distance,-0.032)));
-    let hot=above(component(21,0),1.43);
+    let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
     let ui=above(mode,9.5);let river=above(mode,1.5);
     var rgb:i64[3];var i:i64=0;
     while i<3 {

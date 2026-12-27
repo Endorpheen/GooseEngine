@@ -261,7 +261,7 @@ fn interface(t:f64){
         if actors[0].life>0.17 {labelAt(781,480,"HIT",2,col);}
         if reloadTime>0.0{labelAt(758,526,"RELOAD",2,0x6eedff);}
         if damage>0.0{rect(0,0,1600,7,0xff370e);rect(0,893,1600,7,0xff370e);}
-        if settings[12]==1{
+        if settings[12]==1 && fpsValue>0{
             rect(35,42,236,36,0x0d1118);number(88,53,fpsValue,2,0xffdfb8);labelAt(111,53,"FPS",2,0xffdfb8);
             number(182,53,frameTenths/10,2,0xffdfb8);letter(194,53,46,2,0xffdfb8);number(206,53,frameTenths%10,2,0xffdfb8);labelAt(228,53,"MS",2,0xffdfb8);
         }
