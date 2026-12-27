@@ -1,0 +1,228 @@
+fn coverHeight(x:f64,z:f64,t:f64)->f64{
+    let edge=maxf(0.0,absf(x)-0.954);
+    let seam=0.054*sin(6.7*z+1.84*sin(x*3.0))+0.031*sin(11.8*x-2.7*z);
+    let fold=0.019*sin(21.3*x+3.1*sin(3.0*z))*cos(4.0*z);
+    let rise=nightmare*0.31*sin(t*3.08+z*2.35)*cos(x*1.6);
+    return 30.934+seam+fold-edge*2.43+rise;
+}
+fn quiltPoint(x:f64,z:f64,t:f64){
+    let h=coverHeight(x,z,t);
+    let u=coverHeight(x-0.012,z,t)-coverHeight(x+0.012,z,t);
+    let v=coverHeight(x,z-0.012,t)-coverHeight(x,z+0.012,t);
+    curved(2.87+x,h,z,u,0.024,v);
+}
+fn bedding(t:f64){
+    timber();box(2.87,30.23,-0.41,2.13,0.46,3.54);
+    box(2.87,30.78,1.395,2.18,1.56,0.133);
+    textile(0.91,0.86,0.78);box(2.87,30.65,-0.41,2.06,0.398,3.43);
+    oval(2.39,30.976,0.96,0.46,0.164,0.32,0.024,0.0,21);
+    oval(3.31,30.994,0.88,0.48,0.17,0.38,0.013,0.0,21);
+    var i:i64=0;while i<36{
+        let x= -1.205+(i as f64)*0.067;
+        var j:i64=0;while j<41{
+            let z= -2.104+(j as f64)*0.067;
+            textile(0.42,0.51,0.55);
+            if j>36{textile(0.62,0.66,0.675);}
+            if j==37 || j==39{textile(0.203,0.284,0.31);}
+            quiltPoint(x,z,t);quiltPoint(x+0.067,z,t);quiltPoint(x,z+0.067,t);
+            quiltPoint(x,z+0.067,t);quiltPoint(x+0.067,z,t);quiltPoint(x+0.067,z+0.067,t);
+            j+=1;
+        }
+        i+=1;
+    }
+    standardSurface();
+}
+fn deskLight(){
+    let x= -1.42;let z=1.19;
+    bronze();revolve(x,30.868,z,0.241,0.198,0.052,32);
+    iron();revolve(x,30.92,z,0.195,0.045,0.06,32);
+    bronze();revolve(x,30.98,z,0.032,0.02,0.996,24);
+    material(0.231,0.28,0.21,0.42);revolve(x,31.623,z,0.427,0.308,0.313,48);
+    bronze();revolve(x,31.608,z,0.435,0.43,0.021,48);
+    revolve(x,31.936,z,0.309,0.129,0.04,48);
+    iron();revolve(x,31.976,z,0.129,0.065,0.053,24);
+    material(2.82,1.57,0.69,0.015);oval(x,31.605,z,0.246,0.078,0.246,0.0,0.0,20);
+    var i:i64=0;while i<14{
+        let a=(i as f64)*0.046;
+        let x0=x+0.18*sin(a*7.0);let x1=x+0.18*sin((a+0.046)*7.0);
+        iron();beam(x0,30.88,z+a,x1,30.88,z+a+0.046,0.009);i+=1;
+    }
+}
+fn coffee(){
+    let x=0.849;let z=0.93;
+    material(0.8,0.72,0.63,0.113);
+    revolve(x,30.885,z,0.093,0.116,0.255,32);
+    revolve(x,31.14,z,0.117,0.101,0.007,32);
+    material(0.094,0.044,0.015,0.12);revolve(x,31.127,z,0.104,0.0,0.001,32);
+    material(0.78,0.698,0.598,0.123);
+    var i:i64=0;while i<16{
+        let a= -1.571+0.19635*(i as f64);
+        beam(x+0.096+0.092*cos(a),31.026+0.088*sin(a),z,x+0.096+0.092*cos(a+0.19635),31.026+0.088*sin(a+0.19635),z,0.015);
+        i+=1;
+    }
+    iron();box(1.09,30.877,1.34,0.478,0.039,0.57);
+    material(0.76,0.68,0.51,0.11);box(1.09,30.908,1.34,0.455,0.028,0.547);
+    i=0;while i<10{iron();box(1.13,30.925,1.12+0.044*(i as f64),0.266,0.002,0.004);i+=1;}
+    bronze();box(1.33,30.928,1.371,0.018,0.017,0.421);
+}
+fn laptop(t:f64){
+    iron();box(-0.34,31.318,1.71,1.341,0.864,0.052);
+    let flicker=nightmare*0.78*(1.0+sin(11.2*t));
+    material(0.066+flicker,0.237,0.364+nightmare*1.08,0.04);panelGrid(-0.968,30.942,1.678,1.256,0.755,14,9);
+    steel();box(-0.34,30.883,1.29,1.339,0.04,0.842);
+    iron();box(-0.34,30.904,1.435,1.201,0.009,0.431);
+    var row:i64=0;while row<5{
+        var col:i64=0;while col<14{
+            let x= -0.886+0.082*(col as f64)+0.006*(row as f64);let z=1.269+0.08*(row as f64);
+            material(0.09,0.112,0.12,0.185);box(x,30.919,z,0.071,0.017,0.069);
+            material(0.82,0.891,0.913,0.08);box(x-0.013,30.929,z,0.018,0.002,0.006);col+=1;
+        }
+        row+=1;
+    }
+    material(0.15,0.17,0.19,0.29);box(-0.34,30.908,1.05,0.436,0.006,0.237);
+    if film==2{stencil("03.18",-0.34,31.326,1.592,0.0,-1.0,0.02,1);}
+    else{stencil("03.17",-0.34,31.326,1.592,0.0,-1.0,0.02,1);}
+    material(0.39,0.93,1.63,0.01);box(-0.341,31.721,1.677,0.012,0.012,0.002);
+    iron();box(0.37,30.917,0.806,0.214,0.046,0.409);
+    if film==2{material(0.128,1.043,1.87,0.0);}else{material(0.059,0.171,0.31,0.069);}
+    box(0.37,30.944,0.806,0.193,0.012,0.343);
+    if film==2{
+        var k:i64=0;while k<3{material(0.17,0.34,0.38,0.05);box(0.37,30.952,0.789+0.03*(k as f64),0.114,0.001,0.009);k+=1;}
+    }
+}
+fn bookcase(){
+    timber();box(-3.13,31.26,2.43,1.7,2.49,0.074);
+    box(-3.933,31.26,2.236,0.076,2.49,0.48);box(-2.324,31.26,2.236,0.076,2.49,0.48);
+    var i:i64=0;while i<=4{
+        let h=30.09+(i as f64)*0.593;
+        timber();box(-3.13,h,2.21,1.65,0.068,0.49);
+        if i<4{
+            var j:i64=0;var x:f64= -3.87;
+            while j<13 && x< -2.52{
+                let n=noise(i as f64,j as f64);let size=0.066+0.079*noise(n,0.3);
+                let high=0.276+0.252*n;let z=2.137-0.032*n;
+                textile(0.16+0.37*n,0.22+0.21*noise(n,4.0),0.26+0.22*(1.0-n));
+                box(x+0.5*size,h+0.034+0.5*high,z,size-0.007,high,0.33);
+                standardSurface();bronze();box(x+0.5*size,h+0.079,z-0.167,size-0.012,0.011,0.009);
+                box(x+0.5*size,h+high-0.058,z-0.168,size*0.688,0.028,0.009);
+                j+=1;x+=size;
+            }
+        }
+        i+=1;
+    }
+    standardSurface();
+}
+fn outside(t:f64){
+    let dawn=film==2;
+    var row:i64=0;
+    while row<22{
+        let k=(row as f64)/21.0;
+        if dawn{material(1.77,1.14-0.42*k,0.72-0.16*k,0.0);}
+        else{material(0.198+nightmare*2.02,0.368-0.298*k,0.642-0.365*k,0.071);}
+        face(-22.0,26.0+0.43*(row as f64),18.0,44.0,0.0,0.0,0.0,0.431,0.0,1.0);row+=1;
+    }
+    var i:i64= -10;
+    while i<11{
+        let a=i as f64;let b=noise(a,6.0);let h=1.88+b*4.33;let z=9.0+3.17*noise(a,2.0);
+        material(0.122,0.145,0.213,0.29);box(a*1.21,27.46+h*0.5,z,1.194,h,1.04);
+        var j:i64=0;while j<8{
+            var k:i64= -1;while k<=1{
+                if noise(a*41.0+(j as f64),k as f64)>0.42 && (j as f64)*0.46<h-0.32{
+                    material(1.96,0.85+0.34*b,0.46+0.31*b,0.0);box(a*1.21+(k as f64)*0.31,27.703+(j as f64)*0.46,z-0.537,0.165,0.219,0.026);
+                }
+                k+=1;
+            }
+            j+=1;
+        }
+        i+=1;
+    }
+    var side:f64= -1.0;while side<=1.0{
+        textile(0.251,0.288,0.339);
+        var j:i64=0;
+        while j<31{
+            let a=(j as f64)*0.043;let b=a+0.043;
+            let f=0.074*sin(24.0*a+t*0.43);let g=0.074*sin(24.0*b+t*0.43);
+            let u=side*(1.59+a);let v=side*(1.59+b);
+            face(u,30.26+f,3.07+f,v-u,g-f,g-f,0.0,3.332,0.0,0.77+f*2.7);
+            j+=1;
+        }
+        standardSurface();side+=2.0;
+    }
+    iron();box(0.0,33.6,3.03,6.4,0.045,0.046);
+    i= -3;while i<4{steel();box((i as f64)*0.713,31.93,3.5,0.055,2.51,0.094);i+=1;}
+    material(0.59,0.55,0.49,0.215);box(0.0,30.723,3.41,4.65,0.144,0.392);
+    i=0;while i<8{
+        let yy=33.03-(i as f64)*0.076;
+        steel();box(0.0,yy,3.31,4.27,0.023,0.114);i+=1;
+    }
+}
+fn cityRoom(t:f64){
+    sceneTime=t;sceneBend=nightmare*0.72;
+    interiorPass=true;floatAt(matrix+108,-1.0);if film==2{floatAt(matrix+108,-2.0);}
+    material(0.288,0.159,0.095,0.2);box(0.0,29.88,0.0,10.0,0.2,10.0);
+    var i:i64= -13;
+    while i<14{
+        var j:i64= -3;while j<3{
+            let k=noise(i as f64,j as f64);timber();material(0.35+0.18*k,0.214+0.085*k,0.107+0.072*k,0.14);
+            box((i as f64)*0.335,29.985,1.71*(j as f64)+0.855*((i%2) as f64),0.331,0.036,1.705);
+            j+=1;
+        }
+        i+=1;
+    }
+    standardSurface();material(0.62,0.604,0.557,0.137);
+    box(0.0,33.85,0.0,10.0,0.15,10.0);
+    casterSkip=countV-staticCount;
+    box(-4.3,31.9,0.0,0.18,3.8,10.0);box(4.3,31.9,0.0,0.18,3.8,10.0);
+    panelGrid(-4.3,30.0,3.61,8.6,0.727,28,5);panelGrid(-4.3,33.14,3.61,8.6,0.73,28,4);
+    panelGrid(-4.3,30.727,3.61,2.16,2.413,9,13);panelGrid(2.14,30.727,3.61,2.16,2.413,9,13);
+    outside(t);bookcase();bedding(t);
+    timber();box(-0.2,30.79,1.25,3.76,0.14,1.54);
+    box(-1.83,30.4,1.23,0.21,0.81,1.27);box(1.49,30.4,1.23,0.21,0.81,1.27);
+    standardSurface();deskLight();coffee();laptop(t);
+    rugAndPrints(t);
+    sceneBend=0.0;
+    setEmitter(-1.34,31.494,1.01,1.95+0.63*nightmare*sin(t*5.0));
+    if film==2{setEmitter(0.17,32.73,2.39,3.81);}
+    if nightmare>0.38{
+        i=0;while i<3{
+            let a=(i as f64)-1.0;
+            flock[i]=Hunter{x:a*1.42+sin(t)*0.19,y:31.65+0.14*cos(t*4.0+a),z:5.7-3.24*nightmare,c:1.0,s:0.0,hp:3,wait:0.0,dive:0.0,cry:0.0,flash:0.0,tx:0.0,tz:0.0};
+            pelican(i,t);i+=1;
+        }
+        flame(-0.32,30.94,1.42,0.51,1.45*nightmare,0.19);
+        flame(1.08,30.61,2.2,0.64,1.83*nightmare,0.32);
+    }
+}
+fn rugAndPrints(t:f64){
+    textile(0.21,0.207,0.271);box(-0.49,30.023,-0.58,4.81,0.032,2.52);
+    var k:i64=0;
+    while k<5{
+        let d=(k as f64)*0.043;
+        textile(0.57,0.348,0.195);
+        if k%2==1{textile(0.191,0.24,0.31);}
+        var side:f64= -1.0;while side<=1.0{
+            box(-0.49,30.044,-0.58+side*(1.215-d),4.73-2.0*d,0.007,0.026);
+            box(-0.49+side*(2.364-d),30.044,-0.58,0.026,0.007,2.42-2.0*d);
+            side+=2.0;
+        }
+        k+=1;
+    }
+    standardSurface();
+    timber();box(3.43,32.14,3.54,1.016,1.313,0.053);
+    standardSurface();material(0.77,0.713,0.558,0.14);box(3.43,32.14,3.496,0.913,1.218,0.036);
+    material(0.117,0.154,0.204,0.23);box(3.43,32.14,3.461,0.802,1.099,0.012);
+    material(1.09,0.414,0.084,0.082);oval(3.43,32.29,3.444,0.268,0.268,0.011,0.0,0.0,28);
+    k=0;while k<11{
+        let a=(k as f64)*0.071;
+        material(0.169,0.223,0.275,0.31);
+        box(3.073+a,31.87,3.417,0.057,0.52+0.239*sin(a*8.6),0.016);k+=1;
+    }
+    k=0;while k<142{
+        let f=k as f64;
+        let x= -1.24+0.82*sin(f*38.1+t*0.17);
+        let y=31.28+0.346*sin(f*1.34+t*0.49);
+        let z=1.07+0.536*cos(f*0.553+t*0.2);
+        let r=0.0026+0.0016*sin(f*7.9);
+        material(0.946,0.67,0.324,0.0);meshTriangle(x,y,z,x+r,y,z,x,y+r,z+r);k+=1;
+    }
+}

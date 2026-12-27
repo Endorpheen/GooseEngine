@@ -1,3 +1,4 @@
+var interiorPass:bool=false;var casterSkip:i64=0;
 // Orthographic light space with receiver height as the depth axis.
 var makingDepth:bool=false;
 var lightSize:i64=0;
@@ -54,11 +55,19 @@ fn shadowTarget(){
 }
 fn renderShadow(){
     if !shadowed(){return;}
+    if interiorPass{
+        floatAt(lightMatrix,1.0/8.0);floatAt(lightMatrix+4,0.65/8.0);floatAt(lightMatrix+12,-30.0*0.65/8.0);
+        floatAt(lightMatrix+20,-0.77/9.0);floatAt(lightMatrix+24,1.0/9.0);floatAt(lightMatrix+28,30.0*0.77/9.0);floatAt(lightMatrix+44,2.75);
+    }else{
+        floatAt(lightMatrix,1.0/39.0);floatAt(lightMatrix+4,0.65/39.0);floatAt(lightMatrix+12,0.0);
+        floatAt(lightMatrix+20,0.57/51.0);floatAt(lightMatrix+24,1.0/51.0);floatAt(lightMatrix+28,0.0);floatAt(lightMatrix+44,0.875);
+    }
+    if !shadowed(){return;}
     vkCmdBeginRenderPass(commands,addr(lightInfo),0);
     vkCmdBindPipeline(commands,0,lightPipe);vkCmdPushConstants(commands,lightLayout,17,0,128,addr(lightMatrix));
     vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
-    vkCmdDraw(commands,casterEnd-3,1,3,0);
-    vkCmdDraw(commands,movingEnd-staticCount,1,staticCount+dynamicBase,0);
+    if !interiorPass{vkCmdDraw(commands,casterEnd-3,1,3,0);}
+    let first=staticCount+casterSkip;vkCmdDraw(commands,movingEnd-first,1,first+dynamicBase,0);
     vkCmdEndRenderPass(commands);
 }
 fn freeShadow(){
@@ -68,13 +77,14 @@ fn freeShadow(){
     vkDestroyFramebuffer(device,lightFrame,0);vkDestroyRenderPass(device,lightPass,0);
     vkDestroyImageView(device,read64(lightDepth),0);vkDestroyImage(device,read64(lightDepth+8),0);lightPipe=0;
 }
-fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64)->i64{
+fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64,indoor:i64)->i64{
     if !shadowed(){return lit(1.0);}
     op(4,61);word(53);word(56);word(55);
-    let u=plus(lit(0.5),scale(plus(x,scale(y,0.65)),0.5/39.0));
-    let v=plus(lit(0.5),scale(plus(z,scale(y,0.57)),0.5/51.0));
-    let bias=plus(lit(1.7/(lightSize as f64)),scale(inv(nDotL),0.0085));
-    let ref=subf(subf(lit(0.875),scale(y,0.0625)),bias);
+    let heightLocal=branchValue(subf(y,lit(30.0)),y,indoor);
+    let u=plus(lit(0.5),mulf(plus(x,scale(heightLocal,0.65)),branchValue(lit(0.0625),lit(0.5/39.0),indoor)));
+    let v=plus(lit(0.5),branchValue(scale(subf(z,scale(heightLocal,0.77)),0.5/9.0),scale(plus(z,scale(y,0.57)),0.5/51.0),indoor));
+    let bias=mulf(branchValue(lit(0.23),lit(1.0),indoor),plus(lit(1.7/(lightSize as f64)),scale(inv(nDotL),0.0085)));
+    let ref=subf(subf(lit(0.875),scale(heightLocal,0.0625)),bias);
     var amount=lit(0.0);var i:i64=0;
     let taps=settings[4]*2;
     while i<taps{

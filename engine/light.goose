@@ -51,7 +51,12 @@ fn shade()->i64{
     let barbs=ext(13,plus(scale(texV,163.0),scale(ext(4,texU),19.0)));
     let plume=scale(plus(lit(1.0),scale(barbs,0.16)),1.18);
     let baseTex=plus(lit(0.74),mulf(amount,scale(subf(pattern,lit(0.5)),2.75)));
-    let albedo=branchValue(plume,baseTex,above(mode,0.5));
+    let wood=above(inv(scale(ext(4,subf(mode,lit(0.17))),15.0)),0.5);
+    let cloth=above(inv(scale(ext(4,subf(mode,lit(0.34))),15.0)),0.5);
+    let growth=plus(scale(v,112.0),plus(scale(tex,2.3),scale(ext(13,scale(u,2.7)),3.2)));
+    let ring=plus(lit(0.83),plus(scale(ext(13,growth),0.096),scale(ext(13,scale(growth,2.7)),0.039)));
+    let weave=plus(lit(0.87),scale(mulf(ext(13,scale(x,438.0)),ext(13,scale(plus(y,z),397.0))),0.074));
+    let albedo=branchValue(mulf(ring,baseTex),branchValue(weave,branchValue(plume,baseTex,above(mode,0.5)),cloth),wood);
     let l=Ray{x:subf(component(lamp,0),x),y:subf(component(lamp,1),y),z:subf(component(lamp,2),z)};
     let s=Ray{x:subf(component(bolt,0),x),y:subf(component(bolt,1),y),z:subf(component(bolt,2),z)};
     let light=norm(l);let h=norm(sum3(view,light));
@@ -65,15 +70,16 @@ fn shade()->i64{
     if rayMode!=0{rtVisibility=localVisibility(position,normal,l);}
     let lampDistance=ext2(40,lit(0.75),dp(l,l));
     let warm=divf(mulf(rtVisibility,component(lamp,3)),lampDistance);
-    let arc=mulf(component(bolt,3),falloff(scale(dp(s,s),0.9)));
+    let indoor=above(scale(component(bolt,3),-1.0),0.5);let daylight=above(scale(component(bolt,3),-1.0),1.5);
+    let arc=mulf(ext2(40,lit(0.0),component(bolt,3)),falloff(scale(dp(s,s),0.9)));
     let lava=falloff(plus(scale(sq(subf(ext(4,x),lit(3.55))),1.7),scale(sq(y),0.55)));
-    let key=sat(dp(normal,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)}));
-    let sun=Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)};
+    let sun=Ray{x:branchValue(lit(-0.46),lit(-0.49),indoor),y:branchValue(lit(0.70),lit(0.75),indoor),z:branchValue(lit(0.54),lit(-0.43),indoor)};
+    let key=sat(dp(normal,sun));
     let keyHalf=norm(sum3(view,sun));
     let keyDenom=plus(mulf(sq(sat(dp(normal,keyHalf))),subf(a2,lit(1.0))),lit(1.0));
     let keySpec=mulf(smithVisibility(nv,key,a2),divf(a2,plus(lit(0.00005),scale(sq(keyDenom),3.14159))));
     let keyEdge=ext2(26,inv(sat(dp(view,keyHalf))),lit(5.0));
-    let visibility=visibilityAt(x,y,z,sat(ext(4,dp(faceN,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)}))));
+    let visibility=visibilityAt(x,y,z,sat(ext(4,dp(faceN,sun))),indoor);
     let shadow=branchValue(lit(1.0),plus(lit(0.20),scale(visibility,0.80)),hand);
     var indirect=gray(lit(0.0));
     if probeGI {indirect=lattice(position,normal);}
@@ -124,6 +130,14 @@ fn shade()->i64{
         }
         let stencilMask=sat(subf(lit(1.0),scale(ext(4,plus(mode,lit(0.5))),16.0)));
         let patina=plus(lit(0.08),scale(sat(scale(subf(wear,lit(0.18)),2.68)),0.91));
+        let dusk=plus(lit(0.118*cold),scale(mulf(key,visibility),cold*0.79));
+        let morning=plus(lit(0.16*cold),scale(mulf(key,visibility),cold+2.42*fire));
+        let windowLight=branchValue(morning,dusk,daylight);
+        let pool=mulf(sat(scale(l.y,1.86)),falloff(scale(plus(sq(l.x),sq(l.z)),1.54)));
+        let tungsten=0.36+fire*0.52+cold*0.05;
+        let lambert=mulf(base,plus(windowLight,scale(mulf(mulf(pool,nl),warm),tungsten*1.66)));
+        let room=plus(lambert,plus(scale(directLight,0.44),scale(mulf(visibility,keyReflection),cold*1.44)));
+        lighting=branchValue(room,lighting,indoor);
         let litColor=branchValue(mulf(scale(sq(src),2.5),blend(lit(1.0),patina,stencilMask)),lighting,hot);
         let lavaColor=scale(molten,fire);
         let world=branchValue(lavaColor,litColor,river);
