@@ -1,0 +1,144 @@
+// Stereo PCM mixer, 48 kHz. ALSA is used only as the output device.
+extern fn snd_pcm_open(out:i64,name:i64,stream:i32,mode:i32)->i32;
+extern fn snd_pcm_set_params(p:i64,format:i32,access:i32,ch:i32,rate:i32,resample:i32,latency:i32)->i32;
+extern fn snd_pcm_writei(p:i64,data:i64,n:i64)->i64;
+extern fn snd_pcm_recover(p:i64,err:i32,silent:i32)->i32;
+extern fn snd_pcm_close(p:i64)->i32;
+struct Voice {kind:i64,x:f64,y:f64,z:f64,volume:f64,age:i64,span:i64,l:f64,r:f64}
+var voices:Voice[32];
+var voiceNext:i64=0;
+var samples:i16[16384];
+var reverbL:f64[8831];
+var reverbR:f64[7159];
+var mixed:i64=0;
+var randomState:u32=479397;
+var pcm:i64=0;
+var delaySlot:i64=0;
+var recordAudio:i64=0;
+var score:f64=0.0;
+var filterA:f64=0.0;
+var filterB:f64=0.0;
+var audioWritten:i64=0;
+var mixStart:f64=0.0;
+fn openSound(){
+    delaySlot=record(0);
+    var name=getenv(cs("GOOSE_AUDIO\0"));
+    if name==0{name=cs("default\0");}
+    if option("GOOSE_MUTE\0",0)==0 && snd_pcm_open(addr(delaySlot),name,0,1)==0{
+        pcm=read64(delaySlot);
+        if snd_pcm_set_params(pcm,2,3,2,48000,1,96000)!=0{snd_pcm_close(pcm);pcm=0;}
+    }
+    let path=getenv(cs("GOOSE_RECORD\0"));
+    if path!=0 {recordAudio=fopen(path,cs("wb\0"));}
+    if pcm==0{puts(cs("No ALSA sink\0"));}else{puts(cs("ALSA stereo 48000\0"));}
+    mixStart=now();
+}
+fn soundAt(kind:i64,x:f64,y:f64,z:f64,gain:f64){
+    var span:i64=12000;
+    if kind==1 {span=22200;}
+    if kind==2 || kind==8{span=59000;}
+    if kind==3 || kind==4 {span=8600;}
+    if kind==7 {span=21120;}
+    if kind==9 {span=4700;}
+    if kind==11 {span=29000;}
+    let i=voiceNext;voiceNext=(voiceNext+1)%32;
+    voices[i]=Voice{kind:kind,x:x,y:y,z:z,volume:gain,age:0,span:span,l:0.0,r:0.0};
+}
+fn noiseSample()->f64{
+    randomState=randomState*1664525+1013904223;
+    return (randomState as f64)*0.0000000004656612873-1.0;
+}
+fn voiceSample(k:i64,t:f64,p:f64,n:f64)->f64{
+    let e=(1.0-p)*(1.0-p);
+    if k==1{return e*(0.62*sin(410.0*t+22.0*sin(39.0*t))+0.55*sin(9400.0*t/(1.0+47.0*t))+n*0.68/(1.0+62.0*t));}
+    if k==2{return e*(sin(207.0*t+13.0*sin(18.0*t))+0.9*filterA+0.38*n/(1.0+13.0*t));}
+    if k==3{return e*(0.4*n+0.62*sin(614.0*t/(1.0+3.0*t)));}
+    if k==4{return e*(0.25*n+0.45*sin(1465.0*t)+0.23*sin(2581.0*t)+0.26*sin(4683.0*t));}
+    if k==5{return e*(filterA+0.2*sin(720.0*t+1600.0*t*t));}
+    if k==6{return e*(0.7*sin(486.0*t/(1.0+5.0*t))+0.5*filterA);}
+    if k==7{return 1.8*filterA*sin(3.14159265*p)*e;}
+    if k==8{
+        let a=612.0*t+72.0*sin(5.5*t)+0.8*sin(104.0*t);
+        return (sin(a)+0.45*sin(a*2.013)+0.24*sin(a*4.08)+0.65*filterA)*sin(3.14159265*p)*(1.0-p);
+    }
+    if k==9{return e*(sin(4300.0*t)+0.34*sin(7600.0*t));}
+    if k==10{return e*(sin(1800.0*t+39.0*sin(44.0*t))+0.41*n);}
+    if k==11{return e*(sin(580.0*t+32.0*sin(7.0*t))+0.58*filterA);}
+    return e*n;
+}
+fn renderSound(frames:i64){
+    var j:i64=0;
+    let cy=cos(yaw);let sy=sin(yaw);
+    while j<32{
+        if voices[j].age<voices[j].span{
+            let dx=voices[j].x-eyeX;let dy=voices[j].y-eyeY;let dz=voices[j].z-eyeZ;
+            let dist=sqrt(dx*dx+dy*dy+dz*dz+0.18);
+            let pan=(dx*cy-dz*sy)/dist;
+            let gain=voices[j].volume/(1.0+0.12*dist+0.025*dist*dist);
+            voices[j].l=gain*sqrt(0.5-0.47*pan);voices[j].r=gain*sqrt(0.5+0.47*pan);
+        }
+        j+=1;
+    }
+    let master=(settings[8] as f64)*0.083;let fx=(settings[10] as f64)*0.082;let music=(settings[9] as f64)*0.1;
+    let lavaL=1.0/(1.0+absf(eyeX+3.5));let lavaR=1.0/(1.0+absf(eyeX-3.5));
+    var i:i64=0;
+    while i<frames{
+        let t=(mixed as f64)/48000.0;
+        let n=noiseSample();
+        filterA=filterA*0.845+n*0.155;filterB=filterB*0.987+filterA*0.013;
+        let hum=0.035*sin(278.0*t+0.35*sin(2.4*t))+0.026*sin(567.0*t)+0.33*filterB;
+        let crack=0.15*filterA+0.12*sin(510.0*t+27.0*sin(12.0*t))*filterA;
+        var fire=crack;
+        if n>0.996{fire+=0.12;}
+        var left=hum+fire*(0.27+lavaL);var right=hum+fire*(0.27+lavaR);
+        j=0;
+        while j<32{
+            if voices[j].age<voices[j].span{
+                let a=voices[j].age as f64;
+                let sample=voiceSample(voices[j].kind,a/48000.0,a/(voices[j].span as f64),n);
+                left+=sample*voices[j].l;right+=sample*voices[j].r;voices[j].age+=1;
+            }
+            j+=1;
+        }
+        let a=mixed%8831;let b=mixed%7159;
+        let l=reverbL[a];let r=reverbR[b];
+        reverbL[a]=left*0.32+r*0.63;reverbR[b]=right*0.34+l*0.59;
+        // Evolving harmonic bed, coupled to combat intensity.
+        let pulse=(mixed%38400) as f64/38400.0;
+        let chord=(mixed/153600)%4;
+        var root:f64=230.62;
+        if chord==1{root=274.26;}if chord==2{root=205.46;}if chord==3{root=217.68;}
+        score+=root/48000.0;if score>6.283185307{score-=6.283185307;}
+        let drone=sin(score)+0.48*sin(score*3.0+0.53*sin(t*0.71))+0.22*sin(score*5.0);
+        let beat=sin(264.0*pulse+5.0*sin(43.0*pulse))/(1.0+39.0*pulse);
+        let mood=music*(0.164*drone+0.28*beat+0.054*sin(t*690.7+sin(t*0.43)));
+        let outL=master*(fx*(left+l)+mood);let outR=master*(fx*(right+r)+mood);
+        samples[2*i]=(outL*32000.0/(1.0+absf(outL))) as i16;
+        samples[2*i+1]=(outR*32000.0/(1.0+absf(outR))) as i16;
+        mixed+=1;i+=1;
+    }
+    let dataPtr=unsafe_c_bits(unsafe_c_address<c_ptr<i16>>(samples[0])) as i64;
+    if recordAudio!=0{fwrite(dataPtr,4,frames,recordAudio);}
+    if pcm!=0{
+        var wrote=snd_pcm_writei(pcm,dataPtr,frames);
+        if wrote<0 && wrote!= -11{
+            if snd_pcm_recover(pcm,wrote as i32,1)>=0 {wrote=snd_pcm_writei(pcm,dataPtr,frames);}
+        }
+        if wrote>0{audioWritten+=wrote;}
+    }
+}
+fn audioTick(){
+    if pcm==0 && recordAudio==0{return;}
+    let clock=now();
+    var n=((clock-mixStart)*48000.0) as i64;
+    if n<256{return;}
+    mixStart=clock;
+    if n>6144{n=6144;}
+    if mixed==0{n+=1800;}
+    renderSound(n);
+}
+fn closeSound(){
+    if pcm!=0{snd_pcm_close(pcm);}
+    if recordAudio!=0{fclose(recordAudio);}
+    logNum("ALSA frames %ld\n\0",audioWritten);
+}
