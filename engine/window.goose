@@ -181,7 +181,7 @@ fn startGraphics(){
         if !preferWSI {width=displayW;height=displayH;}
     }
     initRenderer();matrix=record(0);countV=0;buffered=0;total=0;foundry();
-    if display!=0 && !direct{
+    if display!=0 && !direct && !shared{
         puts(cs("XPutImage fallback\0"));
         imageHandle=XCreateImage(display,XDefaultVisual(display,screen),XDefaultDepth(display,screen),2,0,pixelMap,width,height,32,width*4);
     }
@@ -189,12 +189,13 @@ fn startGraphics(){
     rebuild=false;
 }
 fn stopGraphics(){
-    releaseMouse();shutdownRenderer();
+    releaseMouse();shutdownRenderer();releaseShared();
     if imageHandle!=0 {XFree(imageHandle);imageHandle=0;}
     if display!=0 {XCloseDisplay(display);display=0;}
 }
 fn present(){
-    if display!=0 && !direct{
+    if shared{XShmPutImage(display,window,gc,imageHandle,0,0,0,0,width,height,0);XSync(display,0);return;}
+    if display!=0 && !direct && !shared{
         XPutImage(display,window,gc,imageHandle,0,0,0,0,width,height);XSync(display,0);
     }
 }

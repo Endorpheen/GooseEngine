@@ -59,6 +59,7 @@ fn check(result:i32){
 }
 fn gpu()->i64 {
     let ci=record(1);
+    let app=record(0);put(app+44,4198400);linkAt(ci+24,app);
     instanceExtensions(ci);
     let out=record(0);
     check(vkCreateInstance(addr(ci),0,addr(out)));
@@ -89,6 +90,7 @@ fn gpu()->i64 {
     let dc=record(3);
     put(dc+20,1);linkAt(dc+24,q);
     deviceExtensions(dc,physical,family);adapter=physical;
+    enableShared(dc,physical);
     check(vkCreateDevice(physical,addr(dc),0,addr(out)));
     device=read64(out);
     vkGetDeviceQueue(device,family,0,addr(out));queue=read64(out);
@@ -218,8 +220,7 @@ fn initRenderer(){
     allocations=record(0);
     vertices=buffer(31200000,128);
     vertexMap=bindResource(read64(vertices),false);
-    pixels=buffer(width*height*4,2);
-    pixelMap=bindResource(read64(pixels),false);
+    outputBuffer();
     preparePost();
     let cp=record(39);put(cp+16,2);put(cp+20,family);
     let out=record(0);

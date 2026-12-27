@@ -40,6 +40,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     if out==0{finish(7);}
     includeFile("engine/platform.goose\0");
     includeFile("engine/present.goose\0");
+    includeFile("engine/shared.goose\0");
     includeFile("engine/light.goose\0");
     includeFile("engine/post.goose\0");
     includeFile("engine/shaders.goose\0");
@@ -63,7 +64,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     run();
     args[0]=strptr("/usr/bin/gcc\0");args[1]=strptr("-no-pie\0");args[2]=strptr(obj);
     args[3]=strptr("-o\0");args[4]=strptr(exe);args[5]=strptr("-lvulkan\0");
-    args[6]=strptr("-lX11\0");args[7]=strptr("-lm\0");args[8]=strptr("-lXrandr\0");args[9]=strptr("-lasound\0");args[10]=0;
+    args[6]=strptr("-lX11\0");args[7]=strptr("-lm\0");args[8]=strptr("-lXrandr\0");args[9]=strptr("-lasound\0");args[10]=strptr("-lXext\0");args[11]=0;
     run();
 }
 fn main(){
