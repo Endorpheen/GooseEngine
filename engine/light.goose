@@ -76,13 +76,6 @@ fn shade()->i64{
     let fog=inv(ext(27,scale(distance,-0.032)));
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
     let ui=above(mode,9.5);let river=above(mode,1.5);
-    let tongues=above(mode,2.5);
-    let swirl=field(plus(scale(texU,2.27),scale(u,1.52)),subf(scale(texV,2.06),scale(t,3.8)));
-    let fuel=plus(subf(inv(texV),scale(ext(4,subf(texU,lit(0.5))),1.45)),scale(subf(swirl,lit(0.51)),1.19));
-    let mask=branchValue(lit(1.0),branchValue(fuel,lit(1.0),tongues),ui);
-    let alive=above(mask,0.163);let merge=fresh();let kill=fresh();
-    op(3,247);word(merge);word(0);op(4,250);word(alive);word(merge);word(kill);
-    op(2,248);word(kill);op(1,252);op(2,248);word(merge);
     var rgb:i64[3];var i:i64=0;
     while i<3 {
         var fire:f64=1.0;var cold:f64=0.49;var sky:f64=0.059;var ice:f64=0.14;
@@ -101,11 +94,26 @@ fn shade()->i64{
         let lighting=plus(plus(mulf(base,plus(bounce,mulf(ambient,shadow))),directLight),rim);
         let litColor=branchValue(scale(sq(src),2.5),lighting,hot);
         let lavaColor=scale(molten,fire);
-        var burn=scale(sq(fuel),8.0);if i==1{burn=scale(sq(sq(fuel)),1.43);}if i==2{burn=scale(sq(sq(fuel)),0.112);}
-        let world=branchValue(burn,branchValue(lavaColor,litColor,river),tongues);
+        let world=branchValue(lavaColor,litColor,river);
         let air=plus(lit(sky),scale(haze,cold));
         rgb[i]=branchValue(src,blend(world,air,fog),ui);
         i+=1;
     }
     return vector(rgb[0],rgb[1],rgb[2],branchValue(lit(0.0),distance,ui));
+}
+fn fireColor()->i64{
+    let param=pushRow(4);let t=component(param,3);
+    let x=component(23,0);let y=component(23,1);let z=component(23,2);
+    let eye=Ray{x:subf(component(param,0),x),y:subf(component(param,1),y),z:subf(component(param,2),z)};
+    let distance=ext(31,dp(eye,eye));
+    let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
+    let u=plus(x,scale(z,0.719));
+    let swirl=field(plus(scale(texU,2.27),scale(u,1.52)),subf(scale(texV,2.06),scale(t,3.8)));
+    let fuel=plus(subf(inv(texV),scale(ext(4,subf(texU,lit(0.5))),1.45)),scale(subf(swirl,lit(0.51)),1.19));
+    let alive=above(fuel,0.163);let merge=fresh();let kill=fresh();
+    op(3,247);word(merge);word(0);op(4,250);word(alive);word(merge);word(kill);
+    op(2,248);word(kill);op(1,252);op(2,248);word(merge);
+    let fade=ext(27,scale(distance,-0.032));
+    let energy=mulf(sq(fuel),fade);let core=mulf(energy,sq(fuel));
+    return vector(scale(energy,8.0),scale(core,1.43),scale(core,0.112),distance);
 }

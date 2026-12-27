@@ -18,10 +18,12 @@ var sampler:i64=0;
 var setLayout:i64=0;
 var setPool:i64=0;
 var desc:i64=0;
+var firePass:bool=false;var firePipeline:i64=0;var fireLayout:i64=0;var fireStart:i64=0;
 fn preparePost(){
     post=false;targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
     hdrLayout=layoutHandle;hdrPipeline=pipeline;
+    firePass=true;graphics();fireLayout=layoutHandle;firePipeline=pipeline;firePass=false;
     let out=record(0);
     let s=record(31);
     put(s+20,1);put(s+24,1);put(s+32,2);put(s+36,2);put(s+40,2);
@@ -39,6 +41,7 @@ fn preparePost(){
     post=true;targets();graphics();
 }
 fn releasePost(){
+    vkDestroyPipeline(device,firePipeline,0);vkDestroyPipelineLayout(device,fireLayout,0);
     vkDestroyPipeline(device,hdrPipeline,0);vkDestroyPipelineLayout(device,hdrLayout,0);
     vkDestroyDescriptorPool(device,setPool,0);vkDestroyDescriptorSetLayout(device,setLayout,0);vkDestroySampler(device,sampler,0);
     vkDestroyFramebuffer(device,hdrFrame,0);vkDestroyRenderPass(device,hdrPass,0);
@@ -50,7 +53,10 @@ fn renderWorld(){
     vkCmdBindPipeline(commands,0,hdrPipeline);
     vkCmdPushConstants(commands,hdrLayout,17,0,128,addr(matrix));
     vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
-    vkCmdDraw(commands,countV-3,1,3,0);
+    vkCmdDraw(commands,fireStart-staticCount,1,staticCount,0);
+    vkCmdDraw(commands,staticCount-3,1,3,0);
+    vkCmdBindPipeline(commands,0,firePipeline);
+    vkCmdDraw(commands,countV-fireStart,1,fireStart,0);
     vkCmdEndRenderPass(commands);
 }
 fn fetch(u:i64,v:i64)->i64{

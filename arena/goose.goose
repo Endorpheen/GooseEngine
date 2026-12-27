@@ -24,7 +24,7 @@ fn quill(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,widthQ:f64,curl:f64,heat:f64){
         px=qx;py=qy;pz=qz;pw=qw;i+=1;
     }
 }
-fn flame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64){
+fn emitFlame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64){
     surfaceMode=3.0;
     var i:i64=0;
     while i<3 {
@@ -204,4 +204,18 @@ fn animate(t:f64){
     actors[0].x=0.42*sin(t*0.93);
     actors[0].y=1.38+0.045*sin(t*6.2)+maxf(0.0,actors[0].life)*0.87;
     actors[0].z=0.34*cos(t*0.93);
+}
+struct Plume {x:f64,y:f64,z:f64,r:f64,h:f64,b:f64}
+var plumes:Plume[256];
+var plumeCount:i64=0;
+fn flame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64){
+    if plumeCount<256{plumes[plumeCount]=Plume{x:x,y:y,z:z,r:r,h:h,b:bend};plumeCount+=1;}
+}
+fn flushFire(){
+    fireStart=countV;
+    var i:i64=0;
+    while i<plumeCount{
+        let p=plumes[i];emitFlame(p.x,p.y,p.z,p.r,p.h,p.b);i+=1;
+    }
+    plumeCount=0;
 }

@@ -64,6 +64,7 @@ fn shader(vertex:bool)->i64 {
     if vertex {op(12,15);word(0);} else {op(9,15);word(4);}
     word(10);word(0x6e69616d);word(0);word(11);word(12);word(13);word(18);
     if vertex {word(14);word(15);word(16);} else {op(3,16);word(10);word(7);}
+    if !vertex && !post && !firePass{op(3,16);word(10);word(9);}
     location(11,0);location(12,1);location(18,2);
     if vertex {
         location(13,2);op(4,71);word(14);word(11);word(0);
@@ -111,7 +112,7 @@ fn shader(vertex:bool)->i64 {
         save4(14,pos);save4(15,22);save4(16,23);save4(18,21);
     } else {
         load4(23,18);
-        if post {save4(13,postColor());}else{save4(13,shade());}
+        if post {save4(13,postColor());}else if firePass{save4(13,fireColor());}else{save4(13,shade());}
     }
     op(1,253);op(1,56);
     let end=words;
