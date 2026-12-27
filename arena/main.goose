@@ -30,6 +30,7 @@ fn main(){
     let shot=option("GOOSE_SHOT\0",0);
     let sequence=(option("GOOSE_FIXED\0",0)!=0 && bench>0) || shot==9;
     let replay=sequence && option("GOOSE_REPLAY\0",0)!=0;
+    let walking=sequence && option("GOOSE_JOURNEY\0",0)!=0;
     let traverse=sequence && option("GOOSE_TRAVERSE\0",0)!=0;
     if sequence{motionEventCount=option("GOOSE_MOTION_EVENTS\0",0);if motionEventCount>512{finish(156);}}
     let grabFrame=option("GOOSE_SNAPSHOT\0",-1);
@@ -45,6 +46,7 @@ fn main(){
     bossOnly=bench>0 && (option("GOOSE_BOSS\0",0)!=0 || (shot>=2 && shot<=8));
     openBank();openSound();startWorker();startGeometry(unsafe_c_callback<MixerEntry>(featherJob));startRigs(unsafe_c_callback<MixerEntry>(visitorWorker));if profiling{initMetrics();}savedCursor=cursor;
     if option("GOOSE_PLAY\0",0)!=0 || (bench!=0 && shot!=1 && option("GOOSE_MENU\0",0)==0){startGame(false);}
+    if replay || traverse || shot==9{finalReplayStart();}
     startGraphics();
     let reel=option("GOOSE_FILM\0",0);
     if reel>=1 && reel<=3{beginFilm(reel);if shot==15{filmPreview=true;filmTime=(option("GOOSE_CUE\0",1) as f64)*0.001;}}
@@ -69,6 +71,7 @@ fn main(){
     if shot==35{eyeX=67.49;eyeZ= -34.42;eyeY=1.82;yaw=3.47;pitch= -0.15;}
     if shot==36{eyeX=71.52;eyeZ= -39.71;eyeY=1.63;yaw=1.69;pitch=0.059;}
     if shot==37{eyeX=61.27;eyeZ= -38.2;eyeY=0.87;yaw=2.62;pitch= -0.196;}
+    if shot==38{eyeX=17.04;eyeY=1.72;eyeZ= -8.13;yaw= -1.57;pitch=0.18;}
     if shot==32{eyeX=64.0;eyeZ=37.0;eyeY=1.77;yaw=0.0;pitch=1.445;}
     if shot==33{eyeX=64.0;eyeZ=25.96;eyeY=1.77;yaw=0.0;pitch=0.636;}
     let fixedSky=option("GOOSE_SKY_MS\0",-1);
@@ -90,9 +93,9 @@ fn main(){
     var start=now();var prev=start;var last=start;
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
-    let emptyBath=shot>=17 && shot<=37 && option("GOOSE_EMPTY_BATH\0",0)!=0;
-    if shot>=17 && shot<=37{
-        if shot>=34{
+    let emptyBath=shot>=17 && shot<=38 && option("GOOSE_EMPTY_BATH\0",0)!=0;
+    if shot>=17 && shot<=38{
+        if shot>=34 && shot<=37{
             var j:i64=0;while j<180{rainSamples(64.0,0.209,-41.0,(j as f64)*0.024,0.024,false);advanceFilm(0.024,0.13);j+=1;}
         }
         let previewSteps=option("GOOSE_BATH_TICK\0",0);var tick:i64=0;
@@ -116,6 +119,7 @@ fn main(){
             animate(ambient);
         }else if page==0{
             if replay{recordedInput();}
+            if walking{walkToFinal();}
             if traverse{traverseFrame(n);}
             var remaining=delta;
             while remaining>0.0 && page==0{
@@ -127,11 +131,11 @@ fn main(){
             }
         }
         var tension:f64=0.12;
-        if page==0{tension=0.39+0.43*(1.0-(bossHP as f64)/60.0)+maxf(0.0,cooldown);}
+        if page==0 && !exploring(){tension=0.39+0.43*(1.0-(bossHP as f64)/60.0)+maxf(0.0,cooldown);}
         intensity+=(tension-intensity)*delta*3.0;
         prepareShow(ambient);
         mark(1);
-        if film==0 && !emptyBath{startVisitors();}
+        if (film==0 || arrivalShot()) && !emptyBath{startVisitors();}
         if sequence{submitMix(800);}else{audioTick();}
         mark(2);
         solarTime=ambient;if fixedSky>=0{solarTime=(fixedSky as f64)*0.001;}
@@ -152,7 +156,7 @@ fn main(){
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if (shot!=0 && shot!=9 && n==0) || (shot==9 && n==88){
             running=false;
-            if shot>=17 && shot<=37{capture("screenshots/baths.bmp\0");}
+            if shot>=17 && shot<=38{capture("screenshots/baths.bmp\0");}
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
             if shot==3{capture("screenshots/warden.bmp\0");}
@@ -198,6 +202,7 @@ fn main(){
         logNum("FPS x100 %ld\n\0",((n-30) as f64*100.0/seconds) as i64);
         logNum("Frame us %ld\n\0",(seconds*1000000.0/((n-30) as f64)) as i64);
         logNum("Shots fired %ld\n\0",projectilesFired);logNum("Active weapon %ld\n\0",equipped+1);logNum("Armor absorbed %ld\n\0",armorBlocks);logNum("Warden HP %ld\n\0",bossHP);
+        if exploring(){puts(cs("Exploration active\0"));}
         logNum("Pelicans killed %ld\n\0",killed);logNum("Pelican bites %ld\n\0",bites);logNum("Wave %ld\n\0",waveNo);
         logNum("Boss attacks %ld\n\0",attackCount);logNum("Damage events %ld\n\0",hurtCount);logNum("Player health %ld\n\0",health);logNum("Phase %ld\n\0",phase);
         logNum("Hits %ld\n\0",hits);logNum("Max feet mm %ld\n\0",(apex*1000.0) as i64);

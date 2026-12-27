@@ -1,6 +1,6 @@
 # Goose Engine · Fried Goose Arena
 
-Goose Engine is an experimental Vulkan 3D engine for Linux x86-64. Its demo, Fried Goose Arena, opens in a distorted apartment, then drops the player into a foundry occupied by three waves of demon pelicans and the Cinder Warden. The engine, game, SPIR-V generator, audio mixer, UI, build tool and tests are written in Goose and compiled with Fried Goose SnowWing.
+Goose Engine is an experimental Vulkan 3D engine for Linux x86-64. Its demo, Fried Goose Arena, opens in a distorted apartment. Explore the baths, conservatory and circus at your own pace. Cross the marked threshold in the central foundry to start the three waves and the final fight with the Cinder Warden. The engine, game, SPIR-V generator, audio mixer, UI, build tool and tests are written in Goose and compiled with Fried Goose SnowWing.
 
 ![The Cinder Warden in the Crucible](screenshots/fifth/volume-battle.png)
 
@@ -68,7 +68,7 @@ On first launch the menu opens at the primary monitor's resolution. Use the mous
 
 In Controls, select an action and press its new key. Continue restores a checkpoint saved on pause or exit. The local files `arena.cfg` and `arena.sav` are ignored by Git.
 
-Defeat three waves of 3, 4 and 5 pelicans to summon the Warden. Ride cyan lift decks, collect purple armor and walk through weapon racks to unlock new ammunition types. The [field guide](docs/game/CRUCIBLE.md) lists all weapon locations.
+Start at the [pool deck](screenshots/journey/arrive.png). The red line and **FINAL ARENA** warning mark the start of combat. Defeat three waves of 3, 4 and 5 pelicans to summon the Warden. Ride cyan lift decks, collect purple armor and walk through weapon racks to unlock new ammunition types. The [field guide](docs/game/CRUCIBLE.md) lists all weapon locations.
 
 Move sideways when the Warden locks its aim. Solid cover stops eye beams. Leave the red circle before a slam. Cross the lava bridges to reach the side rooms and elevated escape routes. Green crosses restore health and gold cells replenish ammunition.
 

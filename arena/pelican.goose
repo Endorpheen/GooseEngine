@@ -57,6 +57,7 @@ fn pelican(i:i64,t:f64){
     modelOn=false;
 }
 fn drawEnemies(t:f64){
+    if exploring(){return;}
     if active && waveNo<=3 && !bossLive{
         var i:i64=0;while i<spawned{pelican(i,t);i+=1;}
         rotC=1.0;rotS=0.0;return;

@@ -1,0 +1,103 @@
+ALSA stereo 48000
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 2
+Virtual geometry pages 108
+GPU draw packets 1974
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 118554
+Vulkan host import / MIT-SHM
+Dedicated transfer queue / two full-resolution targets
+Warmup vertices 500511
+Final drain us 9284
+Motion events 1
+Fixed simulation 60 Hz
+Quality 3
+Peak projectors 0
+Fluid impacts 0
+Marchers 0
+Peak GPU skeletons 0
+Skinned vertices 0
+Final vertices 409803
+Drawn detail pages 51
+Fine detail pages 51
+Page uploads 166
+Width 3840
+Height 2160
+Frames 350
+Elapsed us 2327669
+FPS x100 15036
+Frame us 6650
+Shots fired 0
+Active weapon 1
+Armor absorbed 0
+Warden HP 60
+Exploration active
+Pelicans killed 0
+Pelican bites 0
+Wave 0
+Boss attacks 0
+Damage events 0
+Player health 100
+Phase 1
+Hits 0
+Max feet mm 0
+End X mm 16093
+End Z mm -10090
+Yaw mrad -1570
+Simulation us 182
+Mixer us 5
+Boss mesh us 267
+Other mesh us 5431
+Submit and wait us 477
+Display us 245
+CPU pct x100 25530
+GPU device pct x100 8566
+NVML samples 9
+GPU command us 4548
+Timestamp pairs 350
+p50 us 6605
+p95 us 7625
+p99 us 10445
+Worst us 11313
+Stddev us 842
+Over 16.67 ms 0
+Minor faults 6
+Major faults 0
+1pct low FPS x100 9183
+0.1pct low FPS x100 8838
+Over 50 ms 0
+Worst frame 34
+Navigation builds 0
+Navigation max us 0
+Max frame navigation us 0
+Max frame simulation us 201
+Max frame geometry us 6692
+Max frame submit us 298
+Max frame display us 9
+Present avg us 0
+Present peak us 0
+GPU wait avg us 309
+GPU wait max us 2802
+Acquire and display wait avg us 46
+Async copy us 1464
+Async copies 350
+GPU build and RT data us 693
+GPU probes and cull us 110
+GPU shadow map us 386
+GPU HDR and rays us 2464
+GPU pyramid us 126
+GPU post us 768
+GPU transfer us 0
+GPU HDR and rays max us 3695
+Visible packets 1098
+Peak RSS KiB 573892
+NVML graphics bytes 878546944
+ALSA frames 304000
+Dropped frames 0
+Narrated cues 0

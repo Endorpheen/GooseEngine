@@ -59,6 +59,7 @@ fn main(){
     testUtilities();
     testArsenal();
     testStory();
+    testJourney();
     testCampaign();
     testPacing();
     checkNarration();
@@ -147,4 +148,8 @@ fn testShow(){
     }
     stageLimit=0;lightCount=0;
     puts(cs("PASS continuous walk to ring and 32, 64, 128 and 256 active projectors\0"));
+    let oldSelection=selection;let oldBench=bench;bench=1;selection=17;settings[25]=0;
+    changeOption(1);if settings[25]!=1{finish(205);}changeOption(-1);if settings[25]!=0{finish(206);}
+    selection=18;settings[26]=3;changeOption(1);if settings[26]!=0{finish(207);}
+    selection=oldSelection;bench=oldBench;puts(cs("PASS flash opt-in, opt-out and stage light count control\0"));
 }

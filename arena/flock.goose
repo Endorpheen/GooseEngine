@@ -121,6 +121,7 @@ fn flight(i:i64,dt:f64,repath:bool){
     flock[i]=h;
 }
 fn encounterTick(dt:f64){
+    if waveNo==0 && !bossLive{enterFinal();if waveNo==0{return;}}
     smallHit-=dt;
     if bossLive{bossTick(dt);return;}
     if waveNo==4{

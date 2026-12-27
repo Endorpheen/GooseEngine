@@ -65,7 +65,7 @@ fn wetVertex(i:i64,j:i64,dx:f64,dz:f64){
 }
 fn waterMesh(t:f64){
     waterStart=countV;surfaceCount=0;
-    if film!=0{return;}
+    if film!=0 && !arrivalShot(){return;}
     let vx=reservoir.x-eyeX;let vz=reservoir.z-eyeZ;let vySurface=reservoir.level-eyeY;
     let forward=vx*sin(yaw)+vz*cos(yaw);let d=forward*cos(pitch)+vySurface*sin(pitch);
     let radius=sqrt(reservoir.w*reservoir.w+reservoir.d*reservoir.d+1.0);

@@ -49,3 +49,14 @@ fn queueMotion(){
         XPutBackEvent(display,addr(event));i+=1;
     }
 }
+// Preserve the historical combat benchmark origin without affecting new games.
+fn finalReplayStart(){
+    eyeX=0.0;eyeZ= -6.4;feet=0.0;eyeY=1.72;vy=0.0;yaw=0.0;pitch=0.05;
+    enterFinal();
+}
+// Take the southern doorway from the baths. Only movement inputs are driven.
+fn walkToFinal(){
+    yaw= -1.570796327;pitch=0.0;
+    keys[settings[18]]=eyeZ> -10.0;
+    keys[settings[16]]=eyeZ<= -10.0 && eyeX>10.9;
+}

@@ -64,6 +64,7 @@ fn filmCamera(){
         if film==2{curtain=maxf(curtain,easeTime(3.21,4.0,t));}
         else {nightmare=easeTime(0.0,9.0,t);eyeY-=nightmare*0.86;curtain=maxf(curtain,easeTime(11.35,13.0,t));}
     }
+    if arrivalShot(){arrivalView();}
     if film==1{
         cue(1.0,9,0.42);cue(5.8,22,0.89);cue(8.7,22,0.96);cue(11.5,15,0.71);
         cue(13.4,22,1.36);cue(15.1,15,1.23);cue(16.0,12,1.35);cue(17.46,2,1.8);
@@ -75,6 +76,9 @@ fn filmCamera(){
     cueTime=t;
 }
 fn storyWorld(){
+    if arrivalShot(){
+        countV=staticCount;setEmitter(49.0,3.54,-6.8,0.92);drawVisitors();movingEnd=countV;mark(3);weapon(filmTime);return;
+    }
     let t=filmTime;
     countV=staticCount;
     if eyeY>24.0{cityRoom(t);}

@@ -3,6 +3,18 @@
 **New Game** starts a 42-second first-person prologue. Press Esc, Enter or Space to skip any story sequence. **Continue** resumes the checkpoint without replaying the prologue. The prologue and the two 13-second endings use the same live Vulkan renderer, procedural geometry, spatial mixer and camera as the playable level.
 
 The narrator has lost touch with reality after taking too much LSD. In the Crucible, the exit belongs to the Cinder Warden. The only route home is through its flock. The clock, window bars and telephone connect the apartment to the hallucination. The ending depends on who survives.
+## Explore before fighting
+
+Both the [last prologue shot](../../screenshots/journey/handoff.png) and the [first playable view](../../screenshots/journey/arrive.png) face the pool. Skipping the film puts you in the same place. There is no countdown. You can swim, collect gear, return to visited rooms and save before summoning the flock.
+
+- Cross the north end of the pool deck for the [Red Canopy](../engineering/CANOPY.md).
+- Follow the south opening to [The Last Applause](../engineering/CIRCUS.md). The eclipse hall also connects to the tent.
+- Leave by either western opening marked EXIT TO FOUNDRY for the rose colonnade, side galleries, lifts and outer industrial halls.
+
+The central foundry is the final arena. Its four side doors and southern entrance have red floor strips. The [approach warning](../../screenshots/journey/walk-350.png) appears before the trigger. [Crossing the line](../../screenshots/journey/walk-450.png) starts the encounter once. Leaving afterwards does not cancel it. The threshold does not reset weapons, health, armor or supplies. Wave zero in the existing save layout preserves exploration. Earlier saves with a positive wave resume their encounter.
+
+The [journey tests](../../results/fifth/journey-tests.log) exercise both prologue exits, a peaceful checkpoint and actual movement through the gate. Use the [profile setup](../engineering/STAGE5.md) with GOOSE_JOURNEY=1, GOOSE_RT=2, GOOSE_CAPTURE_LAST=1 and GOOSE_REPLAY unset to check [350 frames before entry](../../results/fifth/walk-350.log) and [450 frames after entry](../../results/fifth/walk-450.log). The separate [full encounter benchmark](../../results/fifth/final-replay.log) uses GOOSE_REPLAY=1 to keep the historical combat origin for comparisons.
+
 
 ## Fight
 

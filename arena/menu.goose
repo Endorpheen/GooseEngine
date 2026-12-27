@@ -70,6 +70,7 @@ fn startGame(resume:bool){
         resetBoss();clearFlock();resetUtilities();resetArsenal();resetVisitors();
         hits=0;health=100;ammo=36;bossHP=60;matchTime=0.0;damage=0.0;reloadTime=0.0;
         vy=0.0;feet=0.0;eyeX=0.0;eyeY=1.72;eyeZ= -6.4;pitch=0.05;yaw=0.0;cooldown=0.0;
+        if !bossOnly{waveNo=0;arrivalView();}
         if resume && canResume{
             bossLive=true;
             eyeX=checkpoint[0];feet=checkpoint[1];eyeZ=checkpoint[2];yaw=checkpoint[3];pitch=checkpoint[4];eyeY=feet+1.72;
@@ -299,12 +300,14 @@ fn interface(t:f64){
         meter(74,841,219,health,100,0xff592c);
         labelAt(1302,801,"RES",2,0x67e6ec);number(1391,801,reserve,2,0xffe6c6);number(1500,799,ammo,5,0xfff1de);meter(1302,841,219,ammo,capacity(equipped),hueOf(equipped));
         gunHUD();
+        if exploring(){journeyHUD();}else{
         rect(577,41,446,42,0x0d1118);
         if !bossLive{
             if waveNo<=3{labelAt(602,53,"WAVE",2,0xffd393);number(664,53,waveNo,2,0xffe6b1);labelAt(725,53,"PELICANS LEFT",2,0xf6d8d1);number(972,53,12-killed,2,0xff7624);meter(577,76,446,12-killed,12,0xe64b84);}
             else{labelAt(624,52,"THE WARDEN IS RISING",3,0xff7025);}
         }else{labelAt(688,51,"THE CINDER WARDEN",2,0xffc48d);
         meter(577,76,446,bossHP,60,0xe44927);number(978,51,phase,2,0xff712a);}
+        }
         var col:i64=0xfff1cd;if actors[0].life>0.17 || smallHit>0.0{col=0xff4a20;}
         rect(784,449,9,2,col);rect(807,449,9,2,col);rect(799,434,2,9,col);rect(799,457,2,9,col);
         if actors[0].life>0.17 || smallHit>0.0 {labelAt(781,480,"HIT",2,col);}

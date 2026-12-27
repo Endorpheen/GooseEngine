@@ -1,5 +1,5 @@
 fn tryWaves(period:f64){
-    bossOnly=false;bench=1;startGame(false);spawnPeriod=period;
+    bossOnly=false;bench=1;startGame(false);finalReplayStart();spawnPeriod=period;
     var i:i64=0;var seen:i64=0;var peak:i64=0;var arrival:bool=false;
     while i<6000 && page==0 && !bossLive{
         if waveNo<=3{seen=seen|(1<<waveNo);}
@@ -21,7 +21,7 @@ fn tryWaves(period:f64){
 fn testFlock(){
     tryWaves(0.54);tryWaves(1.27);tryWaves(0.86);tryWaves(0.68);
     puts(cs("PASS bounded waves and gated arrival\0"));
-    startGame(false);
+    startGame(false);finalReplayStart();
     var i:i64=0;
     while i<1000 && page==0{matchTime+=0.008;combat(0.008);i+=1;}
     logNum("Idle bites %ld\n\0",bites);
@@ -49,7 +49,7 @@ fn testUtilities(){
     puts(cs("PASS armor pickup, absorption and depletion\0"));
 }
 fn testCampaign(){
-    bossOnly=false;bench=1;startGame(false);
+    bossOnly=false;bench=1;startGame(false);finalReplayStart();
     var n:i64=0;
     while n<2400 && page==0{
         recordedInput();
