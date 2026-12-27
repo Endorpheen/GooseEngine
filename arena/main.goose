@@ -29,25 +29,30 @@ fn memoryReport(){
 }
 fn main(){
     batch=option("GOOSE_BATCH\0",0);bench=option("GOOSE_FRAMES\0",0);
+    if bench<0{finish(19);}
     let shot=option("GOOSE_SHOT\0",0);
+    let sequence=option("GOOSE_FIXED\0",0)!=0 && bench>0;
+    if shot!=0 {batch=1;}
     if batch!=0 && bench==0{bench=100;}
     loadSettings();fontInit();
     if bench!=0{
+        if sequence{settings[12]=0;}
         settings[2]=option("GOOSE_SYNC\0",0);settings[13]=0;
+        if option("GOOSE_QUALITY\0",2)<0 || option("GOOSE_QUALITY\0",2)>3{finish(19);}
         var k:i64=3;while k<=7{settings[k]=option("GOOSE_QUALITY\0",2);k+=1;}
     }
     openSound();savedCursor=cursor;
     if option("GOOSE_PLAY\0",0)!=0 || (bench!=0 && shot!=1 && option("GOOSE_MENU\0",0)==0){startGame(false);}
     startGraphics();
-    if shot==2{eyeZ= -6.4;}
     if shot==3{eyeX= -2.35;eyeZ= -4.81;yaw=0.48;pitch=0.054;}
     var start=now();var prev=start;var last=start;
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
     while running {
         let clock=now();
-        let delta=minf(0.08,clock-prev);prev=clock;
-        if batch==0{input();}
+        var delta=minf(0.08,clock-prev);prev=clock;
+        if sequence{delta=1.0/60.0;}
+        if batch==0{input();if !running{break;}}
         if rebuild{stopGraphics();startGraphics();prev=now();continue;}
         ambient+=delta;roar-=delta;wing-=delta;bubble-=delta;
         if roar<=0.0{soundAt(8,actors[0].x,2.1,actors[0].z,2.1);roar=6.9;}
@@ -69,7 +74,7 @@ fn main(){
         var tension:f64=0.12;
         if page==0{tension=0.39+0.43*(1.0-(bossHP as f64)/60.0)+maxf(0.0,cooldown);}
         intensity+=(tension-intensity)*delta*3.0;
-        audioTick();
+        if sequence{renderSound(800);}else{audioTick();}
         floatAt(matrix+76,ambient);
         camera();effects(ambient);detonation(ambient);interface(ambient);flushFire();draw();
         apex=maxf(apex,feet);
@@ -78,11 +83,11 @@ fn main(){
             last=clock;interval=0;
         }
         present();
+        if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if shot!=0 && n==0 {
             running=false;
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
-    if shot==2{eyeZ= -6.4;}
             if shot==3{capture("screenshots/warden.bmp\0");}
         }
         var cap=capValue();
@@ -98,6 +103,9 @@ fn main(){
     drainFrames();
     if n>30{
         let seconds=now()-start;
+        if sequence{puts(cs("Fixed simulation 60 Hz\0"));}
+        logNum("Quality %ld\n\0",settings[3]);
+        logNum("Final vertices %ld\n\0",countV);
         logNum("Width %ld\n\0",width);logNum("Height %ld\n\0",height);logNum("Frames %ld\n\0",n-30);
         logNum("Elapsed us %ld\n\0",(seconds*1000000.0) as i64);
         logNum("FPS x100 %ld\n\0",((n-30) as f64*100.0/seconds) as i64);

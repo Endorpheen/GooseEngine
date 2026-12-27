@@ -1,0 +1,21 @@
+ALSA stereo 48000
+NVIDIA GeForce RTX 4070
+Readback memory flags 14
+Warmup vertices 197265
+Fixed simulation 60 Hz
+Quality 2
+Final vertices 197265
+Width 1920
+Height 1080
+Frames 300
+Elapsed us 3389832
+FPS x100 8849
+Frame us 11299
+Hits 0
+Max feet mm 0
+End Z mm -6400
+Yaw mrad 0
+Peak RSS KiB 141112
+NVML graphics bytes 51544064
+ALSA frames 264000
+Dropped frames 0

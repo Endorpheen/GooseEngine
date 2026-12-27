@@ -138,7 +138,7 @@ fn keyAction(k:i64){
         if k==settings[22] && ammo<36 && reloadTime<=0.0{reloadTime=0.84;soundAt(9,eyeX,eyeY,eyeZ,1.0);}
         return;
     }
-    if k==9 {backMenu();return;}
+    if k==9 {if page>=6{showPage(1);}else{backMenu();}return;}
     if k==36 || k==65 {choose();return;}
     if k==111 || k==116 || k==25 || k==39{
         var d:i64=1;if k==111 || k==25{d= -1;}
