@@ -123,6 +123,7 @@ fn bakeGarden(){
     modelOn=false;beginRest(4);palm();endRest(4);beginRest(5);orchids();endRest(5);
     beginRest(7);rainTree();endRest(7);
     bakeMarchers();
+    bakePerformers();
 }
 fn gardenWorld(t:f64){
     if !skinReady || eyeX<33.0 || eyeZ<9.0{return;}

@@ -65,6 +65,10 @@ fn main(){
     if shot==29{eyeX=54.1;eyeZ=29.2;eyeY=1.44;yaw= -0.51;pitch=0.133;}
     if shot==30{eyeX=60.3;eyeZ=28.74;eyeY=1.72;yaw= -0.105;pitch=0.038;}
     if shot==31{eyeX=60.16;eyeZ=33.57;eyeY=1.77;yaw=0.1;pitch= -0.024;}
+    if shot==34 || option("GOOSE_RING\0",0)!=0{eyeX=64.0;eyeZ= -29.4;feet=0.0;eyeY=1.72;yaw=3.141592654;pitch=0.043;}
+    if shot==35{eyeX=67.49;eyeZ= -34.42;eyeY=1.82;yaw=3.47;pitch= -0.15;}
+    if shot==36{eyeX=71.52;eyeZ= -39.71;eyeY=1.63;yaw=1.69;pitch=0.059;}
+    if shot==37{eyeX=61.27;eyeZ= -38.2;eyeY=0.87;yaw=2.62;pitch= -0.196;}
     if shot==32{eyeX=64.0;eyeZ=37.0;eyeY=1.77;yaw=0.0;pitch=1.445;}
     if shot==33{eyeX=64.0;eyeZ=25.96;eyeY=1.77;yaw=0.0;pitch=0.636;}
     let fixedSky=option("GOOSE_SKY_MS\0",-1);
@@ -84,8 +88,8 @@ fn main(){
     var start=now();var prev=start;var last=start;
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
-    let emptyBath=shot>=17 && shot<=33 && option("GOOSE_EMPTY_BATH\0",0)!=0;
-    if shot>=17 && shot<=33{
+    let emptyBath=shot>=17 && shot<=37 && option("GOOSE_EMPTY_BATH\0",0)!=0;
+    if shot>=17 && shot<=37{
         let previewSteps=option("GOOSE_BATH_TICK\0",0);var tick:i64=0;
         while tick<previewSteps{visitorTick(0.008);waterTick(0.008,eyeX,eyeZ,feet);ambient+=0.008;tick+=1;}
     }
@@ -128,7 +132,7 @@ fn main(){
         floatAt(matrix+76,solarTime);
         beginSkinFrame();
         camera();
-        if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);if !emptyBath{drawVisitors();}movingEnd=countV;detonation(ambient);if inspectPass!=10{interface(ambient);}}
+        if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);ringWorld(ambient);if !emptyBath{drawVisitors();}movingEnd=countV;detonation(ambient);if inspectPass!=10{interface(ambient);}}
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
         waterMesh(ambient);if film==0{droplets();}flushFire();joinGeometry();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
@@ -142,7 +146,7 @@ fn main(){
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if (shot!=0 && shot!=9 && n==0) || (shot==9 && n==88){
             running=false;
-            if shot>=17 && shot<=33{capture("screenshots/baths.bmp\0");}
+            if shot>=17 && shot<=37{capture("screenshots/baths.bmp\0");}
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
             if shot==3{capture("screenshots/warden.bmp\0");}

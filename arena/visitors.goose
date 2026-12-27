@@ -225,7 +225,7 @@ export fn visitorWorker(ctx:c_ptr<void>)->c_ptr<void>{
     return ctx;
 }
 fn startVisitors(){
-    if eyeX<21.0 || !active || (eyeZ>20.2 && cos(yaw)>0.6){return;}
+    if eyeX<21.0 || !active || (eyeZ< -20.2 && cos(yaw)< -0.6) || (eyeZ>20.2 && cos(yaw)>0.6){return;}
     if !visitorReady{resetVisitors();}
     rigPending=true;var i:i64=0;while i<rigWorkers{
         let lane=rigMail+256*i;put(lane+80,1);sem_post(addr(lane));i+=1;

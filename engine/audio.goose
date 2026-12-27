@@ -92,10 +92,13 @@ fn voiceSample(k:i64,t:f64,p:f64,n:f64)->f64{
 fn renderSound(frames:i64){
     if film!=0 && settings[23]>0{voiceBlock(frames,cuePCM[..0]);}
     if film==0 && eyeX>42.0 && eyeZ>16.0{loadCue(15);}
+    if film==0 && eyeX>42.0 && eyeZ< -16.0{loadCue(16);}
     mixPreparedSound(frames,cuePCM[..]);
 }
 fn mixPreparedSound(frames:i64,tracks:const i16[:]){
     let chantLevel=clamp((eyeZ-16.0)*0.111,0.0,1.0)*clamp((eyeX-42.0)*0.1,0.0,1.0);
+    let tentLevel=clamp((-eyeZ-16.0)*0.103,0.0,1.0)*clamp((eyeX-42.0)*0.1,0.0,1.0);
+    let panTent=clamp(((64.0-eyeX)*cos(yaw)-(-41.0-eyeZ)*sin(yaw))*0.073,-1.0,1.0);
     let voiced=film!=0 && settings[23]>0;
     var activeIDs:i64[32];var playing:i64=0;
     var poolVoices=voices[..];
@@ -153,6 +156,9 @@ fn mixPreparedSound(frames:i64,tracks:const i16[:]){
         if film==0 && chantLevel>0.0{
             let calls=chorus(tracks,mixed,chantLevel);left+=calls.x;right+=calls.z;
         }
+        if film==0 && tentLevel>0.0{
+            let calls=ringAudio(tracks,mixed,t,tentLevel,panTent);left+=calls.x;right+=calls.z;
+        }
         var outL=master*(bed*(fx*(left+l)+mood)+dialogue);var outR=master*(bed*(fx*(right+r)+mood)+dialogue);
         if submerged(){
             immersedL+=0.077*(outL-immersedL);immersedR+=0.077*(outR-immersedR);
@@ -208,4 +214,19 @@ fn chorus(tracks:const i16[:],clock:i64,level:f64)->Joint{
         i+=1;
     }
     return joint(l*level*0.52,0.0,r*level*0.52);
+}
+fn ringAudio(tracks:const i16[:],clock:i64,t:f64,level:f64,pan:f64)->Joint{
+    let samples=(offsets[..][17]-offsets[..][16])/2;var base=(offsets[..][16]-offsets[0])/2;
+    if tracks.len==114688{base=0;}
+    let ph=clock%331200;let tick=(ph as f64)*0.361;let k=tick as i64;
+    var hiss:f64=0.0;if k+1<samples{
+        let f=tick-(k as f64);let value=tracks[base+k] as f64;let slope=(tracks[base+k+1] as f64)-value;
+        hiss=(0.24*value+2.35*slope+f*slope+absf(value)*filterA*0.85)/32768.0;
+    }
+    let air=sin(233.106*t+2.41*sin(0.94*t))+0.44*sin(241.63*t);
+    let wobble=sin(t*0.82)+sin(t*3.59)*0.45;
+    let reed=sin(2211.0*t+31.0*wobble+0.74*sin(t*34.7))+0.51*sin(2187.0*t-16.0*wobble);
+    let bell=0.084*reed*maxf(0.0,sin(t*2.39+0.61*sin(t*0.79)))+0.121*air;
+    let shadow=sin(t*1.25-yaw);let sweep=0.81*shadow;
+    return joint(level*(bell*(1.0-0.58*pan)+hiss*(1.0-sweep)),0.0,level*(bell*(1.0+0.58*pan)+hiss*(1.0+sweep)));
 }

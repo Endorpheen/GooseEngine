@@ -15,7 +15,7 @@ fn waitSignal(p:i64){
 }
 export fn mixWorker(ctx:c_ptr<void>)->c_ptr<void>{
     var tracks:i16[1474560];
-    let n=(offsets[16]-offsets[0])/2;
+    let n=(offsets[17]-offsets[0])/2;
     let f=fopen(cs("/proc/self/exe\0"),cs("rb\0"));if f==0{finish(141);}
     if n<=0 || n>1474560 || fseek(f,offsets[0],0)!=0 || fread(unsafe_c_bits(unsafe_c_address<c_ptr<i16>>(tracks[0])) as i64,2,n,f)!=n{finish(145);}
     fclose(f);sem_post(addr(mixQueue+32));

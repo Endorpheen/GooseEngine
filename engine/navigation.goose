@@ -28,21 +28,21 @@ fn cast(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,r:f64)->f64{
     return t;
 }
 // Half-metre cells for a hovering actor. Obstacles are expanded by body radius.
-var blocked:bool[55968];
-var altitude:f64[55968];
-var route:i32[55968];
-var frontier:i32[55968];
+var blocked:bool[66528];
+var altitude:f64[66528];
+var route:i32[66528];
+var frontier:i32[66528];
 var queued:i64=0;
 var goalCell:i64= -1;
 fn cell(x:f64,z:f64)->i64{
-    return (clamp(floor(2.0*x+60.0),0.0,263.0) as i64)+264*(clamp(floor(2.0*z+88.0),0.0,211.0) as i64);
+    return (clamp(floor(2.0*x+60.0),0.0,263.0) as i64)+264*(clamp(floor(2.0*z+128.0),0.0,251.0) as i64);
 }
 fn gridX(q:i64)->f64{return ((q%264) as f64)*0.5-29.75;}
-fn gridZ(q:i64)->f64{return ((q/264) as f64)*0.5-43.75;}
+fn gridZ(q:i64)->f64{return ((q/264) as f64)*0.5-63.75;}
 fn bakeNavigation(){
     goalCell= -1;
     var i:i64=0;
-    while i<55968 {blocked[i]=false;altitude[i]=0.0;route[i]= -1;i+=1;}
+    while i<66528 {blocked[i]=false;altitude[i]=0.0;route[i]= -1;i+=1;}
     i=0;
     while i<total{
         let s=solids[..][i];i+=1;
@@ -66,7 +66,7 @@ fn bakeNavigation(){
     }
 }
 fn visitCell(from:i64,to:i64){
-    if to<0 || to>=55968 || blocked[..][to] || route[..][to]>=0{return;}
+    if to<0 || to>=66528 || blocked[..][to] || route[..][to]>=0{return;}
     route[to]=from as i32;frontier[queued]=to as i32;queued+=1;
 }
 fn findRoute(x:f64,z:f64){
@@ -76,7 +76,7 @@ fn findRoute(x:f64,z:f64){
     goalCell=target;
     var best:f64=100000.0;var goal=target;
     var i:i64=0;
-    while i<55968{
+    while i<66528{
         route[i]= -1;
         if blocked[..][target] && !blocked[..][i]{
             let dx=gridX(i)-x;let dz=gridZ(i)-z;let dist=dx*dx+dz*dz;

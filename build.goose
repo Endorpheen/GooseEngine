@@ -93,6 +93,8 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("engine/skinning.goose\0");
     includeFile("arena/bird_pose.goose\0");
     includeFile("arena/garden.goose\0");
+    includeFile("arena/circus.goose\0");
+    includeFile("engine/film_flow.goose\0");
     includeFile("arena/procession.goose\0");
     includeFile("arena/visitors.goose\0");
     includeFile("arena/districts.goose\0");
@@ -124,7 +126,7 @@ fn main(){
     finish(0);
 }
 extern fn ftell(file:i64)->i64;
-var tracks:i64[18];
+var tracks:i64[19];
 fn addVoice(index:i64,path:const u8[:]){
     let f=fopen(strptr(path),strptr("rb\0"));
     if f==0{puts(strptr(path));finish(33);}
@@ -156,6 +158,7 @@ fn embedNarration(exe:const u8[:]){
     addVoice(13,"audio/en/line13.wav\0");
     addVoice(14,"audio/en/line14.wav\0");
     addVoice(15,"audio/en/canopy.wav\0");
-    tracks[16]=ftell(out);tracks[17]=0x475343564f494345;
-    if fwrite(unsafe_c_bits(unsafe_c_address<c_ptr<i64>>(tracks[0])) as i64,8,18,out)!=18 || fclose(out)!=0{finish(38);}
+    addVoice(16,"audio/en/whisper.wav\0");
+    tracks[17]=ftell(out);tracks[18]=0x475343564f494345;
+    if fwrite(unsafe_c_bits(unsafe_c_address<c_ptr<i64>>(tracks[0])) as i64,8,19,out)!=19 || fclose(out)!=0{finish(38);}
 }
