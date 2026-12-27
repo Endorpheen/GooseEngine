@@ -55,7 +55,7 @@ fn pushRow(index:i64)->i64{
     let result=fresh();load4(result,id);return result;
 }
 fn shader(vertex:bool)->i64 {
-    codeBase=record(0);cursor+=126208;
+    if codeBase==0{codeBase=record(0);cursor+=126208;}
     serial=64;words=0;literalCount=0;
     word(0x07230203);word(65536);word(0);word(5120);word(0);
     op(2,17);word(1);
@@ -73,7 +73,7 @@ fn shader(vertex:bool)->i64 {
     op(3,71);word(38);word(2);
     var j:i64=0;
     while j<8 {op(5,72);word(38);word(j);word(35);word(16*j);j+=1;}
-    if post && !vertex{
+    if (post || (shadowed() && !firePass)) && !vertex{
         op(4,71);word(55);word(34);word(0);
         op(4,71);word(55);word(33);word(0);
     }
@@ -89,9 +89,9 @@ fn shader(vertex:bool)->i64 {
     op(4,59);word(39);word(41);word(9);
     op(4,21);word(42);word(32);word(0);
     j=0;while j<8{op(4,43);word(42);word(43+j);word(j);j+=1;}
-    if post && !vertex{
+    if (post || (shadowed() && !firePass)) && !vertex{
         op(4,23);word(51);word(3);word(2);
-        op(9,25);word(52);word(3);word(1);word(0);word(0);word(0);word(1);word(0);
+        op(9,25);word(52);word(3);word(1);if post{word(0);}else{word(1);}word(0);word(0);word(1);word(0);
         op(3,27);word(53);word(52);op(4,32);word(54);word(0);word(53);
         op(4,59);word(54);word(55);word(0);
     }
@@ -111,7 +111,7 @@ fn shader(vertex:bool)->i64 {
         let hand=above(scale(mode,-1.0),1.5);
         let zWorld=plus(scale(coords[2],0.84),scale(coords[3],0.16));
         let zHand=plus(scale(coords[2],0.12),scale(coords[3],0.015));
-        coords[2]=branchValue(coords[2],branchValue(zHand,zWorld,hand),screen);
+        if !makingDepth{coords[2]=branchValue(coords[2],branchValue(zHand,zWorld,hand),screen);}
         let pos=vector(coords[0],coords[1],coords[2],coords[3]);
         save4(14,pos);save4(15,22);save4(16,23);save4(18,21);
     } else {

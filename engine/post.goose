@@ -21,7 +21,7 @@ var setPool:i64=0;
 var desc:i64=0;
 var firePass:bool=false;var firePipeline:i64=0;var fireLayout:i64=0;var fireStart:i64=0;
 fn preparePost(){
-    post=false;targets();graphics();
+    post=false;shadowTarget();targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
     hdrLayout=layoutHandle;hdrPipeline=pipeline;
     preparePyramid();
@@ -46,6 +46,7 @@ fn preparePost(){
 fn releasePost(){
     vkDestroyPipeline(device,firePipeline,0);vkDestroyPipelineLayout(device,fireLayout,0);
     vkDestroyPipeline(device,hdrPipeline,0);vkDestroyPipelineLayout(device,hdrLayout,0);
+    freeShadow();
     vkDestroyDescriptorPool(device,setPool,0);vkDestroyDescriptorSetLayout(device,setLayout,0);vkDestroySampler(device,sampler,0);
     vkDestroyFramebuffer(device,hdrFrame,0);vkDestroyRenderPass(device,hdrPass,0);
     vkDestroyImageView(device,radiance,0);
@@ -55,12 +56,13 @@ fn releasePost(){
 fn renderWorld(){
     vkCmdBeginRenderPass(commands,addr(hdrInfo),0);
     vkCmdBindPipeline(commands,0,hdrPipeline);
+    if shadowed(){vkCmdBindDescriptorSets(commands,0,hdrLayout,0,1,addr(lightSet),0,0);}
     vkCmdPushConstants(commands,hdrLayout,17,0,128,addr(matrix));
     vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
     vkCmdDraw(commands,fireStart-staticCount,1,staticCount+dynamicBase,0);
     vkCmdDraw(commands,staticCount-3,1,3,0);
     vkCmdBindPipeline(commands,0,firePipeline);
-    if inspectPass!=2 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
+    if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
     vkCmdEndRenderPass(commands);
 }
 fn fetch(u:i64,v:i64)->i64{return levelAt(u,v,0);}
@@ -76,9 +78,8 @@ fn postColor()->i64{
     let orig=fetch(u,v);let depth=ext(4,component(orig,3));
     let heat=scale(sat(scale(component(orig,3),-1.0)),0.85);
     let warp=mulf(mulf(px,heat),ext(13,plus(plus(scale(v,194.0),scale(time,6.0)),ext(13,scale(u,76.0)))));
-    let warped=fetch(plus(u,warp),v);let center=fresh();
+    let warped=fetch(plus(u,warp),v);
     let inside=above(scale(component(warped,3),-1.0),0.0);
-    op(5,80);word(51);word(center);word(u);word(v);
     var bloom:i64[3];var smooth:i64[3];var c:i64=0;
     while c<3{bloom[c]=lit(0.0);smooth[c]=lit(0.0);c+=1;}
     var occlusion=lit(0.0);

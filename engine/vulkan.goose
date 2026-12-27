@@ -183,11 +183,12 @@ fn graphics(){
     let out=record(0);
     let layout=record(30);put(layout+32,1);linkAt(layout+40,layout+48);put(layout+48,17);put(layout+56,128);
     if post{put(layout+20,1);linkAt(layout+24,layout+80);wide(layout+80,setLayout);}
+    if !post && !makingDepth && !firePass && shadowed(){put(layout+20,1);linkAt(layout+24,layout+80);wide(layout+80,lightSetLayout);}
     check(vkCreatePipelineLayout(device,addr(layout),0,addr(out)));
     layoutHandle=read64(out);
     let st=record(18);
     let vs=shader(true);
-    let fs=shader(false);
+    var fs:i64=0;if !makingDepth{fs=shader(false);}
     put(st+20,1);wide(st+24,vs);wide(st+32,cs("main\0"));
     put(st+48,18);put(st+68,16);wide(st+72,fs);wide(st+80,cs("main\0"));
     let binding=record(0);put(binding+4,48);
@@ -210,13 +211,14 @@ fn graphics(){
     put(gp+20,2);linkAt(gp+24,st);linkAt(gp+32,vi);linkAt(gp+40,ia);
     linkAt(gp+56,viewport);linkAt(gp+64,raster);linkAt(gp+72,multi);linkAt(gp+80,depth);
     linkAt(gp+88,blend);wide(gp+104,layoutHandle);wide(gp+112,renderPass);
+    if makingDepth{put(gp+20,1);put(blend+28,0);wide(blend+32,0);}
     check(vkCreateGraphicsPipelines(device,0,1,addr(gp),0,addr(out)));
     pipeline=read64(out);
     vkDestroyShaderModule(device,vs,0);vkDestroyShaderModule(device,fs,0);
 }
 var pool:i64=0;
 fn initRenderer(){
-    queryPool=0;
+    queryPool=0;codeBase=0;
     let family=gpu();
     let deviceProps=record(0);cursor+=4096;vkGetPhysicalDeviceProperties(adapter,addr(deviceProps));initStamps(deviceProps);
     allocations=record(0);
@@ -252,6 +254,7 @@ fn draw(){
     flushMesh();
     check(vkBeginCommandBuffer(commands,addr(beginInfo)));
     if queryPool!=0{vkCmdResetQueryPool(commands,queryPool,0,2);vkCmdWriteTimestamp(commands,1,queryPool,0);}
+    renderShadow();
     renderWorld();
     makePyramid();
     vkCmdBeginRenderPass(commands,addr(passInfo),0);

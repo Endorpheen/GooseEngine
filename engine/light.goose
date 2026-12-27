@@ -59,23 +59,8 @@ fn shade()->i64{
     let arc=mulf(component(bolt,3),falloff(scale(dp(s,s),0.9)));
     let lava=falloff(plus(scale(sq(subf(ext(4,x),lit(3.55))),1.7),scale(sq(y),0.55)));
     let key=sat(dp(normal,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)}));
-    var shadow=lit(1.0);
-    if settings[4]>0{
-        let d=plus(sq(plus(l.x,scale(l.y,0.32))),scale(sq(l.z),1.6));
-        let penumbra=0.85+0.38*(settings[4] as f64);
-        shadow=inv(scale(mulf(sat(scale(subf(l.y,lit(0.52)),2.0)),falloff(scale(sq(d),penumbra))),0.91));
-        if settings[4]>=2 {
-            let wingHeight=plus(l.y,mulf(ext(4,l.x),plus(lit(0.39),scale(ext(13,scale(t,4.2)),0.139))));
-            let castZ=plus(l.z,scale(wingHeight,0.44));
-            let wingMask=mulf(sat(scale(subf(lit(3.35),ext(4,l.x)),1.6)),sat(wingHeight));
-            shadow=mulf(shadow,inv(scale(mulf(wingMask,falloff(scale(sq(castZ),2.6))),0.76)));
-        }
-        if settings[4]==3 {
-            let colX=subf(ext(4,subf(x,scale(y,0.53))),lit(5.45));
-            let colZ=subf(ext(4,plus(z,scale(y,0.28))),lit(5.0));
-            shadow=mulf(shadow,inv(scale(falloff(plus(sq(colX),sq(colZ))),0.87)));
-        }
-    }
+    let visibility=visibilityAt(x,y,z,sat(ext(4,dp(faceN,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)}))));
+    let shadow=branchValue(lit(1.0),plus(lit(0.20),scale(visibility,0.80)),hand);
     let phase=scale(t,0.33);
     let turbulence=field(plus(scale(x,2.3),phase),plus(scale(z,2.3),scale(tex,1.9)));
     let flow=field(plus(scale(x,6.0),turbulence),plus(scale(z,6.0),scale(phase,1.83)));
@@ -111,6 +96,7 @@ fn shade()->i64{
         rgb[i]=branchValue(src,blend(world,air,fog),ui);
         i+=1;
     }
+    if inspectPass==11{return vector(visibility,visibility,visibility,lit(0.0));}
     if inspectPass==9{return vector(scale(plus(normal.x,lit(1.0)),0.5),scale(plus(normal.y,lit(1.0)),0.5),scale(plus(normal.z,lit(1.0)),0.5),lit(0.0));}
     return vector(rgb[0],rgb[1],rgb[2],branchValue(lit(0.0),branchValue(scale(distance,-1.0),distance,river),ui));
 }

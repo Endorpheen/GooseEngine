@@ -1,0 +1,89 @@
+// Orthographic light space with receiver height as the depth axis.
+var makingDepth:bool=false;
+var lightSize:i64=0;
+var lightDepth:i64=0;
+var lightPass:i64=0;
+var lightPipe:i64=0;
+var lightLayout:i64=0;
+var lightFrame:i64=0;
+var lightInfo:i64=0;
+var lightMatrix:i64=0;
+var lightSampler:i64=0;
+var lightSet:i64=0;
+var lightSetLayout:i64=0;
+var lightPool:i64=0;
+var casterEnd:i64=0;
+var movingEnd:i64=0;
+var activeShadows:i64=0;
+fn shadowed()->bool{return activeShadows>0;}
+fn shadowTarget(){
+    activeShadows=settings[4];
+    if !shadowed(){return;}
+    let currentW=width;let currentH=height;
+    lightSize=1024;if settings[4]==2{lightSize=2048;}if settings[4]==3{lightSize=4096;}
+    width=lightSize;height=lightSize;
+    lightDepth=target(126,36,2);
+    let a=record(0);put(a+4,126);put(a+8,1);put(a+12,1);put(a+20,2);put(a+24,1);put(a+32,4);
+    let ref=record(0);put(ref+4,3);
+    let sub=record(0);linkAt(sub+48,ref);
+    let dep=record(0);put(dep+4,4294967295);put(dep+8,768);put(dep+12,128);put(dep+16,1024);put(dep+20,32);
+    let rp=record(38);put(rp+20,1);linkAt(rp+24,a);put(rp+32,1);linkAt(rp+40,sub);put(rp+48,1);linkAt(rp+56,dep);
+    let out=record(0);
+    check(vkCreateRenderPass(device,addr(rp),0,addr(out)));lightPass=read64(out);
+    let fb=record(37);wide(fb+24,lightPass);put(fb+32,1);linkAt(fb+40,lightDepth);put(fb+48,width);put(fb+52,height);put(fb+56,1);
+    check(vkCreateFramebuffer(device,addr(fb),0,addr(out)));lightFrame=read64(out);
+    makingDepth=true;renderPass=lightPass;graphics();lightLayout=layoutHandle;lightPipe=pipeline;makingDepth=false;
+    width=currentW;height=currentH;
+    lightInfo=record(43);wide(lightInfo+16,lightPass);wide(lightInfo+24,lightFrame);
+    put(lightInfo+40,lightSize);put(lightInfo+44,lightSize);put(lightInfo+48,1);linkAt(lightInfo+56,lightInfo+64);floatAt(lightInfo+64,1.0);
+    lightMatrix=record(0);
+    floatAt(lightMatrix,1.0/39.0);floatAt(lightMatrix+4,0.65/39.0);
+    floatAt(lightMatrix+20,0.57/31.0);floatAt(lightMatrix+24,1.0/31.0);
+    floatAt(lightMatrix+36,-0.0625);floatAt(lightMatrix+44,0.875);floatAt(lightMatrix+60,1.0);
+    let s=record(31);put(s+20,1);put(s+24,1);put(s+32,2);put(s+36,2);put(s+40,2);put(s+56,1);put(s+60,3);
+    check(vkCreateSampler(device,addr(s),0,addr(out)));lightSampler=read64(out);
+    let sl=record(32);put(sl+20,1);linkAt(sl+24,sl+32);put(sl+36,1);put(sl+40,1);put(sl+44,16);
+    check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));lightSetLayout=read64(out);
+    let dp=record(33);put(dp+20,1);put(dp+24,1);linkAt(dp+32,dp+40);put(dp+40,1);put(dp+44,1);
+    check(vkCreateDescriptorPool(device,addr(dp),0,addr(out)));lightPool=read64(out);
+    let ds=record(34);wide(ds+16,lightPool);put(ds+24,1);linkAt(ds+32,ds+40);wide(ds+40,lightSetLayout);
+    lightSet=record(0);check(vkAllocateDescriptorSets(device,addr(ds),addr(lightSet)));
+    let wr=record(35);wide(wr+16,read64(lightSet));put(wr+32,1);put(wr+36,1);
+    linkAt(wr+40,wr+64);wide(wr+64,lightSampler);wide(wr+72,read64(lightDepth));put(wr+80,4);
+    vkUpdateDescriptorSets(device,1,addr(wr),0,0);
+}
+fn renderShadow(){
+    if !shadowed(){return;}
+    vkCmdBeginRenderPass(commands,addr(lightInfo),0);
+    vkCmdBindPipeline(commands,0,lightPipe);vkCmdPushConstants(commands,lightLayout,17,0,128,addr(lightMatrix));
+    vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
+    vkCmdDraw(commands,casterEnd-3,1,3,0);
+    vkCmdDraw(commands,movingEnd-staticCount,1,staticCount+dynamicBase,0);
+    vkCmdEndRenderPass(commands);
+}
+fn freeShadow(){
+    if lightPipe==0{return;}
+    vkDestroyPipeline(device,lightPipe,0);vkDestroyPipelineLayout(device,lightLayout,0);
+    vkDestroyDescriptorPool(device,lightPool,0);vkDestroyDescriptorSetLayout(device,lightSetLayout,0);vkDestroySampler(device,lightSampler,0);
+    vkDestroyFramebuffer(device,lightFrame,0);vkDestroyRenderPass(device,lightPass,0);
+    vkDestroyImageView(device,read64(lightDepth),0);vkDestroyImage(device,read64(lightDepth+8),0);lightPipe=0;
+}
+fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64)->i64{
+    if !shadowed(){return lit(1.0);}
+    op(4,61);word(53);word(56);word(55);
+    let u=plus(lit(0.5),scale(plus(x,scale(y,0.65)),0.5/39.0));
+    let v=plus(lit(0.5),scale(plus(z,scale(y,0.57)),0.5/31.0));
+    let bias=plus(lit(1.7/(lightSize as f64)),scale(inv(nDotL),0.0085));
+    let ref=subf(subf(lit(0.875),scale(y,0.0625)),bias);
+    var amount=lit(0.0);var i:i64=0;
+    let taps=settings[4]*2;
+    while i<taps{
+        let angle=(i as f64)*2.399963;
+        let r=sqrt(((i as f64)+0.5)/(taps as f64))*0.00046;
+        let a=plus(u,lit(r*cos(angle)));let b=plus(v,lit(r*sin(angle)));
+        let uv=fresh();op(5,80);word(51);word(uv);word(a);word(b);
+        let sample=fresh();op(8,90);word(3);word(sample);word(56);word(uv);word(ref);word(2);word(lit(0.0));
+        amount=plus(amount,sample);i+=1;
+    }
+    return scale(amount,1.0/(taps as f64));
+}

@@ -77,7 +77,7 @@ fn main(){
         if sequence{renderSound(800);}else{audioTick();}
         mark(2);
         floatAt(matrix+76,ambient);
-        camera();effects(ambient);detonation(ambient);interface(ambient);flushFire();mark(4);draw();mark(5);
+        camera();effects(ambient);movingEnd=countV;detonation(ambient);interface(ambient);flushFire();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
         if n==1 || clock-last>=0.5 {
             fpsValue=((interval as f64)/(clock-last)) as i64;frameTenths=((clock-last)*10000.0/(interval as f64)) as i64;

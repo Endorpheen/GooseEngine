@@ -55,7 +55,6 @@ fn foundry(){
     surfaceMode=0.0;density=18.0;
     iron();
     solidBox(0.0,-0.73,0.0,24.0,0.5,26.0);
-    solidBox(0.0,11.2,0.0,24.0,0.4,26.0);
     var side:f64=-1.0;
     while side<=1.0 {
         iron();
@@ -148,7 +147,7 @@ fn foundry(){
     iron();solidBox(0.0,0.09,0.0,4.1,0.18,3.9);
     ember();box(0.0,0.14,0.0,4.14,0.052,3.94);
     steel();solidBox(0.0,0.24,0.0,3.73,0.12,3.62);
-    sanctuary();hearth();annex();flushMesh();staticCount=countV;
+    sanctuary();hearth();annex();casterEnd=countV;roof();flushMesh();staticCount=countV;
 }
 // Bake warm spill into the individual cast iron plates.
 fn hearth(){
