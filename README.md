@@ -8,6 +8,8 @@ The development build adds [English narration](docs/game/VOICE.md), a rebuilt ap
 
 [Explore the east baths, moving reflections and underwater rendering](docs/engineering/BATHS.md)
 
+[Red Canopy, 216 marchers and dynamic sky](docs/engineering/CANOPY.md) · [Circus lighting and 20 stress tests](docs/engineering/CIRCUS.md)
+
 [Rendering](docs/engineering/RENDERING.md) · [Compiler issues](docs/engineering/COMPILER_ISSUES.md) · [Stage 1 prototype](docs/history/STAGE1.md) · [Stage 2 benchmarks](docs/history/BENCHMARKS.md) · [Stage 3 tests and benchmarks](docs/engineering/STAGE3.md)
 
 [Download v0.4.0 for Linux x86-64](https://github.com/Endorpheen/GooseEngine/releases/tag/v0.4.0) · [Run and build](docs/release/RUN-AND-BUILD.txt) · [Field guide](docs/game/CRUCIBLE.md) · [Stage 4 results](docs/engineering/STAGE4.md)

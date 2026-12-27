@@ -1,0 +1,101 @@
+ALSA stereo 48000
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Virtual geometry pages 108
+GPU draw packets 1696
+Compact hit records 32 bytes
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 107808
+Vulkan host import / MIT-SHM
+Dedicated transfer queue / two full-resolution targets
+Warmup vertices 1526841
+Final drain us 28922
+Motion events 1
+Fixed simulation 60 Hz
+Quality 3
+Marchers 216
+Peak GPU skeletons 299
+Skinned vertices 1154502
+Final vertices 1510611
+Drawn detail pages 0
+Fine detail pages 0
+Page uploads 108
+Width 3840
+Height 2160
+Frames 240
+Elapsed us 5582999
+FPS x100 4298
+Frame us 23262
+Shots fired 0
+Active weapon 1
+Armor absorbed 0
+Warden HP 60
+Pelicans killed 0
+Pelican bites 2
+Wave 1
+Boss attacks 0
+Damage events 2
+Player health 86
+Phase 1
+Hits 0
+Max feet mm 0
+End X mm 64000
+End Z mm 22200
+Yaw mrad 0
+Simulation us 388
+Mixer us 4
+Boss mesh us 411
+Other mesh us 10734
+Submit and wait us 10550
+Display us 1035
+CPU pct x100 5681
+GPU device pct x100 10000
+NVML samples 21
+GPU command us 22327
+Timestamp pairs 240
+p50 us 23445
+p95 us 25475
+p99 us 26315
+Worst us 26762
+Stddev us 2155
+Over 16.67 ms 235
+Minor faults 6
+Major faults 0
+1pct low FPS x100 3770
+0.1pct low FPS x100 3736
+Over 50 ms 0
+Worst frame 125
+Navigation builds 0
+Navigation max us 0
+Max frame navigation us 0
+Max frame simulation us 444
+Max frame geometry us 11066
+Max frame submit us 14088
+Max frame display us 1154
+Present avg us 0
+Present peak us 0
+GPU wait avg us 10121
+GPU wait max us 13741
+Acquire and display wait avg us 56
+Async copy us 1483
+Async copies 240
+GPU build and RT data us 2546
+GPU probes and cull us 114
+GPU shadow map us 1180
+GPU HDR and rays us 16816
+GPU pyramid us 139
+GPU post us 1529
+GPU transfer us 0
+GPU HDR and rays max us 18637
+Visible packets 155
+Peak RSS KiB 572200
+NVML graphics bytes 924028928
+ALSA frames 216000
+Dropped frames 0
+Narrated cues 0
