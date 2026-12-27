@@ -1,0 +1,68 @@
+// Use the system linker driver only for ELF startup objects and system libraries.
+extern fn fopen(path:i64,mode:i64)->i64;
+extern fn fread(data:i64,size:i64,count:i64,file:i64)->i64;
+extern fn fwrite(data:i64,size:i64,count:i64,file:i64)->i64;
+extern fn ferror(file:i64)->i32;
+extern fn fclose(file:i64)->i32;
+extern "exit" fn finish(code:i32);
+extern fn fork()->i32;
+extern fn waitpid(pid:i32,status:i64,flags:i32)->i32;
+extern fn execv(path:i64,argv:i64)->i32;
+extern fn puts(p:i64)->i32;
+fn strptr(s:const u8[:])->i64{return unsafe_c_bits(unsafe_c_slice_data<c_ptr<const u8>>(s)) as i64;}
+var chunk:u8[16384];
+var args:i64[16];
+var out:i64=0;
+fn includeFile(file:const u8[:]){
+    let f=fopen(strptr(file),strptr("rb\0"));
+    if f==0 {puts(strptr(file));finish(1);}
+    let ptr=unsafe_c_bits(unsafe_c_address<c_ptr<u8>>(chunk[0])) as i64;
+    while true{
+        let n=fread(ptr,1,16384,f);
+        if n==0{break;}
+        if fwrite(ptr,1,n,out)!=n {finish(2);}
+    }
+    if ferror(f)!=0 || fclose(f)!=0 {finish(3);}
+    fwrite(strptr("\n"),1,1,out);
+}
+fn run(){
+    let pid=fork();
+    if pid<0{finish(4);}
+    if pid==0{
+        execv(args[0],unsafe_c_bits(unsafe_c_address<c_ptr<i64>>(args[0])) as i64);
+        finish(5);
+    }
+    var status:i32=0;
+    if waitpid(pid,unsafe_c_bits(unsafe_c_address<c_ptr<i32>>(status)) as i64,0)!=pid || status!=0 {finish(6);}
+}
+fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
+    out=fopen(strptr(source),strptr("wb\0"));
+    if out==0{finish(7);}
+    includeFile("engine/platform.goose\0");
+    includeFile("engine/shaders.goose\0");
+    includeFile("engine/vulkan.goose\0");
+    includeFile("engine/mesh.goose\0");
+    includeFile("engine/world.goose\0");
+    includeFile("engine/window.goose\0");
+    if game{
+        includeFile("arena/foundry.goose\0");
+        includeFile("arena/goose.goose\0");
+        includeFile("arena/main.goose\0");
+    }else{includeFile("tests/physics.goose\0");}
+    if fclose(out)!=0 {finish(8);}
+    args[0]=strptr("toolchain/fried-goose\0");
+    args[1]=strptr("--threads\0");args[2]=strptr("1\0");
+    args[3]=strptr("--emit-native-obj\0");args[4]=strptr(obj);args[5]=strptr(source);args[6]=0;
+    run();
+    args[0]=strptr("/usr/bin/gcc\0");args[1]=strptr("-no-pie\0");args[2]=strptr(obj);
+    args[3]=strptr("-o\0");args[4]=strptr(exe);args[5]=strptr("-lvulkan\0");
+    args[6]=strptr("-lX11\0");args[7]=strptr("-lm\0");args[8]=0;
+    run();
+}
+fn main(){
+    buildOne("build/arena.goose\0","build/game.o\0","FriedGooseArena\0",true);
+    buildOne("build/physics.goose\0","build/physics.o\0","build/physics\0",false);
+    args[0]=strptr("build/physics\0");args[1]=0;
+    run();
+    finish(0);
+}
