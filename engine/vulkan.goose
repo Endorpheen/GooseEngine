@@ -267,6 +267,7 @@ fn draw(){
     if direct {swapCopy();}else{vkCmdCopyImageToBuffer(commands,colorImage,6,read64(pixels),1,addr(region));}
     if queryPool!=0{vkCmdWriteTimestamp(commands,8192,queryPool,1);}
     check(vkEndCommandBuffer(commands));
+    if overlap && displaying==slot{finishDisplay();}
     check(vkQueueSubmit(queue,1,addr(submit),0));
     if direct{swapPresent();}
     if overlap{inFlight=true;slot=1-slot;dynamicBase=slot*180000;return;}

@@ -24,14 +24,12 @@ extern fn XCreateBitmapFromData(d:i64,w:i64,b:i64,x:i64,y:i64)->i64;
 extern fn XCreatePixmapCursor(d:i64,a:i64,b:i64,c:i64,e:i64,x:i64,y:i64)->i64;
 extern fn XGrabPointer(d:i64,w:i64,own:i64,mask:i64,p:i64,k:i64,conf:i64,c:i64,t:i64)->i32;
 extern fn XUngrabPointer(d:i64,t:i64)->i64;
-extern fn XQueryPointer(d:i64,w:i64,a:i64,b:i64,c:i64,e:i64,x:i64,y:i64,m:i64)->i32;
 extern fn snprintf(buf:i64,cap:i64,fmt:i64,a:i64,b:i64,c:i64,d:i64)->i32;
 var display:i64=0;
 var window:i64=0;
 var gc:i64=0;
 var imageHandle:i64=0;
 var event:i64=0;
-var mouse:i64=0;
 var blank:i64=0;
 var closeAtom:i64=0;
 var captured:bool=false;
@@ -102,7 +100,7 @@ fn openWindow(){
     }
     window=XCreateSimpleWindow(display,root,mx,my,displayW,displayH,0,0,0);
     gc=XDefaultGC(display,screen);
-    event=record(0);mouse=record(0);
+    event=record(0);
     let empty=record(0);let pix=XCreateBitmapFromData(display,window,addr(empty),8,8);
     blank=XCreatePixmapCursor(display,pix,pix,addr(empty),addr(empty),0,0);
     closeAtom=XInternAtom(display,cs("WM_DELETE_WINDOW\0"),0);
@@ -122,12 +120,13 @@ fn releaseMouse(){
     var i:i64=0;while i<256{keys[i]=false;i+=1;}
 }
 fn grab(){
-    if display!=0 && focus && XGrabPointer(display,window,0,12,1,1,window,blank,0)==0{
+    if display!=0 && focus && XGrabPointer(display,window,0,76,1,1,window,blank,0)==0{
         captured=true;
         XWarpPointer(display,0,window,0,0,0,0,displayW/2,displayH/2);
     }
 }
 fn input(){
+    var dx:i64=0;var dy:i64=0;
     while XPending(display)>0{
         XNextEvent(display,addr(event));
         let kind=get(event);let code=get(event+84);
@@ -140,6 +139,7 @@ fn input(){
             }
         }
         if kind==4 || kind==6 {
+            if captured && kind==6{dx=get(event+64)-displayW/2;dy=get(event+68)-displayH/2;}
             pointerX=get(event+64)*1600/displayW;pointerY=get(event+68)*900/displayH;
             if page!=0 {menuPointer(kind==4 && code==1);}
             else if kind==4 && code==1 {if !captured{grab();}trigger=true;pressed=true;}
@@ -152,13 +152,12 @@ fn input(){
         }
     }
     if captured && page==0{
-        XQueryPointer(display,window,addr(mouse),addr(mouse+8),addr(mouse+16),addr(mouse+20),addr(mouse+24),addr(mouse+28),addr(mouse+32));
-        let dx=get(mouse+24)-displayW/2;let dy=get(mouse+28)-displayH/2;
         if dx!=0 || dy!=0 {
             let gain=(settings[11] as f64)*0.0005;
             yaw+=(dx as f64)*gain;
             pitch=clamp(pitch-(dy as f64)*gain,-1.47,1.47);
             XWarpPointer(display,0,window,0,0,0,0,displayW/2,displayH/2);
+            XFlush(display);
         }
     }
 }
