@@ -40,5 +40,6 @@ fn main(){
     if eyeX> -25.0 || absf(feet-3.6)>0.001{finish(53);}
     puts(cs("PASS west stairs and opposite bridge\0"));
     testEncounter();
+    fightSequence();
     finish(0);
 }

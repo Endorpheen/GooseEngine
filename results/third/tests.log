@@ -1,0 +1,29 @@
+PASS wall
+PASS step
+PASS jump and landing
+PASS projectile blocked by wall
+PASS rotated listener and stereo energy
+PASS distance attenuation
+PASS isolated music, effects and master mute
+PASS 32 voices and reverb delay feedback
+Gallery X mm 25670
+PASS bridge, east doorway, 15 steps, gallery
+PASS lower hall beneath upper deck
+PASS west stairs and opposite bridge
+PASS navigation to upper gallery around obstacles
+PASS acquired target, twin beam damage and lateral dodge
+PASS solid blocks detection, both beams and melee
+PASS melee and three phases
+PASS physical pursuit
+PASS health and ammunition pickups with cooldown
+Menu 6
+Menu 7
+PASS defeat, restart and victory
+PASS checkpoint preserves boss, supplies and reserve
+Menu 6
+PASS stationary player defeated by live attacks
+Menu 7
+Fight hits 60
+Fight health 100
+Fight attacks 6
+PASS live victory with dodges and reload through all phases
