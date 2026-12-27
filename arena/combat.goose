@@ -7,7 +7,7 @@ fn explodeAt(x:f64,y:f64,z:f64,hit:bool){
     soundAt(2,x,y,z,1.3);
     if hit{
         soundAt(10,x,y,z,1.5);bossHP-=attackDamage;
-        if bossHP<=0 {bossHP=0;active=false;showPage(7);}
+        if bossHP<=0 {bossHP=0;outcome(true);}
     }
 }
 fn combat(dt:f64){
@@ -28,7 +28,7 @@ fn combat(dt:f64){
     blastTime-=dt;damage-=dt;
     if reloadTime>0.0{reloadTime-=dt;if reloadTime<=0.0{var rounds=capacity(equipped)-ammo;if reserve<rounds{rounds=reserve;}ammo+=rounds;reserve-=rounds;}}
     let fire=switchTime<=0.0 && (trigger || pressed || keys[settings[21]]) && ammo>0 && reloadTime<=0.0;
-    updateActors(dt,fire);pressed=false;if page==7{return;}
+    updateActors(dt,fire);pressed=false;if page==7 || film!=0{return;}
     if ammo==0 && reserve>0 && reloadTime<=0.0{reloadTime=1.1;}
     service(dt);armorTick(dt);rackTick(dt);encounterTick(dt);
     if feet< -0.22 || (feet<0.086 && eyeZ>39.82 && eyeZ<41.7 && absf(eyeX)<9.0){hurt(11);}
@@ -123,7 +123,7 @@ fn updateActors(dt:f64,fire:bool){
     actors[0].life-=dt;
     var i:i64=1;
     while i<64 {
-        if page==7{return;}
+        if page==7 || film!=0{return;}
         if projectiles[i].life>0.0 {
             let id=shotType[..][i];attackDamage=powerOf(id);
             actors[i].life=projectiles[i].life-dt;

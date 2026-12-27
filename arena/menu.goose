@@ -134,7 +134,7 @@ fn choose(){
     if page==3{if selection==16{backMenu();}else{changeOption(1);}return;}
     if page==4{if selection==7{backMenu();}else{rebinding=true;}return;}
     if page==5{backMenu();return;}
-    if page>=6{if selection==0{startGame(false);}else{showPage(1);}return;}
+    if page>=6{if selection==0{beginFilm(1);}else{showPage(1);}return;}
     if page==2{
         if selection==0{startGame(true);}
         else if selection==1{showPage(3);}
@@ -143,7 +143,7 @@ fn choose(){
         else{running=false;}
         return;
     }
-    if selection==0{startGame(false);}
+    if selection==0{beginFilm(1);}
     else if selection==1{if canResume || active{startGame(true);}else{selection=0;}}
     else if selection==2{showPage(3);}
     else if selection==3{showPage(4);}
@@ -151,6 +151,7 @@ fn choose(){
     else {running=false;}
 }
 fn keyAction(k:i64){
+    if film!=0{if k==9 || k==36 || k==65{finishFilm();}return;}
     if rebinding {
         if k!=9 && k>=8 && k<256 && k!=36 {
             var j:i64=16;while j<=22{if settings[j]==k{settings[j]=settings[16+selection];}j+=1;}
@@ -176,6 +177,7 @@ fn keyAction(k:i64){
     }
 }
 fn menuPointer(click:bool){
+    if film!=0{return;}
     if rebinding{return;}
     var edge:i64=532;if page==3 || page==4 {edge=727;}
     if pointerX>=74 && pointerX<edge && pointerY>=rowY() && pointerY<rowY()+rows()*rowHeight(){
@@ -231,7 +233,7 @@ fn keyName(k:i64)->const u8[:]{
 fn drawMenu(t:f64){
     var w:i64=542;if page==3 || page==4 {w=752;}
     rect(0,0,w,900,0x0d1118);rect(w,0,2,900,0x582e22);
-    ribbon(78,115,91,110,52,60,0xff682c);ribbon(87,109,99,104,64,74,0xffae5f);labelAt(128,61,"GOOSE ENGINE    /    03",2,0xf29154);
+    ribbon(78,115,91,110,52,60,0xff682c);ribbon(87,109,99,104,64,74,0xffae5f);labelAt(128,61,"GOOSE ENGINE    /    04",2,0xf29154);
     if page==1 {
         displayWord(72,119,"FRIED",0xffefe0,19);displayWord(62,211,"GOOSE",0xff713b,9);
         labelAt(76,318,"A R E N A",3,0xffdebc);rect(262,329,46,2,0xc3512b);labelAt(330,324,"THE CRUCIBLE",2,0xcdab98);

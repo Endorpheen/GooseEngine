@@ -39,6 +39,8 @@ fn main(){
     openSound();startWorker();if bench>0{initMetrics();}savedCursor=cursor;
     if option("GOOSE_PLAY\0",0)!=0 || (bench!=0 && shot!=1 && option("GOOSE_MENU\0",0)==0){startGame(false);}
     startGraphics();
+    let reel=option("GOOSE_FILM\0",0);
+    if reel>=1 && reel<=3{beginFilm(reel);if shot==15{filmPreview=true;filmTime=(option("GOOSE_CUE\0",1) as f64)*0.001;}}
     if shot==3{eyeX= -2.35;eyeZ= -4.81;yaw=0.48;pitch=0.054;}
     if shot==4{eyeX=27.32;eyeZ= -13.1;eyeY=5.32;yaw= -1.02;pitch= -0.238;}
     if shot==5{eyeX= -0.4;eyeZ= -21.4;eyeY=5.32;yaw=0.0;pitch= -0.27;}
@@ -63,10 +65,10 @@ fn main(){
         if batch==0{input();if !running{break;}}
         if rebuild{stopGraphics();startGraphics();prev=now();continue;}
         ambient+=delta;roar-=delta;wing-=delta;bubble-=delta;
-        if (bossLive || !active) && roar<=0.0{soundAt(8,actors[0].x,2.1,actors[0].z,2.1);roar=6.9;}
-        if (bossLive || !active) && wing<=0.0{soundAt(7,actors[0].x,1.8,actors[0].z,2.6);wing=1.5;}
-        if bubble<=0.0{soundAt(11,3.55*cos(ambient*2.7),0.0,eyeZ+sin(ambient)*3.0,0.28);bubble=0.47+0.19*sin(ambient*3.0);}
-        if !active && page!=0{
+        if film==0 && (bossLive || !active) && roar<=0.0{soundAt(8,actors[0].x,2.1,actors[0].z,2.1);roar=6.9;}
+        if film==0 && (bossLive || !active) && wing<=0.0{soundAt(7,actors[0].x,1.8,actors[0].z,2.6);wing=1.5;}
+        if film==0 && bubble<=0.0{soundAt(11,3.55*cos(ambient*2.7),0.0,eyeZ+sin(ambient)*3.0,0.28);bubble=0.47+0.19*sin(ambient*3.0);}
+        if film!=0{filmCamera();}else if !active && page!=0{
             rotS=0.0;rotC=1.0;armSpan=1.0;state=0;
             yaw= -0.366+0.038*sin(ambient*0.23);pitch=0.073;
             eyeX= -0.12+0.1*cos(ambient*0.21);eyeZ= -6.13;eyeY=1.72+sin(ambient*0.31)*0.09;
@@ -88,7 +90,9 @@ fn main(){
         if sequence{submitMix(800);}else{audioTick();}
         mark(2);
         floatAt(matrix+76,ambient);
-        camera();updateEmitter();effects(ambient);movingEnd=countV;detonation(ambient);interface(ambient);flushFire();mark(4);draw();mark(5);
+        camera();
+        if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);movingEnd=countV;detonation(ambient);interface(ambient);}
+        floatAt(matrix+124,curtain);flushFire();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
         if n==1 || clock-last>=0.5 {
             fpsValue=((interval as f64)/(clock-last)) as i64;frameTenths=((clock-last)*10000.0/(interval as f64)) as i64;
@@ -108,6 +112,7 @@ fn main(){
             if shot==7{capture("screenshots/exhaust.bmp\0");}
             if shot==8{capture("screenshots/coolant.bmp\0");}
             if shot==9{capture("screenshots/flock.bmp\0");}
+            if shot==15{capture("screenshots/story.bmp\0");}
             if shot>=10 && shot<=14{capture("screenshots/stencil.bmp\0");}
         }
         var cap=capValue();

@@ -53,5 +53,6 @@ fn main(){
     testFlock();
     testUtilities();
     testArsenal();
+    testStory();
     finish(0);
 }

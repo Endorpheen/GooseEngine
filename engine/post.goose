@@ -103,6 +103,7 @@ fn postColor()->i64{
     let param=pushRow(4);let time=component(param,3);
     let px=lit(1.0/(width as f64));let py=lit(1.0/(height as f64));
     let orig=fetch(u,v);let depth=ext(4,component(orig,3));
+    let fade=inv(sat(component(pushRow(7),3)));
     var denoised=gray(lit(0.0));if rayMode>=2{denoised=filterTransport(u,v,depth,px,py);}
     let heat=scale(sat(scale(component(orig,3),-1.0)),0.85);
     let warp=mulf(mulf(px,heat),ext(13,plus(plus(scale(v,194.0),scale(time,6.0)),ext(13,scale(u,76.0)))));
@@ -152,7 +153,7 @@ fn postColor()->i64{
         if rayMode>=2{var bounce=denoised.x;if c==1{bounce=denoised.y;}if c==2{bounce=denoised.z;}light=plus(light,bounce);if inspectPass==14{light=bounce;}}
         let hdr=scale(mulf(vignette,plus(mulf(light,ao),bloom[c])),exposureScale());
         let aces=divf(mulf(hdr,plus(scale(hdr,2.51),lit(0.03))),plus(mulf(hdr,plus(scale(hdr,2.43),lit(0.59))),lit(0.14)));
-        smooth[c]=branchValue(ext(31,sat(aces)),component(orig,c),ui);
+        smooth[c]=mulf(fade,branchValue(ext(31,sat(aces)),component(orig,c),ui));
         if inspectPass==1 || inspectPass==2 {smooth[c]=ext(31,sat(component(orig,c)));}
         if inspectPass==3 {smooth[c]=sat(scale(depth,0.067));}
         if inspectPass==4 {smooth[c]=ext(31,sat(bloom[c]));}

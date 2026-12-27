@@ -38,6 +38,8 @@ var grain:f64=0.0;
 var density:f64=18.0;
 fn material(r:f64,g:f64,b:f64,texture:f64){red=r;green=g;blue=b;grain=texture;}
 var exhibit:bool=false;var exX:f64=0.0;var exY:f64=0.0;var exZ:f64=0.0;var exC:f64=1.0;var exS:f64=0.0;
+var silhouette:bool=false;
+var sceneBend:f64=0.0;var sceneTime:f64=0.0;
 var localMesh:bool=false;
 var localX:f64=0.0;var localY:f64=0.0;var localZ:f64=0.0;
 var syaw:f64=0.0;var cyaw:f64=1.0;var cpitch:f64=1.0;var spitch:f64=0.0;
@@ -48,6 +50,10 @@ fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
     if buffered==4096{flushMesh();}
     let i=buffered*12;
     data[i]=x as f32;data[i+1]=y as f32;data[i+2]=z as f32;data[i+3]=1.0;
+    if sceneBend>0.0{
+        data[i]=(x+sceneBend*(0.62*sin(y*1.9+z+sceneTime*1.5)+0.088*z)) as f32;
+        data[i+1]=(y+sceneBend*0.52*sin(x*1.2+z*0.7+sceneTime*1.9)) as f32;
+    }
     if exhibit{data[i]=(exX+(x*exC-(z-0.67)*exS)*1.48) as f32;data[i+1]=(exY+y*1.48) as f32;data[i+2]=(exZ+(x*exS+(z-0.67)*exC)*1.48) as f32;}
     if modelOn{data[i]=modelX(x,z) as f32;data[i+2]=modelZ(x,z) as f32;}
     if localMesh{
@@ -58,6 +64,7 @@ fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
         data[i+2]=(eyeZ-lx*syaw+horizontal*cyaw) as f32;
     }
     data[i+4]=(red*light) as f32;data[i+5]=(green*light) as f32;data[i+6]=(blue*light) as f32;data[i+7]=1.0;
+    if silhouette && red<2.6{data[i+4]=0.039;data[i+5]=0.027;data[i+6]=0.052;}
     data[i+8]=(u*density) as f32;data[i+9]=(v*density) as f32;data[i+10]=grain as f32;
     data[i+11]=surfaceMode as f32;
     if localMesh{data[i+11]= -2.0;data[i+8]=(x+z*0.52) as f32;data[i+9]=(y+z*0.87) as f32;}

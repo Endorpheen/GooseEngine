@@ -47,6 +47,7 @@ fn soundAt(kind:i64,x:f64,y:f64,z:f64,gain:f64){
     if kind==9 {span=4700;}
     if kind==11 {span=29000;}
     if kind==18{span=24000;}if kind==19{span=6100;}if kind==20{span=31500;}if kind==21{span=48000;}
+    if kind==22{span=92000;}
     if kind==15{span=15840;}if kind==16{span=21300;}
     if kind==12{span=33600;}if kind==13{span=20600;}
     let i=voiceNext;voiceNext=(voiceNext+1)%32;
@@ -76,6 +77,7 @@ fn voiceSample(k:i64,t:f64,p:f64,n:f64)->f64{
     if k==19{return e*(0.64*n+0.44*sin(6300.0*t+4.0*sin(t*410.0))+0.64*sin(1220.0*t));}
     if k==20{return e*(sin(274.0*t+48.0*sin(t*11.0))+0.82*filterB+0.72*n/(1.0+20.0*t));}
     if k==21{return e*(0.83*sin(1140.0*t/(1.0+6.0*t))+0.49*sin(4570.0*t-1850.0*t*t)+sin(184.0*t)+0.4*filterA);}
+    if k==22{return sin(3.14159265*p)*(0.51*sin(187.0*t+26.0*sin(t*5.1))+0.41*sin(173.0*t)+0.28*filterA+0.14*sin(1120.0*t+870.0*t*t));}
     if k==15{let chirp=6760.0*t+262.0*sin(13.3*t)+6.0*sin(156.0*t);return (sin(chirp)+0.26*sin(2.07*chirp)+n*0.13)*sin(3.14159265*p)*0.54;}
     if k==16{return e*(0.39*sin(12430.0*t/(1.0+8.0*t))+0.55*filterA);}
     if k==12{return sin(960.0*t+5930.0*t*t)*sin(3.14159265*p)*0.66;}

@@ -68,6 +68,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("engine/workers.goose\0");
     includeFile("arena/menu.goose\0");
     includeFile("arena/session.goose\0");
+    includeFile("arena/film.goose\0");
     includeFile("arena/combat.goose\0");
     includeFile("arena/arsenal.goose\0");
     includeFile("arena/guns.goose\0");
@@ -81,7 +82,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
 
     if game{
         includeFile("arena/main.goose\0");
-    }else{includeFile("tests/arsenal.goose\0");includeFile("tests/flock.goose\0");includeFile("tests/encounter.goose\0");includeFile("tests/audio.goose\0");includeFile("tests/physics.goose\0");}
+    }else{includeFile("tests/story.goose\0");includeFile("tests/arsenal.goose\0");includeFile("tests/flock.goose\0");includeFile("tests/encounter.goose\0");includeFile("tests/audio.goose\0");includeFile("tests/physics.goose\0");}
     if fclose(out)!=0 {finish(8);}
     args[0]=strptr("toolchain/fried-goose\0");
     args[1]=strptr("--threads\0");args[2]=strptr("1\0");
