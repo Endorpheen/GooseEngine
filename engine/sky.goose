@@ -184,7 +184,6 @@ fn mergeRGB(a:i64,b:i64,from:i64,other:i64)->i64{
 }
 fn evaluateSky(pos:Ray,n:Ray,view:Ray,rough:i64,eye:Ray,t:i64,leaf:i64,inside:i64)->Ray{
     let end=fresh();let outside=fresh();pathBranch(inside,end,outside);
-    if shadowed(){op(4,61);word(53);word(3163);word(3161);op(4,61);word(53);word(3164);word(3162);}
     let direct=packRay(solarLighting(pos,n,view,rough,eye,t,leaf));let glint=packRay(sunGlints);let mist=packRay(sunMist);
     let from=fresh();op(2,249);word(from);op(2,248);word(from);op(2,249);word(end);
     op(2,248);word(outside);let zero=packRay(gray(lit(0.0)));op(2,249);word(end);op(2,248);word(end);

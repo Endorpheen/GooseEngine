@@ -41,20 +41,22 @@ fn filmMesh(x:f64,y:f64,z:f64){
         j+=1;
     }
 }
-fn rainField(x:f64,y:f64,z:f64,t:f64,dt:f64){
+fn rainSamples(x:f64,y:f64,z:f64,t:f64,dt:f64,drawDrops:bool){
     var i:i64=0;while i<720{
-        let k=i as f64;let a=k*2.399963;let radius=5.21*sqrt(noise(k,1.0));
+        let k=i as f64;i+=1;let a=k*2.399963;let radius=5.21*sqrt(noise(k,1.0));
         let u=cos(a)*radius;let v=sin(a)*radius;
         let cycle=1.84+0.26*noise(k,4.0);let q=t/cycle+noise(k,3.0);let phase=(q-floor(q))*cycle;
         let flight=1.755;let elapsed=phase-flight;
         if elapsed<0.0{
-            let h=y+4.905*(flight*flight-phase*phase);let r=0.009+0.008*noise(k,0.32);
-            material(0.69,0.021,0.038,-0.431);
+            if !drawDrops{continue;}
+            let h=y+4.905*(flight*flight-phase*phase);let r=0.011+0.009*noise(k,0.32);
+            material(1.26,0.025,0.052,-0.417);
             let d=0.077+phase*0.072;
             meshTriangle(x+u-r,h,z+v,x+u+r,h,z+v,x+u,h+d,z+v+0.022);
             meshTriangle(x+u,h,z+v-r,x+u,h,z+v+r,x+u-0.018,h+d,z+v);
         }else{
-            if elapsed<dt{depositFilm(0.5+u/12.0,0.5+v/12.0,0.025+0.023*noise(k,3.9));}
+            if elapsed<dt{depositFilm(0.5+u/12.0,0.5+v/12.0,0.009+0.013*noise(k,3.9));}
+            if !drawDrops{continue;}
             var j:i64=0;while j<4{
                 let b=a+1.57*(j as f64);let speed=0.58+noise(k,b)*0.95;
                 let height=y+elapsed*(speed-4.905*elapsed);
@@ -66,6 +68,5 @@ fn rainField(x:f64,y:f64,z:f64,t:f64,dt:f64){
                 j+=1;
             }
         }
-        i+=1;
     }
 }

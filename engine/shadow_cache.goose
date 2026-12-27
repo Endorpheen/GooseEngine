@@ -28,6 +28,7 @@ fn transitionDepth(targetID:i64,old:i64,next:i64,a:i64,b:i64,src:i64,dst:i64){
 }
 fn beginLight(info:i64){
     vkCmdBeginRenderPass(commands,addr(info),0);
+    setLightViewport(0,0,lightSize);
     vkCmdBindPipeline(commands,0,lightPipe);vkCmdPushConstants(commands,lightLayout,17,0,128,addr(lightMatrix));
     bindSceneVertices();
 }

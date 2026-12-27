@@ -92,6 +92,7 @@ fn renderWorld(){
         if fireStart>firstDrop{vkCmdDraw(commands,fireStart-firstDrop,1,firstDrop+dynamicBase,0);}
     }
     vkCmdBindPipeline(commands,0,firePipeline);
+    if shadowed(){vkCmdBindDescriptorSets(commands,0,fireLayout,0,1,addr(lightSet),0,0);}
     if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
     vkCmdEndRenderPass(commands);
 }

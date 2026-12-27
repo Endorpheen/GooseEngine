@@ -226,7 +226,8 @@ fn ringAudio(tracks:const i16[:],clock:i64,t:f64,level:f64,pan:f64)->Joint{
     let air=sin(233.106*t+2.41*sin(0.94*t))+0.44*sin(241.63*t);
     let wobble=sin(t*0.82)+sin(t*3.59)*0.45;
     let reed=sin(2211.0*t+31.0*wobble+0.74*sin(t*34.7))+0.51*sin(2187.0*t-16.0*wobble);
-    let bell=0.084*reed*maxf(0.0,sin(t*2.39+0.61*sin(t*0.79)))+0.121*air;
+    let pipes=calliope(t);analyzeMusic(pipes);
+    let bell=0.061*reed*maxf(0.0,sin(t*2.39+0.61*sin(t*0.79)))+0.117*air+pipes;
     let shadow=sin(t*1.25-yaw);let sweep=0.81*shadow;
     return joint(level*(bell*(1.0-0.58*pan)+hiss*(1.0-sweep)),0.0,level*(bell*(1.0+0.58*pan)+hiss*(1.0+sweep)));
 }

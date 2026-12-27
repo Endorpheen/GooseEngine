@@ -26,13 +26,14 @@ fn loadSettings(){
     if gamePath==0{gamePath=cs("arena.sav\0");}
     settings[1]=1;settings[2]=1;settings[3]=2;settings[4]=2;settings[5]=2;settings[6]=2;settings[7]=2;
     settings[8]=7;settings[9]=5;settings[10]=8;settings[11]=5;settings[12]=1;settings[13]=0;
-    settings[23]=8;settings[24]=5;
+    settings[23]=8;settings[24]=5;settings[25]=0;settings[26]=1;
     settings[16]=25;settings[17]=39;settings[18]=38;settings[19]=40;settings[20]=65;settings[21]=37;settings[22]=27;
     let f=fopen(configPath,cs("rb\0"));
     if f!=0 {
         var temp:i64[32];
         if fread(unsafe_c_bits(unsafe_c_address<c_ptr<i64>>(temp[0])) as i64,8,32,f)==32 {
             if temp[24]==5 && temp[23]>=0 && temp[23]<=10{settings[23]=temp[23];}
+            if temp[27]==1{settings[25]=temp[25]&1;settings[26]=temp[26]&3;}
             var j:i64=0;
             while j<23{
                 if temp[j]>=0 && temp[j]<=limitFor(j) && (j<16 || temp[j]>=8) && (j!=11 || temp[j]>0){settings[j]=temp[j];}
@@ -41,6 +42,7 @@ fn loadSettings(){
         }
         fclose(f);
     }
+    settings[27]=1;
     let file=fopen(gamePath,cs("rb\0"));
     if file!=0{
         let n=fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,114,file);
@@ -105,14 +107,14 @@ fn limitFor(i:i64)->i64{
     return 10;
 }
 fn rows()->i64{
-    if page==3{return 18;}
+    if page==3{return 20;}
     if page==4{return 8;}
     if page==5{return 1;}
     if page==2{return 5;}
     if page>=6{return 2;}
     return 6;
 }
-fn rowHeight()->i64{if page==3{return 36;}return 61;}
+fn rowHeight()->i64{if page==3{return 33;}return 61;}
 fn rowY()->i64{if page==3{return 166;}if page==5{return 665;}if page==4{return 245;}return 367;}
 fn backMenu(){
     if qualityChanged {rebuild=true;qualityChanged=false;}
@@ -123,6 +125,8 @@ fn backMenu(){
 fn changeOption(dir:i64){
     let i=selection;
     if i==16{settings[23]=(settings[23]+dir+11)%11;saveSettings();return;}
+    if i==17{settings[25]=1-settings[25];saveSettings();return;}
+    if i==18{settings[26]=(settings[26]+dir+4)%4;saveSettings();return;}
     if i==14 && (!supportedRT || getenv(cs("GOOSE_RT\0"))!=0){return;}
     let max=limitFor(i);
     settings[i]=(settings[i]+dir+max+1)%(max+1);
@@ -134,7 +138,7 @@ fn changeOption(dir:i64){
 }
 fn choose(){
     soundAt(9,eyeX,eyeY,eyeZ,0.65);
-    if page==3{if selection==17{backMenu();}else{changeOption(1);}return;}
+    if page==3{if selection==19{backMenu();}else{changeOption(1);}return;}
     if page==4{if selection==7{backMenu();}else{rebinding=true;}return;}
     if page==5{backMenu();return;}
     if page>=6{if selection==0{beginFilm(1);}else{showPage(1);}return;}
@@ -174,7 +178,7 @@ fn keyAction(k:i64){
         var d:i64=1;if k==111 || k==25{d= -1;}
         selection=(selection+rows()+d)%rows();soundAt(9,eyeX,eyeY,eyeZ,0.32);
     }
-    if page==3 && selection<17 && (k==113 || k==114){
+    if page==3 && selection<19 && (k==113 || k==114){
         if k==113{changeOption(-1);}else{changeOption(1);}
         soundAt(9,eyeX,eyeY,eyeZ,0.37);
     }
@@ -187,7 +191,7 @@ fn menuPointer(click:bool){
         let next=(pointerY-rowY())/rowHeight();
         if selection!=next{soundAt(9,eyeX,eyeY,eyeZ,0.32);}
         selection=next;
-        if click {if page==3 && pointerX<515 && selection<17{changeOption(-1);}else{choose();}}
+        if click {if page==3 && pointerX<515 && selection<19{changeOption(-1);}else{choose();}}
     }
 }
 fn menuName(i:i64)->const u8[:]{
@@ -195,7 +199,7 @@ fn menuName(i:i64)->const u8[:]{
         if i==0{return "RESOLUTION";}if i==1{return "FULLSCREEN";}if i==2{return "VSYNC";}if i==3{return "GRAPHICS";}
         if i==4{return "SHADOWS";}if i==5{return "REFLECTIONS";}if i==6{return "VOLUMETRICS";}if i==7{return "ANTI ALIASING";}
         if i==8{return "MASTER";}if i==9{return "MUSIC";}if i==10{return "EFFECTS";}if i==11{return "MOUSE SPEED";}
-        if i==12{return "SHOW FPS";}if i==13{return "FPS LIMIT";}if i==14{return "RAY TRACING";}if i==15{return "EXPOSURE EV";}if i==16{return "DIALOGUE";}return "APPLY / BACK";
+        if i==12{return "SHOW FPS";}if i==13{return "FPS LIMIT";}if i==14{return "RAY TRACING";}if i==15{return "EXPOSURE EV";}if i==16{return "DIALOGUE";}if i==17{return "INTENSE FLASHES";}if i==18{return "STAGE LIGHTS";}return "APPLY / BACK";
     }
     if page==4{
         if i==0{return "FORWARD";}if i==1{return "BACK";}if i==2{return "LEFT";}if i==3{return "RIGHT";}
@@ -211,6 +215,8 @@ fn capValue()->i64{
     if n==1{return 30;}if n==2{return 60;}if n==3{return 120;}if n==4{return 144;}return 0;
 }
 fn optionName(i:i64)->const u8[:]{
+    if i==17{if settings[25]==0{return "OFF";}return "ON";}
+    if i==18{if settings[26]==0{return "32";}if settings[26]==1{return "64";}if settings[26]==2{return "128";}return "256";}
     let n=settings[i];
     if i==0{
         if n==1{return "1280 X 720";}if n==2{return "1920 X 1080";}if n==3{return "2560 X 1440";}if n==4{return "3840 X 2160";}return "AUTO";
@@ -262,7 +268,7 @@ fn drawMenu(t:f64){
         }
         var size:i64=3;if page==3{size=2;}
         labelAt(124,y+rowHeight()/2-size*4,menuName(i),size,col);
-        if page==3 && i<17 {
+        if page==3 && i<19 {
             let name=optionName(i);let sy=y+13;
             if name.len>0{labelAt(492,sy,name,2,col);}
             else{var n=settings[i];if i==16{n=settings[23];}if i==13{n=capValue();}number(552,sy,n,2,col);}

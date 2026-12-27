@@ -1,3 +1,4 @@
+var skinBounds:Joint[512];
 var individualPigment:f64=0.0;
 // Linear blend skinning. The bind mesh, two joint indices per vertex and
 // two frame palettes live in one Vulkan storage buffer. The output is the
@@ -75,6 +76,8 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
         rows[k+8]=m.u.z as f32;rows[k+9]=m.v.z as f32;rows[k+10]=m.w.z as f32;rows[k+11]=m.p.z as f32;i+=1;
     }
     uploadVertices(skinMap+paletteOffset*16,rows[..size]);
+    let root=transforms[..][0].p;var reach:f64=1.68;if id==0{reach=4.62;}
+    skinBounds[jobCount]=joint(root.x,reach,root.z);
     skinJobs[jobCount]=SkinJob{first:restStart[..][id],count:n,output:countV+dynamicBase,palette:paletteOffset};
     jobCount+=1;paletteOffset+=size/4;countV+=n;skinnedVertices+=n;
     if jobCount>peakSkinJobs{peakSkinJobs=jobCount;}

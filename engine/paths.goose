@@ -140,6 +140,16 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
         continuationLight=product(base,continuation);
         if !liquidPass || remaining!=3{result=sum3(result,continuationLight);}
     }
+    if !liquidPass && !compilingProbes && shadowed() && (remaining==3 || (remaining==1 && rayMode==2)){
+        let wet=above(inv(scale(ext(4,plus(component(22,2),lit(0.431))),41.0)),0.3);
+        let active=above(branchValue(component(lightRow(43),0),lit(0.0),wet),0.5);
+        let finishKey=fresh();let passKey=fresh();pathBranch(active,finishKey,passKey);
+        let reflectedEye=times3(d,lit(-1.0));
+        let left=oneProjector(0,lit(256.0),origin,n,reflectedEye,lit(0.47),base);
+        let right=oneProjector(1,lit(257.0),origin,n,reflectedEye,lit(0.47),base);
+        let stageBounce=pathMerge(sum3(left,right),gray(lit(0.0)),finishKey,passKey);
+        result=sum3(result,stageBounce);
+    }
     if liquidPass && !waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){
         let skyWeight=plus(lit(0.37),scale(sat(n.y),0.42));
         result=sum3(result,times3(base,skyWeight));
@@ -160,7 +170,8 @@ fn transport(position:Ray,n:Ray,geometric:Ray,view:Ray,rough:i64,mode:i64,metal:
     let v=plus(position.y,scale(position.z,0.361));
     let xi=hash2(plus(u,pixel),v);let rand=hash2(plus(v,pixel),scale(u,2.304));
     let glass=above(scale(mode,-1.0),2.5);
-    let eligible=branchValue(lit(1.0),metal,glass);
+    let wet=above(inv(scale(ext(4,plus(component(22,2),lit(0.431))),41.0)),0.3);
+    let eligible=branchValue(lit(1.0),branchValue(lit(1.0),metal,wet),glass);
     var flag=above(eligible,0.41);
     if rayMode>=3{flag=above(scale(mode,-1.0),-1.49);}
     if inspectPass!=13{

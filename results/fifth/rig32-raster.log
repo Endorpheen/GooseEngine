@@ -1,0 +1,101 @@
+ALSA stereo 48000
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Virtual geometry pages 108
+GPU draw packets 1928
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 118554
+Vulkan host import / MIT-SHM
+Dedicated transfer queue / two full-resolution targets
+Warmup vertices 636435
+Final drain us 8472
+Motion events 1
+Fixed simulation 60 Hz
+Quality 3
+Peak projectors 32
+Fluid impacts 1648
+Marchers 0
+Peak GPU skeletons 91
+Skinned vertices 235344
+Final vertices 652851
+Drawn detail pages 0
+Fine detail pages 0
+Page uploads 108
+Width 3840
+Height 2160
+Frames 240
+Elapsed us 1420153
+FPS x100 16899
+Frame us 5917
+Shots fired 0
+Active weapon 1
+Armor absorbed 0
+Warden HP 60
+Pelicans killed 0
+Pelican bites 0
+Wave 1
+Boss attacks 0
+Damage events 0
+Player health 100
+Phase 1
+Hits 0
+Max feet mm 0
+End X mm 64000
+End Z mm -29400
+Yaw mrad 3141
+Simulation us 394
+Mixer us 2
+Boss mesh us 272
+Other mesh us 4858
+Submit and wait us 319
+Display us 18
+CPU pct x100 11232
+GPU device pct x100 8860
+NVML samples 5
+GPU command us 3762
+Timestamp pairs 240
+p50 us 5735
+p95 us 6645
+p99 us 7645
+Worst us 9241
+Stddev us 407
+Over 16.67 ms 0
+Minor faults 7
+Major faults 0
+1pct low FPS x100 12217
+0.1pct low FPS x100 10820
+Over 50 ms 0
+Worst frame 44
+Navigation builds 0
+Navigation max us 0
+Max frame navigation us 0
+Max frame simulation us 354
+Max frame geometry us 5037
+Max frame submit us 331
+Max frame display us 7
+Present avg us 0
+Present peak us 0
+GPU wait avg us 98
+GPU wait max us 1085
+Acquire and display wait avg us 36
+Async copy us 1343
+Async copies 240
+GPU build and RT data us 191
+GPU probes and cull us 108
+GPU shadow map us 484
+GPU HDR and rays us 2310
+GPU pyramid us 98
+GPU post us 567
+GPU transfer us 0
+GPU HDR and rays max us 3474
+Visible packets 193
+Peak RSS KiB 429132
+NVML graphics bytes 690196480
+ALSA frames 216000
+Dropped frames 0
+Narrated cues 0

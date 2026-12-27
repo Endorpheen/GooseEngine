@@ -49,10 +49,12 @@ fn shadowTarget(){
     floatAt(lightMatrix+36,-0.0625);floatAt(lightMatrix+44,0.875);floatAt(lightMatrix+60,1.0);
     let s=record(31);put(s+20,1);put(s+24,1);put(s+32,2);put(s+36,2);put(s+40,2);put(s+56,1);put(s+60,3);
     check(vkCreateSampler(device,addr(s),0,addr(out)));lightSampler=read64(out);
-    let sl=record(32);put(sl+20,3);linkAt(sl+24,sl+32);put(sl+36,1);put(sl+40,1);put(sl+44,16);
+    let sl=record(32);put(sl+20,4);linkAt(sl+24,sl+32);put(sl+36,1);put(sl+40,1);put(sl+44,16);
     k=1;while k<3{let offset=sl+32+k*24;copyRecord(offset,sl+32,24);put(offset,k);k+=1;}
+    stageViewport=record(0);lightingBuffer=buffer(12400,16);lightingMap=bindResource(read64(lightingBuffer),false);
+    put(sl+104,3);put(sl+108,6);put(sl+112,1);put(sl+116,16);
     check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));lightSetLayout=read64(out);
-    let dp=record(33);put(dp+20,1);put(dp+24,1);linkAt(dp+32,dp+40);put(dp+40,1);put(dp+44,3);
+    let dp=record(33);put(dp+20,1);put(dp+24,2);linkAt(dp+32,dp+40);put(dp+40,1);put(dp+44,3);put(dp+48,6);put(dp+52,1);
     check(vkCreateDescriptorPool(device,addr(dp),0,addr(out)));lightPool=read64(out);
     let ds=record(34);wide(ds+16,lightPool);put(ds+24,1);linkAt(ds+32,ds+40);wide(ds+40,lightSetLayout);
     lightSet=record(0);check(vkAllocateDescriptorSets(device,addr(ds),addr(lightSet)));
@@ -61,8 +63,11 @@ fn shadowTarget(){
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
     sunMap[0]=lightDepth;sunFrame[0]=lightFrame;skyInitialized=false;
     k=1;while k<3{put(wr+24,k);wide(wr+72,read64(sunMap[k]));vkUpdateDescriptorSets(device,1,addr(wr),0,0);k+=1;}
+    put(wr+24,3);put(wr+36,6);wide(wr+40,0);linkAt(wr+48,wr+88);wide(wr+88,read64(lightingBuffer));wide(wr+104,12400);
+    vkUpdateDescriptorSets(device,1,addr(wr),0,0);
 }
 fn renderShadow(){
+    if shadowed() && renderProjectors(){return;}
     if shadowed() && renderSolarMaps(){return;}
     let shift=eyeX>34.0 && !interiorPass;
     if shiftedShadow!=shift{shiftedShadow=shift;staticReady=false;}
@@ -85,6 +90,7 @@ fn freeShadow(){
     closeStaticDepth();
     if lightPipe==0{return;}
     vkDestroyPipeline(device,lightPipe,0);vkDestroyPipelineLayout(device,lightLayout,0);
+    vkDestroyBuffer(device,read64(lightingBuffer),0);
     vkDestroyDescriptorPool(device,lightPool,0);vkDestroyDescriptorSetLayout(device,lightSetLayout,0);vkDestroySampler(device,lightSampler,0);
     var k:i64=1;while k<3{
         vkDestroyFramebuffer(device,sunFrame[k],0);vkDestroyImageView(device,read64(sunMap[k]),0);
@@ -102,6 +108,7 @@ fn shadowTap(u:i64,v:i64,ref:i64)->i64{
 fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64,indoor:i64)->i64{
     if !shadowed(){return lit(1.0);}
     op(4,61);word(53);word(56);word(55);
+    op(4,61);word(53);word(3163);word(3161);op(4,61);word(53);word(3164);word(3162);
     let shifted=above(component(pushRow(4),0),34.0);
     let localX=subf(x,branchValue(lit(64.0),lit(0.0),shifted));
     let localZ=subf(z,branchValue(lit(23.0),lit(0.0),shifted));

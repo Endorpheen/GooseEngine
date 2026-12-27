@@ -200,7 +200,7 @@ fn graphics(){
     let out=record(0);
     let layout=record(30);put(layout+32,1);linkAt(layout+40,layout+48);put(layout+48,17);put(layout+56,128);
     if post{put(layout+20,1);linkAt(layout+24,layout+80);wide(layout+80,setLayout);}
-    if !post && !makingDepth && !firePass && shadowed(){put(layout+20,1);linkAt(layout+24,layout+80);wide(layout+80,lightSetLayout);}
+    if !post && !makingDepth && shadowed(){put(layout+20,1);linkAt(layout+24,layout+80);wide(layout+80,lightSetLayout);}
     if !post && !makingDepth && !firePass && rayMode!=0{put(layout+20,1+traceSetIndex());linkAt(layout+24,layout+80);wide(layout+80+8*traceSetIndex(),rayLayout);}
     check(vkCreatePipelineLayout(device,addr(layout),0,addr(out)));
     layoutHandle=read64(out);
@@ -236,6 +236,9 @@ fn graphics(){
     if !post && !makingDepth && rayMode>=2 {put(blend+28,2);put(ba+60,15);}
     if post{wide(gp+80,0);}
     if depthOnly{put(gp+20,1);put(ba+28,0);put(ba+60,0);}
+    if makingDepth{
+        let dynamicState=record(27);put(dynamicState+20,2);linkAt(dynamicState+24,dynamicState+32);put(dynamicState+36,1);linkAt(gp+96,dynamicState);
+    }
     if makingDepth{put(gp+20,1);put(blend+28,0);wide(blend+32,0);}
     check(vkCreateGraphicsPipelines(device,0,1,addr(gp),0,addr(out)));
     pipeline=read64(out);

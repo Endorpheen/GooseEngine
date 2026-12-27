@@ -48,6 +48,8 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("engine/volume.goose\0");
     includeFile("engine/post.goose\0");
     includeFile("engine/pyramid.goose\0");
+    includeFile("engine/projectors.goose\0");
+    includeFile("arena/show.goose\0");
     includeFile("engine/sky.goose\0");
     includeFile("engine/shadows.goose\0");
     includeFile("engine/shadow_cache.goose\0");

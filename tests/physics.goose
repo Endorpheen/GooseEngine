@@ -51,6 +51,7 @@ fn main(){
     testBathRoute();
     testRig();
     testCanopy();
+    testShow();
     testSkinHierarchy();
     testEncounter();
     fightSequence();
@@ -123,4 +124,27 @@ fn testCanopy(){
     }
     if energy<0.01 || clothZ[..][10]==clothZ[..][76]{finish(189);}
     puts(cs("PASS fabric pin constraints, bounded displacement and independent edges\0"));
+}
+fn testShow(){
+    var i:i64=0;while i<60{
+        rainSamples(64.0,0.209,-41.0,(i as f64)/60.0,1.0/60.0,false);advanceFilm(1.0/60.0,0.13);i+=1;
+    }
+    if fluidContacts<260 || fluidContacts>480{finish(191);}
+    var before:f64=0.0;i=0;while i<2401{before+=fluidDepth[..][i] as f64;i+=1;}
+    advanceFilm(0.02,0.0);
+    var after:f64=0.0;i=0;while i<2401{after+=fluidDepth[..][i] as f64;i+=1;}
+    if before<1.0 || absf(after-before)>0.0001{finish(192);}
+    puts(cs("PASS rainfall and conservative film exchange without drainage\0"));
+    eyeX=64.0;eyeZ= -14.0;yaw=3.141592654;feet=0.0;vy=0.0;pitch=0.0;
+    i=0;while i<608{movePlayer(0.008,1.0,0.0,false);i+=1;}
+    if eyeZ> -40.0 || feet<0.2{finish(193);}
+    var count:i64=32;
+    while count<=256{
+        stageLimit=count;prepareShow(0.47);var enabled:i64=0;i=0;
+        while i<258{if projectValue(i,3)>0.0{enabled+=1;}i+=1;}
+        if enabled!=count || lightCount!=count{finish(194);}
+        count*=2;
+    }
+    stageLimit=0;lightCount=0;
+    puts(cs("PASS continuous walk to ring and 32, 64, 128 and 256 active projectors\0"));
 }

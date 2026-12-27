@@ -72,6 +72,8 @@ fn main(){
     if shot==32{eyeX=64.0;eyeZ=37.0;eyeY=1.77;yaw=0.0;pitch=1.445;}
     if shot==33{eyeX=64.0;eyeZ=25.96;eyeY=1.77;yaw=0.0;pitch=0.636;}
     let fixedSky=option("GOOSE_SKY_MS\0",-1);
+    stageLimit=option("GOOSE_LIGHTS\0",0);
+    if stageLimit!=0 && stageLimit!=32 && stageLimit!=64 && stageLimit!=128 && stageLimit!=256{finish(190);}
     if option("GOOSE_GARDEN\0",0)==2{eyeX=60.16;eyeZ=33.57;eyeY=1.72;feet=0.0;yaw=0.1;pitch= -0.024;}
     if shot==25{eyeX=58.0;eyeZ=4.0;eyeY=0.64;yaw=0.0;pitch= -0.316;disturb(58.0,6.32,0.26);}
     if shot==24{eyeX=61.81;eyeZ=7.6;eyeY=0.32;yaw=0.0;pitch= -0.037;}
@@ -90,6 +92,9 @@ fn main(){
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
     let emptyBath=shot>=17 && shot<=37 && option("GOOSE_EMPTY_BATH\0",0)!=0;
     if shot>=17 && shot<=37{
+        if shot>=34{
+            var j:i64=0;while j<180{rainSamples(64.0,0.209,-41.0,(j as f64)*0.024,0.024,false);advanceFilm(0.024,0.13);j+=1;}
+        }
         let previewSteps=option("GOOSE_BATH_TICK\0",0);var tick:i64=0;
         while tick<previewSteps{visitorTick(0.008);waterTick(0.008,eyeX,eyeZ,feet);ambient+=0.008;tick+=1;}
     }
@@ -124,6 +129,7 @@ fn main(){
         var tension:f64=0.12;
         if page==0{tension=0.39+0.43*(1.0-(bossHP as f64)/60.0)+maxf(0.0,cooldown);}
         intensity+=(tension-intensity)*delta*3.0;
+        prepareShow(ambient);
         mark(1);
         if film==0 && !emptyBath{startVisitors();}
         if sequence{submitMix(800);}else{audioTick();}
@@ -134,7 +140,7 @@ fn main(){
         camera();
         if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);ringWorld(ambient);if !emptyBath{drawVisitors();}movingEnd=countV;detonation(ambient);if inspectPass!=10{interface(ambient);}}
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
-        waterMesh(ambient);if film==0{droplets();}flushFire();joinGeometry();mark(4);draw();mark(5);
+        waterMesh(ambient);if film==0{droplets();}flushFire();beamVolumes();joinGeometry();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
         if n==1 || clock-last>=0.5 {
             fpsValue=((interval as f64)/(clock-last)) as i64;frameTenths=((clock-last)*10000.0/(interval as f64)) as i64;
@@ -182,6 +188,7 @@ fn main(){
         logNum("Motion events %ld\n\0",inputEvents);
         if sequence{puts(cs("Fixed simulation 60 Hz\0"));}
         logNum("Quality %ld\n\0",settings[3]);
+        logNum("Peak projectors %ld\n\0",peakLights);logNum("Fluid impacts %ld\n\0",fluidContacts);
         logNum("Marchers %ld\n\0",marching);
         logNum("Peak GPU skeletons %ld\n\0",peakSkinJobs);logNum("Skinned vertices %ld\n\0",skinnedVertices);
         logNum("Final vertices %ld\n\0",countV);

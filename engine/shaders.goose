@@ -6,12 +6,12 @@ var literalCount:i64=0;
 var literals:u32[1024];
 var post:bool=false;
 var settings:i64[32];
-fn word(v:i64){if words>=48000{finish(71);}put(codeBase+4*words,v);words+=1;}
+fn word(v:i64){if words>=64000{finish(71);}put(codeBase+4*words,v);words+=1;}
 fn op(n:i64,id:i64){word(n*65536+id);}
 // Resource IDs occupy 3000..3199. Literal constants start at 4096.
 fn fresh()->i64 {
     serial+=1;if serial==3000{serial=3200;}
-    if serial==4096{serial=5120;}if serial>=8192{finish(71);}
+    if serial==4096{serial=5120;}if serial>=12288{finish(71);}
     return serial;
 }
 fn location(id:i64,slot:i64){op(4,71);word(id);word(30);word(slot);}
@@ -19,8 +19,8 @@ fn variable(id:i64,storage:i64){op(4,59);word(5+storage);word(id);word(storage);
 fn load4(id:i64,source:i64){op(4,61);word(4);word(id);word(source);}
 fn save4(dest:i64,value:i64){op(3,62);word(dest);word(value);}
 fn lit(x:f64)->i64 {
-    floatAt(codeBase+193000,x);
-    let b=mem[..][(codeBase+193000)/4];
+    floatAt(codeBase+257000,x);
+    let b=mem[..][(codeBase+257000)/4];
     var i:i64=0;
     while i<literalCount{if literals[..][i]==b{return 4096+i;}i+=1;}
     if i>=1024{finish(71);}
@@ -64,20 +64,21 @@ fn shader(vertex:bool)->i64 {
     let rt=rayMode!=0 && !vertex && !firePass && !post;
     var extra:i64=0;if rayMode>=2 && !post && !vertex{extra=1;}
     if probeGI && rt{extra=1;}
-    if codeBase==0{codeBase=record(0);cursor+=196608;}
+    if codeBase==0{codeBase=record(0);cursor+=262144;}
     serial=64;words=0;literalCount=0;
-    word(0x07230203);if rt{word(66560);}else{word(65536);}word(0);word(8192);word(0);
+    word(0x07230203);if rt{word(66560);}else{word(65536);}word(0);word(12288);word(0);
     op(2,17);word(1);
     if rt{pathCapabilities();}
     op(6,11);word(9);word(0x4c534c47);word(0x6474732e);word(0x3035342e);word(0);
     op(3,14);word(0);word(1);
-    if vertex {op(12,15);word(0);} else if rt{if shadowed(){op(16+extra,15);}else{op(13+extra,15);}word(4);}else {op(9+extra,15);word(4);}
+    if vertex {op(12,15);word(0);} else if rt{if shadowed(){op(17+extra,15);}else{op(13+extra,15);}word(4);}else {op(9+extra,15);word(4);}
     word(10);word(0x6e69616d);word(0);word(11);word(12);word(13);word(18);
-    if rt {word(3151);word(41);word(60);word(3003);if shadowed(){word(55);word(3161);word(3162);}}
+    if rt {word(3151);word(41);word(60);word(3003);if shadowed(){word(55);word(3161);word(3162);word(3174);}}
     if probeGI && rt{word(3103);extra=0;}else if extra==1{word(3100);}
     if vertex {word(14);word(15);word(16);} else {op(3,16);word(10);word(7);}
     if !vertex && !post && !firePass{op(3,16);word(10);word(9);}
     location(11,0);location(12,1);location(18,2);
+    if firePass{op(3,71);if vertex{word(15);}else{word(11);}word(14);}
     if vertex {
         location(13,2);op(4,71);word(14);word(11);word(0);
         location(15,0);location(16,1);
@@ -85,7 +86,7 @@ fn shader(vertex:bool)->i64 {
     op(3,71);word(38);word(2);
     var j:i64=0;
     while j<8 {op(5,72);word(38);word(j);word(35);word(16*j);j+=1;}
-    if (post || (shadowed() && !firePass)) && !vertex{
+    if (post || shadowed()) && !vertex{
         op(4,71);word(55);word(34);word(0);
         op(4,71);word(55);word(33);word(0);
         if !post{
@@ -93,6 +94,7 @@ fn shader(vertex:bool)->i64 {
             op(4,71);word(3162);word(34);word(0);op(4,71);word(3162);word(33);word(2);
         }
     }
+    if !vertex && !post && shadowed(){projectorDecoration();}
     if rt{pathDecorations();op(4,71);word(3151);word(11);word(23);}
     if extra==1{location(3100,1);}
     if rayMode>=2 && post && !vertex{op(4,71);word(3101);word(34);word(0);op(4,71);word(3101);word(33);word(1);}
@@ -108,13 +110,14 @@ fn shader(vertex:bool)->i64 {
     op(4,59);word(39);word(41);word(9);
     op(4,21);word(42);word(32);word(0);
     j=0;while j<8{op(4,43);word(42);word(43+j);word(j);j+=1;}
-    if (post || (shadowed() && !firePass)) && !vertex{
+    if (post || shadowed()) && !vertex{
         op(4,23);word(51);word(3);word(2);
         op(9,25);word(52);word(3);word(1);if post{word(0);}else{word(1);}word(0);word(0);word(1);word(0);
         op(3,27);word(53);word(52);op(4,32);word(54);word(0);word(53);
         op(4,59);word(54);word(55);word(0);
         if !post{op(4,59);word(54);word(3161);word(0);op(4,59);word(54);word(3162);word(0);}
     }
+    if !vertex && !post && shadowed(){projectorTypes();}
     if rt{pathTypes();op(4,32);word(3150);word(1);word(17);op(4,59);word(3150);word(3151);word(1);}
     if extra==1{variable(3100,3);}
     if rayMode>=2 && post && !vertex{op(4,59);word(54);word(3101);word(0);}
@@ -142,6 +145,7 @@ fn shader(vertex:bool)->i64 {
     } else {
         load4(23,18);
         if post {save4(13,postColor());}else if liquidPass{save4(13,liquidColor());if extra==1{save4(3100,vector(indirectWater.x,indirectWater.y,indirectWater.z,lit(3.0)));}}else if firePass{
+            beamBranch(extra);
             let volume=fireColor();save4(13,volume);
             // Composite the same transmittance over indirect radiance, retaining the normal guide.
             if extra==1{save4(3100,vector(lit(0.0),lit(0.0),lit(0.0),component(volume,3)));}
@@ -153,7 +157,7 @@ fn shader(vertex:bool)->i64 {
 fn finishModule(body:i64)->i64{
     var j:i64=0;
     let end=words;
-    if end>48000 {finish(71);}
+    if end>64000 {finish(71);}
     words=body;j=0;
     while j<literalCount{op(4,43);word(3);word(4096+j);word(literals[..][j] as i64);j+=1;}
     j=body+4096;while j<end {word(get(codeBase+j*4));j+=1;}
