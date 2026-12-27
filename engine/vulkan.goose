@@ -138,6 +138,7 @@ fn target(format:i64,usage:i64,aspect:i64)->i64 {
     let im=record(14);
     put(im+20,1);put(im+24,format);put(im+28,width);put(im+32,height);
     put(im+36,1);put(im+40,1);put(im+44,1);put(im+48,1);put(im+56,usage);
+    if format==97{put(im+40,levels);}
     let out=record(0);
     check(vkCreateImage(device,addr(im),0,addr(out)));
     let h=read64(out);
@@ -154,7 +155,7 @@ var views:i64=0;
 var colorTarget:i64=0;
 var depthTarget:i64=0;
 fn targets(){
-    var format:i64=97;var use:i64=20;var finalState:i64=5;
+    var format:i64=97;var use:i64=23;var finalState:i64=6;
     if post {format=44;use=17;finalState=6;}
     colorTarget=target(format,use,1);depthTarget=target(126,32,2);
     views=record(0);wide(views,read64(colorTarget));wide(views+8,read64(depthTarget));
@@ -165,7 +166,6 @@ fn targets(){
     let sub=record(0);put(sub+24,1);linkAt(sub+32,refs);linkAt(sub+48,refs+8);
     let dep=record(0);put(dep+4,4294967295);put(dep+8,1024);put(dep+12,4096);
     put(dep+16,256);put(dep+20,2048);
-    if !post {put(dep+12,128);put(dep+20,32);}
     let rp=record(38);
     put(rp+20,2);linkAt(rp+24,a);put(rp+32,1);linkAt(rp+40,sub);put(rp+48,1);linkAt(rp+56,dep);
     let out=record(0);
@@ -253,6 +253,7 @@ fn draw(){
     check(vkBeginCommandBuffer(commands,addr(beginInfo)));
     if queryPool!=0{vkCmdResetQueryPool(commands,queryPool,0,2);vkCmdWriteTimestamp(commands,1,queryPool,0);}
     renderWorld();
+    makePyramid();
     vkCmdBeginRenderPass(commands,addr(passInfo),0);
     vkCmdBindPipeline(commands,0,pipeline);
     vkCmdPushConstants(commands,layoutHandle,17,0,128,addr(matrix));

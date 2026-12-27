@@ -102,5 +102,5 @@ fn detonation(t:f64){
         }
     }
     floatAt(matrix+96,x);floatAt(matrix+100,y);floatAt(matrix+104,z);floatAt(matrix+108,power);
-    if page==0{weapon(t);}
+    if page==0 && inspectPass!=10{weapon(t);}
 }

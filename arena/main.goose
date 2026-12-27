@@ -21,6 +21,7 @@ fn memoryReport(){
     }
 }
 fn main(){
+    inspectPass=option("GOOSE_PASS\0",0);
     batch=option("GOOSE_BATCH\0",0);bench=option("GOOSE_FRAMES\0",0);
     if bench<0{finish(19);}
     let shot=option("GOOSE_SHOT\0",0);

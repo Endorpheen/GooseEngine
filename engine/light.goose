@@ -108,7 +108,8 @@ fn shade()->i64{
         rgb[i]=branchValue(src,blend(world,air,fog),ui);
         i+=1;
     }
-    return vector(rgb[0],rgb[1],rgb[2],branchValue(lit(0.0),distance,ui));
+    if inspectPass==9{return vector(scale(plus(normal.x,lit(1.0)),0.5),scale(plus(normal.y,lit(1.0)),0.5),scale(plus(normal.z,lit(1.0)),0.5),lit(0.0));}
+    return vector(rgb[0],rgb[1],rgb[2],branchValue(lit(0.0),branchValue(scale(distance,-1.0),distance,river),ui));
 }
 fn fireColor()->i64{
     let param=pushRow(4);let t=component(param,3);
