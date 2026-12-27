@@ -44,9 +44,17 @@ fn shade()->i64{
     let n=norm(Ray{x:branchValue(faceN.x,component(22,0),curvedFace),y:branchValue(faceN.y,component(22,1),curvedFace),z:branchValue(faceN.z,component(21,3),curvedFace)});
     let sign=ext(6,dp(n,view));
     let bump=branchValue(plus(lit(0.039),scale(scratch,0.043)),scale(amount,0.41),hand);
-    let normal=norm(Ray{x:plus(mulf(n.x,sign),mulf(bump,subf(grainA,lit(0.5)))),y:plus(mulf(n.y,sign),mulf(bump,subf(wear,lit(0.5)))),z:plus(mulf(n.z,sign),mulf(bump,subf(pattern,lit(0.5))))});
+    // Recover a tangent-plane height gradient in world units. Limit slopes at silhouettes.
+    let pits=sat(scale(subf(lit(0.32),wear),5.4));
+    let relief=subf(scale(grainA,0.00087),plus(scale(pits,0.00121),scale(scratch,0.00143)));
+    let tx=cross3(dy,faceN);let ty=cross3(faceN,dx);
+    let slope=sum3(times3(tx,deriv(relief,207)),times3(ty,deriv(relief,208)));
+    let area=ext2(40,lit(0.000000001),dp(dx,tx));
+    let limit=ext(32,plus(sq(area),scale(dp(slope,slope),10.0)));
+    let reliefWeight=mulf(mulf(detailFade,sat(scale(bump,8.0))),limit);
+    let normal=norm(diff3(times3(n,sign),times3(slope,reliefWeight)));
     let metal=sat(mulf(sat(scale(subf(amount,lit(0.2)),10.0)),subf(plus(lit(0.54),scale(tex,0.47)),scale(oxide,0.36))));
-    let rough=ext2(40,lit(0.16),subf(plus(lit(0.183),plus(scale(pattern,0.31),scale(inv(metal),0.29))),scale(scratch,0.029)));
+    let rough=ext2(40,lit(0.16),subf(plus(lit(0.183),plus(plus(scale(pattern,0.31),scale(mulf(pits,detailFade),0.116)),scale(inv(metal),0.29))),scale(scratch,0.029)));
     let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
     let featherU=ext(4,texU);
     let shaft=falloff(scale(sq(featherU),710.0));
@@ -56,7 +64,7 @@ fn shade()->i64{
     let barbs=mulf(featherFilter,ext(13,featherArc));
     let down=mulf(inv(sat(scale(bandwidth,0.083))),ext(13,scale(featherArc,0.247)));
     let plume=plus(plus(plus(lit(0.91),scale(barbs,0.22)),scale(shaft,0.47)),scale(down,0.135));
-    let baseTex=plus(lit(0.74),mulf(amount,scale(subf(pattern,lit(0.5)),2.75)));
+    let baseTex=plus(subf(lit(0.74),scale(mulf(mulf(pits,metal),detailFade),0.122)),mulf(amount,scale(subf(pattern,lit(0.5)),2.75)));
     let wood=above(inv(scale(ext(4,subf(mode,lit(0.17))),15.0)),0.5);
     let cloth=above(inv(scale(ext(4,subf(mode,lit(0.34))),15.0)),0.5);
     let growth=plus(scale(v,112.0),plus(scale(tex,2.3),scale(ext(13,scale(u,2.7)),3.2)));
