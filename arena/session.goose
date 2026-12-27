@@ -2,7 +2,7 @@ fn input(){
     var dx:i64=0;var dy:i64=0;
     while XPending(display)>0{
         XNextEvent(display,addr(event));
-        let kind=get(event);let code=get(event+84);
+        let kind=get(event);var code:i64=0;if kind>=2 && kind<=5{code=get(event+84);}
         if kind==33 && read64(event+56)==closeAtom {running=false;}
         if kind==2 || kind==3 {
             if code<256 {keys[code]=kind==2;}
@@ -12,9 +12,10 @@ fn input(){
             }
         }
         if kind==4 || kind==6 {
+            if kind==6{inputEvents+=1;}
             if page==0 && kind==4 && code==4{wheel(-1);}if page==0 && kind==4 && code==5{wheel(1);}
             if captured && kind==6{dx=get(event+64)-displayW/2;dy=get(event+68)-displayH/2;}
-            pointerX=get(event+64)*1600/displayW;pointerY=get(event+68)*900/displayH;
+            if page!=0{pointerX=get(event+64)*1600/displayW;pointerY=get(event+68)*900/displayH;}
             if page!=0 {menuPointer(kind==4 && code==1);}
             else if kind==4 && code==1 {if !captured{grab();}trigger=true;pressed=true;}
         }

@@ -30,6 +30,7 @@ fn main(){
     let sequence=(option("GOOSE_FIXED\0",0)!=0 && bench>0) || shot==9;
     let replay=sequence && option("GOOSE_REPLAY\0",0)!=0;
     let traverse=sequence && option("GOOSE_TRAVERSE\0",0)!=0;
+    if sequence{motionEventCount=option("GOOSE_MOTION_EVENTS\0",0);if motionEventCount>512{finish(156);}}
     let grabFrame=option("GOOSE_SNAPSHOT\0",-1);
     if shot!=0 {batch=1;}
     if batch!=0 && bench==0{bench=100;}
@@ -68,7 +69,7 @@ fn main(){
         mark(0);
         var delta=minf(0.08,clock-prev);prev=clock;
         if sequence{delta=1.0/60.0;}
-        if batch==0{input();if !running{break;}}
+        if batch==0{queueMotion();input();if !running{break;}}
         if rebuild{stopGraphics();startGraphics();prev=now();continue;}
         ambient+=delta;roar-=delta;wing-=delta;bubble-=delta;
         if film==0 && (bossLive || !active) && roar<=0.0{soundAt(8,actors[0].x,2.1,actors[0].z,2.1);roar=6.9;}
@@ -144,6 +145,7 @@ fn main(){
     if n>30{
         if profiling{logNum("Final drain us %ld\n\0",((timedEnd-lastStamp)*1000000.0) as i64);}
         let seconds=timedEnd-start;
+        logNum("Motion events %ld\n\0",inputEvents);
         if sequence{puts(cs("Fixed simulation 60 Hz\0"));}
         logNum("Quality %ld\n\0",settings[3]);
         logNum("Final vertices %ld\n\0",countV);

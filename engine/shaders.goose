@@ -15,9 +15,9 @@ fn load4(id:i64,source:i64){op(4,61);word(4);word(id);word(source);}
 fn save4(dest:i64,value:i64){op(3,62);word(dest);word(value);}
 fn lit(x:f64)->i64 {
     floatAt(codeBase+126000,x);
-    let b=mem[(codeBase+126000)/4];
+    let b=mem[..][(codeBase+126000)/4];
     var i:i64=0;
-    while i<literalCount{if literals[i]==b{return 4096+i;}i+=1;}
+    while i<literalCount{if literals[..][i]==b{return 4096+i;}i+=1;}
     literals[i]=b;literalCount+=1;return 4096+i;
 }
 fn binaryOp(ins:i64,a:i64,b:i64)->i64{
@@ -140,7 +140,7 @@ fn finishModule(body:i64)->i64{
     let end=words;
     if serial>=3000 || end>31000 {finish(71);}
     words=body;j=0;
-    while j<literalCount{op(4,43);word(3);word(4096+j);word(literals[j] as i64);j+=1;}
+    while j<literalCount{op(4,43);word(3);word(4096+j);word(literals[..][j] as i64);j+=1;}
     j=body+4096;while j<end {word(get(codeBase+j*4));j+=1;}
     let info=record(16);wide(info+24,words*4);linkAt(info+32,codeBase);
     let out=record(0);

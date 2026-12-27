@@ -35,3 +35,17 @@ fn traverseFrame(n:i64){
     else{keys[settings[17]]=true;}
     if n>290 && n<380{pitch= -0.77;}
 }
+extern fn XPutBackEvent(d:i64,ev:i64)->i32;
+var motionEventCount:i64=0;
+var inputEvents:i64=0;
+fn queueMotion(){
+    if motionEventCount==0 || display==0 || page!=0 || !captured{return;}
+    // Model bursts in the client-side X queue without injecting global input.
+    // The last event returns to center, keeping the camera route reproducible.
+    memset(addr(event),0,192);put(event,6);wide(event+24,display);wide(event+32,window);
+    var i:i64=0;
+    while i<motionEventCount{
+        put(event+64,displayW/2+i%13);put(event+68,displayH/2+i%5);
+        XPutBackEvent(display,addr(event));i+=1;
+    }
+}

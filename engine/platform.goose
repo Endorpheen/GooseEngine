@@ -27,7 +27,7 @@ var cursor:i64=16;
 fn addr(o:i64)->i64 { return unsafe_c_bits(unsafe_c_address<c_ptr<u32>>(mem[0])) as i64 + o; }
 fn put(o:i64,v:i64){mem[o/4]=v as u32;}
 fn wide(o:i64,v:i64){put(o,v);put(o+4,v>>32);}
-fn get(o:i64)->i64 {return mem[o/4] as i64;}
+fn get(o:i64)->i64 {return mem[..][o/4] as i64;}
 fn read64(o:i64)->i64 {return get(o)+(get(o+4)<<32);}
 fn linkAt(o:i64,p:i64){wide(o,addr(p));}
 fn record(kind:i64)->i64 {

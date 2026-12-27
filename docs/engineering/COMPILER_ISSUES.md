@@ -62,3 +62,14 @@ toolchain/fried-goose --threads 1 --check tests/record_order.goose
 ```
 
 The example supplies both fields, in reverse order. The compiler reports “missing field 'left'” even though the initializer contains `left:1`. The current language requires declaration order. The issue is the diagnostic, which should identify the unexpected order. Reordering the named fields to `Pair{left:1,right:2}` works.
+
+## FG-GE-009 · Indexed reads copy a large scalar array
+
+Fried Goose v0.3.6-preview SnowWing, revision `75723b0eb4012947f2cd6eb7116201145625759b`. [Minimal scalar example](../../tests/scalar_index.goose).
+
+```sh
+toolchain/fried-goose --threads 1 --emit-native-obj build/scalar.o tests/scalar_index.goose
+objdump -d build/scalar.o | grep -A20 'sample>:'
+```
+
+A checked scalar read should load one word. The generated sample function reserves 0x1000b0 stack bytes and copies 0x100000 bytes before indexing. This extends FG-GE-006 to an array of plain u32 values. In the engine the same behavior affected the entire driver record arena, including X11 events, the clock and Vulkan timestamps. Reading through `values[..][i]` avoids the copy. The stack reservation for the engine's get function fell from 0x1000c0 to 0x120 bytes. No change was made to the compiler.
