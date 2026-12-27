@@ -25,7 +25,7 @@ fn cast(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,r:f64)->f64{
         }
         if first<=last{t=first;}
     }
-    return t;
+    return castDoors(x,y,z,dx,dy,dz,r,t);
 }
 // Half-metre cells for a hovering actor. Obstacles are expanded by body radius.
 var blocked:bool[66528];

@@ -34,7 +34,7 @@ fn bathDistrict(){
             box(40.0,7.87,z,11.3,0.073,0.105);
             i+=1;
         }
-        stencil("NO LIFEGUARD",45.61,5.99,10.0*s,-1.0,0.0,0.084,1);
+        stencil("NO LIFEGUARD",45.23,7.019,10.0*s,-1.0,0.0,0.084,1);
         s+=2.0;
     }
     porcelain();

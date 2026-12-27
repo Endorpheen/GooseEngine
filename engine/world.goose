@@ -13,6 +13,7 @@ fn overlaps(i:i64,x:f64,z:f64,r:f64)->bool {
     return absf(solids[..][i].x-x)<solids[..][i].w+r && absf(solids[..][i].z-z)<solids[..][i].d+r;
 }
 fn wall(x:f64,y:f64,z:f64,r:f64,h:f64)->bool {
+    if portalWallHit(x,y,z,r,h){return true;}
     var i:i64=0;
     while i<total{
         if overlaps(i,x,z,r) && y<solids[..][i].y+solids[..][i].h && y+h>solids[..][i].y-solids[..][i].h{return true;}
@@ -24,6 +25,7 @@ var vy:f64=0.0;
 var grounded:bool=false;
 var feet:f64=0.0;
 fn movePlayer(dt:f64,forward:f64,right:f64,jump:bool){
+    driveDoors(dt);
     let wet=overWater(eyeX,eyeZ) && feet<reservoir.level-0.45;
     var speed:f64=5.6;if wet{speed=3.24;}
     let step=dt*speed/maxf(1.0,sqrt(forward*forward+right*right));

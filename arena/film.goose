@@ -77,7 +77,7 @@ fn filmCamera(){
 }
 fn storyWorld(){
     if arrivalShot(){
-        countV=staticCount;setEmitter(49.0,3.54,-6.8,0.92);drawVisitors();movingEnd=countV;mark(3);weapon(filmTime);return;
+        countV=staticCount;setEmitter(49.0,3.54,-6.8,0.92);drawVisitors();drawPortals(filmTime);movingEnd=countV;mark(3);weapon(filmTime);return;
     }
     let t=filmTime;
     countV=staticCount;

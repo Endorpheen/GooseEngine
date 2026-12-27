@@ -60,6 +60,7 @@ fn main(){
     testArsenal();
     testStory();
     testJourney();
+    testPortals();
     testCampaign();
     testPacing();
     checkNarration();
@@ -152,4 +153,27 @@ fn testShow(){
     changeOption(1);if settings[25]!=1{finish(205);}changeOption(-1);if settings[25]!=0{finish(206);}
     selection=18;settings[26]=3;changeOption(1);if settings[26]!=0{finish(207);}
     selection=oldSelection;bench=oldBench;puts(cs("PASS flash opt-in, opt-out and stage light count control\0"));
+}
+fn testPortals(){
+    doorSounds=false;active=false;var i:i64=0;
+    while i<6{
+        installPortals();let g=doors[..][i];
+        let x=g.x-g.s*5.0;let z=g.z+g.c*5.0;
+        if !portalWallHit(g.x,0.29,g.z,0.28,1.55){finish(211);}
+        if castDoors(x,1.44,z,g.s*10.0,0.0,-g.c*10.0,0.01,1.0)>=1.0{finish(212);}
+        eyeX=x;eyeZ=z;feet=0.0;var j:i64=0;
+        while j<40{driveDoors(0.008);j+=1;}
+        if doors[..][i].travel<=0.0 || doors[..][i].travel>=1.0{finish(213);}
+        while j<260{driveDoors(0.008);j+=1;}
+        if portalWallHit(g.x,0.29,g.z,0.28,1.55){finish(214);}
+        eyeX=g.x;eyeZ=g.z;
+        while j<585{driveDoors(0.008);j+=1;}
+        if portalWallHit(g.x,0.29,g.z,0.28,1.55){finish(215);}
+        eyeX=g.x+g.s*9.0;eyeZ=g.z-g.c*9.0;
+        while j<1170{driveDoors(0.008);j+=1;}
+        if doors[..][i].travel>0.01 || !portalWallHit(g.x,0.29,g.z,0.28,1.55){finish(216);}
+        i+=1;
+    }
+    installPortals();doorSounds=true;
+    puts(cs("PASS six portal drives, swept clearance, projectile occlusion, hold and return\0"));
 }

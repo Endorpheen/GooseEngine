@@ -39,8 +39,8 @@ fn flushMesh(){
     if vertexMap==0{buffered=0;return;}
     if (pendingDraw && countV-staticCount>slotVertices) || countV+dynamicBase>sceneVertices {finish(11);}
     if bindingMesh{
-        if countV>131072{finish(181);}
-        uploadVertices(skinMap+6291456+(countV-buffered)*16,bindWeights[..buffered*4]);
+        if countV>262144{finish(181);}
+        uploadVertices(skinMap+12582912+(countV-buffered)*16,bindWeights[..buffered*4]);
     }
     uploadVertices(vertexMap+(countV-buffered+dynamicBase)*48,data[..buffered*12]);
     buffered=0;
@@ -73,6 +73,7 @@ fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
     }
     if exhibit{data[i]=(exX+(x*exC-(z-0.67)*exS)*1.48) as f32;data[i+1]=(exY+y*1.48) as f32;data[i+2]=(exZ+(x*exS+(z-0.67)*exC)*1.48) as f32;}
     if modelOn{data[i]=modelX(x,z) as f32;data[i+2]=modelZ(x,z) as f32;}
+    if portalCPU{let p=transformed(transforms[..][bindingA],joint(x,y,z));data[i]=p.x as f32;data[i+1]=p.y as f32;data[i+2]=p.z as f32;}
     if localMesh{
         let lx=x*rollC-y*rollS+localX-z*0.16;let ly=y*rollC+x*rollS+localY+z*0.074;let lz=z+localZ;
         let horizontal=lz*cpitch-ly*spitch;
@@ -84,6 +85,11 @@ fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
     if silhouette && red<2.6{data[i+4]=0.039;data[i+5]=0.027;data[i+6]=0.052;}
     data[i+8]=(u*density) as f32;data[i+9]=(v*density) as f32;data[i+10]=grain as f32;
     data[i+11]=surfaceMode as f32;
+    if portalStyle>=0 && (surfaceMode==0.0 || surfaceMode==0.17){
+        data[i+8]=(x+0.317*z) as f32;data[i+9]=(y+0.619*z) as f32;
+        data[i+11]=(0.061+0.01*(portalStyle as f64)) as f32;
+        if surfaceMode==0.17{data[i+11]=0.171;}
+    }
     if localMesh{data[i+11]= -2.0;data[i+8]=(x+z*0.52) as f32;data[i+9]=(y+z*0.87) as f32;}
     buffered+=1;countV+=1;
 }
@@ -116,6 +122,7 @@ fn curved(x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
     point(x,y,z,0.0,0.0,0.86);
     data[i+7]=(nz*inv) as f32;data[i+8]=(nx*inv) as f32;data[i+9]=(ny*inv) as f32;data[i+11]= -1.0;
     if modelOn{data[i+8]=((nx*rotC-nz*rotS)*inv) as f32;data[i+7]=((nx*rotS+nz*rotC)*inv) as f32;}
+    if portalCPU{let u=unitJoint(rotateBy(transforms[..][bindingA],joint(nx,ny,nz)));data[i+8]=u.x as f32;data[i+9]=u.y as f32;data[i+7]=u.z as f32;}
 }
 fn oval(x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
     rigOval(data[..],-1,x,y,z,w,h,d,lean,taper,n);

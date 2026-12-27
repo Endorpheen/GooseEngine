@@ -22,7 +22,7 @@ fn garden(){
         material(0.395,0.393,0.308,0.28);box(64.0,0.008,z,20.57,0.016,1.574);
         i+=1;
     }
-    stencil("THE RED CANOPY",64.0,7.36,19.5,0.0,-1.0,0.086,2);
+    stencil("THE RED CANOPY",64.0,8.17,19.23,0.0,-1.0,0.086,2);
     stencil("SCALES UNITE",64.0,6.14,56.1,0.0,-1.0,0.187,2);
     stencil("BREAD AND SUNLIGHT",64.0,4.67,56.1,0.0,-1.0,0.112,0);
 }
@@ -37,14 +37,14 @@ fn dome(ribs:bool){
             let p=(j as f64)*0.130899694;let q=p+0.130899694;
             let u=domeVertex(a,p,21.5);let v=domeVertex(b,p,21.5);
             let w=domeVertex(a,q,21.5);let end=domeVertex(b,q,21.5);
-            if !ribs{
+            if !ribs && (u.z+v.z+w.z+end.z)*0.25>20.2{
                 surfaceMode= -3.2;material(0.59,0.85,0.76,0.024);
                 glassPoint(u);glassPoint(v);glassPoint(w);glassPoint(v);glassPoint(w);glassPoint(end);
                 surfaceMode=0.0;
             }
             material(0.203,0.345,0.247,0.42);
-            if ribs && i%2==0{tube(u.x,u.y,u.z,w.x,w.y,w.z,0.104,6);}
-            if ribs && j%2==0{tube(u.x,u.y,u.z,v.x,v.y,v.z,0.077,6);}
+            if u.z>20.28 && ribs && i%2==0{tube(u.x,u.y,u.z,w.x,w.y,w.z,0.104,6);}
+            if u.z>20.28 && v.z>20.28 && ribs && j%2==0{tube(u.x,u.y,u.z,v.x,v.y,v.z,0.077,6);}
             j+=1;
         }
         let u=domeVertex(a,0.0,21.5);let v=domeVertex(b,0.0,21.5);

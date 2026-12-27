@@ -50,6 +50,7 @@ fn ring(z:f64,r:f64,w:f64){
     }
 }
 fn foundry(){
+    installPortals();
     surfaceMode=10.0;density=1.0;
     point(-1.0,-1.0,0.0,0.0,0.0,1.0);point(3.0,-1.0,0.0,2.0,0.0,1.0);point(-1.0,3.0,0.0,0.0,2.0,1.0);
     surfaceMode=0.0;density=18.0;

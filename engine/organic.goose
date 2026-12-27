@@ -32,3 +32,16 @@ fn leafLight(base:i64,n:Ray,sun:Ray,view:Ray,veins:i64,visibility:i64,absorb:f64
     let irradiance=plus(lit(0.22),mulf(response,plus(lit(0.12),scale(visibility,0.88))));
     return mulf(mulf(base,irradiance),plus(lit(0.76),scale(veins,0.58)));
 }
+// Fold and rotate surface UVs at successive scales to form an animated inlay.
+fn prismInlay(a:i64,b:i64,t:i64)->i64{
+    var x=subf(a,lit(1.45));var y=scale(subf(b,lit(2.96)),0.54);
+    let angle=plus(lit(0.64),scale(ext(13,scale(t,0.69)),0.34));
+    let c=ext(14,angle);let s=ext(13,angle);var glow=lit(0.0);
+    var j:i64=0;while j<4{
+        let u=subf(mulf(x,c),mulf(y,s));let v=plus(mulf(x,s),mulf(y,c));
+        x=subf(scale(ext(4,u),1.69),lit(0.89));y=subf(scale(ext(4,v),1.69),lit(0.87));
+        let r=subf(plus(sq(x),sq(y)),lit(0.38));
+        glow=plus(glow,scale(falloff(scale(sq(r),860.0)),1.0/(1.0+(j as f64)*0.43)));j+=1;
+    }
+    return glow;
+}

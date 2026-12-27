@@ -12,7 +12,7 @@ var skinSupported:bool=false;var skinReady:bool=false;var bindingMesh:bool=false
 var skinInput:i64=0;var skinMap:i64=0;var skinLayout:i64=0;var skinPipe:i64=0;
 var skinSetLayout:i64=0;var skinSet:i64=0;var skinPool:i64=0;var skinSync:i64=0;var skinArgs:i64=0;
 var bindingA:i64=0;var bindingB:i64=0;var weightMode:i64=0;
-var restStart:i64[16];var restCount:i64[16];var restUsed:i64=0;
+var restStart:i64[32];var restCount:i64[32];var restUsed:i64=0;
 var skinnedVertices:i64=0;var peakSkinJobs:i64=0;
 fn rotateBy(m:Transform,d:Joint)->Joint{
     return offsetJoint(offsetJoint(joint(m.u.x*d.x,m.u.y*d.x,m.u.z*d.x),m.v,d.y),m.w,d.z);
@@ -61,12 +61,12 @@ fn beginSkinFrame(){
         awaitDraw();if inFlight{check(vkQueueWaitIdle(queue));}
         dynamicBase=0;
     }
-    jobCount=0;skinnedVertices=0;paletteOffset=524288+slot*49152;
+    jobCount=0;skinnedVertices=0;paletteOffset=1048576+slot*49152;
 }
 fn queueSkin(id:i64,bones:i64,flash:f64){
     let n=restCount[..][id];let size=bones*12+4;
     if countV-staticCount+n>slotVertices{logNum("Skin range requested %ld\n\0",countV-staticCount+n);finish(11);}
-    if jobCount>=512 || bones>224 || paletteOffset+size/4>524288+(slot+1)*49152{finish(181);}
+    if jobCount>=512 || bones>224 || paletteOffset+size/4>1048576+(slot+1)*49152{finish(181);}
     flushMesh();if countV+dynamicBase+n>sceneVertices || countV-staticCount+n>slotVertices{finish(11);}
     rows[0]=flash as f32;rows[1]=0.0;if silhouette{rows[1]=1.0;}rows[2]=individualPigment as f32;rows[3]=0.0;
     var i:i64=0;while i<bones{
@@ -87,7 +87,7 @@ fn skinKernel(params:i64){
     let index=integerOp(128,asIndex(component(params,0)),16);
     let src=integerOp(132,index,46);let dest=integerOp(132,integerOp(128,asIndex(component(params,2)),16),46);
     let palette=asIndex(component(params,3));let tint=atVertex(palette);
-    let bind=atVertex(integerOp(128,index,asIndex(lit(393216.0))));
+    let bind=atVertex(integerOp(128,index,asIndex(lit(786432.0))));
     let p=atVertex(src);let rgb=atVertex(integerOp(128,src,44));let uv=atVertex(integerOp(128,src,45));
     let normal=vector(component(uv,0),component(uv,1),component(rgb,3),lit(0.0));
     let left=integerOp(128,palette,asIndex(component(bind,0)));let right=integerOp(128,palette,asIndex(component(bind,1)));
@@ -120,9 +120,9 @@ fn skinKernel(params:i64){
 var skinLocal:i64=0;var skinDirty:bool=true;
 fn prepareSkin(){
     skinReady=false;if !skinSupported{return;}
-    skinInput=buffer(9961472,32|1);skinMap=bindResource(read64(skinInput),false);
+    skinInput=buffer(18350080,32|1);skinMap=bindResource(read64(skinInput),false);
     bakeBirds();
-    skinLocal=buffer(9961472,32|2);bindStorage(read64(skinLocal),false,true);skinDirty=true;
+    skinLocal=buffer(18350080,32|2);bindStorage(read64(skinLocal),false,true);skinDirty=true;
     let out=record(0);let sl=record(32);put(sl+20,2);linkAt(sl+24,sl+32);
     var i:i64=0;while i<2{let b=sl+32+i*24;put(b,i+1);put(b+4,7);put(b+8,1);put(b+12,32);i+=1;}
     check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));skinSetLayout=read64(out);
@@ -133,7 +133,7 @@ fn prepareSkin(){
     let output=rayVertices;
     i=0;while i<2{
         let wr=record(35);wide(wr+16,read64(skinSet));put(wr+24,i+1);put(wr+32,1);put(wr+36,7);
-        linkAt(wr+48,wr+64);wide(wr+64,read64(skinLocal));wide(wr+80,9961472);
+        linkAt(wr+48,wr+64);wide(wr+64,read64(skinLocal));wide(wr+80,18350080);
         if i==1{wide(wr+64,read64(output));wide(wr+80,sceneBytes);}
         vkUpdateDescriptorSets(device,1,addr(wr),0,0);i+=1;
     }
@@ -150,7 +150,7 @@ fn prepareSkin(){
 }
 fn dispatchSkin(){
     if !skinReady || jobCount==0{return;}
-    var first=524288+slot*49152;if skinDirty{first=0;skinDirty=false;}
+    var first=1048576+slot*49152;if skinDirty{first=0;skinDirty=false;}
     wide(copyRegion,first*16);wide(copyRegion+8,first*16);wide(copyRegion+16,(paletteOffset-first)*16);
     vkCmdCopyBuffer(commands,read64(skinInput),read64(skinLocal),1,addr(copyRegion));
     vkCmdPipelineBarrier(commands,4096,2048|4,0,1,addr(transferBarrier),0,0,0,0);

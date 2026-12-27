@@ -1,0 +1,104 @@
+ALSA stereo 48000
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Virtual geometry pages 108
+GPU draw packets 1967
+Compact hit records 32 bytes
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 246144
+Vulkan host import / MIT-SHM
+Dedicated transfer queue / two full-resolution targets
+Warmup vertices 698304
+Final drain us 16802
+Motion events 1
+Fixed simulation 60 Hz
+Quality 3
+Peak projectors 0
+Fluid impacts 0
+Marchers 0
+Peak GPU skeletons 8
+Skinned vertices 193764
+Final vertices 705360
+Drawn detail pages 0
+Fine detail pages 0
+Page uploads 108
+Width 3840
+Height 2160
+Frames 240
+Elapsed us 3222882
+FPS x100 7446
+Frame us 13428
+Shots fired 0
+Active weapon 1
+Armor absorbed 0
+Warden HP 60
+Exploration active
+Pelicans killed 0
+Pelican bites 0
+Wave 0
+Boss attacks 0
+Damage events 0
+Player health 100
+Phase 1
+Hits 0
+Max feet mm 0
+End X mm 48200
+End Z mm -6730
+Yaw mrad 1134
+Simulation us 242
+Mixer us 8
+Boss mesh us 347
+Other mesh us 8996
+Submit and wait us 2404
+Display us 1344
+CPU pct x100 19322
+GPU device pct x100 9900
+NVML samples 12
+GPU command us 12777
+Timestamp pairs 240
+p50 us 13205
+p95 us 14765
+p99 us 15165
+Worst us 15509
+Stddev us 792
+Over 16.67 ms 0
+Minor faults 6
+Major faults 0
+1pct low FPS x100 6503
+0.1pct low FPS x100 6447
+Over 50 ms 0
+Worst frame 98
+Navigation builds 0
+Navigation max us 0
+Max frame navigation us 0
+Max frame simulation us 218
+Max frame geometry us 9583
+Max frame submit us 4218
+Max frame display us 1472
+Present avg us 0
+Present peak us 0
+GPU wait avg us 2136
+GPU wait max us 4313
+Acquire and display wait avg us 51
+Async copy us 1685
+Async copies 240
+GPU build and RT data us 1667
+GPU probes and cull us 136
+GPU shadow map us 403
+GPU HDR and rays us 9178
+GPU pyramid us 120
+GPU post us 1270
+GPU transfer us 0
+GPU HDR and rays max us 10535
+Visible packets 246
+Peak RSS KiB 585788
+NVML graphics bytes 933662720
+ALSA frames 216000
+Dropped frames 0
+Narrated cues 0

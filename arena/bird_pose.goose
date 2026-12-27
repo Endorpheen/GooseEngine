@@ -22,6 +22,7 @@ fn bakeBirds(){
     flock[0].dive=0.0;flock[0].flash=0.0;flock[0].hp=1;
     beginRest(1);pelican(0,0.0);endRest(1);
     bakeGarden();
+    bakePortals();
     actors[0]=w;flock[0]=h;geometryRunning=threaded;plumeCount=0;silhouette=dark;
     vertexMap=saveMap;countV=saveCount;dynamicBase=oldBase;originX=px;originZ=pz;
     armSpan=span;state=mode;rotC=c;rotS=s;surfaceMode=0.0;

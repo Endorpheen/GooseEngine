@@ -31,7 +31,11 @@ fn shade()->i64{
     let bindU=scale(subf(mode,branchValue(lit(-1.0),lit(0.0),above(scale(mode,-1.0),0.5))),6.25);
     let bindV=scale(plus(grainID,lit(1.17)),10.752688);
     let hand=above(inv(ext(4,plus(mode,lit(2.0)))),0.6);
-    let worldU=branchValue(component(22,0),plus(x,scale(z,0.719)),hand);let worldV=branchValue(component(22,1),plus(y,scale(z,0.933)),hand);
+    let anchored=above(inv(scale(ext(4,subf(mode,lit(0.086))),33.0)),0.0);
+    let carved=above(inv(scale(ext(4,subf(mode,lit(0.171))),3500.0)),0.0);
+    let localCoordinates=above(branchValue(lit(1.0),branchValue(lit(1.0),lit(0.0),anchored),carved),0.5);
+    let worldU=branchValue(component(22,0),branchValue(component(22,0),plus(x,scale(z,0.719)),hand),localCoordinates);
+    let worldV=branchValue(component(22,1),branchValue(component(22,1),plus(y,scale(z,0.933)),hand),localCoordinates);
     let u=branchValue(bindU,worldU,scutes);let v=branchValue(bindV,worldV,scutes);
     let tex=field(scale(u,3.8),scale(v,3.8));
     let frequency=branchValue(lit(481.0),lit(37.0),skin);
@@ -60,7 +64,10 @@ fn shade()->i64{
     let fibers=ext(13,plus(plus(scale(x,48.0),scale(z,39.7)),scale(tex,8.0)));
     let barkHeight=plus(scale(fibers,0.0042),scale(wear,0.0028));
     let dermis=branchValue(plus(scale(scales,0.0031),skinRelief),skinRelief,scutes);
-    let relief=branchValue(dermis,branchValue(barkHeight,metalRelief,bark),skin);
+    let otherRelief=branchValue(dermis,branchValue(barkHeight,metalRelief,bark),skin);
+    let fissure=mulf(sat(scale(subf(wear,lit(0.42)),4.6)),falloff(scale(sq(subf(plus(tex,scale(grainA,0.072)),lit(0.539))),12341.0)));
+    let fluting=ext(13,plus(scale(u,331.0),plus(scale(tex,2.81),scale(ext(13,scale(v,3.76)),1.44))));
+    let relief=branchValue(plus(otherRelief,subf(branchValue(scale(fluting,0.00085),lit(0.0),carved),scale(fissure,0.0026))),otherRelief,localCoordinates);
     let tx=cross3(dy,faceN);let ty=cross3(faceN,dx);
     let slope=sum3(times3(tx,deriv(relief,207)),times3(ty,deriv(relief,208)));
     let area=ext2(40,lit(0.000000001),dp(dx,tx));
@@ -104,7 +111,9 @@ fn shade()->i64{
     let coated=branchValue(mulf(enamel,plus(lit(0.92),scale(wear,0.087))),ordinary,tile);
     let tinted=branchValue(plus(lit(0.924),subf(scale(grainA,0.088),scale(wrinkle,0.051))),coated,skin);
     let pigment=plus(lit(0.41),plus(scale(scales,0.53),scale(tex,0.27)));
-    let albedo=branchValue(pigment,branchValue(plus(lit(0.82),scale(wear,0.19)),tinted,leaf),scutes);
+    let pigmentBase=branchValue(pigment,branchValue(plus(lit(0.82),scale(wear,0.19)),tinted,leaf),scutes);
+    let carving=mulf(pigmentBase,plus(inv(scale(fissure,0.46)),branchValue(scale(fluting,0.071),lit(0.0),carved)));
+    let albedo=branchValue(carving,pigmentBase,localCoordinates);
     let l=Ray{x:subf(component(lamp,0),x),y:subf(component(lamp,1),y),z:subf(component(lamp,2),z)};
     let s=Ray{x:subf(component(bolt,0),x),y:subf(component(bolt,1),y),z:subf(component(bolt,2),z)};
     let light=norm(l);let h=norm(sum3(view,light));
@@ -151,6 +160,9 @@ fn shade()->i64{
     let ui=above(mode,9.5);let river=above(mode,1.5);
     let canopy=mulf(sat(scale(subf(x,lit(39.0)),0.18)),sat(scale(subf(z,lit(17.0)),0.21)));
     let glassRoof=above(scale(mode,-1.0),3.12);
+    let prism=above(inv(scale(ext(4,plus(mode,lit(3.07))),40.0)),0.5);
+    let inlayEnd=fresh();let plain=fresh();pathBranch(prism,inlayEnd,plain);
+    let inlay=pathMerge(gray(prismInlay(texU,texV,t)),gray(lit(0.0)),inlayEnd,plain).x;
     let underSky=skyRegion(unpackRay(param));
     var stage=gray(lit(0.0));var inShow=above(lit(0.0),0.5);
     if shadowed(){inShow=above(component(lightRow(43),0),0.5);stage=stageLighting(position,normal,view,rough,inShow);}
@@ -233,6 +245,7 @@ fn shade()->i64{
         lighting=branchValue(plus(scale(lighting,0.081),rayChannel(vault,i)),lighting,glassRoof);
         let spot=rayChannel(stage,i);
         lighting=branchValue(plus(scale(lighting,0.38),spot),lighting,inShow);
+        lighting=plus(lighting,scale(inlay,0.32+0.93*fire+1.53*ice));
         let featherLight=plus(scale(incandescence,fire*2.88),scale(mulf(featherMask,sq(shaft)),cold*0.107));
         lighting=plus(lighting,featherLight);
         let litColor=branchValue(mulf(scale(sq(src),2.5),blend(lit(1.0),patina,stencilMask)),lighting,hot);

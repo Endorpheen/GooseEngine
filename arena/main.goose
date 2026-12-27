@@ -72,6 +72,19 @@ fn main(){
     if shot==36{eyeX=71.52;eyeZ= -39.71;eyeY=1.63;yaw=1.69;pitch=0.059;}
     if shot==37{eyeX=61.27;eyeZ= -38.2;eyeY=0.87;yaw=2.62;pitch= -0.196;}
     if shot==38{eyeX=17.04;eyeY=1.72;eyeZ= -8.13;yaw= -1.57;pitch=0.18;}
+    if shot>=39 && shot<=44{
+        doorSounds=false;
+        let door=doors[..][shot-39];var d:f64=6.37;if shot==42{d=4.73;}
+        eyeX=door.x-door.s*d;eyeZ=door.z+door.c*d;eyeY=1.72;feet=0.0;
+        yaw=atan2(door.s,-door.c);pitch=atan2(door.h*0.622-eyeY,d);
+        if shot==39{eyeX=door.x+d;yaw= -1.570796327;}
+        if shot==43{eyeZ=door.z-d;yaw=0.0;}
+        let steps=option("GOOSE_GATE_MS\0",0)/8;var i:i64=0;
+        if shot==40{eyeZ= -12.06;pitch=0.382;}
+        if shot==42{eyeX=35.0;yaw= -1.570796327;pitch=0.029;}
+        if shot==43{pitch=0.281;}
+        while i<steps{driveDoors(0.008);i+=1;}doorSounds=true;
+    }
     if shot==32{eyeX=64.0;eyeZ=37.0;eyeY=1.77;yaw=0.0;pitch=1.445;}
     if shot==33{eyeX=64.0;eyeZ=25.96;eyeY=1.77;yaw=0.0;pitch=0.636;}
     let fixedSky=option("GOOSE_SKY_MS\0",-1);
@@ -142,7 +155,7 @@ fn main(){
         floatAt(matrix+76,solarTime);
         beginSkinFrame();
         camera();
-        if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);ringWorld(ambient);if !emptyBath{drawVisitors();}movingEnd=countV;detonation(ambient);if inspectPass!=10{interface(ambient);}}
+        if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);ringWorld(ambient);drawPortals(ambient);if !emptyBath{drawVisitors();}movingEnd=countV;detonation(ambient);if inspectPass!=10{interface(ambient);}}
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
         waterMesh(ambient);if film==0{droplets();}flushFire();beamVolumes();joinGeometry();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
@@ -156,7 +169,7 @@ fn main(){
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if (shot!=0 && shot!=9 && n==0) || (shot==9 && n==88){
             running=false;
-            if shot>=17 && shot<=38{capture("screenshots/baths.bmp\0");}
+            if shot>=17 && shot<=44{capture("screenshots/baths.bmp\0");}
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
             if shot==3{capture("screenshots/warden.bmp\0");}
