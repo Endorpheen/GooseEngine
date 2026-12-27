@@ -50,7 +50,7 @@ fn annex(){
     while side<=1.0{
         steel();solidBox(side*21.0,-0.36,0.0,18.0,0.72,26.0);
 
-        solidBox(side*30.0,5.2,0.0,0.62,10.8,46.0);
+        if side<0.0{solidBox(side*30.0,5.2,0.0,0.62,10.8,46.0);}else{bathEntrance();}
         deck(side*26.85,3.6,0.0,5.7,45.2);
         // Lava crossings with inset rails.
         var end:f64= -1.0;
@@ -85,7 +85,7 @@ fn annex(){
             iron();box(side*20.8,0.009,z,16.45,0.012,0.124);
             k+=1;
         }
-        solid(side*29.19,5.0,0.0,1.55,10.0,46.0);
+        if side<0.0{solid(side*29.19,5.0,0.0,1.55,10.0,46.0);}
         // Alternate lanes on both sides of the divider.
         iron();solidBox(side*18.6,3.6,0.0,5.67,7.2,0.92);
         forgeWheel(side*18.6,3.91,-0.92,1.32,0.21);
@@ -103,7 +103,7 @@ fn annex(){
         }
         side+=2.0;
     }
-    turbineHall();thresholds();
+    turbineHall();thresholds();bathDistrict();
 }
 fn thresholds(){
     var side:f64= -1.0;

@@ -247,8 +247,8 @@ fn initRenderer(){
     allocations=record(0);
     mappedScene=mapSceneBuffer();
     if !mappedScene{
-        if rayMode!=0{vertices=rtBuffer(31200000,524449,true);vertexMap=read64(vertices+16);}
-        else{vertices=buffer(31200000,128);vertexMap=bindResource(read64(vertices),false);}
+        if rayMode!=0{vertices=rtBuffer(63360000,524449,true);vertexMap=read64(vertices+16);}
+        else{vertices=buffer(63360000,128);vertexMap=bindResource(read64(vertices),false);}
     }
     pixels=0;pixelMap=0;
     countV=0;buffered=0;total=0;openPages();
@@ -288,7 +288,7 @@ fn draw(){
     if overlap {
         previousReady=inFlight;
         if inFlight{waitStart();check(vkQueueWaitIdle(queue));waitEnd(7);readStamps();}
-        if countV-staticCount>180000{finish(11);}
+        if countV-staticCount>450000{finish(11);}
         wide(region,slot*pixelStride);
     }
     flushMesh();
@@ -321,8 +321,8 @@ fn draw(){
     var fence:i64=0;if direct{fence=read64(renderFence);}
     check(vkQueueSubmit(queue,1,addr(submit),fence));
     if dma{sendCopy();}
-    if direct{pendingDraw=true;swapPresent();slot=1-slot;dynamicBase=slot*180000;return;}
-    if overlap{inFlight=true;slot=1-slot;dynamicBase=slot*180000;return;}
+    if direct{pendingDraw=true;swapPresent();slot=1-slot;dynamicBase=slot*450000;return;}
+    if overlap{inFlight=true;slot=1-slot;dynamicBase=slot*450000;return;}
     waitStart();check(vkQueueWaitIdle(queue));waitEnd(7);readStamps();
 }
 extern fn vkDestroyShaderModule(d:i64,h:i64,a:i64);
@@ -371,7 +371,7 @@ var mappedScene:bool=false;
 fn mapSceneBuffer()->bool{
     if option("GOOSE_DIRECT_VERTICES\0",1)==0{return false;}
     var usage:i64=128;if rayMode!=0{usage=524449|131072;}
-    let b=buffer(31200000,usage);let h=read64(b);let req=record(0);
+    let b=buffer(63360000,usage);let h=read64(b);let req=record(0);
     vkGetBufferMemoryRequirements(device,h,addr(req));
     let ai=record(5);wide(ai+16,read64(req));
     if rayMode!=0{let f=record(1000060000);put(f+16,2);linkAt(ai+8,f);}

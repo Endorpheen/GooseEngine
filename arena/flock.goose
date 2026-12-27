@@ -32,7 +32,7 @@ fn spawnCell(index:i64)->i64{
         let r=6.4+((index+trial)%5) as f64;
         let x=eyeX+sin(a)*r;let z=eyeZ+cos(a)*r;
         let q=cell(x,z);
-        if absf(x)<28.0 && absf(z)<41.8 && !blocked[..][q] && route[..][q]>=0{
+        if ((absf(x)<28.0 && absf(z)<41.8) || (eyeX>29.0 && x>31.0 && x<99.0 && absf(z)<19.0)) && !blocked[..][q] && route[..][q]>=0{
             if trial>10 || index!=0 || cast(eyeX,eyeY,eyeZ,x-eyeX,altitude[..][q]+1.5-eyeY,z-eyeZ,0.12)>=1.0{return q;}
         }
         trial+=1;

@@ -24,13 +24,26 @@ var vy:f64=0.0;
 var grounded:bool=false;
 var feet:f64=0.0;
 fn movePlayer(dt:f64,forward:f64,right:f64,jump:bool){
-    let step=dt*5.6/maxf(1.0,sqrt(forward*forward+right*right));
+    let wet=overWater(eyeX,eyeZ) && feet<reservoir.level-0.45;
+    var speed:f64=5.6;if wet{speed=3.24;}
+    let step=dt*speed/maxf(1.0,sqrt(forward*forward+right*right));
     let x=eyeX+(sin(yaw)*forward+cos(yaw)*right)*step;
     let z=eyeZ+(cos(yaw)*forward-sin(yaw)*right)*step;
+    if wet && jump && feet>reservoir.level-1.42{
+        let rim=reservoir.level+0.15;
+        if !wall(x,rim+0.01,z,0.28,1.84) && wall(x,rim-0.18,z,0.28,0.17){vy=maxf(vy,7.85);}
+    }
     if !wall(x,feet+0.29,eyeZ,0.28,1.55){eyeX=x;}
     if !wall(eyeX,feet+0.29,z,0.28,1.55){eyeZ=z;}
-    if grounded && jump {vy=6.9;}
-    vy-=18.0*dt;
+    if wet{
+        let buoyancy=clamp((reservoir.level-feet-1.28)*3.2,-2.1,1.92);
+        var target=buoyancy+minf(0.0,sin(pitch)*forward)*5.1;
+        if jump{target=6.9;}
+        vy+=(target-vy)*minf(1.0,dt*6.2);
+    }else{
+        if grounded && jump {vy=6.9;}
+        vy-=18.0*dt;
+    }
     var level:f64=-100.0;
     var ceiling:f64=1000.0;
     var i:i64=0;

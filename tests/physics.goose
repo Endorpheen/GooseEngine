@@ -48,6 +48,7 @@ fn main(){
     if eyeZ> -34.9 || feet>0.01{finish(55);}
     puts(cs("PASS lower coolant works bypass\0"));
     logNum("Collider count %ld\n\0",total);
+    testBathRoute();
     testEncounter();
     fightSequence();
     testFlock();
@@ -58,4 +59,26 @@ fn main(){
     testPacing();
     checkNarration();
     finish(0);
+}
+fn testBathRoute(){
+    bakeNavigation();findRoute(88.0,10.0);
+    if route[..][cell(0.0,0.0)]<0{finish(166);}
+    var s:f64= -1.0;while s<=1.0{
+        eyeX=26.0;eyeZ=10.0*s;feet=0.0;vy=0.0;yaw=0.0;pitch=0.0;
+        var j:i64=0;while j<583{movePlayer(0.008,0.0,1.0,false);j+=1;}
+        if eyeX<51.9{logNum("Transit stop mm %ld\n\0",(eyeX*1000.0) as i64);finish(167);}
+        j=0;while j<583{movePlayer(0.008,0.0,-1.0,false);j+=1;}
+        if eyeX>26.1{finish(168);}
+        s+=2.0;
+    }
+    puts(cs("PASS both bath entrances and continuous navigation to the eclipse gallery\0"));
+    eyeX=52.0;eyeZ=4.0;feet=0.0;vy=0.0;yaw=1.570796327;pitch= -0.98;
+    var i:i64=0;while i<355{movePlayer(0.008,1.0,0.0,false);i+=1;}
+    if !submerged() || feet< -3.61{finish(169);}
+    i=0;while i<220{movePlayer(0.008,0.0,0.0,false);i+=1;}
+    if submerged() || feet> -0.6{finish(170);}
+    i=0;while i<450{movePlayer(0.008,-1.0,0.0,true);i+=1;}
+    if eyeX>=54.0{logNum("Pool exit mm %ld\n\0",(eyeX*1000.0) as i64);logNum("Feet mm %ld\n\0",(feet*1000.0) as i64);finish(171);}
+    yaw=0.0;pitch=0.0;vy=0.0;
+    puts(cs("PASS dive, flotation and powered exit onto the pool deck\0"));
 }

@@ -109,11 +109,11 @@ fn accelerationInit(){
     if rayMode==0{return;}
     firstBuild=true;workBytes=0;
     buildingAS=rtProc("vkCmdBuildAccelerationStructuresKHR\0");
-    rayVertices=vertices;if !mappedScene{rayVertices=rtBuffer(31200000,524322|128,false);}
+    rayVertices=vertices;if !mappedScene{rayVertices=rtBuffer(63360000,524322|128,false);}
     leafInput=gpuPointer(read64(rayVertices));
     copyRegion=record(0);transferBarrier=record(46);put(transferBarrier+16,4096);put(transferBarrier+20,32|4);
     makeStructure(0,3,(staticCount-3)/3);
-    makeStructure(1,staticCount,60000);
+    makeStructure(1,staticCount,150000);
     instanceBuffer=rtBuffer(128,524288,true);
     let entries=record(0);var i:i64=0;
     while i<2{
@@ -143,9 +143,9 @@ fn accelerationInit(){
     let ac=record(1000150007);put(ac+16,1);linkAt(ac+24,ac+32);wide(ac+32,structures[2]);linkAt(wr+8,ac);
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
     let bw=record(35);wide(bw+16,read64(raySet));put(bw+24,1);put(bw+32,1);put(bw+36,7);
-    linkAt(bw+48,bw+64);wide(bw+64,read64(rayVertices));wide(bw+80,31200000);
+    linkAt(bw+48,bw+64);wide(bw+64,read64(rayVertices));wide(bw+80,63360000);
     vkUpdateDescriptorSets(device,1,addr(bw),0,0);
-    if cacheHits{hitBuffer=rtBuffer(6933344,32,false);put(bw+24,2);wide(bw+64,read64(hitBuffer));wide(bw+80,6933344);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
+    if cacheHits{hitBuffer=rtBuffer(14080000,32,false);put(bw+24,2);wide(bw+64,read64(hitBuffer));wide(bw+80,14080000);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
     if probeGI{probeBuffer=rtBuffer(180224,32,false);put(bw+24,2);wide(bw+64,read64(probeBuffer));wide(bw+80,180224);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
 }
 fn traceSetIndex()->i64{if compilingProbes{return 0;}if shadowed(){return 1;}return 0;}

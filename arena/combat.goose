@@ -31,7 +31,7 @@ fn combat(dt:f64){
     updateActors(dt,fire);pressed=false;if page==7 || film!=0{return;}
     if ammo==0 && reserve>0 && reloadTime<=0.0{reloadTime=1.1;}
     service(dt);armorTick(dt);rackTick(dt);encounterTick(dt);
-    if feet< -0.22 || (feet<0.086 && eyeZ>39.82 && eyeZ<41.7 && absf(eyeX)<9.0){hurt(11);}
+    if (feet< -0.22 && !overWater(eyeX,eyeZ)) || (feet<0.086 && eyeZ>39.82 && eyeZ<41.7 && absf(eyeX)<9.0){hurt(11);}
 }
 fn weapon(t:f64){
     let kick=clamp(cooldown/intervalFor(equipped),0.0,1.0);
