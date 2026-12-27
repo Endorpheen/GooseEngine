@@ -62,15 +62,6 @@ fn shade()->i64{
         let penumbra=0.85+0.38*(settings[4] as f64);
         shadow=inv(scale(mulf(sat(scale(subf(l.y,lit(0.52)),2.0)),falloff(scale(sq(d),penumbra))),0.91));
     }
-    let floorN=mulf(sq(normal.y),sat(subf(lit(1.0),y)));
-    var reflection=lit(0.0);
-    if settings[5]>0{
-        let rx=subf(scale(mulf(normal.x,nv),2.0),view.x);
-        let ry=subf(scale(mulf(normal.y,nv),2.0),view.y);
-        let reflected=plus(x,mulf(rx,divf(lit(3.0),plus(ext(4,ry),lit(0.12)))));
-        let band=subf(ext(4,reflected),lit(5.45));
-        reflection=scale(mulf(mulf(floorN,metal),mulf(inv(nv),falloff(scale(sq(band),4.0)))),0.52*(settings[5] as f64));
-    }
     let phase=scale(t,0.33);
     let turbulence=field(plus(scale(x,2.3),phase),plus(scale(z,2.3),scale(tex,1.9)));
     let flow=field(plus(scale(x,6.0),turbulence),plus(scale(z,6.0),scale(phase,1.83)));
@@ -107,7 +98,7 @@ fn shade()->i64{
         let bounce=plus(scale(lava,fire*3.4),scale(arc,ice*3.0));
         let ambient=plus(lit(0.17*cold),scale(key,1.4*cold));
         let rim=scale(mulf(sq(inv(nv)),sat(scale(y,0.63))),0.13*cold);
-        let lighting=plus(plus(mulf(base,plus(bounce,mulf(ambient,shadow))),directLight),plus(scale(reflection,fire),rim));
+        let lighting=plus(plus(mulf(base,plus(bounce,mulf(ambient,shadow))),directLight),rim);
         let litColor=branchValue(scale(sq(src),2.5),lighting,hot);
         let lavaColor=scale(molten,fire);
         var burn=scale(sq(fuel),8.0);if i==1{burn=scale(sq(sq(fuel)),1.43);}if i==2{burn=scale(sq(sq(fuel)),0.112);}

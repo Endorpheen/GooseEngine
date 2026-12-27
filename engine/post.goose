@@ -100,6 +100,8 @@ fn postColor()->i64{
             i+=1;
         }
     }
+    var reflection=orig;
+    if settings[5]>0{reflection=floorTrace(u,v,depth,param);}
     let ui=above(depth,0.0001);
     c=0;
     while c<3{
@@ -108,10 +110,55 @@ fn postColor()->i64{
             let contrast=sat(scale(ext(4,subf(light,smooth[c])),2.4));
             light=blend(light,smooth[c],scale(contrast,0.33+0.1*(settings[7] as f64)));
         }
+        if settings[5]>0{light=plus(light,scale(mulf(component(reflection,c),component(reflection,3)),0.19));}
         let hdr=mulf(vignette,plus(mulf(light,ao),scale(bloom[c],0.24/(taps as f64))));
         let aces=divf(mulf(hdr,plus(scale(hdr,2.51),lit(0.03))),plus(mulf(hdr,plus(scale(hdr,2.43),lit(0.59))),lit(0.14)));
         smooth[c]=branchValue(ext(31,sat(aces)),component(orig,c),ui);
         c+=1;
     }
     return vector(smooth[0],smooth[1],smooth[2],lit(1.0));
+}
+// Planar screen-space trace. Unproject the HDR distance, reflect across the
+// ground normal, then accept the first close depth crossing in camera space.
+fn floorTrace(u:i64,v:i64,d:i64,param:i64)->i64{
+    let cameraData=pushRow(7);let cp=component(cameraData,0);let sp=component(cameraData,1);
+    let forward=scale(subf(lit(0.5),v),2.0/1.48);
+    let side=scale(subf(u,lit(0.5)),2.0*(width as f64)/(1.48*(height as f64)));
+    let invLength=ext(32,plus(lit(1.0),plus(sq(side),sq(forward))));
+    let dy=plus(mulf(cp,forward),sp);
+    let plane=plus(component(param,1),mulf(mulf(d,invLength),dy));
+    let visible=mulf(sat(scale(subf(lit(0.092),ext(4,plane)),16.0)),sat(scale(subf(d,lit(1.0)),0.47)));
+    let skip=above(visible,0.01);
+    let yes=fresh();let no=fresh();let end=fresh();
+    op(3,247);word(end);word(0);op(4,250);word(skip);word(yes);word(no);
+    op(2,248);word(yes);
+    var found=lit(0.0);var rgb:i64[3];
+    var c:i64=0;while c<3{rgb[c]=lit(0.0);c+=1;}
+    var i:i64=1;let steps=2+settings[5]*3;
+    while i<=steps{
+        let r=(i as f64)/(steps as f64);
+        let step=lit(0.14+10.0*r*r);
+        let z=plus(d,step);
+        let offset=scale(mulf(dy,step),2.0);
+        let depth=ext2(40,lit(0.075),subf(z,mulf(sp,offset)));
+        let sy=subf(lit(0.5),scale(divf(subf(mulf(forward,z),mulf(cp,offset)),depth),0.74));
+        let sx=plus(lit(0.5),mulf(subf(u,lit(0.5)),divf(z,depth)));
+        let uv=fresh();op(5,80);word(51);word(uv);word(sx);word(sy);
+        let sample=fresh();op(7,88);word(4);word(sample);word(56);word(uv);word(2);word(lit(0.0));
+        let target=component(sample,3);
+        let delta=ext(4,subf(ext(31,subf(sq(z),scale(mulf(mulf(d,step),sq(mulf(dy,invLength))),4.0))),target));
+        let confidence=mulf(sat(scale(sy,10.0)),sat(inv(scale(delta,1.0/(0.36+r*1.15)))));
+        let weight=mulf(inv(found),mulf(confidence,sat(scale(subf(target,d),1.6))));
+        c=0;while c<3{
+            rgb[c]=plus(rgb[c],mulf(weight,ext2(37,component(sample,c),lit(2.4))));c+=1;
+        }
+        found=plus(found,weight);
+        i+=1;
+    }
+    let result=vector(rgb[0],rgb[1],rgb[2],visible);
+    op(2,249);word(end);op(2,248);word(no);
+    let zero=vector(lit(0.0),lit(0.0),lit(0.0),lit(0.0));
+    op(2,249);word(end);op(2,248);word(end);
+    let out=fresh();op(7,245);word(4);word(out);word(result);word(yes);word(zero);word(no);
+    return out;
 }

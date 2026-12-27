@@ -14,6 +14,7 @@ fn camera(){
     floatAt(matrix+64,eyeX);floatAt(matrix+68,eyeY);floatAt(matrix+72,eyeZ);
     floatAt(matrix+80,actors[0].x);floatAt(matrix+84,actors[0].y+0.55);floatAt(matrix+88,actors[0].z);floatAt(matrix+92,1.3);
     let c=cos(yaw);let s=sin(yaw);let u=sin(pitch);let v=cos(pitch);
+    floatAt(matrix+112,v);floatAt(matrix+116,u);
     let scale=1.48;
     let horizontal=scale*(height as f64)/(width as f64);
     rowAt(0,c*horizontal,0.0,-s*horizontal,0.0);
