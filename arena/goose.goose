@@ -46,13 +46,20 @@ fn wings(x:f64,y:f64,z:f64,t:f64,worker:bool){
                 let lift=(0.06+2.57*s+wave*b+0.17*noiseA+0.091*sin(t*6.4-5.3*s-0.58*a)+0.029*sin(t*11.36+s*14.2))*(1.0-a*0.144);
                 let root=0.23+0.48*s;
                 let qx=x+side*root;let qy=y+0.06+s*0.32;let qz=z+0.15-0.116*a;
-                if worker || !geometryRunning{
+                if worker || (!geometryRunning && !skinReady){
+                if bindingMesh{bindPair(wingRoot(side),wingRoot(side)+2+layer*19+i+wingOffset(side),1);}
                 if !worker{surfaceMode=1.0;}
                 vane(worker,qx,qy,qz,side*(out-root),lift-0.22,0.36-0.66*s,0.168-a*0.014,-1.62+0.38*a,hl+0.15-0.066*a);
                 if !worker{surfaceMode=0.0;}
                 }
                 if !worker && layer==0 && i%2==0{
-                    flame(x+side*out*0.94,qy+lift-0.47,qz+0.38-0.66*s,0.146+noiseA*0.082,0.41+0.77*noiseA+0.156*sin(t*8.6+s*31.7),side*(0.16+wave*0.18+0.114*sin(t*6.5+s*18.1)));
+                    let r=0.146+noiseA*0.082;let h=0.41+0.77*noiseA+0.156*sin(t*8.6+s*31.7);
+                    let wind=side*(0.16+wave*0.18+0.114*sin(t*6.5+s*18.1));
+                    if skinReady{
+                        let baseLift=0.06+2.57*s+0.38*sin(side*0.13)*b+0.17*noiseA-0.091*sin(5.3*s)+0.029*sin(s*14.2);
+                        let tip=joint(side*(2.73+0.91*sin(s*2.9)+0.36*noiseA)*0.974,0.06+s*0.32+baseLift-0.32,0.51-0.66*s);
+                        attachedFire(wingRoot(side)+2+wingOffset(side)+i,tip,r,h,wind);
+                    }else{flame(x+side*out*0.94,qy+lift-0.47,qz+0.38-0.66*s,r,h,wind);}
                 }
                 i+=1;
             }
@@ -92,10 +99,13 @@ fn bird(t:f64){
     let neck=x-0.46;let head=y+1.81+bob;
     let gape=maxf(0.0,sin(t*4.2))*0.017+maxf(0.0,actors[0].life)*0.273;
     let eyelid=clamp(0.86+0.12*sin(t*3.1)-0.71*maxf(0.0,cos(t*1.52+1.9)*56.0-55.0),0.14,1.0);
-    if geometryRunning{wingY=y;wingTime=t;reserveGeometry(21888);}
+    if skinReady{poseWarden(t);}else if geometryRunning{wingY=y;wingTime=t;reserveGeometry(21888);}
     wings(x,y,z,t,false);
+    if !skinReady{
+    if bindingMesh{bindRigid(1);addTail(0.65,0.42,0.28);}
     var side:f64= -1.0;
     while side<=1.0{
+        if bindingMesh{bindPair(legRoot(side),legRoot(side)+2,3);}
         let a=x+side*0.31;let step=maxf(0.0,side*sin(t*6.2))*0.11;
         material(0.83,0.31,0.083,0.27);
         oval(a,y-0.73+step,z,0.116,0.41,0.102,side*0.024,0.0,10);
@@ -107,8 +117,10 @@ fn bird(t:f64){
         }
         side+=2.0;
     }
+    if bindingMesh{bindRigid(1);}
     material(0.97+hit,0.85+hit,0.7+hit,0.16);
     oval(x,y,z,0.84,0.76,0.84,0.04,0.14,24);
+    if bindingMesh{bindPair(1,5,2);}
     neckMesh(x,y,z-0.13,bob);
     // Stagger the short throat feathers along the same moving neck centerline.
     surfaceMode=1.0;var row:i64=0;
@@ -125,10 +137,12 @@ fn bird(t:f64){
         row+=1;
     }
     surfaceMode=0.0;
+    if bindingMesh{bindRigid(5);}
     oval(neck,head,z-0.64,0.436,0.4,0.411,0.026,0.06,24);
     surfaceMode=1.0;
     var j:i64=0;
     while j<6{
+        if bindingMesh{bindPair(1,191+j,1);}
         let sway=0.021*sin(t*4.8+(j as f64)*0.413);
         var k:i64=0;
         while k<15{
@@ -146,6 +160,7 @@ fn bird(t:f64){
     surfaceMode=0.0;
     var crest:i64=0;
     while crest<24{
+        if bindingMesh{bindPair(5,167+crest,1);}
         let theta=(crest as f64)*0.261799388;let ca=cos(theta);let sa=sin(theta);
         let f=noise(theta,1.42);let curl=sin(t*3.1+theta)*0.04;
         surfaceMode=1.0;
@@ -153,9 +168,11 @@ fn bird(t:f64){
         surfaceMode=0.0;crest+=1;
     }
     // Blackened bill seam, amber upper ridge and paired hot eyes.
+    if bindingMesh{bindRigid(6);}
     material(0.3,0.077,0.025,0.16);
     oval(neck-0.328,head-0.155-gape,z-0.993,0.37,0.087,0.212,0.09,0.17,16);
     iron();oval(neck-0.328,head-0.112-0.5*gape,z-1.007,0.377,0.038+0.49*gape,0.212,0.068,0.12,16);
+    if bindingMesh{bindRigid(5);}
     material(1.32,0.565,0.071,0.097);
     oval(neck-0.327,head-0.057,z-1.004,0.384,0.111,0.219,0.114,0.39,18);
     iron();oval(neck-0.43,head-0.011,z-1.171,0.045,0.022,0.021,0.005,0.0,7);
@@ -163,25 +180,34 @@ fn bird(t:f64){
     while side<=1.0{
         let ex=neck-0.085+side*0.218;let ez=z-0.916-side*0.072;
         iron();oval(ex,head+0.049,ez,0.134,0.112,0.078,side*0.01,0.0,13);
+        if bindingMesh{bindRigid(7);}
         material(2.72,0.57,0.02,0.0);oval(ex-0.017,head+0.044,ez-0.054,0.083,0.057*eyelid,0.046,side*0.024,0.0,11);
         gold();oval(ex-0.021,head+0.044,ez-0.095,0.018,0.041*eyelid,0.016,0.0,0.0,7);
+        if bindingMesh{bindRigid(5);}
         material(0.26,0.145,0.065,0.38);oval(ex,head+0.147,ez-0.018,0.172,0.072,0.075,side*0.126,0.17,13);
         side+=2.0;
     }
     j=0;
     while j<5{
+        if bindingMesh{bindPair(1,5,2);}
         let a=(j as f64)*0.056;
         material(0.25,0.143,0.062,0.32);if j==1 || j==4 {gold();}
         oval(x-0.414,y+0.792+a,z-0.356,0.325-a*0.13,0.062,0.315,0.0,0.0,18);
         j+=1;
     }
     j=0;
-    while j<9 {
-        let a=(j as f64)/8.0-0.5;
-        quill(neck+a*0.47,head+0.227,z-0.65,a*0.48+0.23,0.52-a*a*0.84,0.27,0.098,0.06,0.89);
-        flame(neck+a*0.54,head+0.26,z-0.64,0.146,0.63-0.24*a+0.11*sin(t*5.0+a*11.0),0.23);
-        j+=1;
     }
+    if bindingMesh{bindRigid(5);}
+    var crestIndex:i64=0;
+    while crestIndex<9 {
+        let a=(crestIndex as f64)/8.0-0.5;
+        if !skinReady{quill(neck+a*0.47,head+0.227,z-0.65,a*0.48+0.23,0.52-a*a*0.84,0.27,0.098,0.06,0.89);}
+        let plume=0.63-0.24*a+0.11*sin(t*5.0+a*11.0);
+        if skinReady{attachedFire(5,joint(-0.46+a*0.54,2.07,-0.64),0.146,plume,0.23);}
+        else{flame(neck+a*0.54,head+0.26,z-0.64,0.146,plume,0.23);}
+        crestIndex+=1;
+    }
+    if bindingMesh{return;}
     var i:i64=0;
     while i<28{
         let a=(i as f64)*2.39996;let r=1.25+0.27*sin(a*8.0);

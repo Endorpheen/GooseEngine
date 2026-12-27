@@ -114,6 +114,7 @@ fn main(){
         if sequence{submitMix(800);}else{audioTick();}
         mark(2);
         floatAt(matrix+76,ambient);
+        beginSkinFrame();
         camera();
         if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);if !emptyBath{drawVisitors();}movingEnd=countV;detonation(ambient);interface(ambient);}
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
@@ -165,6 +166,7 @@ fn main(){
         logNum("Motion events %ld\n\0",inputEvents);
         if sequence{puts(cs("Fixed simulation 60 Hz\0"));}
         logNum("Quality %ld\n\0",settings[3]);
+        logNum("Peak GPU skeletons %ld\n\0",peakSkinJobs);logNum("Skinned vertices %ld\n\0",skinnedVertices);
         logNum("Final vertices %ld\n\0",countV);
         logNum("Drawn detail pages %ld\n\0",residentCount);logNum("Fine detail pages %ld\n\0",finePages);logNum("Page uploads %ld\n\0",pageUploads);
         logNum("Width %ld\n\0",width);logNum("Height %ld\n\0",height);logNum("Frames %ld\n\0",n-30);

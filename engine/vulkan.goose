@@ -89,6 +89,7 @@ fn gpu()->i64 {
     let q=record(2);
     put(q+20,family);put(q+24,1);linkAt(q+32,q+96);put(q+96,0x3f800000);
     let dc=record(3);
+    skinSupported=(get(props+family*24)&2)!=0 && option("GOOSE_SKIN\0",1)!=0;
     enableIndirect(dc,physical,(get(props+family*24)&2)!=0);
     put(dc+20,1);linkAt(dc+24,q);
     deviceExtensions(dc,physical,family);adapter=physical;
@@ -248,7 +249,7 @@ fn initRenderer(){
     mappedScene=mapSceneBuffer();
     if !mappedScene{
         if rayMode!=0{vertices=rtBuffer(63360000,524449,true);vertexMap=read64(vertices+16);}
-        else{vertices=buffer(63360000,128);vertexMap=bindResource(read64(vertices),false);}
+        else{vertices=buffer(63360000,128|32);vertexMap=bindResource(read64(vertices),false);}
     }
     pixels=0;pixelMap=0;
     countV=0;buffered=0;total=0;openPages();
@@ -260,6 +261,7 @@ fn prepareScene(){
     prepareIndirect();
     initProbes();
     initHitCache();
+    prepareSkin();
     let cp=record(39);put(cp+16,2);put(cp+20,family);
     let out=record(0);
     check(vkCreateCommandPool(device,addr(cp),0,addr(out)));pool=read64(out);
@@ -344,6 +346,7 @@ fn shutdownRenderer(){
     releasePost();
     closeIndirect();
     closeProbes();
+    closeSkin();
     releaseHitCache();
     closePages();
     releaseAcceleration();
@@ -370,7 +373,7 @@ fn capture(name:const u8[:]){
 var mappedScene:bool=false;
 fn mapSceneBuffer()->bool{
     if option("GOOSE_DIRECT_VERTICES\0",1)==0{return false;}
-    var usage:i64=128;if rayMode!=0{usage=524449|131072;}
+    var usage:i64=128|32;if rayMode!=0{usage=524449|131072;}
     let b=buffer(63360000,usage);let h=read64(b);let req=record(0);
     vkGetBufferMemoryRequirements(device,h,addr(req));
     let ai=record(5);wide(ai+16,read64(req));

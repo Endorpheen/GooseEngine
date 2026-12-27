@@ -50,6 +50,7 @@ fn main(){
     logNum("Collider count %ld\n\0",total);
     testBathRoute();
     testRig();
+    testSkinHierarchy();
     testEncounter();
     fightSequence();
     testFlock();
@@ -97,4 +98,13 @@ fn testRig(){
         i+=1;
     }
     puts(cs("PASS limb lengths, reachable target, collapsed and extended IK poses\0"));
+}
+fn testSkinHierarchy(){
+    worldRoot(4.0,2.0,3.0,0.0,1.0);
+    bendJoint(1,0,joint(1.0,0.0,0.0),0.0,0.0,1.570796327);
+    bendJoint(2,1,joint(2.0,0.0,0.0),0.51,0.0,0.0);
+    if jlength(vectorTo(transformed(transforms[..][2],joint(2.0,0.0,0.0)),joint(4.0,3.0,4.0)))>0.00001{finish(182);}
+    bindPair(1,5,2);weightVertex(0,0.0,0.67875,0.0,0.0);
+    if bindWeights[..][0]!=7.0 || bindWeights[..][1]!=10.0 || absf((bindWeights[..][2] as f64)-0.5)>0.00001{finish(183);}
+    puts(cs("PASS parent transforms, joint pivot and blended neck indices\0"));
 }

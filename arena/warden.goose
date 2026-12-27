@@ -21,6 +21,7 @@ var eyePosX:f64[2];var eyePosY:f64[2];var eyePosZ:f64[2];
 var beamX:f64[2];var beamY:f64[2];var beamZ:f64[2];
 
 fn resetBoss(){
+    poseClock= -1.0;
     actors[0].x=0.0;actors[0].y=1.38;actors[0].z=0.0;
     rotC=1.0;rotS=0.0;phase=1;state=0;action=0.0;recovery=1.6;alert=false;
     memory=0.0;aiTick=0.0;armSpan=1.0;bossFloor=0.3;attackCount=0;hurtCount=0;
@@ -183,7 +184,12 @@ fn attacks(t:f64){
     if state==1 || state==2{
         var i:i64=0;
         while i<2{
-            let x=eyePosX[i];let y=eyePosY[i];let z=eyePosZ[i];
+            var x=eyePosX[i];var y=eyePosY[i];var z=eyePosZ[i];
+            if skinReady{
+                let sign=(i as f64)*2.0-1.0;
+                let socket=transformed(transforms[..][7],joint(-0.566+sign*0.218,1.854,-1.011-sign*0.072));
+                x=socket.x;y=socket.y;z=socket.z;
+            }
             let a=beamX[i];let b=beamY[i];let c=beamZ[i];
             var r:f64=0.004;
             if state==2{r=0.039+0.014*sin(t*47.0);material(4.0,0.88,0.13,0.0);}

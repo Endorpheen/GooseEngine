@@ -111,7 +111,7 @@ fn accelerationInit(){
     buildingAS=rtProc("vkCmdBuildAccelerationStructuresKHR\0");
     rayVertices=vertices;if !mappedScene{rayVertices=rtBuffer(63360000,524322|128,false);}
     leafInput=gpuPointer(read64(rayVertices));
-    copyRegion=record(0);transferBarrier=record(46);put(transferBarrier+16,4096);put(transferBarrier+20,32|4);
+    copyRegion=record(0);transferBarrier=record(46);put(transferBarrier+16,4096);put(transferBarrier+20,32|4|64);
     makeStructure(0,3,(staticCount-3)/3);
     makeStructure(1,staticCount,150000);
     instanceBuffer=rtBuffer(128,524288,true);
@@ -157,7 +157,7 @@ fn bindSceneVertices(){
     vkCmdBindVertexBuffers(commands,0,1,addr(source),addr(source+8));
 }
 fn rebuildAcceleration(){
-    if rayMode==0{return;}
+    if rayMode==0{dispatchSkin();return;}
     let build=unsafe_c_fnptr<BuildAS>(unsafe_c_ptr<c_ptr<void>>(buildingAS));
     if !mappedScene{
         if firstBuild{wide(copyRegion+16,staticCount*48);vkCmdCopyBuffer(commands,read64(vertices),read64(rayVertices),1,addr(copyRegion));}
@@ -165,6 +165,7 @@ fn rebuildAcceleration(){
         vkCmdCopyBuffer(commands,read64(vertices),read64(rayVertices),1,addr(copyRegion));
         vkCmdPipelineBarrier(commands,4096,33556608|4,0,1,addr(transferBarrier),0,0,0,0);
     }
+    dispatchSkin();
     updateHitCache();
     wide(geometries[1]+48,leafInput+(staticCount+dynamicBase)*48);
     put(buildRanges[1],(movingEnd-staticCount)/3);

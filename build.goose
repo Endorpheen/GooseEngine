@@ -87,6 +87,8 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("arena/baths.goose\0");
     includeFile("engine/fluids.goose\0");
     includeFile("engine/rig.goose\0");
+    includeFile("engine/skinning.goose\0");
+    includeFile("arena/bird_pose.goose\0");
     includeFile("arena/visitors.goose\0");
     includeFile("arena/districts.goose\0");
     includeFile("arena/inscriptions.goose\0");

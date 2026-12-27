@@ -6,7 +6,7 @@ var hitPipe:i64=0;
 var hitLayout:i64=0;
 var hitSync:i64=0;
 var hitParams:i64=0;
-fn buildHitShader()->i64{
+fn buildRecordShader(skinning:bool)->i64{
     serial=64;words=0;literalCount=0;
     word(0x07230203);word(66304);word(0);word(5120);word(0);
     op(2,17);word(1);
@@ -40,6 +40,10 @@ fn buildHitShader()->i64{
     let inside=fresh();op(5,176);word(17);word(inside);word(16);word(count);
     let done=fresh();let generate=fresh();op(3,247);word(done);word(0);
     op(4,250);word(inside);word(generate);word(done);op(2,248);word(generate);
+    if skinning{
+        skinKernel(params);op(2,249);word(done);op(2,248);word(done);op(1,253);op(1,56);
+        return finishModule(body);
+    }
     let index=integerOp(128,asIndex(component(params,0)),16);
     let src=integerOp(132,index,3006);let dest=integerOp(132,index,45);
     let a=unpackRay(atVertex(src));let b=unpackRay(atVertex(integerOp(128,src,46)));
@@ -58,7 +62,7 @@ fn initHitCache(){
     put(layout+20,1);linkAt(layout+24,layout+80);wide(layout+80,rayLayout);
     put(layout+32,1);linkAt(layout+40,layout+48);put(layout+48,32);put(layout+56,16);
     check(vkCreatePipelineLayout(device,addr(layout),0,addr(out)));hitLayout=read64(out);
-    let module=buildHitShader();let cp=record(29);put(cp+24,18);put(cp+44,32);
+    let module=buildRecordShader(false);let cp=record(29);put(cp+24,18);put(cp+44,32);
     wide(cp+48,module);wide(cp+56,cs("main\0"));wide(cp+72,hitLayout);
     check(vkCreateComputePipelines(device,0,1,addr(cp),0,addr(out)));hitPipe=read64(out);
     vkDestroyShaderModule(device,module,0);

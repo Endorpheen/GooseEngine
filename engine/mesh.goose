@@ -28,6 +28,10 @@ fn flushMesh(){
     if buffered==0{return;}
     if vertexMap==0{buffered=0;return;}
     if (pendingDraw && countV-staticCount>450000) || countV+dynamicBase>1320000 {finish(11);}
+    if bindingMesh{
+        if countV>131072{finish(181);}
+        uploadVertices(skinMap+6291456+(countV-buffered)*16,bindWeights[..buffered*4]);
+    }
     uploadVertices(vertexMap+(countV-buffered+dynamicBase)*48,data[..buffered*12]);
     buffered=0;
 }
@@ -51,6 +55,7 @@ fn modelZ(x:f64,z:f64)->f64{return originZ+rotS*(x-originX)+rotC*(z-originZ);}
 fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
     if buffered==4096{flushMesh();}
     let i=buffered*12;
+    if bindingMesh{weightVertex(buffered*4,x,y,z,v);}
     data[i]=x as f32;data[i+1]=y as f32;data[i+2]=z as f32;data[i+3]=1.0;
     if sceneBend>0.0{
         data[i]=(x+sceneBend*(0.62*sin(y*1.9+z+sceneTime*1.5)+0.088*z)) as f32;
