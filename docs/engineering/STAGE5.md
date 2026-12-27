@@ -96,3 +96,17 @@ The reference executable matches the [v0.4.0 SHA-256 manifest](../../results/fou
 All ten runs ended with 12 kills, 60 boss hits, zero boss HP and 45 player HP. The final Path X3 frame grew from 280,302 to 339,048 vertices with 36 of 36 drawn detail pages at full detail in both runs. The [deck regression](../../results/fifth/volume-deck.log) again showed zero additional marker pixels in both views.
 
 The current Path X3 run missed the budget on 44.1% of frames, up from 40.1% in the preceding material pass. No interval exceeded 50 ms. Boss and other geometry stages averaged 3.825 and 2.910 ms respectively. GPU wait averaged 7.523 ms with no major page faults. The combined HDR and ray stage averaged 11.851 ms and peaked at 15.725 ms. Acceleration and ray data took 1.094 ms, shadow rendering 0.761 ms and post 1.357 ms on average. A sustained 60 FPS in Path X3 remains unverified. These single runs cannot establish desktop pacing or rare long-session stalls.
+
+## Vertex residency and helper lanes at 1728168
+
+The same combat replay now exits fragment helper invocations after the last material derivative. Device-local geometry feeds depth, directional shadows and HDR. When coherent CPU-visible local memory is available, both workers write to disjoint regions of the current slot directly. GOOSE_DIRECT_VERTICES=0 forces the staged fallback. Compare [helper lanes](../../results/fifth/helper-campaign.log) and [shared geometry](../../results/fifth/shared-geo-campaign.log). The 300-frame boss checks matched the previous image [after the shader change](../../results/fifth/helper-match.log), [after buffer reuse](../../results/fifth/shared-geo-match.log) and [after direct mapping](../../results/fifth/direct-geo-match.log).
+
+| Mode | FPS | 1% low | 0.1% low | P99 ms | Max ms | Late |
+|---|---:|---:|---:|---:|---:|---:|
+| [Raster](../../results/fifth/local-raster.log) |152.09|99.70|96.42|9.735|10.377|0|
+| [RT Shadows](../../results/fifth/local-shadows.log) |142.74|90.03|72.27|10.445|15.466|0|
+| [Hybrid](../../results/fifth/local-hybrid.log) |138.66|97.72|86.53|9.835|11.723|0|
+| [Path X3](../../results/fifth/local-path.log) |71.12|55.99|52.54|17.625|19.269|92|
+| [RT Probes](../../results/fifth/local-probes.log) |142.24|99.16|93.66|9.785|10.734|0|
+
+The extended map was not present yet. Path X3 still missed 92 of 1,657 deadlines. Long sessions now stop writing exact samples after frame 16,384 and continue measuring the histogram.
