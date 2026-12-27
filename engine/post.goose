@@ -67,7 +67,7 @@ fn renderWorld(){
     if earlyPipe!=0{
         vkCmdBindPipeline(commands,0,earlyPipe);
         vkCmdPushConstants(commands,earlyLayout,17,0,128,addr(matrix));
-        vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
+        bindSceneVertices();
         vkCmdDraw(commands,fireStart-staticCount,1,staticCount+dynamicBase,0);
         staticDraw();
     }
@@ -75,7 +75,7 @@ fn renderWorld(){
     if shadowed(){vkCmdBindDescriptorSets(commands,0,hdrLayout,0,1,addr(lightSet),0,0);}
     if rayMode!=0{vkCmdBindDescriptorSets(commands,0,hdrLayout,traceSetIndex(),1,addr(raySet),0,0);}
     vkCmdPushConstants(commands,hdrLayout,17,0,128,addr(matrix));
-    vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
+    bindSceneVertices();
     vkCmdDraw(commands,fireStart-staticCount,1,staticCount+dynamicBase,0);
     staticDraw();
     renderPages();

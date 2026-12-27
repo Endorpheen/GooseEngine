@@ -307,7 +307,7 @@ fn draw(){
     vkCmdBindPipeline(commands,0,pipeline);
     vkCmdPushConstants(commands,layoutHandle,17,0,128,addr(matrix));
     vkCmdBindDescriptorSets(commands,0,layoutHandle,0,1,addr(desc),0,0);
-    vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
+    bindSceneVertices();
     vkCmdDraw(commands,3,1,0,0);
     vkCmdEndRenderPass(commands);
     stageMark(6);

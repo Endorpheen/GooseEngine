@@ -92,7 +92,7 @@ fn renderPages(){
             var k:i64=0;
             while k<residentCount{vkCmdDrawIndirect(commands,read64(pageCommands),k*16,1,16);k+=1;}
         }
-        vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
+        bindSceneVertices();
     }
 }
 fn closePages(){

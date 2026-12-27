@@ -109,8 +109,8 @@ fn accelerationInit(){
     if rayMode==0{return;}
     firstBuild=true;workBytes=0;
     buildingAS=rtProc("vkCmdBuildAccelerationStructuresKHR\0");
-    rayVertices=rtBuffer(31200000,524322,false);leafInput=gpuPointer(read64(rayVertices));
-    copyRegion=record(0);transferBarrier=record(46);put(transferBarrier+16,4096);put(transferBarrier+20,32);
+    rayVertices=rtBuffer(31200000,524322|128,false);leafInput=gpuPointer(read64(rayVertices));
+    copyRegion=record(0);transferBarrier=record(46);put(transferBarrier+16,4096);put(transferBarrier+20,32|4);
     makeStructure(0,3,(staticCount-3)/3);
     makeStructure(1,staticCount,60000);
     instanceBuffer=rtBuffer(128,524288,true);
@@ -148,13 +148,20 @@ fn accelerationInit(){
     if probeGI{probeBuffer=rtBuffer(180224,32,false);put(bw+24,2);wide(bw+64,read64(probeBuffer));wide(bw+80,180224);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
 }
 fn traceSetIndex()->i64{if compilingProbes{return 0;}if shadowed(){return 1;}return 0;}
+// Draw from the same device-local copy used for acceleration builds.
+// The uploaded tail includes first-person geometry, HUD and volume proxies,
+// while only the world prefix through movingEnd participates in ray queries.
+fn bindSceneVertices(){
+    var source=vertices;if rayMode!=0{source=rayVertices;}
+    vkCmdBindVertexBuffers(commands,0,1,addr(source),addr(source+8));
+}
 fn rebuildAcceleration(){
     if rayMode==0{return;}
     let build=unsafe_c_fnptr<BuildAS>(unsafe_c_ptr<c_ptr<void>>(buildingAS));
     if firstBuild{wide(copyRegion+16,staticCount*48);vkCmdCopyBuffer(commands,read64(vertices),read64(rayVertices),1,addr(copyRegion));}
-    let offset=(staticCount+dynamicBase)*48;wide(copyRegion,offset);wide(copyRegion+8,offset);wide(copyRegion+16,(movingEnd-staticCount)*48);
+    let offset=(staticCount+dynamicBase)*48;wide(copyRegion,offset);wide(copyRegion+8,offset);wide(copyRegion+16,(countV-staticCount)*48);
     vkCmdCopyBuffer(commands,read64(vertices),read64(rayVertices),1,addr(copyRegion));
-    vkCmdPipelineBarrier(commands,4096,33556608,0,1,addr(transferBarrier),0,0,0,0);
+    vkCmdPipelineBarrier(commands,4096,33556608|4,0,1,addr(transferBarrier),0,0,0,0);
     updateHitCache();
     wide(geometries[1]+48,leafInput+(staticCount+dynamicBase)*48);
     put(buildRanges[1],(movingEnd-staticCount)/3);

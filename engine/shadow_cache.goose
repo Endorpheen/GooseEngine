@@ -29,7 +29,7 @@ fn transitionDepth(targetID:i64,old:i64,next:i64,a:i64,b:i64,src:i64,dst:i64){
 fn beginLight(info:i64){
     vkCmdBeginRenderPass(commands,addr(info),0);
     vkCmdBindPipeline(commands,0,lightPipe);vkCmdPushConstants(commands,lightLayout,17,0,128,addr(lightMatrix));
-    vkCmdBindVertexBuffers(commands,0,1,addr(vertices),addr(vertices+8));
+    bindSceneVertices();
 }
 fn cachedCasters(){
     if !staticReady{
