@@ -39,6 +39,20 @@ fn poolHeight(x:f64,z:f64,t:f64)->f64{
     }
     return reservoir.level+h;
 }
+extern fn vkCmdBindIndexBuffer(cmd:i64,bufferHandle:i64,offset:i64,indexType:i32);
+extern fn vkCmdDrawIndexed(cmd:i64,n:i32,instances:i32,start:i32,base:i32,first:i32);
+var surfaceIndices:i64=0;var surfaceCount:i64=0;
+fn prepareWaveIndices(){
+    surfaceIndices=buffer(30720*4,64);let output=bindResource(read64(surfaceIndices),false);
+    let dataRow=record(0);var j:i64=0;while j<80{
+        var i:i64=0;while i<64{
+            let k=j*65+i;put(dataRow,k);put(dataRow+4,k+65);put(dataRow+8,k+1);
+            put(dataRow+12,k+1);put(dataRow+16,k+65);put(dataRow+20,k+66);
+            memcpy(output+(j*64+i)*24,addr(dataRow),24);i+=1;
+        }
+        j+=1;
+    }
+}
 var waterGrid:f64[5561];
 var waterStart:i64=0;var waterPipe:i64=0;var waterLayout:i64=0;var liquidPass:bool=false;
 fn wetVertex(i:i64,j:i64,dx:f64,dz:f64){
@@ -50,7 +64,7 @@ fn wetVertex(i:i64,j:i64,dx:f64,dz:f64){
     point(x,waterGrid[..][k],z,x,z,1.0);
 }
 fn waterMesh(t:f64){
-    waterStart=countV;
+    waterStart=countV;surfaceCount=0;
     if film!=0{return;}
     let vx=reservoir.x-eyeX;let vz=reservoir.z-eyeZ;let vySurface=reservoir.level-eyeY;
     let forward=vx*sin(yaw)+vz*cos(yaw);let d=forward*cos(pitch)+vySurface*sin(pitch);
@@ -67,15 +81,11 @@ fn waterMesh(t:f64){
         j+=1;
     }
     surfaceMode=0.0;density=1.0;j=0;
-    while j<80{
-        var i:i64=0;while i<64{
-            wetVertex(i,j,dx,dz);wetVertex(i,j+1,dx,dz);wetVertex(i+1,j,dx,dz);
-            wetVertex(i+1,j,dx,dz);wetVertex(i,j+1,dx,dz);wetVertex(i+1,j+1,dx,dz);
-            i+=1;
-        }
+    while j<=80{
+        var i:i64=0;while i<=64{wetVertex(i,j,dx,dz);i+=1;}
         j+=1;
     }
-    density=18.0;
+    surfaceCount=countV-waterStart;density=18.0;
 }
 fn droplets(){
     var i:i64=0;while i<12{
