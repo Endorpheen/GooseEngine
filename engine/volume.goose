@@ -40,14 +40,16 @@ fn fireColor()->i64{
     while i<count{
         let q=sum3(closest,times3(d,scale(length,((2*i+1) as f64)/(count as f64)-1.0)));
         let v=plus(scale(q.y,0.5),lit(0.5));
-        let wave=subf(plus(phase,scale(q.y,3.5)),flow);
+        let flicker=ext(13,plus(scale(time,11.8),scale(phase,0.32)));
+        let wave=subf(plus(phase,scale(q.y,3.5)),plus(flow,scale(flicker,0.43)));
         let x=plus(q.x,mulf(scale(v,0.39),ext(13,plus(wave,scale(q.z,3.1)))));
         let z=plus(q.z,mulf(scale(v,0.25),ext(14,plus(wave,scale(q.x,3.8)))));
         let noise=ext(13,plus(scale(x,8.0),plus(scale(wave,1.3),scale(z,5.2))));
         let radial=plus(sq(x),sq(z));
-        let fuel=sat(subf(plus(inv(v),scale(noise,0.17)),radial));
+        let eddy=ext(13,plus(scale(wave,2.4),plus(scale(x,14.6),scale(z,8.4))));
+        let fuel=sat(subf(plus(inv(v),plus(scale(noise,0.168),scale(eddy,0.092))),radial));
         let density=mulf(fuel,inv(scale(v,0.6)));
-        let absorption=inv(ext(27,scale(mulf(step,density),-5.3)));
+        let absorption=inv(ext(27,scale(mulf(step,density),-4.9)));
         let weight=mulf(trans,absorption);
         let energy=mulf(weight,fuel);
         redLight=plus(redLight,scale(energy,6.1));

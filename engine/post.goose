@@ -174,7 +174,9 @@ fn floorTrace(u:i64,v:i64,d:i64,param:i64)->i64{
     let invLength=ext(32,plus(lit(1.0),plus(sq(side),sq(forward))));
     let dy=plus(mulf(cp,forward),sp);
     let plane=plus(component(param,1),mulf(mulf(d,invLength),dy));
-    let visible=mulf(sat(scale(subf(lit(0.092),ext(4,plane)),16.0)),sat(scale(subf(d,lit(1.0)),0.47)));
+    let high=ext(4,subf(plane,lit(6.0)));let mid=ext(4,subf(plane,lit(3.6)));
+    let nearest=ext2(37,ext(4,plane),ext2(37,mid,high));
+    let visible=mulf(sat(scale(subf(lit(0.092),nearest),16.0)),sat(scale(subf(d,lit(1.0)),0.47)));
     let skip=above(visible,0.01);
     let yes=fresh();let no=fresh();let end=fresh();
     op(3,247);word(end);word(0);op(4,250);word(skip);word(yes);word(no);
@@ -194,7 +196,8 @@ fn floorTrace(u:i64,v:i64,d:i64,param:i64)->i64{
         let sample=fresh();op(7,88);word(4);word(sample);word(56);word(uv);word(2);word(lit(0.0));
         let target=ext(4,component(sample,3));
         let delta=ext(4,subf(ext(31,subf(sq(z),scale(mulf(mulf(d,step),sq(mulf(dy,invLength))),4.0))),target));
-        let confidence=mulf(sat(scale(sy,10.0)),sat(inv(scale(delta,1.0/(0.36+r*1.15)))));
+        let margin=ext2(37,ext2(37,sat(sx),sat(inv(sx))),ext2(37,sat(sy),sat(inv(sy))));
+        let confidence=mulf(sat(scale(margin,17.0)),sat(inv(scale(delta,1.0/(0.36+r*1.15)))));
         let weight=mulf(inv(found),mulf(confidence,sat(scale(subf(target,d),1.6))));
         c=0;while c<3{
             rgb[c]=plus(rgb[c],mulf(weight,ext2(37,component(sample,c),lit(2.4))));c+=1;

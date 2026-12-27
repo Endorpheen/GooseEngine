@@ -31,17 +31,22 @@ fn shade()->i64{
     let grainA=field(scale(u,37.0),scale(v,37.0));
     var wear=grainA;
     if settings[3]>0{wear=blend(grainA,field(scale(u,111.0),scale(v,111.0)),lit(0.48));}
-    let pattern=plus(scale(tex,0.55),scale(wear,0.45));
+    // Directional grain, cracked oxide and a distance-filtered scratch mask.
+    let ridges=field(plus(scale(u,36.0),scale(tex,1.12)),scale(v,215.0));
+    let detailFade=inv(sat(scale(subf(distance,lit(3.0)),0.067)));
+    let scratch=mulf(sat(scale(subf(ridges,lit(0.724)),6.9)),detailFade);
+    let oxide=sat(scale(subf(plus(tex,scale(wear,0.36)),lit(0.77)),4.25));
+    let pattern=plus(scale(tex,0.51),plus(scale(wear,0.41),scale(ridges,0.08)));
     let dx=Ray{x:deriv(x,207),y:deriv(y,207),z:deriv(z,207)};
     let dy=Ray{x:deriv(x,208),y:deriv(y,208),z:deriv(z,208)};
     let faceN=norm(cross3(dx,dy));
     let curvedFace=above(ext(4,plus(mode,lit(1.0))),0.4);
     let n=norm(Ray{x:branchValue(faceN.x,component(22,0),curvedFace),y:branchValue(faceN.y,component(22,1),curvedFace),z:branchValue(faceN.z,component(21,3),curvedFace)});
     let sign=ext(6,dp(n,view));
-    let bump=branchValue(lit(0.038),scale(amount,0.38),hand);
+    let bump=branchValue(plus(lit(0.039),scale(scratch,0.043)),scale(amount,0.41),hand);
     let normal=norm(Ray{x:plus(mulf(n.x,sign),mulf(bump,subf(grainA,lit(0.5)))),y:plus(mulf(n.y,sign),mulf(bump,subf(wear,lit(0.5)))),z:plus(mulf(n.z,sign),mulf(bump,subf(pattern,lit(0.5))))});
-    let metal=sat(mulf(sat(scale(subf(amount,lit(0.2)),10.0)),plus(lit(0.42),scale(tex,0.55))));
-    let rough=plus(lit(0.18),plus(scale(pattern,0.32),scale(inv(metal),0.29)));
+    let metal=sat(mulf(sat(scale(subf(amount,lit(0.2)),10.0)),subf(plus(lit(0.54),scale(tex,0.47)),scale(oxide,0.36))));
+    let rough=ext2(40,lit(0.16),subf(plus(lit(0.183),plus(scale(pattern,0.31),scale(inv(metal),0.29))),scale(scratch,0.029)));
     let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
     let barbs=ext(13,plus(scale(texV,163.0),scale(ext(4,texU),19.0)));
     let plume=scale(plus(lit(1.0),scale(barbs,0.16)),1.18);
@@ -51,9 +56,9 @@ fn shade()->i64{
     let s=Ray{x:subf(component(bolt,0),x),y:subf(component(bolt,1),y),z:subf(component(bolt,2),z)};
     let light=norm(l);let h=norm(sum3(view,light));
     let nl=sat(dp(normal,light));let nv=sat(dp(normal,view));let nh=sat(dp(normal,h));
-    let a2=sq(sq(rough));let k=scale(sq(plus(rough,lit(1.0))),0.125);
+    let a2=sq(sq(rough));
     let distribution=divf(a2,plus(lit(0.0001),scale(sq(plus(mulf(sq(nh),subf(a2,lit(1.0))),lit(1.0))),3.14159)));
-    let vis=divf(lit(0.25),mulf(blend(nv,lit(1.0),k),blend(nl,lit(1.0),k)));
+    let vis=smithVisibility(nv,nl,a2);
     let fresnel=ext2(26,inv(sat(dp(view,h))),lit(5.0));
     let position=Ray{x:x,y:y,z:z};
     var rtVisibility=lit(1.0);
@@ -63,6 +68,11 @@ fn shade()->i64{
     let arc=mulf(component(bolt,3),falloff(scale(dp(s,s),0.9)));
     let lava=falloff(plus(scale(sq(subf(ext(4,x),lit(3.55))),1.7),scale(sq(y),0.55)));
     let key=sat(dp(normal,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)}));
+    let sun=Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)};
+    let keyHalf=norm(sum3(view,sun));
+    let keyDenom=plus(mulf(sq(sat(dp(normal,keyHalf))),subf(a2,lit(1.0))),lit(1.0));
+    let keySpec=mulf(smithVisibility(nv,key,a2),divf(a2,plus(lit(0.00005),scale(sq(keyDenom),3.14159))));
+    let keyEdge=ext2(26,inv(sat(dp(view,keyHalf))),lit(5.0));
     let visibility=visibilityAt(x,y,z,sat(ext(4,dp(faceN,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)}))));
     let shadow=branchValue(lit(1.0),plus(lit(0.20),scale(visibility,0.80)),hand);
     var indirect=gray(lit(0.0));
@@ -79,7 +89,7 @@ fn shade()->i64{
     if settings[6]>0{
         haze=scatter(x,y,z,eye,t,distance);
     }
-    let fog=inv(ext(27,scale(distance,-0.032)));
+    let fog=inv(ext(27,scale(distance,-0.026)));
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
     let ui=above(mode,9.5);let river=above(mode,1.5);
     var reflected:i64[3];
@@ -89,7 +99,8 @@ fn shade()->i64{
         if i==1{fire=0.194;cold=0.71;sky=0.073;ice=0.75;}
         if i==2{fire=0.029;cold=1.0;sky=0.108;ice=1.0;}
         let src=component(21,i);
-        let base=sat(sq(mulf(src,albedo)));
+        let stain=scale(mulf(oxide,metal),fire*0.115-0.037);
+        let base=sat(plus(sq(mulf(src,albedo)),plus(stain,scale(mulf(scratch,metal),0.029))));
         let f0=blend(lit(0.042),base,metal);
         let f=blend(f0,lit(1.0),fresnel);
         let spec=mulf(mulf(distribution,vis),f);
@@ -99,6 +110,8 @@ fn shade()->i64{
         let ambient=plus(lit(0.17*cold),scale(key,1.4*cold));
         let rim=scale(mulf(sq(inv(nv)),sat(scale(y,0.63))),0.13*cold);
         var lighting=plus(plus(mulf(base,plus(bounce,mulf(ambient,shadow))),directLight),rim);
+        let keyReflection=mulf(keySpec,mulf(key,blend(f0,lit(1.0),keyEdge)));
+        lighting=plus(lighting,scale(mulf(shadow,keyReflection),cold*1.72));
         if probeGI{var gi=indirect.x;if i==1{gi=indirect.y;}if i==2{gi=indirect.z;}lighting=plus(lighting,mulf(base,gi));}
         if rayMode>=2{
             var radiance=indirect.x;if i==1{radiance=indirect.y;}if i==2{radiance=indirect.z;}
@@ -114,7 +127,7 @@ fn shade()->i64{
         let litColor=branchValue(mulf(scale(sq(src),2.5),blend(lit(1.0),patina,stencilMask)),lighting,hot);
         let lavaColor=scale(molten,fire);
         let world=branchValue(lavaColor,litColor,river);
-        let air=plus(lit(sky),scale(haze,cold));
+        let air=plus(lit(sky),mulf(haze,plus(lit(cold),scale(lava,fire*2.7))));
         rgb[i]=branchValue(src,blend(world,air,fog),ui);
         i+=1;
     }
@@ -139,14 +152,21 @@ fn scatter(x:i64,y:i64,z:i64,eye:Ray,t:i64,distance:i64)->i64{
         let offset=plus(px,scale(py,0.58));
         let beam=falloff(scale(sq(subf(ext(4,offset),lit(3.96))),5.4));
         let slats=sq(ext(13,plus(scale(pz,1.35),scale(offset,0.83))));
+        let scatterG=scale(ext(32,ext2(40,lit(0.15),subf(lit(1.162),scale(mulf(eye.y,ext(32,plus(dp(eye,eye),lit(0.001)))),0.8)))),0.93);
         let rolling=ext(13,plus(scale(px,2.1),subf(scale(py,1.59),scale(t,0.93))));
         let cloud=ext(13,plus(rolling,plus(scale(pz,1.43),subf(scale(py,2.61),scale(t,0.63)))));
         let plumeX=subf(ext(4,px),lit(3.47));
         let vapour=mulf(falloff(scale(sq(plus(plumeX,scale(rolling,0.42))),2.17)),falloff(scale(sq(subf(py,lit(2.4))),0.26)));
         let billow=scale(sq(plus(cloud,lit(1.0))),0.38);
         let density=plus(plus(lit(0.45),scale(cloud,0.25)),mulf(vapour,billow));
-        sum=plus(sum,mulf(density,plus(lit(0.39),scale(mulf(beam,slats),5.24))));
+        sum=plus(sum,mulf(density,plus(lit(0.39),scale(mulf(mulf(beam,slats),scatterG),5.84))));
         i+=1;
     }
     return mulf(scale(sum,0.36/(steps as f64)),sat(scale(distance,0.098)));
+}
+// Height-correlated Smith masking and shadowing for the GGX lobe.
+fn smithVisibility(nv:i64,nl:i64,a2:i64)->i64{
+    let gv=mulf(nl,ext(31,plus(a2,mulf(inv(a2),sq(nv)))));
+    let gl=mulf(nv,ext(31,plus(a2,mulf(inv(a2),sq(nl)))));
+    return divf(lit(0.5),ext2(40,lit(0.0001),plus(gv,gl)));
 }
