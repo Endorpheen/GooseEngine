@@ -16,7 +16,7 @@ gcc -no-pie build/stack.o -o build/stack
 
 [Reproducer](../../tests/stack.goose). A static global should not require proportional stack space. For 12 million f32 elements, main reserves 0x5b8d930 bytes. The early game build failed before the first frame with an 8 MiB stack. Inspect the stack subtraction in main without executing the crashing case. The engine now uploads batches of 4,096 vertices.
 
-The first parallel pose implementation reproduced this problem with a 2,359,296-element f32 array. The main stack reservation was 0x18f3b20 bytes. A heap allocation with independent 256-vertex staging blocks brought it down to 0x705b30 bytes. Verified the resulting executable with an 8 MiB stack.
+The first parallel pose implementation reproduced this problem with a 2,359,296-element f32 array. The main stack reservation was 0x18f3b20 bytes. A temporary heap allocation with independent 256-vertex staging blocks brought it down to 0x705b30 bytes. See FG-GE-011 for its removal. Verified the resulting executable with an 8 MiB stack.
 
 ## FG-GE-002 · Exit terminates only the calling thread
 
@@ -75,3 +75,22 @@ objdump -d build/scalar.o | grep -A20 'sample>:'
 ```
 
 A checked scalar read should load one word. The generated sample function reserves 0x1000b0 stack bytes and copies 0x100000 bytes before indexing. This extends FG-GE-006 to an array of plain u32 values. In the engine the same behavior affected the entire driver record arena, including X11 events, the clock and Vulkan timestamps. Reading through `values[..][i]` avoids the copy. The stack reservation for the engine's get function fell from 0x1000c0 to 0x120 bytes. No change was made to the compiler.
+
+## FG-GE-010 · Resizable globals and callbacks
+
+SnowWing v0.3.6-preview rejects a callback that reaches a non-flat global, even when the owner grows it once before starting workers. This is a compiler restriction. No change was made to the compiler or to the callback checker. This minimal input is expected to fail during checking.
+
+```goose
+type Entry=c_fnptr(c_ptr<void>)->c_ptr<void>;
+var samples:f32[>..]=[];
+export fn worker(arg:c_ptr<void>)->c_ptr<void>{samples[0]=1.0;return arg;}
+fn main(){samples.resize(1,0.0);let callback=unsafe_c_callback<Entry>(worker);}
+```
+
+The diagnostic is `thread programs require fixed-size flat globals`. Rebinding a slice between an argument and global storage also produced a scope-depth diagnostic. The engine now keeps callback-owned arrays local and passes bounded slices down the same call chain. Only counts, fixed records and final vertex offsets are exchanged. Worker-local slices never escape.
+
+## FG-GE-011 · Native object storage and dynamic loading
+
+In a Linux x86-64 native object linked with the system startup files, resizing a global i16[>..] to 991,440 zero samples before loading libstdc++.so.6 reproduced a loader failure (out of memory, exit 127). The same failure occurred before Vulkan enumeration in a development build. A separate attempt with growth after device creation faulted in generated code. The loader backtrace included do_lookup_unique. The underlying ABI or runtime cause has not been isolated. Avoid replaying this experiment on an unrestricted machine because the failed process made progressively larger virtual memory requests. This observation does not establish a general failure of Goose data stacks.
+
+A separate attempt to emit a whole voice cue as an escaped string hit `native IR string literal resource limit` on line0.wav. The final implementation retains the executable's original PCM footer, reads it into fixed Goose arrays and requires no compiler modifications. The earlier FG-GE-001 pose allocation was removed. The main prologue now reserves 0x69a3e0 bytes, the audio worker 0x2d06b0 and each pose worker 0x300300 on separate stacks. The executable and regression binary ran with the normal 8 MiB stack limit. Reading route cells through slices in the regression suite avoids FG-GE-009.
