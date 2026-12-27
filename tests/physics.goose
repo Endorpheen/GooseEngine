@@ -24,5 +24,6 @@ fn main(){
     while i<40 {updateActors(0.008,false);i+=1;}
     if hits!=0 || actors[1].life>0.0 {finish(25);}
     puts(cs("PASS projectile blocked by wall\0"));
+    checkMixer();
     finish(0);
 }

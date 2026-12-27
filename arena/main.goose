@@ -66,6 +66,9 @@ fn main(){
                 remaining-=dt;
             }
         }
+        var tension:f64=0.12;
+        if page==0{tension=0.39+0.43*(1.0-(bossHP as f64)/60.0)+maxf(0.0,cooldown);}
+        intensity+=(tension-intensity)*delta*3.0;
         audioTick();
         floatAt(matrix+76,ambient);
         camera();effects(ambient);detonation(ambient);interface(ambient);flushFire();draw();

@@ -4,6 +4,7 @@ extern fn snd_pcm_set_params(p:i64,format:i32,access:i32,ch:i32,rate:i32,resampl
 extern fn snd_pcm_writei(p:i64,data:i64,n:i64)->i64;
 extern fn snd_pcm_recover(p:i64,err:i32,silent:i32)->i32;
 extern fn snd_pcm_close(p:i64)->i32;
+extern fn memmove(dst:i64,src:i64,n:i64)->i64;
 struct Voice {kind:i64,x:f64,y:f64,z:f64,volume:f64,age:i64,span:i64,l:f64,r:f64}
 var voices:Voice[32];
 var voiceNext:i64=0;
@@ -18,6 +19,10 @@ var recordAudio:i64=0;
 var score:f64=0.0;
 var filterA:f64=0.0;
 var filterB:f64=0.0;
+var pendingAudio:i16[32768];
+var pendingFrames:i64=0;
+var lostFrames:i64=0;
+var intensity:f64=0.0;
 var audioWritten:i64=0;
 var mixStart:f64=0.0;
 fn openSound(){
@@ -111,7 +116,9 @@ fn renderSound(frames:i64){
         score+=root/48000.0;if score>6.283185307{score-=6.283185307;}
         let drone=sin(score)+0.48*sin(score*3.0+0.53*sin(t*0.71))+0.22*sin(score*5.0);
         let beat=sin(264.0*pulse+5.0*sin(43.0*pulse))/(1.0+39.0*pulse);
-        let mood=music*(0.164*drone+0.28*beat+0.054*sin(t*690.7+sin(t*0.43)));
+        let anvil=filterA*sin(1950.0*t+0.33*sin(t*467.0))/(1.0+21.0*absf(pulse-0.54));
+        let rush=sin(score*7.0+0.18*sin(t*18.0))*sin(t*0.92);
+        let mood=music*(0.164*drone+(0.25+0.18*intensity)*beat+0.054*sin(t*690.7+sin(t*0.43))+intensity*(0.31*anvil+0.053*rush));
         let outL=master*(fx*(left+l)+mood);let outR=master*(fx*(right+r)+mood);
         samples[2*i]=(outL*32000.0/(1.0+absf(outL))) as i16;
         samples[2*i+1]=(outR*32000.0/(1.0+absf(outR))) as i16;
@@ -120,11 +127,15 @@ fn renderSound(frames:i64){
     let dataPtr=unsafe_c_bits(unsafe_c_address<c_ptr<i16>>(samples[0])) as i64;
     if recordAudio!=0{fwrite(dataPtr,4,frames,recordAudio);}
     if pcm!=0{
-        var wrote=snd_pcm_writei(pcm,dataPtr,frames);
-        if wrote<0 && wrote!= -11{
-            if snd_pcm_recover(pcm,wrote as i32,1)>=0 {wrote=snd_pcm_writei(pcm,dataPtr,frames);}
+        let ptr=unsafe_c_bits(unsafe_c_address<c_ptr<i16>>(pendingAudio[0])) as i64;
+        if pendingFrames+frames>16384{lostFrames+=pendingFrames;pendingFrames=0;}
+        memcpy(ptr+pendingFrames*4,dataPtr,frames*4);pendingFrames+=frames;
+        let wrote=snd_pcm_writei(pcm,ptr,pendingFrames);
+        if wrote<0 && wrote!= -11 {snd_pcm_recover(pcm,wrote as i32,1);}
+        if wrote>0{
+            audioWritten+=wrote;pendingFrames-=wrote;
+            if pendingFrames>0 {memmove(ptr,ptr+wrote*4,pendingFrames*4);}
         }
-        if wrote>0{audioWritten+=wrote;}
     }
 }
 fn audioTick(){
@@ -141,4 +152,5 @@ fn closeSound(){
     if pcm!=0{snd_pcm_close(pcm);}
     if recordAudio!=0{fclose(recordAudio);}
     logNum("ALSA frames %ld\n\0",audioWritten);
+    logNum("Dropped frames %ld\n\0",lostFrames);
 }
