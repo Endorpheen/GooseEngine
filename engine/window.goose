@@ -140,6 +140,8 @@ fn beginGraphics(){
         let dri=XQueryExtension(display,cs("DRI3\0"),addr(extInfo),addr(extInfo+4),addr(extInfo+8));
         let nv=XQueryExtension(display,cs("NV-GLX\0"),addr(extInfo),addr(extInfo+4),addr(extInfo+8));
         var autoMode:i64=0;if dri!=0 || nv!=0 || width!=displayW || height!=displayH {autoMode=1;}
+        if option("GOOSE_TRY_WSI\0",0)!=0{autoMode=1;}
+        if preferShared && width==displayW && height==displayH{autoMode=0;}
         preferWSI=option("GOOSE_WSI\0",autoMode)!=0;
         if !preferWSI {width=displayW;height=displayH;}
     }

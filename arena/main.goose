@@ -23,6 +23,8 @@ fn memoryReport(){
 fn main(){
     inspectPass=option("GOOSE_PASS\0",0);
     batch=option("GOOSE_BATCH\0",0);bench=option("GOOSE_FRAMES\0",0);
+    profiling=option("GOOSE_PROFILE\0",0)!=0;
+    if bench>0{profiling=true;}
     if bench<0{finish(19);}
     let shot=option("GOOSE_SHOT\0",0);
     let sequence=(option("GOOSE_FIXED\0",0)!=0 && bench>0) || shot==9;
@@ -39,7 +41,7 @@ fn main(){
         var k:i64=3;while k<=7{settings[k]=option("GOOSE_QUALITY\0",2);k+=1;}
     }
     bossOnly=bench>0 && (option("GOOSE_BOSS\0",0)!=0 || (shot>=2 && shot<=8));
-    openSound();startWorker();startGeometry(unsafe_c_callback<MixerEntry>(featherJob));if bench>0{initMetrics();}savedCursor=cursor;
+    openSound();startWorker();startGeometry(unsafe_c_callback<MixerEntry>(featherJob));if profiling{initMetrics();}savedCursor=cursor;
     if option("GOOSE_PLAY\0",0)!=0 || (bench!=0 && shot!=1 && option("GOOSE_MENU\0",0)==0){startGame(false);}
     startGraphics();
     let reel=option("GOOSE_FILM\0",0);
@@ -128,8 +130,8 @@ fn main(){
             if wait>0.0{usleep((wait*1000000.0) as i32);}
         }
         n+=1;interval+=1;
-        if n==30{drainFrames();start=now();if bench>0{startTimer();start=lastStamp;}}
-        if bench>0 && n>30{tickTimer();}
+        if n==30{drainFrames();start=now();if profiling{startTimer();start=lastStamp;}}
+        if profiling && n>30{tickTimer();}
         if bench>0 && n>=bench+30{running=false;}
     }
     drainFrames();
@@ -138,7 +140,7 @@ fn main(){
         let saved=pixelMap;if overlap{pixelMap+=(1-slot)*pixelStride;}capture("build/last.bmp\0");pixelMap=saved;
     }
     if n>30{
-        if bench>0{logNum("Final drain us %ld\n\0",((timedEnd-lastStamp)*1000000.0) as i64);}
+        if profiling{logNum("Final drain us %ld\n\0",((timedEnd-lastStamp)*1000000.0) as i64);}
         let seconds=timedEnd-start;
         if sequence{puts(cs("Fixed simulation 60 Hz\0"));}
         logNum("Quality %ld\n\0",settings[3]);
@@ -154,7 +156,7 @@ fn main(){
         logNum("Hits %ld\n\0",hits);logNum("Max feet mm %ld\n\0",(apex*1000.0) as i64);
         logNum("End X mm %ld\n\0",(eyeX*1000.0) as i64);
         logNum("End Z mm %ld\n\0",(eyeZ*1000.0) as i64);logNum("Yaw mrad %ld\n\0",(yaw*1000.0) as i64);
-        if bench>0{reportMetrics();packetStats();memoryReport();}
+        if profiling{reportMetrics();packetStats();memoryReport();}
     }
     saveGame();stopGraphics();stopGeometry();stopWorker();closeSound();finish(0);
 }

@@ -44,6 +44,10 @@ fn deviceExtensions(dc:i64,physical:i64,family:i64){
     wide(out,cs("VK_KHR_swapchain\0"));put(dc+48,1);linkAt(dc+56,out);
 }
 fn swapInit(physical:i64){
+    slowPresents=0;canSwitch=false;
+    if direct && width==displayW && height==displayH && getenv(cs("GOOSE_WSI\0"))==0 && option("GOOSE_SHM\0",1)!=0 {
+        canSwitch=XShmQueryExtension(display)!=0;
+    }
     if !direct{return;}
     let caps=record(0);
     check(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical,surface,addr(caps)));
@@ -109,8 +113,16 @@ fn swapCopy(){
 }
 fn swapPresent(){
     waitStart();
+    let began=now();
     let r=vkQueuePresentKHR(queue,addr(presentInfo));
     waitEnd(10);
+    if canSwitch{
+        let seconds=now()-began;
+        if seconds>0.026{slowPresents+=1;}else if slowPresents>0{slowPresents-=1;}
+        if slowPresents>=16{
+            preferShared=true;rebuild=true;puts(cs("Persistent X11 presentation stalls. Switching to shared memory at the same extent.\0"));
+        }
+    }
     if r== -1000001004 {rebuild=true;}else if r!=1000001003{check(r);}
 }
 fn swapClose(){
@@ -126,6 +138,7 @@ extern fn vkDestroyFence(d:i64,fence:i64,alloc:i64);
 extern fn vkWaitForFences(d:i64,n:i64,fences:i64,all:i64,timeout:i64)->i32;
 extern fn vkResetFences(d:i64,n:i64,fences:i64)->i32;
 var renderFence:i64=0;
+var preferShared:bool=false;var slowPresents:i64=0;var canSwitch:bool=false;
 var presentCount:i64=0;
 var pendingDraw:bool=false;
 fn awaitDraw(){

@@ -31,7 +31,7 @@ extern fn vkCmdResetQueryPool(a:i64,b:i64,c:i64,d:i64);
 extern fn vkCmdWriteTimestamp(a:i64,b:i64,c:i64,d:i64);
 extern fn vkGetQueryPoolResults(a:i64,b:i64,c:i64,d:i64,e:i64,f:i64,g:i64,h:i64)->i32;
 fn initStamps(props:i64){
-    if bench==0{return;}
+    if !profiling{return;}
     var ns:f32=0.0;
     memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(ns)) as i64,addr(props+720),4);
     stampScale=ns as f64;
@@ -102,7 +102,7 @@ fn reportMetrics(){
 var accumulated:f64[12];
 var markTime:f64=0.0;
 fn mark(index:i64){
-    if bench==0{return;}
+    if !profiling{return;}
     let clock=now();
     if index>0{latest[index]=clock-markTime;accumulated[index]+=clock-markTime;}
     markTime=clock;
@@ -124,6 +124,7 @@ var over50:i64=0;
 
 
 var routes:i64=0;
+var profiling:bool=false;
 var profileTrace:bool=false;
 fn beginProfile(){
     usageSlot=record(0);
@@ -138,14 +139,14 @@ fn startProfile(){
 fn stageMark(i:i64){
     if queryPool!=0{vkCmdWriteTimestamp(commands,8192,queryPool,i);}
 }
-fn waitStart(){if bench!=0{waitBegin=now();}}
+fn waitStart(){if profiling{waitBegin=now();}}
 fn waitEnd(index:i64){
-    if bench==0{return;}
+    if !profiling{return;}
     let dt=now()-waitBegin;
     latest[index]=dt;accumulated[index]+=dt;
 }
 fn noteFrame(us:f64){
-    if timedFrames<=16384{sampleWindow[timedFrames-1]=us;}
+    if timedFrames>0{sampleWindow[timedFrames-1]=us;}
     if us>50000.0{over50+=1;}
     latest[9]=lastRoute;lastRoute=0.0;
     var i:i64=1;
@@ -163,7 +164,12 @@ fn noteFrame(us:f64){
 }
 fn slowRate(divisor:i64)->i64{
     let take=(timedFrames+divisor-1)/divisor;
-    if timedFrames>16384 || timedFrames==0{return 0;}
+    if timedFrames==0{return 0;}
+    if timedFrames>16384{
+        var j:i64=32767;var need=take;var totalUs:f64=0.0;
+        while need>0 && j>=0{var n=histogram[..][j] as i64;if n>need{n=need;}totalUs+=((j*10+5)*n) as f64;need-=n;j-=1;}
+        return ((take as f64)*100000000.0/totalUs) as i64;
+    }
     var worst:f64[164];var i:i64=0;
     while i<take{worst[i]=0.0;i+=1;}i=0;
     while i<timedFrames{
@@ -181,7 +187,7 @@ fn reportProfile(){
     getrusage(0,addr(usageSlot));
     logNum("Minor faults %ld\n\0",read64(usageSlot+64)-startMinor);
     logNum("Major faults %ld\n\0",read64(usageSlot+72)-startMajor);
-    if timedFrames<=16384{
+    if timedFrames>0{
         logNum("1pct low FPS x100 %ld\n\0",slowRate(100));logNum("0.1pct low FPS x100 %ld\n\0",slowRate(1000));
     }
     logNum("Over 50 ms %ld\n\0",over50);logNum("Worst frame %ld\n\0",peakIndex);
