@@ -26,15 +26,20 @@ var firePass:bool=false;var firePipeline:i64=0;var fireLayout:i64=0;var fireStar
 var volumeSetLayout:i64=0;var volumePool:i64=0;var volumeSet:i64=0;
 fn depthSetIndex()->i64{if shadowed(){return 1;}return 0;}
 fn prepareVolumeDepth(){
-    let sl=record(32);put(sl+20,1);linkAt(sl+24,sl+32);
+    prepareVapor();
+    let sl=record(32);put(sl+20,2);linkAt(sl+24,sl+32);
     put(sl+36,10);put(sl+40,1);put(sl+44,16);
+    put(sl+56,1);put(sl+60,1);put(sl+64,1);put(sl+68,16);
     let out=record(0);check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));volumeSetLayout=read64(out);
-    let dp=record(33);put(dp+20,1);put(dp+24,1);linkAt(dp+32,dp+40);put(dp+40,10);put(dp+44,1);
+    let dp=record(33);put(dp+20,1);put(dp+24,2);linkAt(dp+32,dp+40);put(dp+40,10);put(dp+44,1);
+    put(dp+48,1);put(dp+52,1);
     check(vkCreateDescriptorPool(device,addr(dp),0,addr(out)));volumePool=read64(out);
     let ds=record(34);wide(ds+16,volumePool);put(ds+24,1);linkAt(ds+32,ds+40);wide(ds+40,volumeSetLayout);
     volumeSet=record(0);check(vkAllocateDescriptorSets(device,addr(ds),addr(volumeSet)));
     let wr=record(35);wide(wr+16,read64(volumeSet));put(wr+32,1);put(wr+36,10);
     linkAt(wr+40,wr+64);wide(wr+72,read64(hdrDepth));put(wr+80,4);
+    vkUpdateDescriptorSets(device,1,addr(wr),0,0);
+    put(wr+24,1);put(wr+36,1);wide(wr+64,vaporSampler);wide(wr+72,vaporView);put(wr+80,5);
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
 }
 fn preparePost(){
@@ -84,6 +89,8 @@ fn releasePost(){
     vkDestroyPipeline(device,waterPipe,0);vkDestroyPipelineLayout(device,waterLayout,0);
     vkDestroyPipeline(device,firePipeline,0);vkDestroyPipelineLayout(device,fireLayout,0);
     vkDestroyDescriptorPool(device,volumePool,0);vkDestroyDescriptorSetLayout(device,volumeSetLayout,0);
+    vkDestroySampler(device,vaporSampler,0);vkDestroyImageView(device,vaporView,0);
+    vkDestroyImage(device,vaporImage,0);vkDestroyBuffer(device,read64(vaporUpload),0);
     vkDestroyPipeline(device,hdrPipeline,0);vkDestroyPipelineLayout(device,hdrLayout,0);
     freeShadow();
     vkDestroyDescriptorPool(device,setPool,0);vkDestroyDescriptorSetLayout(device,setLayout,0);vkDestroySampler(device,sampler,0);

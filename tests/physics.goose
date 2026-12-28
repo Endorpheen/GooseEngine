@@ -479,6 +479,16 @@ fn volumeHits(ray:Joint)->i64{
     return hits;
 }
 fn testVolumeHull(){
+    let zero=joint(0.0,0.0,0.0);
+    let start=PlumeMotion{position:zero,velocity:zero,clock:0.0,ready:false};
+    let a=followSource(start,joint(2.0,3.0,1.0),1.0);
+    let b=followSource(a,joint(2.1,3.1,0.9),1.02);
+    let trail=plumeDrift(b.velocity,zero,1.0);
+    let still=plumeDrift(b.velocity,b.velocity,1.0);
+    if trail.x>=0.0 || trail.z<=0.0 || trail.y>=1.0 || jlength(vectorTo(still,joint(0.0,1.0,0.0)))>0.000001{finish(234);}
+    let cut=followSource(b,zero,1.03);let reset=followSource(b,a.position,0.5);
+    if jlength(cut.velocity)>0.0 || jlength(reset.velocity)>0.0{finish(234);}
+    puts(cs("PASS plume inertia, relative wind, teleport and time reset\0"));
     let oldX=eyeX;let oldY=eyeY;let oldZ=eyeZ;
     let oldCount=countV;let oldBuffered=buffered;
     eyeX=0.1;eyeY=0.32;eyeZ= -2.0;

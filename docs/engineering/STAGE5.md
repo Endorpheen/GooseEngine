@@ -205,3 +205,23 @@ Compare 7ee18e9 (0) with the revised selector (1). Both use the default material
 Path X3 saved 0.299 and 0.207 ms in the HDR and ray stage. The second pair had a slightly worse maximum and 0.1% low. Both updated runs missed more than 700 deadlines. Hybrid FPS changes were inconsistent across pairs. All eight replays ended with 12 kills, zero Warden HP and 45 player HP.
 
 [Capture hashes](../../results/fifth/class-images.log) cover shots 3, 9, 18, 26, 34, 41, 46, 48 and 51 at width 1920 with GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_QUALITY=3, GOOSE_SKY_MS=11900, GOOSE_BATH_TICK=106 and GOOSE_PASS=10. All 18 pairs matched. The Hybrid 4K replay endpoints also matched. Both Path X3 endpoint pairs differed at the same two bytes by one channel step each. The log gives offsets and octal values. This checks selected samples only.
+
+## Volumetric flame transport
+
+The [volume shader](../../engine/volume.goose) advects two independently sampled turbulence bands through each sheared volume. Goose generates a repeating 64³ R8 noise lattice once per graphics initialization and uploads it before the first render. The GPU interpolates it in three dimensions. Neither flame images nor animation frames are stored. Density and temperature are procedural. The shader integrates emission with successive differences in transmittance and retains the original sample count. This is a local model without a fluid pressure solve.
+
+Each of the 29 [skeletal attachments](../../arena/bird_pose.goose) filters its velocity relative to air. Horizontal displacement affects both proxy bounds and the integration coordinates. Vertical motion alters plume height. Smoke inherits the source phase and bend. Clock discontinuities and teleports clear velocity. The CPU-only fallback still uses the original explicit wind inputs. [82 tests](../../results/fifth/pyro-tests.log) cover wind, resets and clipped hulls.
+
+[Wing crop](../../screenshots/fifth/fire-wing.png) compares 324e3d8 with the new volume pass. Use GOOSE_SHOT=3, GOOSE_PASS=10, GOOSE_WIDTH=1920, GOOSE_RT=3, GOOSE_FIXED=1, GOOSE_FRAMES=120 and GOOSE_QUALITY=3. Crop 530 × 480 at (50, 0). [Sequence](../../screenshots/fifth/fire-motion.png) uses shot 15, film 3, default pass and GOOSE_CUE values 1700, 1750, 1800 and 1850 ms. [Occlusion hashes](../../results/fifth/pyro-wall.log) use the [wall check](CIRCUS.md) for Raster and Path X3.
+
+Use the same 1,657-frame combat protocol as the preceding section in Path X3. The effects column is the GPU window for samples 661–720 during the boss entrance. It includes the full effects subpass. Measurements are in milliseconds unless marked otherwise.
+
+| Variant | FPS | 1% low | 0.1% low | P99 | Worst | Misses | Effects | GPU command | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Initial control](../../results/fifth/pyroCost0.log) |59.61|49.30|47.90|19.925|20.890|918|1.737|15.970|35.93|99.21|771.56|1162.47|
+| [Arithmetic noise prototype](../../results/fifth/pyroCost1.log) |57.26|43.61|41.73|22.345|24.159|1023|5.221|16.653|35.45|99.18|772.64|1162.47|
+| [Dependent texture reads](../../results/fifth/pyroTry.log) |59.27|47.79|46.22|20.345|21.640|914|2.745|16.068|34.86|99.58|724.61|1162.72|
+| [Independent reads](../../results/fifth/pyroOver1.log) |60.12|49.21|48.34|19.995|20.737|852|2.747|15.901|36.43|99.45|752.70|1162.72|
+| [Repeated control](../../results/fifth/pyroOver0.log) |60.01|49.39|48.07|19.925|20.866|846|1.581|15.872|37.43|99.54|723.00|1162.47|
+
+The final pair ran the revision first. Mean GPU command time increased by 0.029 ms, with a much larger 1.166 ms effects increase during the entrance window. The two texture variants had similar costs there. These runs do not establish a sustained 60 FPS.

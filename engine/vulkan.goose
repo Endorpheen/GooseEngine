@@ -263,7 +263,7 @@ fn initRenderer(){
     graphicsFamily=gpu();
     let deviceProps=record(0);cursor+=4096;vkGetPhysicalDeviceProperties(adapter,addr(deviceProps));initStamps(deviceProps);
     sizeScene(get(deviceProps+324));
-    allocations=record(0);
+    allocations=record(0);record(0);
     mappedScene=mapSceneBuffer();
     var readbackUsage:i64=0;if auditGround{readbackUsage=2;}
     if !mappedScene{
@@ -315,6 +315,7 @@ fn draw(){
     flushMesh();
     check(vkBeginCommandBuffer(commands,addr(beginInfo)));
     if queryPool!=0{vkCmdResetQueryPool(commands,queryPool,0,stampCount);vkCmdWriteTimestamp(commands,1,queryPool,0);}
+    uploadVapor();
     rebuildAcceleration();
     stageMark(1);
     updateProbes();

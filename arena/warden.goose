@@ -23,6 +23,7 @@ var beamX:f64[2];var beamY:f64[2];var beamZ:f64[2];
 fn resetBoss(){
     landingCount=0;
     poseClock= -1.0;
+    var anchor:i64=0;while anchor<29{fireAnchors[anchor].ready=false;anchor+=1;}
     actors[0].x=0.0;actors[0].y=1.38;actors[0].z=0.0;
     rotC=1.0;rotS=0.0;phase=1;state=0;action=0.0;recovery=1.6;alert=false;
     memory=0.0;aiTick=0.0;armSpan=1.0;bossFloor=0.3;attackCount=0;hurtCount=0;

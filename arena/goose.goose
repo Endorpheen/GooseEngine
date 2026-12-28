@@ -72,7 +72,8 @@ fn wings(x:f64,y:f64,z:f64,t:f64,worker:bool){
                     if skinReady{
                         let baseLift=0.06+2.57*s+0.38*sin(side*0.13)*b+0.17*noiseA-0.091*sin(5.3*s)+0.029*sin(s*14.2);
                         let tip=joint(side*(2.73+0.91*sin(s*2.9)+0.36*noiseA)*0.974,0.06+s*0.32+baseLift-0.32,0.51-0.66*s);
-                        attachedFire(wingRoot(side)+2+wingOffset(side)+i,tip,r,h,wind);
+                        var anchor=i/2;if side>0.0{anchor+=10;}
+                        attachedFire(wingRoot(side)+2+wingOffset(side)+i,tip,r,h,wind,anchor,t);
                     }else{flame(x+side*out*0.94,qy+lift-0.47,qz+0.38-0.66*s,r,h,wind);}
                 }
                 i+=1;
@@ -217,7 +218,7 @@ fn bird(t:f64){
         let a=(crestIndex as f64)/8.0-0.5;
         if !skinReady{quill(neck+a*0.47,head+0.227,z-0.65,a*0.48+0.23,0.52-a*a*0.84,0.27,0.098,0.06,0.89);}
         let plume=0.63-0.24*a+0.11*sin(t*5.0+a*11.0);
-        if skinReady{attachedFire(5,joint(-0.46+a*0.54,2.07,-0.64),0.146,plume,0.23);}
+        if skinReady{attachedFire(5,joint(-0.46+a*0.54,2.07,-0.64),0.146,plume,0.23,20+crestIndex,t);}
         else{flame(neck+a*0.54,head+0.26,z-0.64,0.146,plume,0.23);}
         crestIndex+=1;
     }
@@ -225,7 +226,7 @@ fn bird(t:f64){
     var i:i64=0;
     while i<28{
         let a=(i as f64)*2.39996;let r=1.25+0.27*sin(a*8.0);
-        flame(x+r*cos(a),y-1.06,z+r*sin(a),0.204,0.51+0.29*sin(7.0*t+a),0.18*sin(2.0*t+a));
+        seededFlame(x+r*cos(a),y-1.06,z+r*sin(a),0.204,0.51+0.29*sin(7.0*t+a),0.18*sin(2.0*t+a),(i as f64)*2.39996);
         i+=1;
     }
     i=0;
@@ -272,12 +273,18 @@ fn animate(t:f64){
     actors[0].y=1.38+0.045*sin(t*6.2)+maxf(0.0,actors[0].life)*0.87;
     actors[0].z=0.34*cos(t*0.93);
 }
-struct Plume {x:f64,y:f64,z:f64,r:f64,h:f64,b:f64,smoke:bool}
+struct Plume {x:f64,y:f64,z:f64,r:f64,h:f64,b:f64,smoke:bool,seed:f64,drift:f64}
 var plumes:Plume[256];
 var plumeCount:i64=0;
 fn flame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64){
-    if modelOn && plumeCount<256{plumes[plumeCount]=Plume{x:modelX(x,z),y:y,z:modelZ(x,z),r:r,h:h,b:bend,smoke:false};plumeCount+=1;return;}
-    if plumeCount<256{plumes[plumeCount]=Plume{x:x,y:y,z:z,r:r,h:h,b:bend,smoke:false};plumeCount+=1;}
+    seededFlame(x,y,z,r,h,bend,4.7*x+2.35*z);
+}
+fn seededFlame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64,seed:f64){
+    if plumeCount>=256 || h<=0.0 || r<=0.0{return;}
+    var u=x;var v=z;
+    if modelOn{u=modelX(x,z);v=modelZ(x,z);}
+    plumes[plumeCount]=Plume{x:u,y:y,z:v,r:r,h:h,b:bend,smoke:false,seed:seed,drift:0.0};
+    plumeCount+=1;
 }
 fn flushFire(){
     fireStart=countV;
@@ -285,7 +292,7 @@ fn flushFire(){
     while i<fires && plumeCount<256{
         let p=plumes[..][i];
         if p.h>0.001 && p.r>0.11{
-            plumes[plumeCount]=Plume{x:p.x+0.57*p.b,y:p.y+0.32*p.h,z:p.z,r:p.r*1.94,h:p.h*1.59,b:p.b*1.33,smoke:true};
+            plumes[plumeCount]=Plume{x:p.x+0.57*p.b,y:p.y+0.32*p.h,z:p.z+0.57*p.drift,r:p.r*1.94,h:p.h*1.59,b:p.b*1.33,smoke:true,seed:p.seed,drift:p.drift*1.33};
             plumeCount+=1;
         }
         i+=1;
@@ -293,7 +300,7 @@ fn flushFire(){
     // Composite the proxy centers back to front in camera space.
     var depth:f64[256];i=0;let sx=sin(yaw)*cos(pitch);let sy=sin(pitch);let sz=cos(yaw)*cos(pitch);
     while i<plumeCount{
-        let p=plumes[..][i];let d=(p.x+0.5*p.b)*sx+(p.y+0.5*p.h)*sy+p.z*sz;
+        let p=plumes[..][i];let d=(p.x+0.5*p.b)*sx+(p.y+0.5*p.h)*sy+(p.z+0.5*p.drift)*sz;
         var j=i;while j>0{
             if depth[..][j-1]>=d{break;}
             depth[j]=depth[..][j-1];plumes[j]=plumes[..][j-1];j-=1;
@@ -301,7 +308,7 @@ fn flushFire(){
         depth[j]=d;plumes[j]=p;i+=1;
     }
     i=0;while i<plumeCount{
-        let p=plumes[..][i];emitFlame(p.x,p.y,p.z,p.r,p.h,p.b,p.smoke);i+=1;
+        let p=plumes[..][i];emitPlume(p.x,p.y,p.z,p.r,p.h,p.b,p.drift,p.smoke,p.seed);i+=1;
     }
     plumeCount=0;
 }

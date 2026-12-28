@@ -84,6 +84,8 @@ fn shader(vertex:bool)->i64 {
         op(4,71);word(3182);word(34);word(depthSetIndex());
         op(4,71);word(3182);word(33);word(0);
         op(4,71);word(3182);word(43);word(0);
+        op(4,71);word(3188);word(34);word(depthSetIndex());
+        op(4,71);word(3188);word(33);word(1);
     }
     if vertex {
         location(13,2);op(4,71);word(14);word(11);word(0);
@@ -121,6 +123,10 @@ fn shader(vertex:bool)->i64 {
         op(4,32);word(3181);word(0);word(3180);op(4,59);word(3181);word(3182);word(0);
         op(4,23);word(3183);word(42);word(2);
         op(5,44);word(3183);word(3184);word(43);word(43);
+        op(9,25);word(3185);word(3);word(2);word(0);word(0);word(0);word(1);word(0);
+        op(3,27);word(3186);word(3185);
+        op(4,32);word(3187);word(0);word(3186);op(4,59);word(3187);word(3188);word(0);
+        op(4,23);word(3189);word(3);word(3);
     }
     if (post || shadowed()) && !vertex{
         op(4,23);word(51);word(3);word(2);

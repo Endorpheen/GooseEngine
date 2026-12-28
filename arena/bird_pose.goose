@@ -107,7 +107,13 @@ fn posePelican(h:Hunter,id:i64,t:f64,model:i64){
     }
     queueSkin(model,29,hit*4.8);
 }
-fn attachedFire(bone:i64,p:Joint,r:f64,h:f64,wind:f64){
+var fireAnchors:PlumeMotion[29];
+fn attachedFire(bone:i64,p:Joint,r:f64,h:f64,wind:f64,id:i64,t:f64){
     let u=transformed(transforms[..][bone],p);let attached=modelOn;modelOn=false;
-    flame(u.x,u.y,u.z,r,h,wind);modelOn=attached;
+    let motion=followSource(fireAnchors[..][id],u,t);fireAnchors[id]=motion;
+    let air=joint(wind*4.1,0.0,0.31*sin(t*3.1+u.x));
+    let tip=plumeDrift(motion.velocity,air,h);let index=plumeCount;
+    seededFlame(u.x,u.y,u.z,r,tip.y,tip.x,(bone as f64)*2.39996+p.x*4.7+p.z*2.35);
+    if plumeCount>index{plumes[index].drift=tip.z;}
+    modelOn=attached;
 }

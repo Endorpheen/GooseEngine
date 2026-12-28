@@ -1,18 +1,49 @@
+// Relative air velocity moves the hot gas away from its moving source.
+// A discontinuity resets history instead of stretching fire across a cut.
+struct PlumeMotion {position:Joint,velocity:Joint,clock:f64,ready:bool}
+fn followSource(old:PlumeMotion,p:Joint,t:f64)->PlumeMotion{
+    let dt=t-old.clock;let delta=vectorTo(old.position,p);
+    var speed=joint(0.0,0.0,0.0);
+    if old.ready && dt>0.00001 && dt<=0.125 && jdot(delta,delta)<1.0{
+        let response=dt/(dt+0.056);
+        let measured=joint(delta.x/dt,delta.y/dt,delta.z/dt);
+        speed=offsetJoint(old.velocity,vectorTo(old.velocity,measured),response);
+    }
+    return PlumeMotion{position:p,velocity:speed,clock:t,ready:true};
+}
+fn plumeDrift(source:Joint,air:Joint,h:f64)->Joint{
+    let relative=vectorTo(source,air);
+    let lateral=relative.x*relative.x+relative.z*relative.z;
+    let lag=h*0.19/sqrt(1.0+0.087*lateral);
+    return joint(lag*relative.x,h*clamp(1.0+relative.y*0.079,0.59,1.37),lag*relative.z);
+}
 // Proxy attributes describe the volume independently of its clipped geometry.
+var plumeZ:f64=0.0;
+fn volumeVertex(x:f64,y:f64,z:f64,r:f64,h:f64){
+    point(x,y,z,r,h,1.0);
+    data[(buffered-1)*12+7]=plumeZ as f32;
+}
 fn volumeQuad(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,a:f64,b:f64,c:f64,r:f64,h:f64){
-    point(x,y,z,r,h,1.0);point(x+dx,y+dy,z+dz,r,h,1.0);point(x+a,y+b,z+c,r,h,1.0);
-    point(x+a,y+b,z+c,r,h,1.0);point(x+dx,y+dy,z+dz,r,h,1.0);point(x+dx+a,y+dy+b,z+dz+c,r,h,1.0);
+    volumeVertex(x,y,z,r,h);volumeVertex(x+dx,y+dy,z+dz,r,h);volumeVertex(x+a,y+b,z+c,r,h);
+    volumeVertex(x+a,y+b,z+c,r,h);volumeVertex(x+dx,y+dy,z+dz,r,h);volumeVertex(x+dx+a,y+dy+b,z+dz+c,r,h);
 }
 fn emitFlame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64,smoke:bool){
-    surfaceMode=3.0;if smoke{surfaceMode=3.5;}density=1.0;
+    emitPlume(x,y,z,r,h,bend,0.0,smoke,4.7*x+2.35*z);
+}
+fn emitPlume(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64,drift:f64,smoke:bool,seed:f64){
+    // Pack a bounded phase below the smoke and spotlight tag thresholds.
+    let turns=seed/6.283185307;
+    surfaceMode=3.0+0.2*(turns-floor(turns));if smoke{surfaceMode+=0.5;}density=1.0;
     let mid=x+bend*0.5;let w=r+absf(bend)*0.5;
-    material(mid,y+0.5*h,z,bend);
-    volumeBox(joint(mid-w,y,z-r),joint(mid+w,y+h,z+r),r,h);
+    let centerZ=z+0.5*drift;let extentZ=r+0.5*absf(drift);
+    material(mid,y+0.5*h,centerZ,bend);plumeZ=drift;
+    volumeBox(joint(mid-w,y,centerZ-extentZ),joint(mid+w,y+h,centerZ+extentZ),r,h);
+    plumeZ=0.0;
     density=18.0;surfaceMode=0.0;
 }
 fn flameSpace(p:Ray,r:i64,h:i64,tilt:i64)->Ray{
     let y=divf(p.y,h);
-    return Ray{x:divf(subf(p.x,mulf(tilt,y)),r),y:scale(y,2.0),z:divf(p.z,r)};
+    return Ray{x:divf(subf(p.x,mulf(tilt,y)),r),y:scale(y,2.0),z:divf(subf(p.z,mulf(component(21,3),y)),r)};
 }
 var volumeRatio:i64=0;
 fn loadVolumeLimit(){
@@ -25,6 +56,7 @@ fn loadVolumeLimit(){
     volumeRatio=divf(depth,ext2(40,lit(0.00001),forward));
 }
 fn fireColor()->i64{
+    op(4,61);word(3186);word(3190);word(3188);
     let param=pushRow(4);let time=component(param,3);
     let center=unpackRay(21);let radius=component(22,0);let heightF=component(22,1);let tilt=component(22,2);
     let smoke=above(component(22,3),3.25);
@@ -33,19 +65,20 @@ fn fireColor()->i64{
     let offset=flameSpace(diff3(entry,origin),radius,heightF,tilt);
     let d=norm(offset);
     let closest=diff3(p,times3(d,dp(p,d)));
-    let chord=inv(dp(closest,closest));let alive=above(chord,0.0);
-    let end=fresh();let kill=fresh();op(3,247);word(end);word(0);op(4,250);word(alive);word(end);word(kill);
-    op(2,248);word(kill);op(1,252);op(2,248);word(end);
-    let length=ext(31,chord);
+    let chord=inv(dp(closest,closest));
+    let length=ext(31,sat(chord));
     let count=3+settings[6]*2;
     let start=ext2(40,scale(length,-1.0),dp(p,d));
     let limit=plus(dp(p,d),mulf(subf(volumeRatio,lit(1.0)),ext(31,dp(offset,offset))));
     let span=ext2(40,lit(0.0),subf(ext2(37,length,limit),start));
+    let alive=above(span,0.0);
+    let end=fresh();let kill=fresh();op(3,247);word(end);word(0);op(4,250);word(alive);word(end);word(kill);
+    op(2,248);word(kill);op(1,252);op(2,248);word(end);
     let step=scale(span,1.0/(count as f64));
-    let phase=plus(scale(center.x,4.7),scale(center.z,2.35));
+    let phase=scale(subf(component(22,3),branchValue(lit(3.5),lit(3.0),smoke)),31.41592654);
     let flow=mulf(time,branchValue(lit(2.48),lit(6.1),smoke));
     let flutter=scale(ext(13,plus(scale(time,11.8),scale(phase,0.32))),0.43);
-    var trans=lit(1.0);var redLight=lit(0.0);var greenLight=lit(0.0);var blueLight=lit(0.0);
+    var trans=lit(1.0);var total=lit(0.0);var redLight=lit(0.0);var greenLight=lit(0.0);var blueLight=lit(0.0);
     var i:i64=0;
     while i<count{
         let position=plus(start,scale(step,(i as f64)+0.5));
@@ -55,29 +88,36 @@ fn fireColor()->i64{
         let wave=subf(plus(phase,scale(q.y,4.7)),plus(flow,flutter));
         let roll=ext(13,plus(wave,plus(scale(q.z,3.8),scale(q.x,2.1))));
         let swirl=ext(14,plus(scale(wave,1.37),subf(scale(q.x,5.1),scale(q.z,2.9))));
-        let x=plus(q.x,mulf(scale(v,0.54),roll));
-        let z=plus(q.z,mulf(scale(v,0.39),swirl));
+        let x=plus(q.x,mulf(scale(v,0.42),roll));
+        let z=plus(q.z,mulf(scale(v,0.35),swirl));
         let radial=plus(sq(x),sq(z));
-        let coarse=ext(13,plus(plus(scale(wave,2.1),scale(x,8.0)),plus(scale(z,5.2),scale(swirl,1.75))));
-        let fine=ext(14,plus(subf(scale(wave,3.7),scale(x,16.9)),plus(scale(z,11.3),scale(coarse,1.2))));
-        let turbulence=plus(scale(coarse,0.24),plus(scale(fine,0.125),scale(roll,0.13)));
-        let fuel=sat(subf(plus(sq(inv(v)),turbulence),radial));
-        let rim=sat(scale(inv(dp(q,q)),5.6));
-        let temperature=sat(plus(scale(fuel,1.53),scale(inv(v),0.11)));
+        let rise=subf(scale(q.y,2.93),scale(flow,0.63));
+        let coarse=vaporField(plus(scale(x,3.86),phase),plus(rise,scale(swirl,0.42)),scale(z,3.65));
+        // Independent coordinates allow both filtered reads to overlap.
+        let fine=vaporField(plus(scale(subf(x,z),5.86),scale(swirl,0.67)),plus(scale(rise,2.13),scale(roll,0.65)),plus(scale(plus(x,z),6.37),phase));
+        let turbulence=plus(scale(coarse,0.91),plus(scale(fine,0.46),scale(roll,0.072)));
+        let core=scale(sq(inv(v)),0.85);
+        let fuel=sat(subf(plus(core,turbulence),radial));
+        let rim=ease(sat(scale(inv(dp(q,q)),2.65)));
+        let temperature=sat(plus(scale(fuel,1.42),scale(inv(v),0.14)));
         let ash=mulf(sq(v),sat(plus(subf(lit(0.39),radial),turbulence)));
         let cloud=sat(plus(subf(plus(lit(0.31),scale(v,0.61)),radial),scale(turbulence,1.14)));
         let sootDensity=mulf(mulf(cloud,inv(v)),scale(rim,1.52));
         let density=branchValue(sootDensity,mulf(rim,plus(scale(fuel,5.7),scale(ash,2.3))),smoke);
-        let absorption=inv(ext(27,scale(mulf(step,density),-1.0)));
-        let weight=mulf(trans,absorption);
+        total=plus(total,density);
+        let next=ext(27,scale(mulf(step,total),-1.0));
+        let weight=subf(trans,next);
         // Scattering from below decays as the rising smoke cools.
         let energy=mulf(weight,branchValue(scale(sq(inv(v)),0.062),temperature,smoke));
-        redLight=plus(redLight,plus(scale(weight,0.034),scale(energy,5.65)));
-        greenLight=plus(greenLight,plus(scale(weight,0.028),scale(mulf(energy,sq(temperature)),1.92)));
-        blueLight=plus(blueLight,plus(scale(weight,0.052),scale(mulf(energy,sq(sq(temperature))),0.28)));
-        trans=mulf(trans,inv(absorption));i+=1;
+        redLight=plus(redLight,energy);
+        let green=mulf(energy,sq(temperature));
+        greenLight=plus(greenLight,green);
+        blueLight=plus(blueLight,mulf(green,sq(temperature)));
+        trans=next;i+=1;
     }
-    return vector(redLight,greenLight,blueLight,inv(trans));
+    // Sum(T[i]-T[i+1]) equals the final opacity for the constant tint.
+    let alpha=inv(trans);
+    return vector(plus(scale(alpha,0.034),scale(redLight,5.65)),plus(scale(alpha,0.028),scale(greenLight,1.73)),plus(scale(alpha,0.052),scale(blueLight,0.28)),alpha);
 }
 // A convex proxy needs only the entry faces. When its interior crosses the
 // camera clip plane, close the clipped hull with a single convex section.
@@ -85,7 +125,7 @@ const volumeNear:f64=0.0465;
 fn volumeFan(poly:const Joint[:],count:i64,r:f64,h:f64){
     var i:i64=2;while i<count{
         let a=poly[0];let b=poly[i-1];let c=poly[i];
-        point(a.x,a.y,a.z,r,h,1.0);point(b.x,b.y,b.z,r,h,1.0);point(c.x,c.y,c.z,r,h,1.0);i+=1;
+        volumeVertex(a.x,a.y,a.z,r,h);volumeVertex(b.x,b.y,b.z,r,h);volumeVertex(c.x,c.y,c.z,r,h);i+=1;
     }
 }
 fn clippedFacet(corners:const Joint[:],dist:const f64[:],cap:f64[:],used:i64,a:i64,b:i64,c:i64,d:i64,front:bool,r:f64,h:f64)->i64{
@@ -158,4 +198,55 @@ fn volumeBox(lo:Joint,hi:Joint,r:f64,h:f64){
         var z=lo.z;if eyeZ>hi.z{z=hi.z;}
         volumeQuad(lo.x,lo.y,z,dx,0.0,0.0,0.0,dy,0.0,r,h);
     }
+}
+
+// A periodic R8 scalar lattice. Only the seed field is resident, while
+// temperature, deformation and optical depth are evaluated along each ray.
+extern fn vkCmdCopyBufferToImage(cb:i64,src:i64,dst:i64,layout:i64,n:i64,regions:i64);
+var vaporImage:i64=0;var vaporView:i64=0;var vaporSampler:i64=0;
+var vaporUpload:i64=0;var vaporBarrier:i64=0;var vaporCopy:i64=0;var vaporDirty:bool=false;
+fn prepareVapor(){
+    let im=record(14);put(im+20,2);put(im+24,9);
+    put(im+28,64);put(im+32,64);put(im+36,64);
+    put(im+40,1);put(im+44,1);put(im+48,1);put(im+56,6);
+    let out=record(0);check(vkCreateImage(device,addr(im),0,addr(out)));
+    vaporImage=read64(out);bindResource(vaporImage,true);
+    let vi=record(15);wide(vi+24,vaporImage);put(vi+32,2);put(vi+36,9);
+    put(vi+56,1);put(vi+64,1);put(vi+72,1);
+    check(vkCreateImageView(device,addr(vi),0,addr(out)));vaporView=read64(out);
+    let s=record(31);put(s+20,1);put(s+24,1);
+    check(vkCreateSampler(device,addr(s),0,addr(out)));vaporSampler=read64(out);
+    vaporUpload=buffer(262144,1);
+    let mapped=bindResource(read64(vaporUpload),false);
+    var layer:u8[4096];var stateV:i64=134733;var k:i64=0;
+    while k<64{
+        var i:i64=0;while i<4096{
+            stateV=(stateV*1664525+1013904223)&4294967295;
+            layer[i]=(stateV>>24) as u8;i+=1;
+        }
+        memcpy(mapped+k*4096,unsafe_c_bits(unsafe_c_address<c_ptr<u8>>(layer[0])) as i64,4096);k+=1;
+    }
+    vaporBarrier=record(45);let b=vaporBarrier;
+    put(b+32,4294967295);put(b+36,4294967295);wide(b+40,vaporImage);
+    put(b+48,1);put(b+56,1);put(b+64,1);
+    vaporCopy=record(0);put(vaporCopy+16,1);put(vaporCopy+28,1);
+    put(vaporCopy+44,64);put(vaporCopy+48,64);put(vaporCopy+52,64);vaporDirty=true;
+}
+fn uploadVapor(){
+    if !vaporDirty{return;}
+    let b=vaporBarrier;put(b+20,4096);put(b+28,7);
+    vkCmdPipelineBarrier(commands,1,4096,0,0,0,0,0,1,addr(b));
+    vkCmdCopyBufferToImage(commands,read64(vaporUpload),vaporImage,7,1,addr(vaporCopy));
+    put(b+16,4096);put(b+20,32);put(b+24,7);put(b+28,5);
+    vkCmdPipelineBarrier(commands,4096,128,0,0,0,0,0,1,addr(b));
+    vaporDirty=false;
+}
+fn vaporCoordinate(p:i64)->i64{
+    return scale(plus(plus(ext(8,p),ease(ext(10,p))),lit(0.5)),1.0/64.0);
+}
+fn vaporField(x:i64,y:i64,z:i64)->i64{
+    let u=vaporCoordinate(x);let v=vaporCoordinate(y);let w=vaporCoordinate(z);
+    let p=fresh();op(6,80);word(3189);word(p);word(u);word(v);word(w);
+    let id=fresh();op(7,88);word(4);word(id);word(3190);word(p);word(2);word(lit(0.0));
+    return subf(component(id,0),lit(0.5));
 }
