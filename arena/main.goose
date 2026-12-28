@@ -253,6 +253,7 @@ fn main(){
             logNum("Variable suffix builds %ld\n\0",suffixBuilds);
             logNum("Early pose rebuilds %ld\n\0",poseRebuilds);
         }
+        logNum("Solar vertices skipped %ld\n\0",shadowSkipped);logNum("Camera vertices skipped %ld\n\0",cameraSkipped);
         logNum("Peak GPU skeletons %ld\n\0",peakSkinJobs);logNum("Skinned vertices %ld\n\0",skinnedVertices);
         logNum("Final vertices %ld\n\0",countV);
         logNum("Drawn detail pages %ld\n\0",residentCount);logNum("Fine detail pages %ld\n\0",finePages);logNum("Page uploads %ld\n\0",pageUploads);

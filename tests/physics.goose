@@ -54,6 +54,7 @@ fn main(){
     testShow();
     testSkinHierarchy();
     testRefit();
+    testPoseBounds();
     testEncounter();
     fightSequence();
     testFlock();
@@ -234,4 +235,25 @@ fn testRefit(){
     if refitAllowed(11,900){finish(249);}
     jobCount=0;refitPeriod=0;previousJobs=0;poseBreak=false;
     puts(cs("PASS BLAS slot movement, rebuild cadence, layout changes and pose discontinuity\0"));
+}
+fn testPoseBounds(){
+    let saveX=eyeX;let saveY=eyeY;let saveZ=eyeZ;
+    eyeX=0.0;eyeY=0.0;eyeZ=0.0;
+    viewAxes[0]=joint(1.0,0.0,0.0);viewAxes[1]=joint(0.0,1.0,0.0);viewAxes[3]=joint(0.0,0.0,1.0);
+    sunAxes[0]=viewAxes[..][0];sunAxes[1]=viewAxes[..][1];sunAxes[2]=viewAxes[..][3];
+    let edge=PoseBox{center:joint(1.5,0.0,0.5),extent:joint(0.5,0.1,0.5)};
+    let off=PoseBox{center:joint(1.6,0.0,0.5),extent:joint(0.5,0.1,0.5)};
+    if outsideView(edge,true) || outsideView(edge,false) || !outsideView(off,true) || !outsideView(off,false){finish(250);}
+    let behind=PoseBox{center:joint(0.0,0.0,-0.51),extent:edge.extent};
+    if !outsideView(behind,true) || !outsideView(behind,false){finish(251);}
+    beginBoxes(0);data[0]=1.0;data[1]=0.0;data[2]=0.0;
+    includeBindPoint(0,0);includeBindPoint(1,0);finishBoxes(0);
+    var i:i64=4;while i<28{rows[i]=0.0;i+=1;}
+    rows[4]=1.0;rows[7]=3.0;rows[16]= -1.0;rows[19]= -3.0;
+    natureKind=0;poseBox(0,2,0);
+    if hiddenJob(0,true) || posedBoxes[..][3]<4.0{finish(252);}
+    natureKind=5;poseBox(0,2,0);natureKind=0;
+    if posedBoxes[..][3]>=0.0 || hiddenJob(0,true){finish(253);}
+    eyeX=saveX;eyeY=saveY;eyeZ=saveZ;
+    puts(cs("PASS pose bounds, opposing joint transforms, clip boundaries and displaced fallback\0"));
 }

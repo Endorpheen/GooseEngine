@@ -21,6 +21,7 @@ var eyeZ:f64=-7.4;
 var yaw:f64=0.0;
 var pitch:f64=0.0;
 fn rowAt(index:i64,x:f64,y:f64,z:f64,offset:f64){
+    viewAxes[index]=joint(x,y,z);
     let m=matrix+index*16;
     floatAt(m,x);floatAt(m+4,y);floatAt(m+8,z);
     floatAt(m+12,offset-x*eyeX-y*eyeY-z*eyeZ);
@@ -46,6 +47,7 @@ fn flushMesh(){
     if (pendingDraw && countV-staticCount>slotVertices) || countV+dynamicBase>sceneVertices {finish(11);}
     if bindingMesh{
         if countV>bindLimit{finish(181);}
+        if clipSkin!=0{collectBoxes();}
         uploadVertices(skinMap+bindLimit*48+(countV-buffered)*16,bindWeights[..buffered*4]);
     }
     uploadVertices(vertexMap+(countV-buffered+dynamicBase)*48,data[..buffered*12]);

@@ -11,6 +11,7 @@ fn declination(i:i64)->f64{
 fn solarRow(index:i64,x:f64,y:f64,z:f64,offset:f64){
     let target=lightMatrix+16*index;floatAt(target,x);floatAt(target+4,y);floatAt(target+8,z);
     var cx:f64=64.0;var cz:f64=40.0;if eyeZ>56.0{cx=floor(eyeX*0.25)*4.0;cz=floor(eyeZ*0.25)*4.0;}
+    sunAxes[index]=joint(x,y,z);sunOffsets[index]=offset-x*cx-y*7.0-z*cz;
     floatAt(target+12,offset-x*cx-y*7.0-z*cz);
 }
 fn solarProjection(i:i64,t:f64){
@@ -35,7 +36,7 @@ fn renderSolarMaps()->bool{
         beginLight(lightInfo);
         if activeSky{
             vkCmdDraw(commands,casterEnd-3,1,3,0);
-            let first=staticCount+casterSkip;vkCmdDraw(commands,movingEnd-first,1,first+dynamicBase,0);
+            drawPosed(staticCount+casterSkip,movingEnd,true);
         }
         vkCmdEndRenderPass(commands);i+=1;
     }

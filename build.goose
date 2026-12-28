@@ -105,6 +105,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("engine/portals.goose\0");
     includeFile("arena/gates.goose\0");
     includeFile("engine/rig.goose\0");
+    includeFile("engine/skin_visibility.goose\0");
     includeFile("engine/skinning.goose\0");
     includeFile("arena/bird_pose.goose\0");
     includeFile("arena/garden.goose\0");

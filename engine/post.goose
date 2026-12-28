@@ -78,7 +78,7 @@ fn renderWorld(){
         vkCmdPushConstants(commands,earlyLayout,17,0,128,addr(matrix));
         bindSceneVertices();
         if prefillWater && shoreStart>runoffStart{vkCmdDraw(commands,shoreStart-runoffStart,1,runoffStart+dynamicBase,0);}
-        vkCmdDraw(commands,waterStart-staticCount,1,staticCount+dynamicBase,0);
+        drawPosed(staticCount,waterStart,false);
         staticDraw();
     }
     vkCmdBindPipeline(commands,0,hdrPipeline);
@@ -86,7 +86,7 @@ fn renderWorld(){
     if rayMode!=0{vkCmdBindDescriptorSets(commands,0,hdrLayout,traceSetIndex(),1,addr(raySet),0,0);}
     vkCmdPushConstants(commands,hdrLayout,17,0,128,addr(matrix));
     bindSceneVertices();
-    vkCmdDraw(commands,waterStart-staticCount,1,staticCount+dynamicBase,0);
+    drawPosed(staticCount,waterStart,false);
     staticDraw();
     renderPages();
     if fireStart>waterStart{

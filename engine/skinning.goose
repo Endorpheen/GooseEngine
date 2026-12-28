@@ -55,11 +55,13 @@ fn weightVertex(i:i64,x:f64,y:f64,z:f64,v:f64){
     bindWeights[i+2]=(weight*weight*(3.0-2.0*weight)) as f32;bindWeights[i+3]=0.0;
 }
 fn beginRest(id:i64){
+    if clipSkin!=0{beginBoxes(id);}
     countV=restUsed;buffered=0;dynamicBase=0;vertexMap=skinMap;bindingMesh=true;
     restStart[id]=restUsed;bindRigid(1);
 }
 fn endRest(id:i64){
-    flushMesh();restCount[id]=countV-restStart[id];restUsed=countV;bindingMesh=false;
+    flushMesh();if clipSkin!=0{finishBoxes(id);}
+    restCount[id]=countV-restStart[id];restUsed=countV;bindingMesh=false;
 }
 fn beginSkinFrame(){
     if singleScene{
@@ -84,6 +86,7 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
         rows[k+4]=m.u.y as f32;rows[k+5]=m.v.y as f32;rows[k+6]=m.w.y as f32;rows[k+7]=m.p.y as f32;
         rows[k+8]=m.u.z as f32;rows[k+9]=m.v.z as f32;rows[k+10]=m.w.z as f32;rows[k+11]=m.p.z as f32;i+=1;
     }
+    if clipSkin!=0{poseBox(id,bones,jobCount);}
     uploadVertices(skinMap+paletteOffset*16,rows[..size]);
     let root=transforms[..][0].p;var reach:f64=1.68;if id==0{reach=4.62;}
     if rayMode!=0 && refitPeriod>1{trackRoot(jobCount,transforms[..][0]);}
@@ -155,6 +158,7 @@ var skinLocal:i64=0;var skinDirty:bool=true;
 fn prepareSkin(){
     skinReady=false;if !skinSupported{return;}
     skinInput=buffer(sourceBytes,32|1);skinMap=bindResource(read64(skinInput),false);
+    clipSkin=option("GOOSE_SKIN_CLIP\0",3);
     bakeBirds();
     skinLocal=buffer(sourceBytes,32|2);bindStorage(read64(skinLocal),false,true);skinDirty=true;
     let out=record(0);let sl=record(32);put(sl+20,2);linkAt(sl+24,sl+32);

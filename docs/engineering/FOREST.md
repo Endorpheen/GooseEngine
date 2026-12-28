@@ -147,3 +147,27 @@ For the [combat replay](STAGE5.md) use GOOSE_REPLAY=1, GOOSE_FRAMES=1657, GOOSE_
 | [4](../../results/fifth/refit-combat-4.log) |60.88|50.32|19.445|21.191|0.983|751|
 
 This replay covers the final fight. Mean throughput alone does not demonstrate a sustained 60 FPS.
+
+## Per-view rejection of animated meshes
+
+The [visibility pass](../../engine/skin_visibility.goose) builds bind-space boxes per joint from the same vertex positions and joint pairs that the skin kernel consumes. Each frame the CPU transforms those boxes using the uploaded palette and encloses their union. The convex blend of any two transformed positions stays inside this box. The fur displacement has an extra wind margin. Terrain and ground cover use a separate height function and always pass this test. Missing bounds fall back to drawing the mesh.
+
+The camera and each orbital shadow map test their own clip planes. Surviving draws retain their original order, including non-skinned gaps between jobs. Off-screen objects can still cast shadows. Skinning, acceleration structure construction, ray visibility and projector passes still see the full geometry.
+
+Repeat the 420-frame 4K Ultra Path X3 blizzard command above with GOOSE_SKIN_CLIP set to 0 (off), 1 (solar maps), 2 (camera depth and HDR), or 3 (both, default). The vertex counters include warmup and count repeated submissions across passes. Each run drew 162 trees. These are individual runs, not a significance test.
+
+| Hares and mask | FPS | 1% low | P99 ms | GPU shadow ms | CPU other mesh ms | GPU total ms |
+|---|---:|---:|---:|---:|---:|---:|
+| [32, ae82e6d](../../results/fifth/baseClip-32-3.log) |37.73|27.96|35.315|2.605|8.550|25.508|
+| [32, 0](../../results/fifth/clip0-32-3.log) |37.59|28.98|34.105|2.620|8.658|25.638|
+| [32, 1](../../results/fifth/clip1-32-3.log) |38.45|29.69|33.005|2.169|8.940|24.953|
+| [32, 2](../../results/fifth/clip2-32-3.log) |37.67|28.91|33.835|2.595|8.766|25.457|
+| [32, 3](../../results/fifth/clip3-32-3.log) |38.32|29.42|33.515|2.192|8.810|24.851|
+| [48, 0](../../results/fifth/clip0-48-3.log) |33.32|25.64|38.415|3.257|8.697|28.984|
+| [48, 3](../../results/fifth/clip3-48-3.log) |34.13|25.71|38.205|2.308|8.922|27.893|
+
+The shadow pass showed the clearest saving. Mask 3 skipped 4.37 million solar vertex submissions per frame with 32 hares and 8.93 million with 48. Both workloads remained GPU-bound. Mask 1 recorded the highest mean throughput with 32 hares. The additional camera test saved about 828,000 vertex submissions per frame across its two passes but had little effect on this wide shot.
+
+The [63 checks](../../results/fifth/clip-tests.log) ran with an 8192 KiB stack. [Final image hashes](../../results/fifth/clip-images.log) matched within each herd size. For the six additional paired captures use GOOSE_WIDTH=1920, GOOSE_RT=3, GOOSE_QUALITY=3, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_PASS=10 and GOOSE_BATH_TICK=106. Use shot/sky millisecond pairs 26/11900, 29/26000, 35/45000, 47/700, 48/18000 and 51/45000. Each pair matched byte for byte with masks 0 and 3. These checks cover selected images only.
+
+The same 1657-frame combat replay with [mask 0](../../results/fifth/clip-combat-0.log) and [mask 3](../../results/fifth/clip-combat-3.log) ended in victory with identical final images. The camera rejected 457,019,616 submissions across the full run including warmup. There were no orbital shadow passes. Mean FPS changed from 59.22 to 59.14 and P99 from 20.175 to 20.325 ms. These results show no measurable speedup in combat.
