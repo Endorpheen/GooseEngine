@@ -269,13 +269,14 @@ fn skinKernel(params:i64){
     colors[0]=blend(plus(colors[0],scale(turning,0.62)),lit(0.872),winter);
     colors[1]=blend(mulf(colors[1],inv(scale(turning,0.57))),lit(0.924),winter);
     colors[2]=blend(mulf(colors[2],inv(scale(turning,0.71))),lit(0.992),winter);
-    save4(probePtr(integerOp(128,dest,44)),vector(colors[0],colors[1],colors[2],branchValue(depression,branchValue(component(rgb,3),n.z,flat),terrain)));
     // Encode bind-space surface coordinates in the two scalar material lanes.
     let scaled=above(scale(component(uv,2),-1.0),0.84);
-    let pigment=component(tint,2);
+    // Environmental rigs use this lane for moisture, growth or wind.
+    let pigment=branchValue(lit(0.0),component(tint,2),wild);
     colors[0]=branchValue(mulf(colors[0],plus(lit(1.0),scale(pigment,0.31))),colors[0],scaled);
     colors[1]=branchValue(mulf(colors[1],plus(lit(1.0),scale(pigment,-0.13))),colors[1],scaled);
     colors[2]=branchValue(mulf(colors[2],plus(lit(1.0),scale(pigment,0.46))),colors[2],scaled);
+    save4(probePtr(integerOp(128,dest,44)),vector(colors[0],colors[1],colors[2],branchValue(depression,branchValue(component(rgb,3),n.z,flat),terrain)));
     let restU=plus(component(p,0),scale(component(p,2),0.63));
     let restV=plus(component(p,1),scale(component(p,2),0.46));
     let underfur=above(inv(scale(ext(4,plus(component(uv,2),lit(0.78))),11.0)),0.5);

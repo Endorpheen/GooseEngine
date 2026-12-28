@@ -863,3 +863,11 @@ Use the preceding RTX 4070, native 3840 × 2160 Ultra Path X3 protocol, 30 warmu
 In the full opening GPU preparation rose from 0.950 to 1.046 ms while HDR and rays fell from 10.051 to 9.208 ms. In the forest, preparation rose from 3.298 to 4.499 ms while HDR and rays fell from 18.936 to 17.190 ms. Combat and forest still missed more deadlines with the new hint. Sustained 60 FPS remains unmet.
 
 [Image and audio checks](../../results/fifth/trace-policy-images.log) list SHA-256 hashes and cmp -l offsets with octal byte pairs. The opening PCM matched exactly. All 15 cues played across the three films without dropped audio on ALSA null. Changing the hierarchy can alter traversal at coincident or nearly coincident hits. The full opening and combat endpoints differed in nine and four channel values respectively, each by one level. The forest pair matched exactly, as did forced and automatic fast-trace combat endpoints. Of six 4K apartment previews using the previous window-light protocol, only 6800 and 8000 ms differed, in one and three bytes respectively.
+
+## Per-instance scale pigmentation
+
+The [skinning kernel](../../engine/skinning.goose) wrote vertex color before applying the individual scale pigment. The corrected store follows the tint calculation. The environment palette uses the same component for moisture, growth or wind and is excluded from pigmentation. Both near and distant marchers receive their existing deterministic color variation.
+
+[Matched previews](../../screenshots/fifth/scale-pigment.png) show 2add037 on the left and the corrected shader on the right. Use shots 27, 30 and 31, width 1920, quality 3, RT 3, fixed 120 frames, pass 10, sky 11900 ms, bath tick 106 and 216 marchers. [Hashes](../../results/fifth/pigment-images.log) also cover 26 and 29. Shots 3 and 48 matched byte for byte. [104 regression checks](../../results/fifth/pigment-tests.log) passed with an 8192 KiB stack.
+
+Use the native 4K Ultra Path X3 protocol with GOOSE_GARDEN=1, GOOSE_CROWD=216, GOOSE_SKY_MS=11900, GOOSE_GPU_WINDOWS=1 and GOOSE_FRAMES=240. The [original](../../results/fifth/pigment0.log) averaged 41.27 FPS with 36.09 FPS at 1% low and P99 27.375 ms. The [corrected shader](../../results/fifth/pigment1.log) averaged 41.16 FPS with 36.29 FPS at 1% low and P99 26.885 ms. Both missed 239 deadlines.
