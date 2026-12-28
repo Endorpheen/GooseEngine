@@ -738,3 +738,31 @@ The native 4K Ultra Path X3 replay used GPU windows, ALSA null and Xvfb on RTX 4
 | [Pruned](../../results/fifth/keyFight1.log) |55.57|45.25|44.48|21.865|22.644|1166|13.881|37.96|99.10|758.54|1183.35|
 
 The HDR and ray interval was essentially unchanged. Eight more intervals missed 16.67 ms. This pair does not establish a sustained speedup. An earlier experiment starting all secondary shadow rays at the lamp with swapped exclusions was removed. It changed 67 endpoint bytes and averaged [54.83 FPS](../../results/fifth/originFight1.log) versus [55.57 FPS](../../results/fifth/originFight0.log) with the original 24 m threshold.
+
+## Depth-aware reconstruction footprints
+
+The previous [indirect light filter](../../engine/reconstruct.goose) compared the center distance to an already interpolated distance. A bilinear tap could mix two surfaces before that test. Even a large distance error retained a positive weight. The new path gathers the four distances behind each tap and excludes it from both the sum and normalization when any distance differs from the center by more than four times the filter scale (0.026 + 0.013 × center distance, in metres). It reconstructs the signed bilinear distance from the same gather. Hybrid still uses eight taps and Path X3 uses twenty. No temporal history is added.
+
+Set GOOSE_DEPTH_FOOTPRINT=0 to reproduce the original. With it enabled, GOOSE_REUSE_DEPTH_QUAD=0 keeps a separate hardware bilinear distance lookup. Mean GPU post time in a 240-frame pilot was [1.834 ms with the extra lookup](../../results/fifth/quadPilot0.log) and [1.479 ms with reuse](../../results/fifth/quadPilot1.log). Hardware interpolation and shader arithmetic can round differently.
+
+[Pass 22](../../tests/floor.goose) supplies known red and green radiance with matching normal guides and uses the actual rasterized distances. Set GOOSE_SHOT=2, GOOSE_PASS=22, GOOSE_WIDTH=1280, GOOSE_QUALITY=3, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_AUDIO=null and GOOSE_RT=2 or 3. Compare both footprint settings. Each check reads 64 × 720 pixels and verifies that the two channels retain intensity. [Counts and hashes](../../results/fifth/depth-strips.log) use mode, footprint setting and stage in that order.
+
+| GOOSE_VOLUME_CHECK | Red strip | Depth gap | Hybrid mixed pixels before / after | Path X3 before / after |
+|---|---:|---:|---:|---:|
+| 30 | 1 px | 0.6 m | 5683 / 0 | 6480 / 0 |
+| 31 | 4 px | 0.6 m | 7843 / 0 | 8640 / 0 |
+| 32 | 32 px | 0.6 m | 9231 / 0 | 11520 / 0 |
+| 33 | 1 px | 0 m | 6480 / 6480 | 7200 / 7200 |
+
+[Path X3 crops](../../screenshots/fifth/depth-footprint.png) show stages 30 and 33 at 22× magnification, original on the left. The coplanar control intentionally mixes colors. Its Path X3 images match exactly. In Hybrid, 62 bytes differ. Shallow separations below the threshold can still mix. Rejecting an entire footprint can leave fewer neighbors and more noise at silhouettes. This test isolates the reconstruction pass, including neither stochastic lighting error nor heat distortion of the center.
+
+[101 checks](../../results/fifth/edge-tests.log) passed with an 8192 KiB stack. [Images and panel checks](../../results/fifth/depth-images.log) also cover the previous pass 19 stage 10 control. [Matched in-game crops](../../screenshots/fifth/depth-edges.png) show shots 3 and 51 at 1920 × 1080 with pass 0, RT 3, sky 11900 ms and bath tick 106. The original filter is on the left.
+
+The native 4K Ultra Path X3 combat replay ran the new path first on RTX 4070 under Xvfb with GPU windows, ALSA null, 30 warmup and 1,657 measured frames. Both runs defeated all 12 pelicans and the Warden with 45 HP remaining.
+
+| Variant | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | Post ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Original](../../results/fifth/edgeFight0.log) |54.93|44.84|43.48|22.015|23.080|1232|1.524|37.33|99.09|718.72|1183.35|
+| [Gather](../../results/fifth/edgeFight1.log) |55.87|45.56|43.71|21.515|22.924|1213|1.435|38.63|99.16|719.37|1183.35|
+
+One pair does not establish a sustained speedup. The revised run still exceeded 16.67 ms in 1,213 intervals.

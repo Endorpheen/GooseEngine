@@ -1,0 +1,32 @@
+quadStrip-2-0-30.log:Strip width 1 mixed pixels 5683 peak channel 16
+quadStrip-2-0-31.log:Strip width 4 mixed pixels 7843 peak channel 4
+quadStrip-2-0-32.log:Strip width 32 mixed pixels 9231 peak channel 3
+quadStrip-2-0-33.log:Strip width 1 mixed pixels 6480 peak channel 200
+quadStrip-2-1-30.log:Strip width 1 mixed pixels 0 peak channel 0
+quadStrip-2-1-31.log:Strip width 4 mixed pixels 0 peak channel 0
+quadStrip-2-1-32.log:Strip width 32 mixed pixels 0 peak channel 0
+quadStrip-2-1-33.log:Strip width 1 mixed pixels 6480 peak channel 200
+quadStrip-3-0-30.log:Strip width 1 mixed pixels 6480 peak channel 32
+quadStrip-3-0-31.log:Strip width 4 mixed pixels 8640 peak channel 6
+quadStrip-3-0-32.log:Strip width 32 mixed pixels 11520 peak channel 3
+quadStrip-3-0-33.log:Strip width 1 mixed pixels 7200 peak channel 213
+quadStrip-3-1-30.log:Strip width 1 mixed pixels 0 peak channel 0
+quadStrip-3-1-31.log:Strip width 4 mixed pixels 0 peak channel 0
+quadStrip-3-1-32.log:Strip width 32 mixed pixels 0 peak channel 0
+quadStrip-3-1-33.log:Strip width 1 mixed pixels 7200 peak channel 213
+c3f3777d5334e14aa554c2bdbf3a250b0c201b7f8c86759a800b970072c8132e  quadStrip-2-0-30.bmp
+cc6eade2db00a677ac25c4bdcea19ad6bb9b0431bda13493dabc020ead6c94d3  quadStrip-2-0-31.bmp
+7ce41eda81e01473218c4d957f798802fbca1da4677184241edf7def0e16dbc8  quadStrip-2-0-32.bmp
+f412c33ca9f9cacb330666eb22b3aef6ee392279df16fd454fa8f67654f8f8de  quadStrip-2-0-33.bmp
+f0575fa340b18ebc4acbaa91b50c2975bf63a79c4ce163b755c3938d451738bf  quadStrip-2-1-30.bmp
+516f87fbf14467887a2976405928caf078797a4d5a50ec65bf765d7750067285  quadStrip-2-1-31.bmp
+b7857c4618592c0e8d8bf6f119a3d4721646cfe164ad2ea7a998a521675f7561  quadStrip-2-1-32.bmp
+7692c269c755f7e99113a66474f1f6bd522aad0293f947c06211b826c4d07460  quadStrip-2-1-33.bmp
+9bdb3c54d5c41a740e1d72f5c60dcb18fb422218cbd94aa1f22145817ec44fbc  quadStrip-3-0-30.bmp
+1840e5e4e1aa4b20d55f0bc7deea1d038621bb106dd0e91d41480c96bb9103a1  quadStrip-3-0-31.bmp
+a8da442914377393e7b2b47f5be161c0528fdee3c9f09df242448a22972ceab2  quadStrip-3-0-32.bmp
+23745f24d8b6eab70a7e99ea0b0f9764470d1507e19f9b1f3a0bf9c75292b73c  quadStrip-3-0-33.bmp
+f0575fa340b18ebc4acbaa91b50c2975bf63a79c4ce163b755c3938d451738bf  quadStrip-3-1-30.bmp
+516f87fbf14467887a2976405928caf078797a4d5a50ec65bf765d7750067285  quadStrip-3-1-31.bmp
+b7857c4618592c0e8d8bf6f119a3d4721646cfe164ad2ea7a998a521675f7561  quadStrip-3-1-32.bmp
+23745f24d8b6eab70a7e99ea0b0f9764470d1507e19f9b1f3a0bf9c75292b73c  quadStrip-3-1-33.bmp

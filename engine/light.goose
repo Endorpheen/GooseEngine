@@ -70,6 +70,11 @@ fn shade()->i64{
     let x=component(23,0);let y=component(23,1);let z=component(23,2);
     let eye=Ray{x:subf(component(param,0),x),y:subf(component(param,1),y),z:subf(component(param,2),z)};
     let view=norm(eye);let distance=ext(31,dp(eye,eye));
+    if inspectPass==22 && rayMode>=2{
+        // Known radiance and identical guides isolate the reconstruction stage.
+        save4(3100,vector(component(21,0),component(21,1),component(21,2),lit(0.0)));
+        return vector(lit(0.0),lit(0.0),lit(0.0),distance);
+    }
     // Certified opaque rigs have just three tags. Preserve the actual tag
     // for smooth normals and vane response. All other tests see ordinary material.
     let tag=component(22,3);let grainID=component(22,2);

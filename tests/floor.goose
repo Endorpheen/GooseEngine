@@ -24,6 +24,14 @@ fn markerGeometry(){
 // At stage 2 the centre ray misses the visible portion of the ellipsoid.
 fn volumeWall(stage:i64){
     countV=staticCount;plumeCount=0;setEmitter(0.0,121.0,0.5,0.0);
+    if stage>=30 && stage<=33{
+        var back=2.6;if stage==33{back=2.0;}
+        material(0.0,1.0,0.0,0.0);face(-7.0,116.0,back,14.0,0.0,0.0,0.0,8.0,0.0,1.0);
+        let pixel=4.0/(1.48*(height as f64));
+        var span=1.0;if stage==31{span=4.0;}if stage==32{span=32.0;}
+        material(1.0,0.0,0.0,0.0);face(0.0,117.0,2.0,span*pixel,0.0,0.0,0.0,6.0,0.0,1.0);
+        movingEnd=countV;return;
+    }
     if stage>=27 && stage<=29{
         // A polished 45 degree plane redirects the center ray toward +X.
         material(0.84,0.81,0.78,0.66);
@@ -246,4 +254,25 @@ fn verifyMirrorContact(stage:i64){
     if stage==27 || (stage==28 && !contactReflections){
         if r>1 || g<202 || g>206{finish(234);}
     }else if g>1 || r<228 || r>231{finish(235);}
+}
+fn verifyDepthStrip(stage:i64){
+    if width!=1280 || height!=720 || rayMode<2{return;}
+    var span:i64=1;if stage==31{span=4;}if stage==32{span=32;}
+    var row:u32[64];var leaks:i64=0;var worst:i64=0;var y:i64=0;
+    while y<height{
+        memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<u32>>(row[0])) as i64,pixelMap+4*(y*width+624),256);
+        var x:i64=0;while x<64{
+            let rgb=row[..][x] as i64;
+            let red=(rgb>>16)&255;let green=(rgb>>8)&255;
+            var wrong=red;var expected=green;
+            if x>=16 && x<16+span{wrong=green;expected=red;}
+            if expected+wrong<254 || (rgb&255)!=0{finish(231);}
+            if wrong!=0{leaks+=1;if wrong>worst{worst=wrong;}}
+            x+=1;
+        }
+        y+=1;
+    }
+    logNum("Strip width %ld\0",span);logNum(" mixed pixels %ld\0",leaks);logNum(" peak channel %ld\n\0",worst);
+    if stage==33{if leaks==0 || worst<10{finish(232);}}
+    else if depthFootprint && leaks!=0{finish(232);}
 }

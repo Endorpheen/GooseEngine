@@ -54,6 +54,8 @@ fn preparePost(){
     pruneKey=option("GOOSE_KEY_DEMAND\0",1)!=0;
     earlyTransport=rayMode>=2 && option("GOOSE_EARLY_PATH\0",1)!=0;
     receiverFilter=option("GOOSE_RECEIVER_FILTER\0",1)!=0;
+    depthFootprint=option("GOOSE_DEPTH_FOOTPRINT\0",1)!=0;
+    reuseDepthQuad=option("GOOSE_REUSE_DEPTH_QUAD\0",1)!=0;
     heatOptics=option("GOOSE_HEAT\0",1)!=0;
     post=false;shadowTarget();targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
@@ -172,7 +174,7 @@ fn renderWorld(){
     vkCmdBindPipeline(commands,0,firePipeline);
     vkCmdBindDescriptorSets(commands,0,fireLayout,depthSetIndex(),1,addr(volumeSet),0,0);
     if shadowed(){vkCmdBindDescriptorSets(commands,0,fireLayout,0,1,addr(lightSet),0,0);}
-    if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 && inspectPass!=21 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
+    if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 && inspectPass!=21 && inspectPass!=22 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
     vkCmdEndRenderPass(commands);
 }
 fn fetch(u:i64,v:i64)->i64{return levelAt(u,v,0);}
@@ -230,7 +232,7 @@ fn postColor()->i64{
     }
     let fade=inv(sat(component(pushRow(7),3)));
     var denoised=gray(lit(0.0));if rayMode>=2{denoised=filterTransport(u,v,depth,px,py);}
-    if inspectPass==19{return vector(denoised.x,denoised.y,denoised.z,lit(1.0));}
+    if inspectPass==19 || inspectPass==22{return vector(denoised.x,denoised.y,denoised.z,lit(1.0));}
     let heat=scale(sat(scale(component(orig,3),-1.0)),0.85);
     let warp=mulf(mulf(px,heat),ext(13,plus(plus(scale(v,194.0),scale(time,6.0)),ext(13,scale(u,76.0)))));
     let warped=fetch(plus(u,warp),v);
