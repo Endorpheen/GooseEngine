@@ -243,6 +243,7 @@ fn testThaw(){
     puts(cs("PASS thaw, retained meltwater, freezing, sliding and water-equivalent conservation\0"));
 }
 fn testRefit(){
+    testSceneCopies();
     let priorJoined=joinedBuilds;joinedBuilds=true;
     scratchNeeds[1]=8193;scratchNeeds[3]=4096;
     if scratchOffset(0)!=0 || scratchOffset(1)!=0 || scratchOffset(2)!=0{finish(244);}
@@ -1290,4 +1291,24 @@ fn testRibbonTips(){
     }
     roundTips=old;
     puts(cs("PASS ribbon station order, fixed endpoints, cap area and edge error across 48 profiles\0"));
+}
+
+fn testSceneCopies(){
+    let old=copyRegion;let prior=cursor;copyRegion=record(0);
+    wide(copyRegion+240,34567);wide(copyRegion+248,12345);
+    var n:i64=0;var i:i64=0;
+    while i<maxCopyRanges{
+        let first=300+i*63;
+        if appendSceneRange(n,first,first)!=n{finish(244);}
+        n=appendSceneRange(n,first,first+3*(i+1));i+=1;
+    }
+    i=0;while i<n{
+        let p=copyRegion+24*i;let offset=(300+i*63)*48;
+        if read64(p)!=offset || read64(p+8)!=offset || read64(p+16)!=(i+1)*144{finish(244);}
+        i+=1;
+    }
+    if n!=10 || read64(copyRegion+240)!=34567 || read64(copyRegion+248)!=12345{finish(244);}
+    if appendSceneRange(0,sceneVertices-3,sceneVertices)!=1 || read64(copyRegion+16)!=144{finish(244);}
+    clearRecord(copyRegion,256);copyRegion=old;cursor=prior;
+    puts(cs("PASS grouped scene copy offsets, empty spans, final vertex and transfer record bounds\0"));
 }

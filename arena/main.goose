@@ -345,6 +345,7 @@ fn main(){
         logNum("Coat-free batch vertices %ld\n\0",plainVertices);
         logNum("Reused pose vertices %ld\n\0",reusedVertices);
         logNum("Reused hit records %ld\n\0",reusedHits);
+        logNum("Scene transfer ranges %ld\n\0",sceneRanges);logNum("Scene copy commands %ld\n\0",sceneCopies);
         logNum("Skin dispatches %ld\n\0",skinCalls);logNum("Skin dispatches merged %ld\n\0",groupedJobs);logNum("Max skin rows %ld\n\0",peakRows);
         if stridedSkin{logNum("Skin rows with gaps %ld\n\0",spacedRows);}
         logNum("Eye material frames %ld\n\0",eyeFrames);logNum("Base material frames %ld\n\0",baseFrames);

@@ -1507,3 +1507,34 @@ Use the [deadline protocol](#gpu-time-by-deadline-and-blas-operation) with autom
 | [0 repeat](../../results/fifth/tipFight0b.log) |57.57|45.79|44.07|21.175|22.701|1027|16.655|34.55|99.00|741368|1148.22|
 
 All four runs ended with 12 kills, zero Warden HP and 45 player HP. Mean GPU command time increased by 0.089 and 0.077 ms in the two pairs. Both pairs recorded slightly higher lows but lower average FPS with the revised geometry. P99 and host miss counts changed direction between pairs. The stable 60 FPS target remains open.
+
+## Grouped Vulkan scene transfers
+
+The [scene uploader](../../engine/acceleration.goose) submits up to ten nonempty vertex intervals per vkCmdCopyBuffer call. A 24-byte region carries both offsets and the exact byte count. Ten records use 240 bytes of the existing 256-byte Goose transfer record. The final partial group is recorded before the pose palette reuses that storage. Regions retain their original order and skip every vertex range written or retained by GPU animation. Static geometry is copied on first build only. Directly mapped scenes bypass this path as before.
+
+Set GOOSE_COPY_REGIONS=0 for one command per region or 1 for grouping (default). No transfer bytes, animation inputs, barriers, acceleration structures or rendering settings change. [137 checks](../../results/fifth/ranges-tests.log) include the last valid vertex, empty spans, disjoint offsets, full capacity and two guard words.
+
+### Image and vertex checks
+
+[Twelve image pairs](../../results/fifth/ranges-images.log) matched byte for byte. Set GOOSE_WIDTH=1920 GOOSE_FRAMES=120 GOOSE_FIXED=1 GOOSE_AUDIO=null GOOSE_QUALITY=3 GOOSE_DIRECT_VERTICES=0 GOOSE_BATH_TICK=106 GOOSE_SKY_MS=11900 GOOSE_PASS=10 and toggle grouping. The file names encode mode, shot and switch. Shot 3 used GOOSE_RT modes 0–4. Mode 3 also covered shots 9, 15, 26, 34, 44, 48 and 53. Shot 15 used GOOSE_FILM=1 GOOSE_CUE=14300.
+
+For both readbacks use GOOSE_BATCH_SKIN=3 to include strided outputs. Shot 53 used GOOSE_ARMOR_AUDIT=1 and tick 35. The [control](../../results/fifth/ranges-3-53-0.log) and [grouped upload](../../results/fifth/ranges-3-53-1.log) checked 53,952 armor vertices, including 3,360 emissive vertices, and 576 pedestal positions between the posed ranges. Maximum position error was 1.969 µm. Shot 48 used GOOSE_GROUND_AUDIT=1, GOOSE_SEASON_MS=30000 and tick 292. The [control](../../results/fifth/ranges-3-48-0.log) and [grouped upload](../../results/fifth/ranges-3-48-1.log) checked 693,174 ground and cover vertices with a maximum root placement error of 23 µm.
+
+### Native 4K transfer measurements
+
+Repeat the [deadline protocol](#gpu-time-by-deadline-and-blas-operation) with automatic refit, GOOSE_BATCH_SKIN=0, GOOSE_GPU_PREP=1, GOOSE_GPU_EFFECTS=1 and GOOSE_COPY_REGIONS as listed. The 32-hare blizzard replaces the combat replay with [the forest protocol](FOREST.md#opaque-walls-and-point-light-visibility) and 420 measured frames. Both use native 3840 × 2160 Ultra Path X3 on RTX 4070 under Xvfb. Region and command counts include 30 warmup frames. All timing columns exclude warmup. Upload is the mean interval from the first GPU timestamp through the scene transfer barrier on full-build and refit frames respectively. It is not a measurement of CPU command recording.
+
+| Run | Regions | Commands | Upload µs build / refit | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Host misses | GPU command ms | CPU % | GPU % | RSS KiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Combat 0](../../results/fifth/rangesFight0.log) |30359|30359|113 / 114|59.36|47.03|45.65|20.825|22.025|888|16.238|36.28|99.00|741256|1148.22|
+| [Combat 1](../../results/fifth/rangesFight1.log) |30359|3373|110 / 109|58.85|48.36|46.43|20.335|21.812|921|16.332|34.69|99.00|740184|1148.22|
+| [Snow 1](../../results/fifth/rangesSnow1.log) |8101|900|92 / 92|48.99|39.71|39.17|24.945|25.526|419|19.023|52.33|99.59|1016452|1508.85|
+| [Snow 0](../../results/fifth/rangesSnow0.log) |8101|8101|97 / 95|49.02|39.87|39.55|24.975|25.281|419|19.016|51.98|99.43|1016568|1508.85|
+| [Snow 0 repeat](../../results/fifth/rangesSnow0b.log) |8101|8101|93 / 93|49.10|39.85|39.36|24.665|25.401|419|18.941|52.99|99.34|1016944|1508.85|
+| [Snow 1 repeat](../../results/fifth/rangesSnow1b.log) |8101|900|91 / 93|49.02|39.15|38.18|25.225|26.188|419|18.956|52.68|99.50|1015800|1508.85|
+| [Combat 1 repeat](../../results/fifth/rangesFight1b.log) |30359|3373|110 / 110|58.96|46.01|44.72|21.105|22.398|943|16.375|34.16|99.00|741344|1148.22|
+| [Combat 0 repeat](../../results/fifth/rangesFight0b.log) |30359|30359|113 / 113|58.58|47.77|46.80|20.605|21.377|937|16.440|34.74|99.00|741056|1148.22|
+
+Grouping removed 26,986 scene copy calls per combat run and 7,201 per blizzard run. Combat uploads fell by 3–5 µs on average within the build and refit groups. The FPS and low-percentile differences changed direction between combat pairs. Both snow pairs had slightly lower average FPS with grouping. The change reduces command count without demonstrating a sustained throughput gain. All combat runs ended with 12 kills, zero Warden HP and 45 player HP. All blizzard runs drew 32 hares and recorded 31 landings.
+
+A separate preliminary skinning specialization reduced the compute module from 5,751 to 2,162 SPIR-V words for independent poses. Combat refit-frame skin time went from 254 to 256 µs, and 32-hare refit-frame skin time went from 752 to 749 µs. With strided dispatches the latter changed from 742 to 782 µs and from 782 to 753 µs on repeat. That extra pipeline was discarded. A 32-hare trial with GOOSE_REFIT=96 reduced measured builds from 18 to 5 but raised HDR and ray time from 12.314 to 12.733 ms. Automatic rebuild scheduling remains unchanged.

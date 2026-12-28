@@ -1,0 +1,37 @@
+ALSA stereo 48000
+Parallel catchment worker
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Hit table bytes 43975872
+Dynamic BLAS build flags 9
+AS scratch bytes 5833984
+Device-local detail pages
+Virtual geometry pages 108
+Packed shader words 69410 free 4318
+Packed shader words 68261 free 5467
+Packed shader words 70871 free 2857
+Packed shader words 62412 free 11316
+Packed shader words 61998 free 11730
+Packed shader words 63873 free 9855
+Packed shader words 63459 free 10269
+GPU draw packets 2150
+Static material runs 12
+Rigid static packets 2111
+Compact hit records 32 bytes
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 876276
+Readback memory flags 14
+Terrain and cover groups 126
+Bounded GPU ground vertices 693174
+Outside camera ground vertices 357006
+Anchored vertex samples 119488
+Prior model above soil by over 5 cm 7556
+Prior model max error um 641062
+Rendered plane max error um 23
+ALSA frames 800
+Dropped frames 0
+Narrated cues 0

@@ -247,6 +247,7 @@ fn accelerationInit(){
     automaticRefit=getenv(cs("GOOSE_REFIT\0"))==0;
     refitPeriod=option("GOOSE_REFIT\0",4);poseRebuilds=0;
     previousJobs=0;previousTriangles=0;refitAge=0;refits=0;rebuilds=0;suffixBuilds=0;
+    groupCopies=option("GOOSE_COPY_REGIONS\0",1)!=0;sceneCopies=0;sceneRanges=0;
     copyRegion=record(0);transferBarrier=record(46);put(transferBarrier+16,4096);put(transferBarrier+20,32|4|64);
     var auditUsage:i64=0;if auditGround || auditArmor{auditUsage=1;}
     if rayMode==0{
@@ -324,20 +325,36 @@ fn bindSceneVertices(){
     let source=rayVertices;
     vkCmdBindVertexBuffers(commands,0,1,addr(source),addr(source+8));
 }
-fn copySceneRange(first:i64,end:i64){
-    if first==end{return;}
-    if first>end{finish(181);}
-    wide(copyRegion,first*48);wide(copyRegion+8,first*48);wide(copyRegion+16,(end-first)*48);
-    vkCmdCopyBuffer(commands,read64(vertices),read64(rayVertices),1,addr(copyRegion));
+// Ten VkBufferCopy entries fit in the existing 256-byte transfer record.
+// Vulkan consumes the array during command recording. The skin upload
+// can reuse it once all scene ranges have been submitted.
+const maxCopyRanges:i64=10;
+var groupCopies:bool=true;var sceneCopies:i64=0;var sceneRanges:i64=0;
+fn appendSceneRange(count:i64,first:i64,end:i64)->i64{
+    if first==end{return count;}
+    if first<0 || first>end || end>sceneVertices || count<0 || count>=maxCopyRanges{finish(181);}
+    let region=copyRegion+count*24;
+    wide(region,first*48);wide(region+8,first*48);wide(region+16,(end-first)*48);
+    return count+1;
+}
+fn submitSceneRanges(count:i64){
+    if count==0{return;}
+    vkCmdCopyBuffer(commands,read64(vertices),read64(rayVertices),count,addr(copyRegion));
+    sceneCopies+=1;sceneRanges+=count;
+}
+fn queueSceneRange(count:i64,first:i64,end:i64)->i64{
+    let n=appendSceneRange(count,first,end);
+    if n==maxCopyRanges || !groupCopies{submitSceneRanges(n);return 0;}
+    return n;
 }
 fn rebuildAcceleration(){
     if !mappedScene{
-        if firstBuild{copySceneRange(0,staticCount);}
+        var pending:i64=0;if firstBuild{pending=queueSceneRange(pending,0,staticCount);}
         // Skip the ranges produced in place by the compute skinning pass.
         var first=staticCount+dynamicBase;var j:i64=0;while j<jobCount{
-            let job=skinJobs[..][j];copySceneRange(first,job.output);first=job.output+job.count;j+=1;
+            let job=skinJobs[..][j];pending=queueSceneRange(pending,first,job.output);first=job.output+job.count;j+=1;
         }
-        copySceneRange(first,countV+dynamicBase);
+        submitSceneRanges(queueSceneRange(pending,first,countV+dynamicBase));
         var stages:i64=4|128;if skinSupported{stages=stages|2048;}if rayMode!=0{stages=stages|33554432;}
         vkCmdPipelineBarrier(commands,4096,stages,0,1,addr(transferBarrier),0,0,0,0);
     }
