@@ -86,3 +86,22 @@ The 140-frame RTX 4070 reentry test used native 3840 × 2160 Ultra Path X3. Both
 These are single short runs. The measured GPU pass cost grew by 0.338 ms. Neither run achieved 60 FPS.
 
 [Image hashes](../../results/fifth/solar-hashes.log) cover the two final 4K frames and the 1920-wide lightning capture with the early water draw off and on for modes 0–4. Each pair matched. In Path X3 the lightning capture also matched with GOOSE_HIT_CACHE=0. The pool control (shot 18, tick 100, no weather or sky override) matched the previous build.
+
+## Outdoor water without secondary rays
+
+Raster, RT Shadows and RT Probes previously reused the indoor tile grid and ceiling strips for floodwater. The [water shader](../../engine/fluids.goose) now intersects the Snell direction with a local horizontal sediment plane. It uses the ground material at the refracted point, filtered solar shadows, caustics, wavelength-dependent absorption and in-scattering. The other direction samples the moving sky. Rain and lightning affect both contributions. A submerged camera swaps the roles of the reflected and transmitted directions. This approximation cannot resolve submerged geometry or reflections of nearby trees. Use Hybrid or Path X3 for those intersections.
+
+[Raster comparison](../../screenshots/forest/sediment.png) shows the previous image on the left. Set GOOSE_SHOT=51, GOOSE_WIDTH=1920, GOOSE_SKY_MS=11900, GOOSE_SEASON_MS=30000, GOOSE_BATH_TICK=292, GOOSE_PASS=10, GOOSE_QUALITY=3, GOOSE_FIXED=1 and GOOSE_FRAMES=120. [Hashes](../../results/fifth/bank-hashes.log) cover all five GOOSE_RT values. Hybrid and Path X3 matched byte for byte at this viewpoint. [78 checks passed](../../results/fifth/bank-tests.log) at an 8192 KiB stack limit.
+
+The RTX 4070 reentry runs follow the 140-frame command above with GOOSE_RT set to 0, 1 or 4. Each pair ran the old binary first at native 3840 × 2160 Ultra. These short runs include the return transition.
+
+| Mode | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | CPU % | GPU % | GPU command ms | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Raster before](../../results/fifth/siltOld-0.log) |122.47|71.78|66.74|12.875|14.982|0|108.06|72.50|4.986|586.01|858.72|
+| [Raster after](../../results/fifth/siltNew-0.log) |125.74|79.43|70.99|11.095|14.085|0|106.46|77.00|5.379|611.73|858.72|
+| [RT Shadows before](../../results/fifth/siltOld-1.log) |116.78|67.51|57.16|12.135|17.494|1|102.74|86.00|6.742|720.71|1018.85|
+| [RT Shadows after](../../results/fifth/siltNew-1.log) |106.29|71.70|66.47|12.855|15.042|0|98.06|95.00|7.444|752.75|1018.85|
+| [RT Probes before](../../results/fifth/siltOld-4.log) |112.49|67.20|64.52|14.265|15.496|0|103.74|85.00|6.600|722.25|1019.04|
+| [RT Probes after](../../results/fifth/siltNew-4.log) |110.37|74.97|68.39|12.055|14.621|0|101.22|89.75|7.344|753.21|1019.04|
+
+GPU command time rose by 0.393–0.744 ms. Peak RSS rose by 26–32 MiB while reported graphics allocations stayed constant. CPU usage is aggregated across threads. One pair per mode is insufficient to establish sustained frame pacing.

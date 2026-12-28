@@ -156,7 +156,7 @@ fn causticFlux(x:i64,z:i64,t:i64,depth:i64)->i64{
     return ext(32,plus(sq(jac),lit(0.0289)));
 }
 fn liquidColor()->i64{
-    if runoffPass && shadowed() && rayMode>=2{loadShadowMaps();}
+    if runoffPass && shadowed(){loadShadowMaps();}
     waterAlpha=lit(3.0);
     let param=pushRow(4);let t=component(param,3);
     let pos=unpackRay(23);let viewer=diff3(unpackRay(param),pos);let view=norm(viewer);
@@ -205,6 +205,33 @@ fn liquidColor()->i64{
             through=waterMerge(refracted,gray(lit(0.0)),indirectWater,done,miss,transmitted,false);
             indirectWater=sum3(times3(indirectMirror,f),times3(indirectWater,inv(f)));
         }else{through=pathMerge(refracted,gray(lit(0.0)),done,miss);}
+    }else if runoffPass{
+        // Approximate the first refracted hit on the local bed plane.
+        // No indoor tile or ceiling pattern belongs in an outdoor sheet.
+        let depth=ext2(40,lit(0.0),subf(pos.y,bed));
+        let down=chooseRay(under,reflected,transmitted);
+        let travel=divf(depth,ext2(40,lit(0.13),scale(down.y,-1.0)));
+        let hit=sum3(pos,times3(down,travel));
+        let soil=forestBed(hit.x,hit.z,above(lit(1.0),0.0));
+        // Match the terrain vertex tint and squared albedo at a traced hit.
+        let tint=times3(product(soil,Ray{x:lit(0.38),y:lit(0.435),z:lit(0.218)}),lit(0.93*0.74));
+        let up=Ray{x:lit(0.0),y:lit(1.0),z:lit(0.0)};
+        let off=above(lit(0.0),0.5);
+        waterTransmission=true;
+        let sun=solarLighting(hit,up,view,lit(1.0),viewer,t,off,depth,up,off);
+        waterTransmission=false;
+        let fill=plus(lit(0.09),scale(sat(scale(orbitalDay(t),3.0)),0.24));
+        var rain=lit(0.0);var bolt=lit(0.0);
+        if shadowed(){let weather=lightRow(43);rain=component(weather,2);bolt=component(weather,3);}
+        let flash=times3(Ray{x:lit(0.49),y:lit(0.71),z:lit(1.0)},bolt);
+        let incident=sum3(times3(sum3(times3(sun,lit(0.72)),gray(fill)),inv(scale(rain,0.21))),flash);
+        let pigment=times3(product(tint,tint),inv(scale(rain,0.24)));
+        let flux=causticFlux(hit.x,hit.z,t,depth);
+        let bottom=times3(product(pigment,incident),plus(lit(0.42),scale(flux,0.58)));
+        let sky=sum3(times3(celestialDome(chooseRay(under,transmitted,reflected),t),inv(scale(rain,0.76))),times3(flash,lit(2.7)));
+        let sediment=sum3(product(bottom,waterThroughput(travel)),product(medium(gray(lit(0.0)),travel),incident));
+        mirror=chooseRay(under,sediment,sky);
+        through=chooseRay(under,sky,sediment);
     }else{
         through=chooseRay(under,mirror,through);
     }
