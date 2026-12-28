@@ -56,6 +56,7 @@ fn turnedNormal(mode:i64,fallback:Ray)->Ray{
     let value=norm(sum3(diff3(times3(right,x),times3(down,y)),times3(forward,z)));
     return pathMerge(value,fallback,end,skip);
 }
+var earlyTransport:bool=false;
 fn shade()->i64{
     let param=pushRow(4);let lamp=pushRow(5);let bolt=pushRow(6);
     let t=component(param,3);
@@ -193,6 +194,14 @@ fn shade()->i64{
     let coating=branchValue(plus(plus(lit(0.843),scale(tex,0.183)),scale(fibersFine,0.271)),branchValue(carving,pigmentBase,localCoordinates),underfur);
     let barkTint=cambium.y;
     let albedo=branchValue(barkTint,coating,bark);
+    // Keep direct BRDF intermediates out of the nested ray-query region.
+    // Secondary projector hits need the shadow descriptors in either order.
+    let position=Ray{x:x,y:y,z:z};
+    var indirect=gray(lit(0.0));
+    if earlyTransport{
+        if shadowed(){loadShadowMaps();}
+        indirect=transport(position,normal,faceN,view,rough,mode,metal,unpackRay(lamp));
+    }
     let l=Ray{x:subf(component(lamp,0),x),y:subf(component(lamp,1),y),z:subf(component(lamp,2),z)};
     let s=Ray{x:subf(component(bolt,0),x),y:subf(component(bolt,1),y),z:subf(component(bolt,2),z)};
     let light=norm(l);let h=norm(sum3(view,light));
@@ -201,7 +210,6 @@ fn shade()->i64{
     let distribution=divf(a2,plus(lit(0.0001),scale(sq(plus(mulf(sq(nh),subf(a2,lit(1.0))),lit(1.0))),3.14159)));
     let vis=smithVisibility(nv,nl,a2);
     let fresnel=ext2(26,inv(sat(dp(view,h))),lit(5.0));
-    let position=Ray{x:x,y:y,z:z};
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
     let litPanel=radianceSurface(mode);
     let ui=above(mode,9.5);let river=above(mode,1.5);
@@ -231,9 +239,8 @@ fn shade()->i64{
     let keyEdge=ext2(26,inv(sat(dp(view,keyHalf))),lit(5.0));
     let visibility=visibilityAt(x,y,z,sat(ext(4,dp(faceN,sun))),indoor);
     let shadow=branchValue(lit(1.0),plus(lit(0.20),scale(visibility,0.80)),hand);
-    var indirect=gray(lit(0.0));
     if probeGI {indirect=lattice(position,normal);}
-    if rayMode>=2{indirect=transport(position,normal,faceN,view,rough,mode,metal,unpackRay(lamp));}
+    if rayMode>=2 && !earlyTransport{indirect=transport(position,normal,faceN,view,rough,mode,metal,unpackRay(lamp));}
     let transmitted=above(scale(mode,-1.0),2.5);
     let reflectedEnergy=plus(lit(0.042),scale(ext2(26,inv(nv),lit(5.0)),0.958));
     let phase=scale(t,0.33);

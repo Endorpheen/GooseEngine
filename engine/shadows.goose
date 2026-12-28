@@ -112,7 +112,7 @@ fn loadShadowMaps(){
 }
 fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64,indoor:i64)->i64{
     if !shadowed(){return lit(1.0);}
-    loadShadowMaps();
+    if !earlyTransport{loadShadowMaps();}
     let shifted=above(component(pushRow(4),0),34.0);
     let localX=subf(x,branchValue(lit(64.0),lit(0.0),shifted));
     let localZ=subf(z,branchValue(lit(23.0),lit(0.0),shifted));

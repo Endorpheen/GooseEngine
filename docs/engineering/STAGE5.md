@@ -416,3 +416,24 @@ The native 4K Ultra Path X3 replay used the 1657-frame protocol with GOOSE_GPU_W
 | [After](../../results/fifth/gunCost-3-1.log) |56.20|44.38|43.23|22.165|23.165|1173|13.440|37.40|99.27|756.72|1178.72|
 
 Both runs ended with 12 kills, zero boss HP and 45 player HP. The revision missed 77 more deadlines in this single comparison. Neither build sustained 60 FPS.
+
+## Secondary transport scheduling
+
+The [surface shader generator](../../engine/light.goose) now emits secondary transport after material evaluation and before the direct BRDF and local visibility query. The [shadow map handles](../../engine/shadows.goose) are loaded before the first consumer, including projector hits in reflections. This reduces the set of direct-light values live across nested queries in the generated program. Actual register occupancy was not measured. The sample counts, secondary directions, traversal limits and resolution are unchanged.
+
+Use GOOSE_EARLY_PATH=0 for the previous ordering and 1 for the default in Hybrid and Path X3. The same binary was used throughout. The RTX 4070 runs used native 3840 × 2160, GOOSE_QUALITY=3, GOOSE_FIXED=1, GOOSE_GPU_WINDOWS=1, GOOSE_CAPTURE_LAST=1, ALSA null and Xvfb. Combat used GOOSE_REPLAY=1 with GOOSE_FRAMES=1657. For the circus remove the replay override and use GOOSE_RING=1, GOOSE_LIGHTS=256, GOOSE_FRAMES=240 and GOOSE_RT=3. Hybrid and the circus ran the control first. Path X3 combat ran the revision first in A and the control first in B.
+
+| Scene | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Hybrid off](../../results/fifth/earlyTrace-2-0.log) |120.22|75.83|72.33|12.895|14.135|0|4.880|71.63|98.92|761.00|1098.91|
+| [Hybrid on](../../results/fifth/earlyTrace-2-1.log) |127.53|82.80|79.16|11.785|12.698|0|4.655|72.89|98.60|760.20|1098.91|
+| [Circus off](../../results/fifth/earlyRing0.log) |43.29|39.53|39.32|25.175|25.428|239|18.167|44.80|99.14|725.03|1178.72|
+| [Circus on](../../results/fifth/earlyRing1.log) |43.82|39.42|38.84|25.155|25.746|239|18.018|45.49|99.33|724.72|1178.72|
+| [Path X3 A off](../../results/fifth/earlyTrace-3-0.log) |57.06|44.38|42.90|21.785|23.366|1066|13.330|36.96|99.13|725.27|1178.72|
+| [Path X3 A on](../../results/fifth/earlyTrace-3-1.log) |57.92|45.83|44.26|21.385|22.619|1004|13.017|36.34|99.13|770.23|1178.72|
+| [Path X3 B off](../../results/fifth/traceRepeat-3-0.log) |56.71|45.44|44.34|21.515|22.615|1123|13.331|36.37|99.13|725.58|1178.72|
+| [Path X3 B on](../../results/fifth/traceRepeat-3-1.log) |59.19|46.84|45.34|20.835|22.089|931|12.887|37.48|99.24|724.36|1178.72|
+
+HDR and ray time decreased by 0.313 and 0.444 ms in the two Path X3 combat pairs. At the boss entrance (samples 661–720) mean GPU command time fell from 19.971 to 19.445 ms and from 19.723 to 19.068 ms. At samples 961–1020 it fell from 18.916 to 18.128 ms and from 18.837 to 18.242 ms. Both revised entrance windows still missed all 60 GPU deadlines. The circus run had slightly worse lows and a longer worst frame. The observed FPS differences include changes outside the measured HDR interval.
+
+All six combat runs ended with 12 kills, zero Warden HP, 45 player HP and 661,539 vertices. [Image hashes](../../results/fifth/early-images.log) matched within all four 4K endpoint pairs and nine Path X3 comparisons against fb5137e. For the latter use width 1920, fixed step, 120 frames, quality 3, sky 11900 ms, bath tick 106, pass 10 and shots 3, 9, 18, 26, 34, 41, 46, 48 and 51. These checks cover selected viewpoints. [90 regression checks passed](../../results/fifth/early-tests.log).

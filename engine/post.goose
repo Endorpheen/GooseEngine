@@ -43,6 +43,7 @@ fn prepareVolumeDepth(){
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
 }
 fn preparePost(){
+    earlyTransport=rayMode>=2 && option("GOOSE_EARLY_PATH\0",1)!=0;
     receiverFilter=option("GOOSE_RECEIVER_FILTER\0",1)!=0;
     heatOptics=option("GOOSE_HEAT\0",1)!=0;
     post=false;shadowTarget();targets();graphics();
