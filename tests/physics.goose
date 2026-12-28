@@ -583,6 +583,7 @@ fn checkCoat(){
 }
 fn testShadowSegment(){
     testLampWalls();
+    testRigidPanes();
     beginPaneBounds(0);
     let lamp=joint(0.0,0.0,0.0);
     paneVertex(3,joint(-5.0,-2.0,3.0));
@@ -1141,4 +1142,37 @@ fn testEyeMaterials(){
     frameEyes=false;basePipe=0;if framePipeline()!=17{finish(174);}
     basePipe=oldBase;hdrPipeline=oldFull;frameEyes=oldFlag;
     puts(cs("PASS eye material collection, frame reset, multiple pose groups and full pipeline fallback\0"));
+}
+
+fn testRigidPanes(){
+    let oldKind=natureKind;natureKind=0;
+    beginPaneBounds(0);paneParts[0]=0;
+    var i:i64=4;while i<28{rows[i]=0.0;i+=1;}
+    rows[4]= -2.0;rows[6]=0.5;rows[7]= -4.0;rows[16]=1.0;rows[19]=3.0;
+    i=0;while i<6{
+        collectPaneCorner(0,i%3,i/3,true,true,joint((i%3) as f64,1.0,2.0));i+=1;
+    }
+    if rigidPaneBounds(0,1) || boundCount!=0 || !rigidPaneBounds(0,2) || boundCount!=2{finish(228);}
+    if absf(lampClearance(joint(0.0,0.0,0.0))-2.975)>0.000001{finish(228);}
+    if paneBounds[..][0].lo.x> -7.019 || paneBounds[..][1].hi.x<5.019{finish(228);}
+    i=0;while i<360{
+        let angle=(i as f64)*0.01745329252;let c=cos(angle);let s=sin(angle);
+        rows[4]=c as f32;rows[6]=s as f32;rows[12]=(-s) as f32;rows[14]=c as f32;
+        beginPaneBounds(0);if !rigidPaneBounds(0,2){finish(228);}
+        let b=paneBounds[..][0];var j:i64=0;while j<3{
+            let x=(j as f64)*c+2.0*s-4.0;let z=2.0*c-(j as f64)*s;
+            if x<b.lo.x || x>b.hi.x || z<b.lo.z || z>b.hi.z{finish(228);}
+            j+=1;
+        }
+        i+=1;
+    }
+    puts(cs("PASS rotated pane bounds contain all corners at 360 orientations\0"));
+    beginPaneBounds(127);if rigidPaneBounds(0,2) || boundCount!=127{finish(228);}
+    beginPaneBounds(0);natureKind=6;if rigidPaneBounds(0,2){finish(228);}
+    natureKind=oldKind;
+    collectPaneCorner(0,0,1,true,true,joint(0.0,0.0,0.0));
+    collectPaneCorner(0,1,0,true,true,joint(0.0,0.0,0.0));
+    if paneParts[..][0]>=0{finish(228);}
+    paneParts[0]=0;panePoses=0;
+    puts(cs("PASS independent pane joints, open aperture, mirrored scale, invalid palette, warp and capacity fallback\0"));
 }

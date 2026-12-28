@@ -104,13 +104,14 @@ fn weightVertex(i:i64,x:f64,y:f64,z:f64,v:f64){
 }
 var restPlain:bool[37];var jobPlain:bool[768];var batchModel:i64=0;
 var mayTransmit:bool[37];
+// Packed coat and scale coordinates can alter the output tag. Keep the
+// same conservative test for instance opacity and per-joint glass bounds.
+fn transmittingVertex(stream:const f32[:],k:i64)->bool{
+    return !(stream[k+11]>= -2.5) || (stream[k+10]< -0.66 && stream[k]+0.63*stream[k+2]< -8.0);
+}
 fn transmittingMesh(stream:const f32[:],count:i64)->bool{
     var i:i64=0;while i<count{
-        let k=i*12;
-        if !(stream[k+11]>= -2.5){return true;}
-        // Packed coat and scale coordinates can alter the output tag.
-        // Keep a margin around their most restrictive threshold.
-        if stream[k+10]< -0.66 && stream[k]+0.63*stream[k+2]< -8.0{return true;}
+        if transmittingVertex(stream,i*12){return true;}
         i+=1;
     }
     return false;
@@ -153,6 +154,7 @@ fn classifyBatch(){
 }
 fn beginRest(id:i64){
     mayTransmit[id]=false;
+    paneParts[id]=0;
     batchModel=id;restPlain[id]=true;restVane[id]=vanePipe!=0;
     if clipSkin!=0{beginBoxes(id);}
     countV=restUsed;buffered=0;dynamicBase=0;vertexMap=skinMap;bindingMesh=true;
@@ -211,7 +213,9 @@ fn queueLitSkin(id:i64,bones:i64,flash:f64,emission:f64){
     jobVane[jobCount]=natureKind==0 && !jobPlain[..][jobCount] && restVane[..][id];
     if mayTransmit[..][id]{
         includePane(countV+dynamicBase,n);
-        if clearanceMode{panePose(jobCount);}
+        if clearanceMode{
+            if !paneRig || clipSkin==0 || !rigidPaneBounds(id,bones){panePose(jobCount);}
+        }
     }
     skinJobs[jobCount]=SkinJob{first:restStart[..][id],count:n,output:countV+dynamicBase,palette:paletteOffset};
     jobCount+=1;paletteOffset+=size/4;countV+=n;skinnedVertices+=n;

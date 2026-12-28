@@ -1361,3 +1361,26 @@ The [profiler](../../engine/metrics.goose) partitions completed timestamp sets b
 Each run ended with 12 kills, zero Warden HP and 45 player HP. All four final BMPs matched byte for byte (SHA-256 `898db135b2b9c30792f66ec609019ae57a3a15ae01364e8435dd176924520105`). This checks only the endpoint. Of 6,628 GPU samples, 3,346 exceeded budget. Updates accounted for 2,360 of the overruns. Within the update group, dynamic draws averaged 2.969–3.070 ms on time and 5.602–5.906 ms over budget across the four runs. Static draws cost less in the late group. In the first run the gas interval increased from 0.067 to 0.530 ms and preparation from 0.878 to 0.945 ms. These are associations with scene workload. Timestamp intervals include pipeline overlap and do not isolate individual objects.
 
 The longer interval reduced full builds from 507 to 327. Its FPS advantage reversed on repeat, so the default schedule is unchanged. Two preliminary shader experiments were discarded. Omitting inactive solar and projector branches in eligible interior draws measured 56.09 versus 57.35 FPS. A separate gas pipeline measured 56.28 versus 56.63 FPS and differed in 44 endpoint bytes. Neither change is in the measured build above.
+
+## Glass bounds for articulated meshes
+
+Previously any glass in a GPU pose caused [point-light clearance](#lamp-clearance) to include the entire model, including solid hardware and the space between moving parts. The [bind scan](../../engine/skin_visibility.goose) now shares the [transmission classifier](../../engine/skinning.goose) with instance opacity. It collects local bounds for up to eight rigid glass joints per model in fixed Goose arrays. Each [pose](../../engine/lamp_clearance.goose) projects these bounds with the same float32 palette used by skinning. Signed axis contributions handle rotation, negative scale and shear. Each face expands by 20 mm before the existing 5 mm clearance margin.
+
+Mixed tags, mixed joints on one triangle, blended glass, growth pivots, environmental deformation and insufficient capacity fall back to the original conservative path. This preserves triangle order, BLAS layout, ray count and shader code. GOOSE_PANE_RIG=0 selects the whole-pose reference. The default is 1 when lamp clearance and pose bounds are available.
+
+Use the [deadline protocol](#gpu-time-by-deadline-and-blas-operation) with automatic refit and GOOSE_PANE_RIG set as below. Rows follow launch order. The first pair preceded the extraction of the shared transmission predicate. The repeat uses the final build. Native 3840 × 2160 Ultra Path X3 on RTX 4070, 1,657 measured frames after 30 warmup frames.
+
+| Run | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Host misses | HDR and rays ms | CPU % | GPU % | RSS KiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [On](../../results/fifth/paneRigFight1.log) |57.02|45.92|44.90|21.415|22.283|1091|13.307|32.98|98.96|741596|1148.22|
+| [Off](../../results/fifth/paneRigFight0.log) |57.10|44.23|42.03|21.995|23.928|1103|13.354|32.51|99.00|741180|1148.22|
+| [Off repeat](../../results/fifth/paneRigFight0b.log) |56.81|45.07|43.25|21.725|23.296|1095|13.312|30.82|99.00|740488|1148.22|
+| [On repeat](../../results/fifth/paneRigFight1b.log) |56.41|44.74|43.39|21.975|23.165|1151|13.434|30.36|99.00|741840|1148.22|
+
+Both pairs raised mean conservative lamp clearance from 5.471 to 6.905 m. Positive clearance increased from 1,630 to 1,687 frames including warmup. This gives the driver a larger range for opaque visibility queries. It does not measure how many rays took that path. Mean FPS was slightly lower in both runs with the tighter bounds. The first pair's 1% low improvement did not repeat. These runs show no consistent frame-time improvement. All four ended with 12 kills, zero Warden HP, 45 player HP and byte-identical final BMPs.
+
+[133 checks](../../results/fifth/pane-rig-tests.log) cover the open gap, mirrored transforms, 360 rotations, invalid palettes, mixed bones and overflow fallback. For the [image pairs](../../results/fifth/pane-rig-images.log), omit replay and set GOOSE_SHOT=44 GOOSE_WIDTH=1920 GOOSE_FIXED=1 GOOSE_FRAMES=120 GOOSE_AUDIO=null GOOSE_QUALITY=3 GOOSE_SKY_MS=11900 GOOSE_BATH_TICK=106. Use passes 10 and 12 with GOOSE_GATE_MS set to 0, 496 and 1800 in mode 3 and 496 in modes 1, 2 and 4. File names encode mode, pass, door time and switch value.
+
+All 12 final pairs matched byte for byte, including the direct visibility pass. An earlier capture series inherited GOOSE_REPLAY=1 from combat and differed from the still controls. It was excluded and both sides were recaptured independently of the combat settings.
+
+Two discarded trials also used this combat route. An additional per-fragment lamp box test measured 57.16 versus 57.59 FPS. Splitting the dynamic BLAS at the first possible pane increased refit-frame preparation from 0.877 to 1.363 ms and measured 54.67 versus 56.73 FPS. Neither trial is enabled or included in the source.

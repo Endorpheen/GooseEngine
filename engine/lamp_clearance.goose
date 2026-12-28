@@ -185,3 +185,45 @@ fn wallDemand(origin:Ray,segment:Ray,demand:i64)->i64{
     op(7,245);word(3);word(result);word(filtered);word(yes);word(demand);word(no);
     return result;
 }
+
+// Keep separate glass bounds for rigid parts of a skinned model. A single
+// box around an open pair of doors would also enclose the empty aperture.
+var paneRig:bool=false;var paneParts:i64[37];var paneBones:i64[296];
+var paneLocal:PaneBound[296];var panePoses:i64=0;
+var paneCorner:i64=0;var paneJoint:i64=0;
+fn collectPaneCorner(id:i64,corner:i64,bone:i64,rigid:bool,glass:bool,p:Joint){
+    var n=paneParts[..][id];if n<0{return;}
+    if corner==0{paneCorner=0;paneJoint=bone;}
+    if glass{
+        if !rigid || bone!=paneJoint || paneCorner!=corner{paneParts[id]= -1;return;}
+        paneCorner+=1;
+        let first=id*8;var i:i64=0;
+        while i<n && paneBones[..][first+i]!=bone{i+=1;}
+        if i==8{paneParts[id]= -1;return;}
+        let j=first+i;
+        if i==n{paneBones[j]=bone;paneLocal[j]=PaneBound{lo:p,hi:p};paneParts[id]=n+1;}
+        let b=paneLocal[..][j];
+        let lo=joint(minf(p.x,b.lo.x),minf(p.y,b.lo.y),minf(p.z,b.lo.z));
+        let hi=joint(maxf(p.x,b.hi.x),maxf(p.y,b.hi.y),maxf(p.z,b.hi.z));
+        paneLocal[j]=PaneBound{lo:lo,hi:hi};
+    }else if paneCorner!=0{paneParts[id]= -1;}
+}
+fn rigidPaneBounds(id:i64,bones:i64)->bool{
+    let n=paneParts[..][id];
+    if n<=0 || natureKind!=0 || boundCount<0 || boundCount+n>128 || boundRun%3!=0{return false;}
+    var i:i64=0;while i<n{
+        let j=id*8+i;let bone=paneBones[..][j];if bone>=bones{return false;}
+        let b=paneLocal[..][j];let r=4+12*bone;
+        var low:f64[3];var high:f64[3];var k:i64=0;
+        while k<3{
+            let q=r+k*4;let x=rows[..][q] as f64;let y=rows[..][q+1] as f64;let z=rows[..][q+2] as f64;
+            let t=rows[..][q+3] as f64;
+            low[k]=t+minf(x*b.lo.x,x*b.hi.x)+minf(y*b.lo.y,y*b.hi.y)+minf(z*b.lo.z,z*b.hi.z)-0.02;
+            high[k]=t+maxf(x*b.lo.x,x*b.hi.x)+maxf(y*b.lo.y,y*b.hi.y)+maxf(z*b.lo.z,z*b.hi.z)+0.02;
+            k+=1;
+        }
+        paneBounds[boundCount+i]=PaneBound{lo:joint(low[0],low[1],low[2]),hi:joint(high[0],high[1],high[2])};
+        i+=1;
+    }
+    boundCount+=n;boundRun=0;boundNext= -1;panePoses+=1;return true;
+}

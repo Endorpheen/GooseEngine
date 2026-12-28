@@ -322,6 +322,7 @@ fn main(){
             if wallTest{logNum("Static lamp rectangles %ld\n\0",wallCount);logNum("Lamp wall frames %ld\n\0",wallFrames);}
             if wallTest{logNum("Lamp wall searches %ld\n\0",wallSearches);logNum("Lamp wall scores %ld\n\0",wallCandidates);}
             if lampTests>0{
+                logNum("Rigid pane poses %ld\n\0",panePoses);
                 logNum("Static pane bounds %ld\n\0",fixedBounds);
                 logNum("Positive lamp clearance frames %ld\n\0",clearFrames);
                 logNum("Mean lamp clearance mm %ld\n\0",(1000.0*clearTotal/(lampTests as f64)) as i64);

@@ -134,6 +134,7 @@ fn rayFeatures(dc:i64,physical:i64,version:i64){
     opaqueRanges=glassShadows && option("GOOSE_OPAQUE_RANGES\0",1)!=0;
     clearanceMode=false;lampTests=0;clearFrames=0;clearTotal=0.0;
     if contactSegments && opaqueRanges{clearanceMode=option("GOOSE_LAMP_CLEARANCE\0",1)!=0;}
+    paneRig=clearanceMode && option("GOOSE_PANE_RIG\0",1)!=0;panePoses=0;
     opaqueSubmissions=0;opaqueTriangles=0;
     contactReflections=option("GOOSE_CONTACT_REFLECTIONS\0",1)!=0;
     reverseLight=option("GOOSE_REVERSE_LIGHT\0",1)!=0;

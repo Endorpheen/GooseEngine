@@ -31,6 +31,11 @@ fn collectBoxes(){
     var i:i64=0;while i<buffered{
         let a=(bindWeights[..][4*i] as i64)/3;
         let b=(bindWeights[..][4*i+1] as i64)/3;
+        if paneRig{
+            let k=i*12;let glass=transmittingVertex(data[..],k);
+            let rigid=a==b && bindWeights[..][4*i+3]==0.0;
+            collectPaneCorner(boxModel,(countV-buffered+i)%3,a,rigid,glass,joint(data[..][k] as f64,data[..][k+1] as f64,data[..][k+2] as f64));
+        }
         includeBindPoint(a,i*12);
         if a!=b{includeBindPoint(b,i*12);}
         i+=1;
