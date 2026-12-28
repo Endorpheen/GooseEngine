@@ -1025,3 +1025,32 @@ Repeat the [combat replay](#static-material-specialization) with GOOSE_DOCK_PANE
 | [B original](../../results/fifth/dockReverse0.log) |56.26|45.06|43.21|21.715|23.161|1135|17.045|30.58|99.00|725.09|1146.66|
 
 Both pairs showed higher average FPS and fewer missed deadlines with the revised stands. P99 and both lows improved in A and regressed in B. Neither pair achieved stable 60 FPS. All runs ended with 12 pelicans killed, the Warden defeated and 45 player HP.
+
+## Depth guard for hot-air displacement
+
+The [camera post pass](../../engine/post.goose) attenuated a proposed displacement using one interpolated distance. A small fraction of a foreground surface in that lookup can change the distance too little to stop the warp. Attenuation also moves the final sample away from the location that was tested.
+
+GOOSE_HEAT_FOOTPRINT=1 checks the four signed depth values at the final sampling location. If any differs from the original distance by more than 0.002 + 0.028 times distance in metres, direct and indirect lighting keep their original coordinates. This is conservative near silhouettes and can suppress distortion on steep slopes. Similar depths can still mix. The independent lava warp retains its existing signed-depth policy. GOOSE_COLD_REUSE=1 reuses the original HDR sample when both final coordinates are unchanged. Both switches default to 1. Reconstruction still uses 20 taps in Path X3 and eight in Hybrid.
+
+### Controlled edge test
+
+[Pass 24](../../tests/floor.goose) supplies known red and green surfaces with real raster depth and a fixed horizontal offset of 1/32 pixel. This isolates the displacement limiter from gas generation, tone mapping and denoising. Use GOOSE_SHOT=2 GOOSE_PASS=24 GOOSE_WIDTH=1280 GOOSE_FIXED=1 GOOSE_FRAMES=120 GOOSE_AUDIO=null GOOSE_QUALITY=3. Set GOOSE_RT to 0 through 4, GOOSE_VOLUME_CHECK to 30 through 33, and GOOSE_HEAT_FOOTPRINT to 0 then 1.
+
+The [40 captures](../../results/fifth/heatEdge-results.log) are labeled by mode, stage and guard setting. In all five modes the 1-, 4- and 32-pixel strips at a 0.6 m depth step went from 1,440 mixed pixels each to zero in the 64 × 720 test area. The coplanar control retained 1,440 mixed pixels with a peak opposite channel of 8. Its paired BMPs matched exactly. [120 other checks](../../results/fifth/heat-guard-tests.log) also passed.
+
+[Warden at the fire boundary](../../screenshots/fifth/heat-footprint.png). Left is the original depth test and right is the new guard, with reuse enabled for both. The top row is the game and the bottom row shows displacement differences from the undistorted sample. Use shot 3 with width 1920, RT 3, sky 11900 ms, bath tick 106, passes 0 and 5, and the same fixed-step and quality options. Crop 126 × 78 at (862, 213) and enlarge 4×.
+
+### Native 4K Ultra Path X3
+
+Use the [combat replay](#static-material-specialization) on RTX 4070 under Xvfb. A 720-frame pilot with the depth guard enabled isolated [repeat fetch](../../results/fifth/coldCheck0.log) and [reuse](../../results/fifth/coldCheck1.log). Final captures were identical. Mean GPU post time was 1.483 and 1.432 ms respectively, while P99 rose from 22.185 to 23.115 ms.
+
+The full 1,657-frame pairs toggle both switches together. Rows follow launch order.
+
+| Run | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | Post ms | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [A guarded](../../results/fifth/heatSafe1.log) |57.45|46.69|44.17|20.895|22.937|1074|1.374|16.656|32.33|99.00|724.73|1147.66|
+| [A original](../../results/fifth/heatSafe0.log) |57.23|46.47|45.22|21.125|22.120|1077|1.353|16.767|32.20|99.00|725.19|1147.66|
+| [B original](../../results/fifth/heatReturn0.log) |57.41|46.96|45.42|20.895|22.064|1097|1.404|16.669|32.48|99.00|724.56|1147.66|
+| [B guarded](../../results/fifth/heatReturn1.log) |57.34|46.87|45.81|21.035|21.930|1076|1.343|16.708|32.25|99.00|724.75|1147.66|
+
+Each replay ended with 12 pelicans killed, zero Warden HP and 45 player HP. The direction of the post time and mean FPS differences changed between pairs. These runs show the edge correction at similar cost without demonstrating a sustained throughput gain or stable 60 FPS.

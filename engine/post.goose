@@ -61,6 +61,8 @@ fn preparePost(){
     depthFootprint=option("GOOSE_DEPTH_FOOTPRINT\0",1)!=0;
     reuseDepthQuad=option("GOOSE_REUSE_DEPTH_QUAD\0",1)!=0;
     heatOptics=option("GOOSE_HEAT\0",1)!=0;
+    heatFootprint=option("GOOSE_HEAT_FOOTPRINT\0",1)!=0;
+    reuseColdPixel=option("GOOSE_COLD_REUSE\0",1)!=0;
     post=false;shadowTarget();targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
     hdrLayout=layoutHandle;hdrPipeline=pipeline;
@@ -238,6 +240,24 @@ fn heatAt(u:i64,v:i64)->i64{
     let id=fresh();op(7,88);word(4);word(id);word(3193);word(uv);word(2);word(lit(0.0));
     return component(id,0);
 }
+var heatFootprint:bool=true;var reuseColdPixel:bool=true;
+fn limitHeat(u:i64,v:i64,depth:i64,du:i64,dv:i64,column:i64)->Ray{
+    let target=component(fetch(plus(u,du),plus(v,dv)),3);
+    let edge=ext(4,subf(depth,target));
+    let threshold=plus(lit(0.002),scale(depth,0.028));
+    let weight=inv(ease(sat(divf(edge,threshold))));
+    let sx=mulf(du,weight);let sy=mulf(dv,weight);
+    if !heatFootprint{return Ray{x:sx,y:sy,z:column};}
+    // Test the footprint at the final displacement. A tiny contribution
+    // from a different layer can disappear in the interpolated distance.
+    let quad=depthQuad(plus(u,sx),plus(v,sy));
+    var gap=lit(0.0);var i:i64=0;
+    while i<4{
+        gap=ext2(40,gap,ext(4,subf(depth,component(quad,i))));i+=1;
+    }
+    let reject=above(subf(gap,threshold),0.0);
+    return Ray{x:branchValue(lit(0.0),sx,reject),y:branchValue(lit(0.0),sy,reject),z:column};
+}
 fn heatOffset(u:i64,v:i64,depth:i64)->Ray{
     op(4,61);word(53);word(3193);word(3192);
     let column=heatAt(u,v);let end=fresh();let cold=fresh();
@@ -248,11 +268,16 @@ fn heatOffset(u:i64,v:i64,depth:i64)->Ray{
     let gy=subf(heatAt(u,subf(v,dy)),heatAt(u,plus(v,dy)));
     let strength=mulf(ease(sat(scale(column,92.0))),ext(32,plus(lit(0.0016),plus(sq(gx),sq(gy)))));
     let du=scale(mulf(gx,strength),0.0015*aspect);let dv=scale(mulf(gy,strength),0.0015);
-    // Reject samples that cross foreground geometry or the HUD.
-    let target=component(fetch(plus(u,du),plus(v,dv)),3);
-    let edge=ext(4,subf(depth,target));
-    let edgeWeight=inv(ease(sat(divf(edge,plus(lit(0.002),scale(depth,0.028))))));
-    return pathMerge(Ray{x:mulf(du,edgeWeight),y:mulf(dv,edgeWeight),z:column},gray(lit(0.0)),end,cold);
+    return pathMerge(limitHeat(u,v,depth,du,dv,column),gray(lit(0.0)),end,cold);
+}
+fn displacedColor(orig:i64,u:i64,v:i64)->i64{
+    if !reuseColdPixel{return fetch(u,v);}
+    let delta=plus(ext(4,subf(u,component(22,0))),ext(4,subf(v,component(22,1))));
+    let done=fresh();let cold=fresh();let moved=fresh();
+    let active=above(delta,0.0);op(3,247);word(done);word(0);op(4,250);word(active);word(moved);word(cold);
+    op(2,248);word(moved);let sample=fetch(u,v);op(2,249);word(done);
+    op(2,248);word(cold);op(2,249);word(done);op(2,248);word(done);
+    return mergeRGB(sample,orig,moved,cold);
 }
 fn postColor()->i64{
     op(4,61);word(53);word(56);word(55);
@@ -266,6 +291,10 @@ fn postColor()->i64{
     let param=pushRow(4);let time=component(param,3);
     let px=lit(1.0/(width as f64));let py=lit(1.0/(height as f64));
     let orig=fetch(u,v);let depth=ext(4,component(orig,3));
+    if inspectPass==24{
+        let shift=limitHeat(u,v,depth,scale(px,0.03125),lit(0.0),lit(1.0));
+        return packRay(unpackRay(displacedColor(orig,plus(u,shift.x),plus(v,shift.y))));
+    }
     // Screen-space floor reflections require derivatives from the whole quad,
     // including lanes on the other side of a menu or HUD boundary.
     if fastOverlay && (rayMode>=2 || settings[5]==0){
@@ -288,7 +317,7 @@ fn postColor()->i64{
     if inspectPass==19 || inspectPass==22{return vector(denoised.x,denoised.y,denoised.z,lit(1.0));}
     let heat=scale(sat(scale(component(orig,3),-1.0)),0.85);
     let warp=mulf(mulf(px,heat),ext(13,plus(plus(scale(v,194.0),scale(time,6.0)),ext(13,scale(u,76.0)))));
-    let warped=fetch(plus(u,warp),v);
+    let warped=displacedColor(orig,plus(u,warp),v);
     let inside=above(ext2(40,component(orig,3),scale(component(warped,3),-1.0)),0.0);
     var bloom:i64[3];var smooth:i64[3];var c:i64=0;
     while c<3{bloom[c]=lit(0.0);smooth[c]=lit(0.0);c+=1;}

@@ -267,7 +267,7 @@ fn verifyMirrorContact(stage:i64){
     }else if g>1 || r<228 || r>231{finish(235);}
 }
 fn verifyDepthStrip(stage:i64){
-    if width!=1280 || height!=720 || rayMode<2{return;}
+    if width!=1280 || height!=720 || (rayMode<2 && inspectPass!=24){return;}
     var span:i64=1;if stage==31{span=4;}if stage==32{span=32;}
     var row:u32[64];var leaks:i64=0;var worst:i64=0;var y:i64=0;
     while y<height{
@@ -284,6 +284,11 @@ fn verifyDepthStrip(stage:i64){
         y+=1;
     }
     logNum("Strip width %ld\0",span);logNum(" mixed pixels %ld\0",leaks);logNum(" peak channel %ld\n\0",worst);
+    if inspectPass==24{
+        if stage==33 || !heatFootprint{if leaks==0 || worst<3{finish(232);}}
+        else if leaks!=0{finish(232);}
+        return;
+    }
     if stage==33{if leaks==0 || worst<10{finish(232);}}
     else if depthFootprint && leaks!=0{finish(232);}
 }
