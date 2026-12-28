@@ -281,7 +281,7 @@ fn effects(t:f64){
     if floorCheck>0{markerGeometry();}
     let savedC=rotC;let savedS=rotS;machines(t);rotC=savedC;rotS=savedS;
     drawEnemies(t);mark(3);
-    if active{if bossLive{attacks(t);}supplies(t);weaponRacks(t);}
+    if active || arrivalReady{if bossLive{attacks(t);}supplies(t);weaponRacks(t);}
     forgeWheel(0.0,3.7,11.0,1.36,t*0.18);
     var i:i64=1;
     while i<64{

@@ -1237,3 +1237,20 @@ Under Xvfb on RTX 4070, use GOOSE_WIDTH=3840 GOOSE_RT=3 GOOSE_QUALITY=3 GOOSE_FI
 | [Victory parallel](../../results/fifth/fabricVictory1.log) |2.516|83.46|63.61|62.47|15.535|16.006|0|11.152|75.43|99.00|724.23|1148.22|
 
 The opening executed 3,240 fabric jobs and victory executed 1,620. The parallel runs freed main-thread time but increased total CPU use. No consistent overall FPS gain was measured. The longest interval in the parallel opening was sample 2,491, the transition to gameplay. Both victory runs met the frame budget. All nine opening and three victory cues played with zero audio drops. The victory recordings and paired endpoint images also matched byte for byte.
+
+## Opening handoff to exploration
+
+The [last 1.55 seconds](../../arena/film.goose) previously used a different emitter and omitted the first quest speaker, equipment and other world geometry. At 40.45 seconds the camera is fully faded. The game now [initializes the new run](../../arena/menu.goose) once at that cut, then draws the same scene as gameplay while keeping the cinematic controls, timeline and subtitles. Input capture, the initial save and gameplay activation still wait until the film ends. An early skip initializes and activates immediately. A late skip activates the prepared state. GOOSE_STAGE_ARRIVAL=0 restores the previous timing and simplified view.
+
+[Before and after](../../screenshots/fifth/bath-handoff.png) at 41.98 seconds. Use GOOSE_SHOT=15 GOOSE_FILM=1 GOOSE_CUE=41980 GOOSE_WIDTH=1920 GOOSE_RT=3 GOOSE_QUALITY=3 GOOSE_FRAMES=120 GOOSE_FIXED=1 GOOSE_AUDIO=null GOOSE_SKY_MS=11900. [125 checks](../../results/fifth/arrival-tests.log) cover progress reset, the pre-control state, ordinary completion, both skip paths and exploration checkpoints.
+
+Repeat the preceding parallel fabric protocol with GOOSE_PARALLEL_FABRIC=1 and GOOSE_STAGE_ARRIVAL=0 or 1. Pair A uses 2,491 measured frames through the first gameplay frame. B uses 2,551 frames including one more second. The transition columns report individual host intervals for sample 2,398 and sample 2,491. Benchmark mode suppresses checkpoint disk writes. Runs used Xvfb on RTX 4070, native 3840 × 2160 Ultra Path X3.
+
+| Run in order | Cut ms | Control handoff ms | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [A previous](../../results/fifth/arrivalRun0.log) | — |19.471|79.91|61.16|56.60|15.985|19.471|2|11.840|59.19|99.03|725.42|1148.22|
+| [A staged](../../results/fifth/arrivalRun1.log) |14.327|14.689|80.41|62.03|60.10|15.815|16.711|1|11.765|61.21|98.84|726.89|1148.22|
+| [B staged](../../results/fifth/arrivalBack1.log) |17.001|17.106|79.97|61.28|57.80|15.885|17.762|5|11.730|67.33|98.67|725.33|1148.22|
+| [B previous](../../results/fifth/arrivalBack0.log) | — |19.864|80.25|62.06|56.49|15.585|19.864|1|11.802|65.64|99.00|727.17|1148.22|
+
+Both handoff intervals improved. Pair B still exceeded 16.67 ms during staging and handoff, and had more misses overall. All four runs reached peaceful exploration with 100 HP, nine cues and no dropped audio frames. [PCM recordings](../../results/fifth/arrival-hashes.log) matched within each pair. The first gameplay captures differed in 99 bytes (96.95 dB luma PSNR). One second later the captures were byte-identical.

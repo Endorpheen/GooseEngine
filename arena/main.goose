@@ -21,6 +21,7 @@ fn memoryReport(){
     }
 }
 fn main(){
+    stageArrival=option("GOOSE_STAGE_ARRIVAL\0",1)!=0;
     pinnedDrapes=option("GOOSE_PINNED_DRAPES\0",1)!=0;
     parallelFabric=option("GOOSE_PARALLEL_FABRIC\0",1)!=0;
     dockPanels=option("GOOSE_DOCK_PANELS\0",1)!=0;
@@ -168,6 +169,7 @@ fn main(){
         while tick<previewSteps{updateWeather(ambient);herdStep(0.008);visitorTick(0.008);waterTick(0.008,eyeX,eyeZ,feet);ambient+=0.008;tick+=1;}
     }
     while running {
+        let previousFilm=film;let prepared=arrivalReady;
         let clock=now();
         mark(0);
         var delta=minf(0.08,clock-prev);prev=clock;
@@ -213,10 +215,18 @@ fn main(){
         if volumeProbe>0{eyeX=0.0;eyeY=120.0;eyeZ=0.0;yaw=0.0;pitch=0.0;}
         if motionAA{eyeX= -0.125*(n as f64)*4.0/(1.48*(height as f64));}
         camera();
-        if volumeProbe>0{volumeWall(volumeProbe);}else if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);ringWorld(ambient);drawPortals(ambient);forestWorld(ambient);if !emptyBath{drawVisitors();}drawOracles(ambient);drawSparks();movingEnd=countV;outdoorSky();detonation(ambient);if inspectPass!=10{interface(ambient);}}
+        if volumeProbe>0{volumeWall(volumeProbe);}
+        else if film!=0 && !arrivalReady{storyWorld();subtitles();}
+        else{
+            var viewTime=ambient;if arrivalReady && filmPreview{viewTime=filmTime;}
+            updateEmitter();effects(viewTime);gardenWorld(viewTime);ringWorld(viewTime);drawPortals(viewTime);forestWorld(viewTime);
+            if !emptyBath{drawVisitors();}
+            drawOracles(viewTime);drawSparks();movingEnd=countV;outdoorSky();detonation(viewTime);
+            if arrivalReady{weapon(viewTime);subtitles();}else if inspectPass!=10{interface(viewTime);}
+        }
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
         if shot==23 && option("GOOSE_VOLUME_CHECK\0",0)==9{flame(53.8,0.04,1.67,0.58,2.1,0.17);}
-        waterMesh(ambient);if film==0{runoffMesh(ambient);droplets();}flushFire();if volumeProbe>0{volumeSample(volumeProbe);}gasEnd=countV;beamVolumes();beamEnd=countV;if film==0 && eyeZ>60.0{snowVolume(ambient);downpour(ambient);}joinGeometry();mark(4);draw();mark(5);
+        waterMesh(ambient);if film==0 || arrivalReady{runoffMesh(ambient);droplets();}flushFire();if volumeProbe>0{volumeSample(volumeProbe);}gasEnd=countV;beamVolumes();beamEnd=countV;if film==0 && eyeZ>60.0{snowVolume(ambient);downpour(ambient);}joinGeometry();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
         if n==1 || clock-last>=0.5 {
             fpsValue=((interval as f64)/(clock-last)) as i64;frameTenths=((clock-last)*10000.0/(interval as f64)) as i64;
@@ -261,6 +271,12 @@ fn main(){
         if n==30{drainFrames();start=now();if profiling{startTimer();start=lastStamp;}}
         if profiling && n>30{
             let before=lastStamp;tickTimer();
+            if previousFilm==1 && (film==0 || (!prepared && arrivalReady)){
+                logNum("Opening transition sample %ld\0",timedFrames);logNum(" film %ld\0",film);
+                logNum(" interval us %ld\0",((lastStamp-before)*1000000.0) as i64);
+                logNum(" simulation us %ld\0",(latest[1]*1000000.0) as i64);
+                logNum(" geometry us %ld\n\0",((latest[3]+latest[4])*1000000.0) as i64);
+            }
             if reentryMode!=0{
                 let offset=n-1-crossingFrame;
                 if crossingFrame<0{restoredIntervals[0]=restoredIntervals[1];restoredIntervals[1]=lastStamp-before;}

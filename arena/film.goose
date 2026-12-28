@@ -11,7 +11,9 @@ var filmFixed:bool=false;var filmFrame:i64=0;
 fn easeTime(a:f64,b:f64,t:f64)->f64{
     let f=clamp((t-a)/(b-a),0.0,1.0);return f*f*(3.0-2.0*f);
 }
+var stageArrival:bool=true;var arrivalReady:bool=false;
 fn beginFilm(kind:i64){
+    arrivalReady=false;
     sparkTime= -1.0;
     silenceVoice();
     releaseMouse();active=false;film=kind;filmFrame=0;page=8;filmTime=0.0;filmStart=now();cueTime= -0.01;
@@ -22,7 +24,9 @@ fn finishFilm(){
     silenceVoice();
     let kind=film;film=0;curtain=0.0;nightmare=0.0;sceneBend=0.0;
     logNum("Story elapsed ms %ld\n\0",(filmTime*1000.0) as i64);
-    if kind==1{startGame(false);}
+    if kind==1{
+        if arrivalReady{arrivalReady=false;activateRun();}else{startGame(false);}
+    }
     else if kind==2{showPage(7);}else{showPage(6);}
 }
 fn outcome(victory:bool){
@@ -68,7 +72,10 @@ fn filmCamera(){
         if film==2{curtain=maxf(curtain,easeTime(3.21,4.0,t));}
         else {nightmare=easeTime(0.0,9.0,t);eyeY-=nightmare*0.86;curtain=maxf(curtain,easeTime(11.35,13.0,t));}
     }
-    if arrivalShot(){arrivalView();}
+    if arrivalShot(){
+        if stageArrival && !arrivalReady && !bossOnly{prepareNewRun();arrivalReady=true;}
+        arrivalView();
+    }
     if film==1{
         cue(1.0,9,0.42);cue(5.8,22,0.89);cue(8.7,22,0.96);cue(11.5,15,0.71);
         cue(13.4,22,1.36);cue(15.1,15,1.23);cue(16.0,12,1.35);cue(17.46,2,1.8);

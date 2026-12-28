@@ -86,7 +86,7 @@ fn sealMesh(k:i64,t:f64){
     }
 }
 fn drawOracles(t:f64){
-    if !exploring(){return;}
+    if !exploring() && !arrivalReady{return;}
     let old=surfaceMode;surfaceMode=0.0;portalCPU=true;
     var q:i64=0;while q<7{
         var k:i64=0;while k<=5{

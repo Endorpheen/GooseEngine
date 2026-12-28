@@ -4,11 +4,19 @@ fn testStory(){
     filmTime=3.0;filmCamera();if eyeY<24.0 || nightmare!=0.0{finish(123);}
     filmTime=14.0;filmCamera();if nightmare<0.5{finish(124);}
     filmTime=23.0;filmCamera();if eyeY>12.0{finish(125);}
+    health=19;armor=71;items=3;questStages[0]=3;
+    filmTime=40.45;filmCamera();
+    if !arrivalReady || active || page!=8 || film!=1 || exploring() || bossLive || waveNo!=0{finish(126);}
+    if health!=100 || armor!=0 || items!=0 || questStages[..][0]!=0 || matchTime!=0.0{finish(126);}
+    filmTime=41.98;filmCamera();if !arrivalReady || active || matchTime!=0.0 || spawned!=0{finish(126);}
     filmTime=42.01;filmCamera();if page!=0 || !active || film!=0 || bossLive{finish(126);}
     beginFilm(2);filmTime=9.0;filmCamera();if eyeY<24.0{finish(127);}
     keyAction(9);if page!=7 || film!=0{finish(128);}
     beginFilm(3);filmTime=12.0;filmCamera();if eyeY>2.0{finish(129);}
     keyAction(65);if page!=6 || film!=0{finish(130);}
+    beginFilm(1);filmTime=41.0;filmCamera();keyAction(9);
+    if arrivalReady || !exploring() || page!=0 || film!=0 || matchTime!=0.0{finish(131);}
+    puts(cs("PASS staging resets the run before visibility, holds input and supports late skip\0"));
     beginFilm(1);keyAction(36);if page!=0 || film!=0 || !active{finish(131);}
     filmPreview=false;
     if !exploring() || eyeX<46.0 || insideFinal(eyeX,eyeZ){finish(195);}

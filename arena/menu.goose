@@ -68,14 +68,17 @@ fn saveGame(){
     let f=fopen(gamePath,cs("wb\0"));
     if f!=0 {canResume=fwrite(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,147,f)==147;fclose(f);}
 }
+fn prepareNewRun(){
+    clearProgress();
+    var i:i64=0;while i<64 {actors[i].life=0.0;i+=1;}
+    resetBoss();clearFlock();resetUtilities();resetArsenal();resetVisitors();resetHydrology();herdReady=false;groundShock=0.0;
+    hits=0;health=100;ammo=36;bossHP=60;matchTime=0.0;damage=0.0;reloadTime=0.0;
+    vy=0.0;feet=0.0;eyeX=0.0;eyeY=1.72;eyeZ= -6.4;pitch=0.05;yaw=0.0;cooldown=0.0;
+    if !bossOnly{waveNo=0;arrivalView();}
+}
 fn startGame(resume:bool){
     if !resume || !active{
-        clearProgress();
-        var i:i64=0;while i<64 {actors[i].life=0.0;i+=1;}
-        resetBoss();clearFlock();resetUtilities();resetArsenal();resetVisitors();resetHydrology();herdReady=false;groundShock=0.0;
-        hits=0;health=100;ammo=36;bossHP=60;matchTime=0.0;damage=0.0;reloadTime=0.0;
-        vy=0.0;feet=0.0;eyeX=0.0;eyeY=1.72;eyeZ= -6.4;pitch=0.05;yaw=0.0;cooldown=0.0;
-        if !bossOnly{waveNo=0;arrivalView();}
+        prepareNewRun();
         if resume && canResume{
             bossLive=true;
             eyeX=checkpoint[0];feet=checkpoint[1];eyeZ=checkpoint[2];yaw=checkpoint[3];pitch=checkpoint[4];eyeY=feet+1.72;
@@ -97,6 +100,9 @@ fn startGame(resume:bool){
             }else if wall(eyeX,feet+0.29,eyeZ,0.28,1.55){eyeX=0.0;eyeZ= -6.4;feet=0.0;eyeY=1.72;}
         }
     }
+    activateRun();
+}
+fn activateRun(){
     active=true;page=0;releaseMouse();grab();saveGame();
 }
 fn showPage(p:i64){
