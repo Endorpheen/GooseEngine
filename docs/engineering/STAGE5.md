@@ -155,3 +155,28 @@ Use the [fixed cinematic protocol](../game/VOICE.md) on the RTX 4070. Each run r
 | [Opening, CPU control](../../results/fifth/warpOff-1.log) |71.43|50.43|48.26|19.115|20.833|579|61.77|87.83|1162.47|
 
 In the same executable the opening's CPU geometry stage fell from 6.997 to 4.502 ms while GPU command time rose from 11.078 to 11.322 ms. Both paths drew 468,723 vertices at the end of warmup. [PCM hashes](../../results/fifth/warp-audio.log) matched the previous interior build across all sequences. These are individual Xvfb runs. The opening met the frame budget on this run. Captivity and the interactive workload still require work.
+
+## Feather geometry and directional response
+
+The [vane generator](../../arena/goose.goose) uses a curved shaft with asymmetric edges. The last edge pair stops 0.36 of a segment short of the tip. Previously both edges collapsed onto the last shaft vertex and one triangle on each side had zero area. Longitudinal UV coordinates follow the inset so wing skin weights track that offset. Camber scales with width and length, and the two sides now agree on shaft color. The crest explicitly selects the feather material. The wing batch still occupies 21,888 vertices. Both boss captures reported 784,194 total skin bind vertices.
+
+The [fragment shader](../../engine/light.goose) recovers a longitudinal direction from the deformed position and transverse UV derivatives. It tapers and filters the shaft, varies the spacing and sweep of the barbs, and uses the fiber response for a directional sheen. The old additive line down the shaft is gone. A tighter material test keeps the leaf tag out of feather emission. Barbs are still a surface pattern. Close views retain visible layers and angular outlines.
+
+These comparisons show ad9dd13 on the left. Set GOOSE_WIDTH=1920, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_QUALITY=3 and GOOSE_RT=3.
+
+- [Wings](../../screenshots/fifth/warden-wings.png) and [throat](../../screenshots/fifth/warden-feathers.png) use shot 3. The throat crop is 450 × 555 at (711, 220).
+- [Pelicans](../../screenshots/fifth/pelican-feathers.png) use shot 9, cropped to 540 × 330 at (721, 350).
+- [Captivity](../../screenshots/fifth/captivity-wings.png) uses shot 15, GOOSE_FILM=3 and GOOSE_CUE=1700 and 4050.
+
+[80 checks](../../results/fifth/plumeLight-tests.log) include five profiles with area, shaft continuity, tip and count assertions. [Hashes](../../results/fifth/quills-hashes.log) matched between GOOSE_THREADS=1 and 7 for shots 3 and 9 with GOOSE_SKIN=0. The fixed-step defeat soundtrack matched across versions, with three narrated cues and zero dropped audio frames.
+
+Native 3840 × 2160 Ultra Path X3 on RTX 4070, fixed step, GOOSE_CAPTURE_LAST=1. The 751-frame defeat sequence used GOOSE_FILM=3 and GOOSE_THREADS=7, baseline first. The 1,657-frame combat replay used GOOSE_REPLAY=1 and GOOSE_GPU_WINDOWS=1, revised build first.
+
+| Run | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | CPU % | GPU % | GPU command ms | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Defeat before](../../results/fifth/quills0-3.log) |68.54|58.56|57.98|16.895|17.246|15|14.74|99|13.816|771.48|1162.47|
+| [Defeat after](../../results/fifth/quills1-3.log) |68.54|57.95|57.45|16.955|17.406|18|14.23|99|13.804|762.12|1162.47|
+| [Combat before](../../results/fifth/quillsFight0.log) |59.95|48.79|47.43|20.125|21.135|859|36.45|99.45|16.010|724.41|1162.47|
+| [Combat after](../../results/fifth/quillsFight1.log) |59.37|49.21|47.73|19.985|21.117|917|35.09|99.42|16.090|724.34|1162.47|
+
+Both replays killed 12 pelicans and defeated the Warden. The revised combat run missed 58 more frame deadlines and averaged 0.58 FPS less. These are single runs. Neither demonstrates sustained 60 FPS.

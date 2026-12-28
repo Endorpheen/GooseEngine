@@ -120,13 +120,24 @@ fn shade()->i64{
     let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
     let veins=leafTissue(texU,texV);
     let featherU=ext(4,texU);
-    let shaft=falloff(scale(sq(featherU),710.0));
-    let featherArc=plus(scale(texV,287.0),plus(scale(featherU,23.0),scale(sq(featherU),16.7)));
+    let feather=above(inv(scale(ext(4,subf(mode,lit(1.0))),64.0)),0.5);
+    let featherMask=branchValue(lit(1.0),lit(0.0),feather);
+    // UV isolines rotate with the deformed vane. Differentiate before
+    // helper lanes exit, including when a quad crosses the shaft.
+    let along=diff3(times3(dy,deriv(texU,207)),times3(dx,deriv(texU,208)));
+    let shaftDir=norm(times3(along,lit(100000.0)));
+    let footprint=plus(ext(4,deriv(texU,207)),ext(4,deriv(texU,208)));
+    let radius=plus(lit(0.012),scale(inv(sat(texV)),0.039));
+    let width=plus(radius,scale(footprint,0.44));
+    let shaft=mulf(divf(radius,width),falloff(sq(divf(featherU,width))));
+    let sweep=plus(scale(featherU,32.0),plus(scale(texU,4.7),scale(sq(featherU),12.8)));
+    let arc=subf(mulf(texV,plus(lit(369.0),scale(amount,379.0))),sweep);
+    let featherArc=plus(arc,scale(ext(13,plus(scale(arc,0.237),scale(texU,1.87))),1.48));
     let bandwidth=plus(ext(4,deriv(featherArc,207)),ext(4,deriv(featherArc,208)));
     let featherFilter=inv(sat(scale(subf(bandwidth,lit(1.03)),0.43)));
     let barbs=mulf(featherFilter,ext(13,featherArc));
     let down=mulf(inv(sat(scale(bandwidth,0.083))),ext(13,scale(featherArc,0.247)));
-    let plume=plus(plus(plus(lit(0.91),scale(barbs,0.22)),scale(shaft,0.47)),scale(down,0.135));
+    let plume=plus(plus(plus(lit(0.96),scale(barbs,0.152)),scale(shaft,0.18)),scale(down,0.083));
     let baseTex=plus(subf(lit(0.74),scale(mulf(mulf(pits,metal),detailFade),0.122)),mulf(amount,scale(subf(pattern,lit(0.5)),2.75)));
     let wood=above(inv(scale(ext(4,subf(mode,lit(0.17))),15.0)),0.5);
     let cloth=above(inv(scale(ext(4,subf(mode,lit(0.34))),15.0)),0.5);
@@ -135,7 +146,8 @@ fn shade()->i64{
     let weave=plus(lit(0.87),scale(mulf(ext(13,scale(x,438.0)),ext(13,scale(plus(y,z),397.0))),0.074));
     let ordinary=branchValue(mulf(ring,baseTex),branchValue(weave,branchValue(plume,baseTex,above(mode,0.5)),cloth),wood);
     let tile=above(inv(scale(ext(4,subf(mode,lit(0.46))),41.0)),0.5);
-    let roughSurface=branchValue(plus(lit(0.135),scale(wear,0.12)),roughDry,tile);
+    let vaneRough=subf(plus(lit(0.76),scale(down,0.042)),scale(shaft,0.18));
+    let roughSurface=branchValue(plus(lit(0.135),scale(wear,0.12)),branchValue(vaneRough,roughDry,feather),tile);
     let dryRough=branchValue(lit(0.102),branchValue(plus(lit(0.54),scale(scales,-0.23)),roughSurface,scutes),wetFilm);
     var moisture=lit(0.0);if shadowed(){moisture=component(lightRow(43),2);}
     let wetRough=ext2(40,lit(0.12),subf(dryRough,scale(moisture,0.19)));
@@ -203,7 +215,8 @@ fn shade()->i64{
     let transmitted=above(scale(mode,-1.0),2.5);
     let reflectedEnergy=plus(lit(0.042),scale(ext2(26,inv(nv),lit(5.0)),0.958));
     let phase=scale(t,0.33);
-    let featherMask=sat(inv(scale(ext(4,subf(mode,lit(1.0))),4.0)));
+    let axialSheen=coatSheen(shaftDir,view,sun,nv);
+    let vaneSheen=mulf(featherMask,mulf(shadow,mulf(axialSheen,plus(lit(0.74),scale(barbs,0.24)))));
     let tipHeat=sat(scale(subf(plus(mulf(texV,plus(lit(0.37),scale(amount,4.14))),scale(barbs,0.027)),lit(0.723)),3.48));
     let incandescence=mulf(mulf(sq(tipHeat),featherMask),sat(scale(subf(component(21,0),lit(0.064)),4.9)));
     let turbulence=field(plus(scale(x,2.3),phase),plus(scale(z,2.3),scale(tex,1.9)));
@@ -256,10 +269,10 @@ fn shade()->i64{
         let skyFill=scale(plus(lit(0.78),scale(normal.y,0.22)),0.24*cold);
         let ambient=plus(skyFill,scale(mulf(keyDiffuse,mulf(key,shadow)),1.54*cold));
         let rim=scale(mulf(sq(inv(nv)),sat(scale(y,0.63))),0.13*cold);
-        let sheen=mulf(mulf(featherMask,sq(inv(nv))),scale(plus(lit(0.48),shaft),fire*0.68));
+        let sheen=scale(vaneSheen,0.46+fire*0.61);
         var lighting=plus(plus(mulf(base,plus(bounce,ambient)),directLight),plus(rim,sheen));
         let keyReflection=mulf(keySpec,mulf(key,keyFresnel));
-        lighting=plus(lighting,scale(mulf(shadow,keyReflection),cold*1.72));
+        lighting=plus(lighting,scale(mulf(shadow,branchValue(scale(keyReflection,0.23),keyReflection,feather)),cold*1.72));
         if probeGI{var gi=indirect.x;if i==1{gi=indirect.y;}if i==2{gi=indirect.z;}lighting=plus(lighting,mulf(base,gi));}
         if rayMode>=2{
             var radiance=indirect.x;if i==1{radiance=indirect.y;}if i==2{radiance=indirect.z;}
@@ -311,7 +324,7 @@ fn shade()->i64{
         lighting=plus(lighting,scale(inlay,0.32+0.93*fire+1.53*ice));
         let crustLight=plus(scale(mulf(frozen,plus(lit(0.091),scale(fissure,0.35))),cold),scale(keyReflection,cold*2.7));
         lighting=blend(lighting,plus(scale(lighting,0.43),crustLight),wetAmount);
-        let featherLight=plus(scale(incandescence,fire*2.88),scale(mulf(featherMask,sq(shaft)),cold*0.107));
+        let featherLight=scale(incandescence,fire*2.88);
         lighting=plus(lighting,featherLight);
         let litColor=branchValue(mulf(scale(sq(src),2.5),blend(lit(1.0),patina,stencilMask)),lighting,hot);
         let lavaColor=scale(molten,fire);
