@@ -323,6 +323,7 @@ fn prepareScene(){
 var data:f32[49152];
 var countV:i64=0;
 fn draw(){
+    prepareCameraMask();
     awaitDraw();
     waitStart();if !acquire(){return;}waitEnd(8);
     if overlap {

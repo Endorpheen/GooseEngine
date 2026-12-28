@@ -348,6 +348,7 @@ fn testSlotReuse(){
     puts(cs("PASS pose slot isolation, missed submission, motion, offset, mesh and terrain rejection\0"));
 }
 fn testPoseBounds(){
+    testTightPlanes();
     let saveX=eyeX;let saveY=eyeY;let saveZ=eyeZ;
     eyeX=0.0;eyeY=0.0;eyeZ=0.0;
     viewAxes[0]=joint(1.0,0.0,0.0);viewAxes[1]=joint(0.0,1.0,0.0);viewAxes[3]=joint(0.0,0.0,1.0);
@@ -1311,4 +1312,33 @@ fn testSceneCopies(){
     if appendSceneRange(0,sceneVertices-3,sceneVertices)!=1 || read64(copyRegion+16)!=144{finish(244);}
     clearRecord(copyRegion,256);copyRegion=old;cursor=prior;
     puts(cs("PASS grouped scene copy offsets, empty spans, final vertex and transfer record bounds\0"));
+}
+
+fn testTightPlanes(){
+    let old=tightPlanes;let x=eyeX;let y=eyeY;let z=eyeZ;
+    eyeX=0.0;eyeY=0.0;eyeZ=0.0;
+    let c=sqrt(0.5);
+    viewAxes[0]=joint(c,0.0,-c);viewAxes[1]=joint(0.0,1.0,0.0);viewAxes[3]=joint(c,0.0,c);
+    prepareCameraPlanes();
+    let box=PoseBox{center:joint(4.0,0.0,-0.5),extent:joint(1.0,0.1,0.1)};
+    tightPlanes=false;if outsideView(box,false){finish(252);}
+    tightPlanes=true;if !outsideView(box,false){finish(252);}
+    let jobs=jobCount;let clip=clipSkin;jobCount=1;clipSkin=2;
+    posedBoxes[0]=4.0;posedBoxes[1]=0.0;posedBoxes[2]= -0.5;
+    posedBoxes[3]=1.0;posedBoxes[4]=0.1;posedBoxes[5]=0.1;
+    prepareCameraMask();if !cameraHidden[..][0]{finish(252);}
+    posedBoxes[2]=1.0;prepareCameraMask();if cameraHidden[..][0]{finish(252);}
+    clipSkin=clip;jobCount=jobs;
+    if outsideView(PoseBox{center:joint(4.0,0.0,-0.1),extent:box.extent},false){finish(252);}
+    sunAxes[0]=joint(c,c,0.0);sunAxes[1]=joint(-c,c,0.0);sunAxes[2]=joint(0.0,0.0,0.5);
+    sunOffsets[0]= -3.0*c;sunOffsets[1]=3.0*c;sunOffsets[2]=0.5;
+    prepareLightAxes();
+    let corner=PoseBox{center:joint(4.7,0.0,0.0),extent:joint(0.2,0.6,0.1)};
+    tightPlanes=false;if outsideView(corner,true){finish(252);}
+    tightPlanes=true;if !outsideView(corner,true){finish(252);}
+    if outsideView(PoseBox{center:joint(3.2+2.0*c,0.0,0.0),extent:corner.extent},true){finish(252);}
+    if outsideView(PoseBox{center:corner.center,extent:joint(-1.0,0.0,0.0)},true){finish(252);}
+    var i:i64=0;while i<3{sunOffsets[i]=0.0;i+=1;}
+    extraCount=0;tightPlanes=old;eyeX=x;eyeY=y;eyeZ=z;
+    puts(cs("PASS rotated camera cancellation, translated solar corners, touching faces and missing bounds\0"));
 }

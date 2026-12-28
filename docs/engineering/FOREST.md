@@ -564,3 +564,32 @@ Use the preceding replay and blizzard commands with GOOSE_LAMP_WALL=1 throughout
 The indexed run came first except at 32 hares. Final captures were byte-identical in each pair. A wall qualified in every forest frame and no combat frame. Both combat runs finished with 45 HP and the Warden defeated. Combat GPU time changed by only 2 microseconds and the lows declined. The reduced CPU scoring work is reproducible. These single pairs do not establish an overall frame rate gain.
 
 After the paired runs, an empty-index guard and setup reset were added for graphics reinitialization. The [114 checks](../../results/fifth/index-tests.log) cover an empty list after a populated index, 512 full-scan comparisons, tied scores and endpoints. The [final 32-hare repeat](../../results/fifth/indexFinal1.log) reached 46.39 FPS and matched the control BMP. With GOOSE_INDIRECT=0 and GOOSE_FRAMES=60, both the [scan](../../results/fifth/indexEmpty0.log) and [index](../../results/fifth/indexEmpty1.log) recorded zero candidates and produced the same final BMP.
+
+## Camera planes and solar box separation
+
+The [visibility tests](../../engine/skin_visibility.goose) now project a posed bounding box onto each combined camera plane W ± X and W ± Y. The previous sum of two projected radii could overestimate support on oblique views. The [camera](../../engine/mesh.goose) prepares the planes once. The [draw path](../../engine/vulkan.goose) computes the visibility mask after geometry production and before waiting on the preceding submission. The depth and color passes reuse this mask for that frame only.
+
+For each [solar projection](../../engine/sky.goose), the three light-space slabs still reject obvious misses. A box whose center is inside the shadow volume cannot be separated. Remaining cases use three world axes and the nondegenerate cross products of world and light edges. The projection accounts for the Vulkan depth interval from zero to one. The additional axes use a 1 cm guard. Missing bounds remain visible. These tests affect draw submission only. The ray query structures still receive the complete geometry, including off-camera occluders and reflectors.
+
+[138 checks](../../results/fifth/plane-tests.log) include oblique plane cancellation, translated solar corners, touching faces, unavailable bounds and a changed pose on the next mask evaluation. Set GOOSE_TIGHT_PLANES=0 for the previous tests and 1 for the new path.
+
+### Matched views
+
+[15 paired stills](../../results/fifth/plane-images.log) matched byte for byte. The maskCheck file names give GOOSE_RT, GOOSE_SHOT and GOOSE_TIGHT_PLANES. Use GOOSE_WIDTH=1920 GOOSE_FRAMES=120 GOOSE_FIXED=1 GOOSE_AUDIO=null GOOSE_QUALITY=3 GOOSE_DIRECT_VERTICES=0 GOOSE_BATH_TICK=106 GOOSE_SKY_MS=11900 and GOOSE_PASS=10. Shot 48 used all five modes. Path X3 also covered shots 3, 9, 15, 26, 34, 44, 47, 49, 51 and 53. Shot 15 used GOOSE_FILM=1 and GOOSE_CUE=14300. For shots 48 and 53 use GOOSE_BATCH_SKIN=3. For shot 48 enable GOOSE_GROUND_AUDIT=1 with season 30000 and tick 292. For shot 53 use GOOSE_ARMOR_AUDIT=1 and tick 35.
+
+### Native 4K measurements
+
+Use the [32-hare storm protocol](#opaque-walls-and-point-light-visibility) and the [combat replay](STAGE5.md#gpu-time-by-deadline-and-blas-operation) with automatic refit, GOOSE_GPU_PREP=1 and GOOSE_GPU_EFFECTS=1. All runs used RTX 4070, native 3840 × 2160 Ultra Path X3 and Xvfb. Timing excludes 30 warmup frames. Vertex counts include warmup and repeated passes. The switch is GOOSE_TIGHT_PLANES.
+
+| Run | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Host misses | GPU command ms | CPU % | GPU % | RSS KiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Snow 0](../../results/fifth/maskSnow0.log) |49.19|39.81|39.42|24.945|25.364|419|18.798|54.96|99.12|1016224|1508.85|
+| [Snow 1](../../results/fifth/maskSnow1.log) |49.24|39.58|38.89|24.645|25.711|419|18.832|55.08|99.00|1015208|1508.85|
+| [Snow 1 repeat](../../results/fifth/maskSnow1b.log) |49.17|39.76|39.12|24.735|25.560|419|18.862|55.43|99.00|1014760|1508.85|
+| [Snow 0 repeat](../../results/fifth/maskSnow0b.log) |48.82|38.93|37.92|25.115|26.365|420|18.874|55.14|99.24|1017204|1508.85|
+| [Combat 1](../../results/fifth/maskFight1.log) |59.24|48.90|47.87|20.075|20.907|921|16.252|36.05|99.00|741204|1148.22|
+| [Combat 0](../../results/fifth/maskFight0.log) |59.48|49.44|48.38|19.955|20.919|902|16.244|35.98|99.00|741084|1148.22|
+
+Each snow pair avoided 109,437,990 additional vertex submissions in camera passes, 4,013,568 in dynamic solar passes and 691,200 in static solar passes. The four final frames matched byte for byte with 32 hares and 31 landings each. P99 decreased in both pairs, while the direction of the 1% low change varied. Combat avoided 7,349,964 additional camera vertex submissions but ran 0.24 FPS slower in this pair. Both combat endpoints matched with 12 kills, zero Warden HP and 45 player HP. These results establish a reduction in submitted geometry, without a consistent frame rate gain.
+
+An initial version repeated the camera test in both passes and checked additional axes for boxes centered inside the shadow volume. It averaged 48.11 FPS against 49.33 FPS in a single snow pair and was replaced before the reported runs.

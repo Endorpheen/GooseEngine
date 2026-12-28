@@ -39,6 +39,7 @@ fn camera(){
     rowAt(1,s*u*scale,-v*scale,c*u*scale,0.0);
     rowAt(2,s*v,u,c*v,-0.055);
     rowAt(3,s*v,u,c*v,0.0);
+    if tightPlanes{prepareCameraPlanes();}
 }
 var buffered:i64=0;
 var staticCount:i64=0;

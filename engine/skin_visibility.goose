@@ -92,17 +92,21 @@ fn projectedRadius(axis:Joint,extent:Joint)->f64{
 fn outsideView(box:PoseBox,solar:bool)->bool{
     if box.extent.x<0.0{return false;}
     if solar{
+        var containsCenter=true;
         var i:i64=0;while i<3{
             let axis=sunAxes[..][i];let c=jdot(axis,box.center)+sunOffsets[..][i];
+            if c>1.0 || c< -1.0 || (i==2 && c<0.0){containsCenter=false;}
             let r=projectedRadius(axis,box.extent)+0.0001;
             if c>1.0+r || (i==2 && c< -r) || c< -1.0-r{return true;}
             i+=1;
         }
+        if tightPlanes && !containsCenter{return separatedCaster(box);}
         return false;
     }
     let relative=joint(box.center.x-eyeX,box.center.y-eyeY,box.center.z-eyeZ);
     let forward=viewAxes[..][3];let far=jdot(forward,relative)+projectedRadius(forward,box.extent)+0.001;
     if far<0.0{return true;}
+    if tightPlanes{return outsideCameraSides(relative,box.extent);}
     var i:i64=0;while i<2{
         let axis=viewAxes[..][i];
         if absf(jdot(axis,relative))>far+projectedRadius(axis,box.extent){return true;}
@@ -132,7 +136,11 @@ fn drawPosed(first:i64,end:i64,solar:bool,materials:bool){
                 start=cursorV;current=full;vkCmdBindPipeline(commands,0,full);
             }
             cursorV=job.output+job.count;
-            if clip && hiddenJob(i-1,solar){
+            var hidden=false;
+            if clip{
+                if tightPlanes && !solar{hidden=cameraHidden[..][i-1];}else{hidden=hiddenJob(i-1,solar);}
+            }
+            if hidden{
                 if job.output>start{vkCmdDraw(commands,job.output-start,1,start,0);}
                 start=cursorV;
                 if solar{shadowSkipped+=job.count;}else{cameraSkipped+=job.count;}
@@ -153,4 +161,70 @@ fn drawPosed(first:i64,end:i64,solar:bool,materials:bool){
         start=cursorV;vkCmdBindPipeline(commands,0,full);
     }
     if limit>start{vkCmdDraw(commands,limit-start,1,start,0);}
+}
+
+// In homogeneous clip space the side planes are W +/- X and W +/- Y.
+// Project each box onto the combined plane, keeping cancellation between axes.
+var tightPlanes:bool=false;
+var cameraPlanes:Joint[4];
+fn prepareCameraPlanes(){
+    var i:i64=0;while i<2{
+        let forward=viewAxes[..][3];let row=viewAxes[..][i];
+        cameraPlanes[2*i]=offsetJoint(forward,row,1.0);
+        cameraPlanes[2*i+1]=offsetJoint(forward,row,-1.0);
+        i+=1;
+    }
+}
+fn outsideCameraSides(relative:Joint,extent:Joint)->bool{
+    var i:i64=0;while i<4{
+        let plane=cameraPlanes[..][i];
+        if jdot(plane,relative)+projectedRadius(plane,extent)< -0.001{return true;}
+        i+=1;
+    }
+    return false;
+}
+
+// The existing three light-space slabs test the faces of the shadow volume.
+// Complete the box separation test with world axes and edge cross products.
+// The light transform is orthogonal with X,Y in [-1,1] and Z in [0,1].
+var lightCenter:Joint;var extraAxes:Joint[12];var extraRadii:f64[12];var extraCount:i64=0;
+fn prepareLightAxes(){
+    extraCount=0;lightCenter=joint(0.0,0.0,0.0);
+    var edges:Joint[3];var i:i64=0;
+    while i<3{
+        let row=sunAxes[..][i];let norm2=jdot(row,row);if norm2<0.000000000001{return;}
+        let inverse=offsetJoint(joint(0.0,0.0,0.0),row,1.0/norm2);
+        var middle=0.0;var half=1.0;if i==2{middle=0.5;half=0.5;}
+        lightCenter=offsetJoint(lightCenter,inverse,middle-sunOffsets[..][i]);
+        edges[i]=offsetJoint(joint(0.0,0.0,0.0),inverse,half);i+=1;
+    }
+    i=0;while i<12{
+        var axis=joint(1.0,0.0,0.0);
+        if i%3==1{axis=joint(0.0,1.0,0.0);}if i%3==2{axis=joint(0.0,0.0,1.0);}
+        if i>=3{axis=jcross(axis,edges[i/3-1]);}
+        i+=1;if jdot(axis,axis)<0.00000001{continue;}
+        axis=unitJoint(axis);
+        extraAxes[extraCount]=axis;
+        extraRadii[extraCount]=absf(jdot(axis,edges[0]))+absf(jdot(axis,edges[1]))+absf(jdot(axis,edges[2]))+0.01;
+        extraCount+=1;
+    }
+}
+fn separatedCaster(box:PoseBox)->bool{
+    let relative=vectorTo(lightCenter,box.center);
+    var i:i64=0;while i<extraCount{
+        let axis=extraAxes[..][i];
+        if absf(jdot(axis,relative))>extraRadii[..][i]+projectedRadius(axis,box.extent){return true;}
+        i+=1;
+    }
+    return false;
+}
+
+// Both opaque passes consume the same camera and the same completed pose
+// bounds. Compute this mask before waiting for the preceding GPU submission.
+var cameraHidden:bool[768];
+fn prepareCameraMask(){
+    if !tightPlanes || (clipSkin&2)==0{return;}
+    var i:i64=0;while i<jobCount{
+        cameraHidden[i]=hiddenJob(i,false);i+=1;
+    }
 }

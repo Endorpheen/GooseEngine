@@ -349,6 +349,7 @@ fn prepareSkin(){
     skinReady=false;if !skinSupported{return;}
     skinInput=buffer(sourceBytes,32|1);skinMap=bindResource(read64(skinInput),false);
     warpCache=option("GOOSE_WARP_CACHE\0",1)!=0;
+    tightPlanes=option("GOOSE_TIGHT_PLANES\0",1)!=0;
     clipSkin=option("GOOSE_SKIN_CLIP\0",3);
     clipGround=option("GOOSE_GROUND_CLIP\0",1)!=0;
     bakeBirds();

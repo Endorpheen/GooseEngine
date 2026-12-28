@@ -22,6 +22,7 @@ fn solarProjection(i:i64,t:f64){
     solarRow(1,-s*u/36.0,-s*v/36.0,c/36.0,0.0);
     solarRow(2,-c*u/88.0,-c*v/88.0,-s/88.0,0.5);
     solarRow(3,0.0,0.0,0.0,1.0);
+    if tightPlanes{prepareLightAxes();}
 }
 fn renderSolarMaps()->bool{
     let activeSky=(eyeZ>59.7 || (eyeX>42.0 && eyeZ>13.0)) && !interiorPass;
