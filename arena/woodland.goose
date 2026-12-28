@@ -136,13 +136,21 @@ fn meadowPatch(){
         let f=i as f64;let a=f*2.399963;let x=4.0*noise(f,12.0)-2.0;let z=4.0*noise(f,8.0)-2.0;
         let h=0.11+0.29*noise(z,x);
         bindPair(0,1,4);surfaceMode=0.81;
-        var j:i64=0;while j<9{
+        var j:i64=0;while j<13{
             let u=a+2.4*(j as f64);let c=cos(u);let s=sin(u);
-            let d=0.033+noise(u,x)*0.103;let w=0.007+0.009*noise(x,u);
+            let d=0.033+noise(u,x)*0.103;let w=0.005+0.008*noise(x,u);
             let length=h*(0.47+noise(z,u)*0.53);
             material(0.307+h*0.32,0.38+0.24*noise(u,z),0.078,0.128);
             let root=joint(x+d*c,-0.018,z+d*s);
             let side=joint(-s*w,0.0,c*w);
+            if j>=9{
+                let foot=joint(x+0.23*cos(a)+d*c,-0.015,z+0.23*sin(a)+d*s);
+                material(0.181+0.17*d,0.315+0.19*noise(f,u),0.087,0.128);
+                point(foot.x+side.x,foot.y,foot.z+side.z,-1.0,0.0,0.43);
+                point(foot.x-side.x,foot.y,foot.z-side.z,1.0,0.0,0.43);
+                point(foot.x+d*c,length*0.65,foot.z+d*s,0.0,1.0,0.91);
+                j+=1;continue;
+            }
             if j<3{
                 grassRibbon(root,side,joint(1.47*d*c,length,1.47*d*s));
             }else{
@@ -154,7 +162,12 @@ fn meadowPatch(){
         }
         surfaceMode=0.0;bindRigid(0);
         material(0.43+0.19*sin(a),0.231+0.11*cos(a),0.077,0.137);
-        leaflet(x,0.026,z,a,0.172,0.047,0.022);
+        let litter=0.108+0.123*noise(a,6.51);
+        leaflet(x-0.18*sin(a),0.021,z+0.18*cos(a),a,litter,litter*0.32,litter*0.11);
+        if i%3==0{
+            material(0.355+0.121*cos(a),0.182,0.054,0.137);
+            leaflet(x-0.24*sin(a),0.034,z+0.24*cos(a),a+1.37,litter*0.77,litter*0.21,0.017);
+        }
         i+=1;
     }
     bindPair(0,1,4);surfaceMode=0.81;i=0;while i<7{
@@ -301,16 +314,21 @@ fn coniferSpray(p:Joint,twig:Joint,a:f64,near:bool,alternate:bool){
             point(q.x+s*0.014,q.y+0.007,q.z-c*0.014,1.0,0.0,0.59);
             point(q.x+shoot.x,q.y+shoot.y,q.z+shoot.z,0.0,1.0,0.82);
             let cross=joint(-s,0.0,c);
+            let axis=unitJoint(shoot);
+            let up=jcross(cross,axis);
             var j:i64=0;while j<12{
                 let u=(j as f64)/12.0;let seed=noise(angle,u);
-                let root=offsetJoint(q,shoot,u);
-                let len=0.11+0.13*seed;
-                let fan=spraySide(j)*len*(1.0-0.62*u);
-                let reach=offsetJoint(offsetJoint(root,shoot,0.27+0.18*seed),cross,fan);
-                let spread=0.009+0.009*seed;
-                point(root.x-s*spread,root.y-spread,root.z+c*spread,-1.0,0.0,0.59);
-                point(root.x+s*spread,root.y+spread,root.z-c*spread,1.0,0.0,0.59);
-                point(reach.x,reach.y+len*(noise(u,a)-0.47),reach.z,0.0,1.0,1.0);
+                let root=offsetJoint(q,shoot,u+0.049*seed);
+                let phi=angle+u*28.79956+0.36*seed;
+                let radial=joint(cross.x*cos(phi),0.0,cross.z*cos(phi));
+                let outward=offsetJoint(radial,up,sin(phi)*0.69);
+                let reach=offsetJoint(root,axis,0.078+0.077*noise(u,a));
+                let end=offsetJoint(reach,outward,(0.086+0.105*seed)*(1.0-0.57*u));
+                let edge=unitJoint(jcross(axis,outward));let spread=0.005+0.005*seed;
+                let left=offsetJoint(root,edge,-spread);let right=offsetJoint(root,edge,spread);
+                point(left.x,left.y,left.z,-1.0,0.0,0.54);
+                point(right.x,right.y,right.z,1.0,0.0,0.54);
+                point(end.x,end.y,end.z,0.0,1.0,0.86+0.21*seed);
                 j+=1;
             }
             i+=1;continue;

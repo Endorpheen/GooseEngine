@@ -331,3 +331,9 @@ The 32-hare blizzard used the 420-interval protocol above. Both runs had 30 cent
 | [After](../../results/fifth/boleNew-32-3.log) |36.72|26.50|26.18|37.305|38.196|25.949|43.53|100|1031.57|1554.29|
 
 Both missed 419 deadlines. A single pair cannot establish a speedup or explain the RSS difference.
+
+## Spiral shoots and understory
+
+Close conifers now place twelve tapered clusters in a rotating frame around each shoot. Their widths and radial spread vary along the stem. [Shot 48 before and after](../../screenshots/forest/shoots.png) uses the bark settings above, cropped at (900, 184) to 436 × 424. Individual clusters are still triangular. Each meadow patch now adds 316 lower grass blades and 27 fallen leaves. Litter varies in length and position.
+
+The [same 32-hare run](../../results/fifth/shoots-32-3.log) measured 37.69 FPS, 27.74 and 27.34 FPS lows, P99 35.465 ms, worst 36.574 ms, 25.504 ms GPU commands, CPU 43.45%, GPU 100%, RSS 992.58 MiB and VRAM 1554.29 MiB. It missed 419 deadlines. [78 checks passed](../../results/fifth/shoots-tests.log).
