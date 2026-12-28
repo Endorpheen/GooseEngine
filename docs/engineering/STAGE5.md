@@ -584,3 +584,24 @@ Use the 1657-frame native 4K Ultra replay protocol above. Path X3 ran enabled fi
 | [Hybrid on](../../results/fifth/lampBattle-2-1.log) |118.55|73.74|68.35|12.945|14.876|0|7.791|72.85|99.14|760.85|1097.54|
 
 [94 checks](../../results/fifth/clearance-tests.log) and [40 lamp cases](../../results/fifth/lamp-checks.log) passed. Both replay endpoint pairs matched, as did shot 44 in passes 10 and 12 at gate times 0, 496 and 1800 ms at width 1920, fixed 120 frames, quality 3, RT 3, sky 11900 and bath tick 106. In a 190-frame pilot, [flag selection](../../results/fifth/clearPilot-3-1.log) averaged 59.56 FPS versus [58.45 control](../../results/fifth/clearPilot-3-0.log) and [56.43 for a discarded two-branch implementation](../../results/fifth/clearPilot-3-2.log).
+
+## Short reflection segments
+
+The [path generator](../../engine/paths.goose) previously started opaque reflections 14 mm from the receiver and ignored the next 5 mm of travel. A later bounce advanced 12 mm along the new direction before applying the same minimum. Either gap could skip a nearby object. The new origins use the geometric normal and the position-dependent lamp bias. Secondary hits select the side containing the outgoing ray, including rays entering a material. The new minimum is 80 µm. Probe paths and the first liquid segment retain their previous minima. This numerical bias can still miss submillimetre features.
+
+[Mirror tests](../../tests/floor.goose) use a 45-degree plane, a green emitter at X = 300 mm and an optional red emitter. At column 640, row 360 the previous shader missed the emitter at X = 6 mm. [The center crop](../../screenshots/fifth/mirror-contact.png) shows a 52 × 36 pixel region enlarged eightfold, previous on the left. The red strip extends across the center after the fix. Both implementations saw green with no strip and red at 64 mm. [Twelve readings](../../results/fifth/mirror-contacts.log) cover both settings in Hybrid and Path X3.
+
+Run with GOOSE_AUDIO=null, GOOSE_WIDTH=1280, GOOSE_QUALITY=3, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_SHOT=2 and GOOSE_PASS=13. Vary GOOSE_RT between 2 and 3, GOOSE_CONTACT_REFLECTIONS between 0 and 1 (default), and GOOSE_VOLUME_CHECK from 27 to 29. Stages 17 through 21 exercise the existing glass stack checks.
+
+Native 3840 × 2160 Ultra Path X3 replay, 30 warmup and 1,657 measured frames on RTX 4070. Use the combat protocol above with GPU windows enabled. The revised path ran first. The first baseline attempt lost its Xvfb connection and was repeated. Both completed runs killed all 12 pelicans and the Warden with 45 HP remaining.
+
+| Variant | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Previous](../../results/fifth/mirrorFight0.log) |54.65|43.91|42.10|22.235|23.775|1351|14.158|36.79|99.23|725.29|1177.35|
+| [Contact](../../results/fifth/mirrorFight1.log) |54.40|42.14|40.32|23.055|24.838|1283|14.337|36.33|99.12|759.95|1177.35|
+
+The contact correction recovered the missing reflection. In this single pair P99 increased by 0.820 ms and mean HDR and ray time increased by 0.179 ms. Sustained 60 FPS remains unmet.
+
+An earlier experiment normalized only the selected diffuse or glossy direction. It produced matching final BMPs and no measurable speed benefit in one pair. [Original](../../results/fifth/lobeA0.log) 54.50 FPS, [experiment](../../results/fifth/lobeA1.log) 54.43 FPS. The experiment was removed.
+
+[98 checks](../../results/fifth/mirror-tests.log) passed with an 8192 KiB stack, along with ten glass checks in the [GPU readings](../../results/fifth/mirror-contacts.log). [Matched scene previews](../../screenshots/fifth/mirror-scenes.png) show the previous path at left and the revised path at right. Use shots 3, 26 and 48 at width 1920, pass 10, RT 3, sky 11900 ms, bath tick 106 and the fixed settings above. The reduced views show the overall appearance. The controlled near-field test isolates the corrected detail.

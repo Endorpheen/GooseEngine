@@ -1,0 +1,22 @@
+mirror-2-0-27.log:Mirror sample 27 red 0 green 204
+mirror-2-0-28.log:Mirror sample 28 red 0 green 204
+mirror-2-0-29.log:Mirror sample 29 red 229 green 0
+mirror-2-1-27.log:Mirror sample 27 red 0 green 204
+mirror-2-1-28.log:Mirror sample 28 red 229 green 0
+mirror-2-1-29.log:Mirror sample 29 red 229 green 0
+mirror-3-0-27.log:Mirror sample 27 red 0 green 204
+mirror-3-0-28.log:Mirror sample 28 red 0 green 204
+mirror-3-0-29.log:Mirror sample 29 red 229 green 0
+mirror-3-1-27.log:Mirror sample 27 red 0 green 204
+mirror-3-1-28.log:Mirror sample 28 red 229 green 0
+mirror-3-1-29.log:Mirror sample 29 red 229 green 0
+checkMirror-2-17.log:Camera RGB 17 142 0
+checkMirror-2-18.log:Camera RGB 17 132 0
+checkMirror-2-19.log:Camera RGB 17 84 0
+checkMirror-2-20.log:Camera RGB 15 79 0
+checkMirror-2-21.log:Camera RGB 17 0 201
+checkMirror-3-17.log:Camera RGB 17 142 0
+checkMirror-3-18.log:Camera RGB 17 132 0
+checkMirror-3-19.log:Camera RGB 17 84 0
+checkMirror-3-20.log:Camera RGB 15 79 0
+checkMirror-3-21.log:Camera RGB 17 0 201

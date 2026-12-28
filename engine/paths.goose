@@ -99,6 +99,7 @@ fn paneVisibility(origin:Ray,dir:Ray,limit:i64)->Ray{
 }
 const shadowNear:f64=0.00008;
 var contactSegments:bool=true;
+var contactReflections:bool=true;
 const contactScale:f64=0.00000095367431640625;
 fn contactBias(projected:f64)->f64{return 0.00003+contactScale*projected;}
 fn segmentNear()->f64{if contactSegments{return shadowNear;}return 0.005;}
@@ -208,6 +209,7 @@ fn airSegment()->i64{
 recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     let primaryLiquid=liquidPass && (remaining==3 || (remaining==1 && rayMode==2));
     var minimum=0.005;
+    if contactReflections && !primaryLiquid && !compilingProbes{minimum=shadowNear;}
     if runoffPass && waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){minimum=0.00025;}
     let hit=traceFrom(p,d,lit(88.0),false,minimum);
     let end=fresh();let miss=fresh();pathBranch(hit,end,miss);
@@ -256,7 +258,12 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
         let rand=hash2(origin.y,plus(origin.z,scale(seed,0.57)));
         let rough=subf(lit(0.93),scale(tex,1.07));
         let next=surfaceDirection(n,d,rough,mode,xi,rand);
-        let point=sum3(origin,times3(next,lit(0.012)));
+        var step=times3(next,lit(0.012));
+        if contactReflections && !compilingProbes{
+            // Offset toward the outgoing hemisphere, including transmission.
+            step=times3(surfaceOffset(origin,n),ext(6,dp(next,n)));
+        }
+        let point=sum3(origin,step);
         let continuation=bouncePath(point,next,lamp,plus(seed,lit(1.39)),remaining-1);
         continuationLight=product(base,continuation);
         if prune{continuationLight=pathMerge(continuationLight,gray(lit(0.0)),join,absorb);}
@@ -347,7 +354,9 @@ fn transport(position:Ray,n:Ray,geometric:Ray,view:Ray,rough:i64,mode:i64,metal:
     let gn=times3(geometric,ext(6,dp(geometric,view)));
     let correction=times3(gn,scale(ext2(37,lit(0.0),dp(sampled,gn)),2.0));
     let out=chooseRay(glass,sampled,diff3(sampled,correction));
-    let from=sum3(position,times3(chooseRay(glass,out,gn),lit(0.014)));
+    var bias=times3(chooseRay(glass,out,gn),lit(0.014));
+    if contactReflections{bias=chooseRay(glass,bias,surfaceOffset(position,gn));}
+    let from=sum3(position,bias);
     if paneOptics{
         let energy=surfacePaths(position,n,incoming,from,out,glass,eligible,lamp,xi,depth,mode,vault);
         return pathMerge(energy,gray(lit(0.0)),end,miss);

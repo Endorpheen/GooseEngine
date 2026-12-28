@@ -24,6 +24,19 @@ fn markerGeometry(){
 // At stage 2 the centre ray misses the visible portion of the ellipsoid.
 fn volumeWall(stage:i64){
     countV=staticCount;plumeCount=0;setEmitter(0.0,121.0,0.5,0.0);
+    if stage>=27 && stage<=29{
+        // A polished 45 degree plane redirects the center ray toward +X.
+        material(0.84,0.81,0.78,0.66);
+        face(-1.0,119.0,1.0,2.0,0.0,2.0,0.0,2.0,0.0,1.0);
+        luminous(0.0,0.8,0.0);
+        face(0.30,119.5,1.71,0.0,0.0,0.58,0.0,1.0,0.0,1.0);
+        if stage!=27{
+            var x=0.006;if stage==29{x=0.064;}
+            luminous(0.9,0.0,0.0);
+            face(x,119.85,1.88,0.0,0.0,0.24,0.0,0.30,0.0,1.0);
+        }
+        standardSurface();movingEnd=countV;return;
+    }
     if stage>=22 && stage<=26{
         material(0.46,0.42,0.37,0.095);
         face(-5.0,117.0,2.0,10.0,0.0,0.0,0.0,6.0,0.0,1.0);
@@ -222,4 +235,15 @@ fn verifyPaneCamera(stage:i64){
         if absf((raw as f64)-255.0*expected)>1.0{finish(239);}
         channel+=1;
     }
+}
+fn verifyMirrorContact(stage:i64){
+    if rayMode<2 || width!=1280 || height!=720{return;}
+    var row:u32[1280];
+    memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<u32>>(row[0])) as i64,pixelMap+4*360*1280,5120);
+    let rgb=row[..][640] as i64;
+    let r=(rgb>>16)&255;let g=(rgb>>8)&255;
+    logNum("Mirror sample %ld\0",stage);logNum(" red %ld\0",r);logNum(" green %ld\n\0",g);
+    if stage==27 || (stage==28 && !contactReflections){
+        if r>1 || g<202 || g>206{finish(234);}
+    }else if g>1 || r<228 || r>231{finish(235);}
 }

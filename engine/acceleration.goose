@@ -117,6 +117,7 @@ fn rayFeatures(dc:i64,physical:i64,version:i64){
     clearanceMode=false;lampTests=0;clearFrames=0;clearTotal=0.0;
     if contactSegments && opaqueRanges{clearanceMode=option("GOOSE_LAMP_CLEARANCE\0",1)!=0;}
     opaqueSubmissions=0;opaqueTriangles=0;
+    contactReflections=option("GOOSE_CONTACT_REFLECTIONS\0",1)!=0;
     reverseLight=option("GOOSE_REVERSE_LIGHT\0",1)!=0;
     stopDarkPaths=option("GOOSE_ZERO_PATHS\0",1)!=0;
     rayMode=option("GOOSE_RT\0",settings[14]);
