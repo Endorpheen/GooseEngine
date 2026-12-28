@@ -67,6 +67,7 @@ fn main(){
     testPortals();
     testWoodland();
     testLeafGrowth();
+    checkVanes();
     checkStem();
     checkCoat();
     testThaw();
@@ -356,6 +357,35 @@ fn rootPlaneError(root:Joint,vertices:i64)->f64{
         if plane<0.0{furthest=maxf(furthest,-distance);}else{furthest=maxf(furthest,distance);}
     }
     return absf(furthest);
+}
+fn checkVane(span:Joint,w:f64,curl:f64,len:i64){
+    buffered=0;countV=0;
+    quill(0.0,0.0,0.0,span.x,span.y,span.z,w,curl,0.53);
+    if buffered!=len || countV!=len || surfaceMode!=0.0{finish(237);}
+    var i:i64=0;while i<len{
+        let a=coatPos(i);let b=coatPos(i+1);let c=coatPos(i+2);
+        let area=jlength(jcross(vectorTo(a,b),vectorTo(a,c)));
+        if !(area>0.000001){finish(237);}
+        let k=i*12;
+        if data[..][k+11]!=1.0 || data[..][k+9]<0.0 || data[..][k+9]>18.0{finish(237);}
+        if i%12==0{
+            if jlength(vectorTo(a,coatPos(i+6)))>0.000001 || data[..][k+4]!=data[..][k+76]{finish(237);}
+            if i+12<len && jlength(vectorTo(c,coatPos(i+12)))>0.000001{finish(237);}
+        }
+        i+=3;
+    }
+    if jlength(vectorTo(span,coatPos(len-3)))>0.000001{finish(237);}
+}
+fn checkVanes(){
+    let oldCount=countV;let oldBuffer=buffered;let mode=surfaceMode;let scaleUV=density;
+    density=18.0;surfaceMode=0.0;
+    checkVane(joint(-2.51,0.61,0.36),0.168,-1.62,144);
+    checkVane(joint(2.51,2.4,-0.3),0.168,-1.62,144);
+    checkVane(joint(0.022,-0.21,-0.032),0.057,0.032,72);
+    checkVane(joint(0.0,0.14,0.42),0.109,0.091,72);
+    checkVane(joint(0.62,-0.18,0.0),0.111,0.45,72);
+    buffered=oldBuffer;countV=oldCount;surfaceMode=mode;density=scaleUV;
+    puts(cs("PASS feather triangle area, shared shaft, tip placement and vertex budgets\0"));
 }
 fn checkStem(){
     let saved=countV;let oldBuffer=buffered;buffered=0;

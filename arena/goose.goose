@@ -1,32 +1,46 @@
-// Each vane has a convex spine and a curved, split trailing edge.
+// Sweep the edges around the shaft. The last edge pair stops before the
+// shaft tip so the two terminal triangles retain both area and UV span.
+struct VaneRing {shaft:Joint,left:Joint,right:Joint,t:f64,v:f64}
+fn vaneRing(root:Joint,span:Joint,widthQ:f64,curl:f64,phase:f64,arch:f64,i:i64,sections:i64)->VaneRing{
+    let t=(i as f64)/(sections as f64);
+    var v=t;if i==sections{v-=0.36/(sections as f64);}
+    let bow=t*(1.0-t);let edgeBow=v*(1.0-v);
+    let wave=sin(phase+v*5.7);
+    let bulge=sqrt(4.0*bow)*(1.12-0.39*t);
+    let shaft=joint(root.x+t*span.x,root.y+t*span.y+curl*bow,root.z+t*span.z-arch*bow-widthQ*0.127*bulge);
+    let center=joint(root.x+v*span.x,root.y+v*span.y+curl*edgeBow,root.z+v*span.z-arch*edgeBow);
+    let tangent=span.y+curl*(1.0-2.0*v);
+    let axis=unitJoint(joint(-tangent,span.x,0.0));
+    let twist=0.28*(v-0.41)+0.085*wave;
+    let across=joint(axis.x,axis.y,twist);
+    var r=widthQ*sqrt(4.0*edgeBow)*(1.12-0.39*v);
+    if i==0{r=0.14*widthQ;}
+    let split=0.11*maxf(0.0,sin(v*41.7+phase));
+    let left=offsetJoint(center,across,-r*(0.84+0.056*wave-split));
+    let right=offsetJoint(center,across,r*(1.13+0.076*cos(v*9.31-phase)-0.107*maxf(0.0,sin(v*31.7-phase))));
+    return VaneRing{shaft:shaft,left:left,right:right,t:t,v:v};
+}
+fn vanePoint(worker:bool,p:Joint,u:f64,v:f64){
+    let light=0.76+0.22*v-absf(u)*(0.13+0.06*v);
+    batchPoint(worker,p.x,p.y,p.z,u,v,light);
+}
 fn vane(worker:bool,x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,widthQ:f64,curl:f64,heat:f64){
-    let invLen=widthQ/sqrt(dx*dx+dy*dy+0.001);
-    let wx= -dy*invLen;let wy=dx*invLen;
     var sections:i64=6;if curl< -0.3 || absf(dx)>0.88{sections=12;}
     let phase=19.84*heat+widthQ*47.0;
-    var px=x;var py=y;var pz=z;var pw:f64=0.16;var prevLeft:f64=0.16;var prevRight:f64=0.16;
-    var i:i64=1;
-    while i<=sections{
-        let t=(i as f64)/(sections as f64);let start=((i-1) as f64)/(sections as f64);let bow=t*(1.0-t);
-        let qx=x+t*dx;let qy=y+t*dy+curl*bow;let qz=z+t*dz-0.44*bow;
-        let qw=sqrt(maxf(0.0,4.0*bow))*(1.15-t*0.57);
-        let soot=0.42+0.29*heat;
-        batchMaterial(worker,soot,soot*0.81,soot*0.66,0.058+0.126*heat);
-        let leftEdge=qw*(0.78+0.11*sin(t*35.1+phase)-0.25*maxf(0.0,sin(t*51.7+phase)));
-        let rightEdge=qw*(1.16+0.17*cos(t*25.6+phase)-0.31*maxf(0.0,sin(t*48.1-phase)));
-        var side:f64= -1.0;
-        while side<=1.0{
-            var prev=prevLeft;var next=leftEdge;
-            if side>0.0{prev=prevRight;next=rightEdge;}
-            let a=px+side*prev*wx;let b=py+side*prev*wy;
-            let c=qx+side*next*wx;let d=qy+side*next*wy;
-            let fold0=side*widthQ*prev*(start-0.4)*0.61;let fold1=side*widthQ*next*(t-0.4)*0.61;
-            let l=0.99+0.085*side;let edge=0.71+0.077*side;
-            batchPoint(worker,px,py,pz-0.039*pw,0.0,start,l);batchPoint(worker,a,b,pz+fold0,side,start,edge);batchPoint(worker,qx,qy,qz-0.039*qw,0.0,t,l);
-            batchPoint(worker,qx,qy,qz-0.039*qw,0.0,t,l);batchPoint(worker,a,b,pz+fold0,side,start,edge);batchPoint(worker,c,d,qz+fold1,side,t,edge);
+    let root=joint(x,y,z);let span=joint(dx,dy,dz);
+    let arch=minf(0.44,widthQ*1.22+0.19*jlength(span));
+    let soot=0.42+0.29*heat;
+    batchMaterial(worker,soot,soot*0.81,soot*0.66,0.058+0.126*heat);
+    var p=vaneRing(root,span,widthQ,curl,phase,arch,0,sections);
+    var i:i64=1;while i<=sections{
+        let q=vaneRing(root,span,widthQ,curl,phase,arch,i,sections);
+        var side:f64= -1.0;while side<=1.0{
+            var a=p.left;var b=q.left;if side>0.0{a=p.right;b=q.right;}
+            vanePoint(worker,p.shaft,0.0,p.t);vanePoint(worker,a,side,p.v);vanePoint(worker,q.shaft,0.0,q.t);
+            vanePoint(worker,q.shaft,0.0,q.t);vanePoint(worker,a,side,p.v);vanePoint(worker,b,side,q.v);
             side+=2.0;
         }
-        px=qx;py=qy;pz=qz;pw=qw;prevLeft=leftEdge;prevRight=rightEdge;i+=1;
+        p=q;i+=1;
     }
 }
 fn wings(x:f64,y:f64,z:f64,t:f64,worker:bool){
@@ -292,7 +306,9 @@ fn flushFire(){
     plumeCount=0;
 }
 fn quill(x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,widthQ:f64,curl:f64,heat:f64){
+    let saved=surfaceMode;surfaceMode=1.0;
     vane(false,x,y,z,dx,dy,dz,widthQ,curl,heat);
+    surfaceMode=saved;
 }
 var wingY:f64=0.0;var wingTime:f64=0.0;
 export fn featherJob(ctx:c_ptr<void>)->c_ptr<void>{
