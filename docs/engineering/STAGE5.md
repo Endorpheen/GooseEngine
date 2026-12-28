@@ -623,3 +623,18 @@ Use GOOSE_PAGE_DEPTH=0 for the original prepass, 1 to add page coverage with the
 In samples 1–60 of the full runs, depth grew from 0.371 to 0.535 ms while static shading fell from 9.372 to 8.632 ms. In samples 1081–1140, dynamic shading still took 9.467 ms. The full run missed 1,236 deadlines. The short pilot average cannot establish sustained 60 FPS.
 
 [98 tests](../../results/fifth/page-depth-tests.log) passed with an 8192 KiB stack. [BMP hashes](../../results/fifth/page-depth-images.log) match across all three pilot endpoints, both campaign endpoints and 19 paired stills. The still names encode RT mode, shot and page depth. Use width 1920, fixed 120 frames, quality 3, pass 10, sky 11900 ms and bath tick 106. RT 3 used shots 1, 3, 4, 7, 8, 12, 15 (film 1 at 2700 ms), 26, 34, 48 and 51. Modes 0, 1, 2 and 4 used shots 4 and 8 with GOOSE_INDIRECT=0.
+
+## Device-local page residency
+
+The [detail cache](../../engine/stream.goose) uses 128 slots of 1,024 vertices × 48 bytes. Both depth and color consume the same buffer. The [mapping helper](../../engine/vulkan.goose) tries a coherent, host-visible device-local memory type compatible with the buffer. A failed allocation or mapping leaves the buffer unbound for the ordinary host-visible path. The smaller page allocation is independent of the main scene allocation. The latter still requests device addresses when ray queries are active. GOOSE_LOCAL_PAGES=0 selects the previous placement. A successful mapping reports “Device-local detail pages”.
+
+The same 1,657-frame combat protocol uses GOOSE_PAGE_DEPTH=2 throughout. Path X3 ran local first, Hybrid ran the control first. In Path X3 the mean depth time in GPU windows 1–60, 661–720 and 1081–1140 fell from 532, 466 and 576 µs to 363, 298 and 402 µs respectively. VRAM rose by 6 MiB. The timing difference for the entire frame also includes variation in the other passes.
+
+| Mode | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Path X3 control](../../results/fifth/localFight0.log) |53.64|43.14|42.33|22.825|23.762|1302|17.787|36.33|99.22|724.72|1177.35|
+| [Path X3 local](../../results/fifth/localFight1.log) |55.50|45.51|43.53|21.665|23.415|1206|17.262|37.12|99.13|719.64|1183.35|
+| [Hybrid control](../../results/fifth/localHybrid0.log) |117.21|69.16|64.09|13.945|15.956|0|7.823|72.32|98.85|760.73|1097.54|
+| [Hybrid local](../../results/fifth/localHybrid1.log) |124.04|79.06|76.33|12.295|13.108|0|7.473|74.64|98.82|717.74|1103.54|
+
+[98 checks](../../results/fifth/local-page-tests.log) passed with an 8192 KiB stack. [Capture hashes](../../results/fifth/local-page-images.log) matched within both replay pairs and six additional pairs using the still settings above, shots 4 and 8, modes 0, 2 and 3, GOOSE_DIRECT_VERTICES=0 and GOOSE_INDIRECT=0. The final filename digit denotes GOOSE_LOCAL_PAGES. The Path X3 endpoint also matched the earlier depth control. These single pairs do not measure run-to-run variance. Path X3 still missed 1,206 deadlines.

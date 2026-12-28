@@ -42,7 +42,10 @@ fn uploadPage(key:i64,slotIndex:i64){
 fn preparePages(){
     if pageTotal==0{return;}
     pageCursor=record(0);
-    pageBuffer=buffer(128*1024*48,128);pageMemory=bindResource(read64(pageBuffer),false);
+    pageBuffer=buffer(128*1024*48,128);pageMemory=0;
+    if option("GOOSE_LOCAL_PAGES\0",1)!=0{pageMemory=tryLocalMapping(read64(pageBuffer),false);}
+    if pageMemory==0{pageMemory=bindResource(read64(pageBuffer),false);}
+    else{puts(cs("Device-local detail pages\0"));}
     pageCommands=buffer(128*16,256);pageArgs=bindResource(read64(pageCommands),false);
     if pageTotal<=128{var i:i64=0;while i<pageTotal{uploadPage(2*i+1,i);i+=1;}}
     logNum("Virtual geometry pages %ld\n\0",pageTotal);

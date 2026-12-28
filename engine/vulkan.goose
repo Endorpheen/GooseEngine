@@ -412,10 +412,18 @@ var mappedScene:bool=false;
 fn mapSceneBuffer()->bool{
     if option("GOOSE_DIRECT_VERTICES\0",1)==0{return false;}
     var usage:i64=128|32;if rayMode!=0{usage=524449|131072;}
-    let b=buffer(sceneBytes,usage);let h=read64(b);let req=record(0);
+    let b=buffer(sceneBytes,usage);let h=read64(b);
+    let mapped=tryLocalMapping(h,rayMode!=0);
+    if mapped==0{vkDestroyBuffer(device,h,0);return false;}
+    vertices=b;vertexMap=mapped;wide(b+16,vertexMap);
+    puts(cs("Direct coherent device-local vertex writes\0"));return true;
+}
+// Return zero with the buffer still unbound when the aperture is unavailable.
+fn tryLocalMapping(h:i64,addressable:bool)->i64{
+    let req=record(0);
     vkGetBufferMemoryRequirements(device,h,addr(req));
     let ai=record(5);wide(ai+16,read64(req));
-    if rayMode!=0{let f=record(1000060000);put(f+16,2);linkAt(ai+8,f);}
+    if addressable{let f=record(1000060000);put(f+16,2);linkAt(ai+8,f);}
     let out=record(0);var i:i64=0;
     while i<get(memoryTypes){
         let index=i;i+=1;
@@ -426,8 +434,7 @@ fn mapSceneBuffer()->bool{
         if vkMapMemory(device,m,0,read64(req),0,addr(out))!=0{vkFreeMemory(device,m,0);continue;}
         check(vkBindBufferMemory(device,h,m,0));
         wide(allocations+8*get(allocations)+8,m);put(allocations,get(allocations)+1);
-        vertices=b;vertexMap=read64(out);wide(b+16,vertexMap);
-        puts(cs("Direct coherent device-local vertex writes\0"));return true;
+        return read64(out);
     }
-    vkDestroyBuffer(device,h,0);return false;
+    return 0;
 }
