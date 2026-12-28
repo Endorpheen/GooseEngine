@@ -233,3 +233,22 @@ The [light estimator](../../engine/volume.goose) weights active flame centers by
 [Final comparison](../../screenshots/fifth/fire-lit.png) uses the same wing crop as above. [Capture hashes](../../results/fifth/heat-images.log) include shot 3 in modes 0–4 before and after the lighting change, the wall controls and six cinematic cues. The wall-only and fully occluded images matched within each tested mode. [83 checks](../../results/fifth/heat-tests.log) include the centroid and smoke exclusion. During a separate Path X3 shot 51 launch the driver [reported device loss](../../results/fifth/heatWorld-3-51.log). The [isolated Xvfb repeat](../../results/fifth/heatBank-3-51.log) completed. The cause remains unknown.
 
 The [final combat run](../../results/fifth/heatFight.log) used the same native 4K Ultra Path X3 protocol. It measured 60.36 FPS with 49.12 and 46.39 FPS lows, P99 19.825 ms, worst 21.642 ms and 853 missed deadlines. GPU commands averaged 15.840 ms. The effects interval in samples 661–720 averaged 2.553 ms. CPU was 36.59%, GPU 99.44%, peak RSS 724.25 MiB and graphics memory 1162.72 MiB. The replay ended with 12 kills, zero Warden HP and 45 player HP. This is a single run and the small mean FPS difference from the repeated control is inconclusive.
+
+## Hot-air refraction
+
+The [fire integrator](../../engine/volume.goose) accumulates a temperature-weighted gas column during the existing march up to opaque depth. The normalized path length is converted to world units. The [volume subpass](../../engine/vulkan.goose) composites a full-resolution R16F attachment with attenuation from overlapping volumes. It adds 16,588,800 bytes of image payload at 3840 × 2160 before alignment. The [post pass](../../engine/post.goose) uses its central gradient to displace visible color and indirect lighting together. It limits displacement to 0.15% of frame height and attenuates offsets at depth discontinuities. The existing lava distortion keeps its own surface tag. Set GOOSE_HEAT=0 to omit the gas attachment and displacement.
+
+This is a screen-space approximation of refraction through hot air. It can displace the composited flame itself and cannot recover off-screen or hidden surfaces. It does not model a temperature field outside the fire and smoke volumes.
+
+- [Warden and distortion pass](../../screenshots/fifth/heat-pass.png) uses GOOSE_SHOT=3, GOOSE_WIDTH=1920, GOOSE_RT=3 and GOOSE_PASS=0 or 5. Pass 5 shows the absolute change from displacement, including lava, multiplied by two.
+- [Stripe comparison](../../screenshots/fifth/heat-strip.png) uses GOOSE_SHOT=2, GOOSE_VOLUME_CHECK=5, GOOSE_WIDTH=1280, GOOSE_RT=3, default pass and GOOSE_HEAT=0 then 1. The crop at (665, 210) is 119 × 120 enlarged fourfold with nearest sampling.
+- For both tests set GOOSE_FRAMES=120, GOOSE_FIXED=1 and GOOSE_QUALITY=3. Repeat the stripe test with GOOSE_VOLUME_CHECK=6 for smoke and modes 0–4. In the [comparison log](../../results/fifth/heatFinal-check.log) the two numbers after each mode and stage are differing foreground RGB bytes and differing full BMP bytes. The entire 52 × 720 strip at (614, 0) matched in all ten pairs. Four HUD and weapon regions matched on shot 3. Raster and Path X3 also matched between stages 1 and 2 at both heat settings. Stage 2 now places the nearest possible volume point at 2.10 m behind the 2.06 m wall. Previously the nominally hidden volume extended to 2.00 m. [83 regression checks passed](../../results/fifth/heatFinal-tests.log).
+
+Use the preceding native 4K Ultra Path X3 replay protocol with GOOSE_GPU_WINDOWS=1 on the RTX 4070. The enabled run came first. Both ended with 12 kills, zero Warden HP, 45 player HP and 658,959 vertices.
+
+| Gas displacement | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | Post ms | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Off](../../results/fifth/airCombat-3-0.log) |59.94|48.93|47.75|20.125|20.945|851|1.420|15.977|34.40|99.28|753.24|1162.72|
+| [On](../../results/fifth/airCombat-3-1.log) |59.11|48.81|47.52|20.235|21.151|926|1.561|16.089|35.36|99.25|753.18|1178.66|
+
+Post time increased by 0.141 ms and reported graphics memory by 15.94 MiB. The effects interval for samples 661–720 rose from 2.704 to 2.838 ms. This single pair falls short of sustained 60 FPS.

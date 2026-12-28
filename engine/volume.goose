@@ -96,6 +96,7 @@ fn fireColor()->i64{
     let flow=mulf(time,branchValue(lit(2.48),lit(6.1),smoke));
     let flutter=scale(ext(13,plus(scale(time,11.8),scale(phase,0.32))),0.43);
     var trans=lit(1.0);var total=lit(0.0);var redLight=lit(0.0);var greenLight=lit(0.0);var blueLight=lit(0.0);
+    var hotColumn=lit(0.0);
     var i:i64=0;
     while i<count{
         let position=plus(start,scale(step,(i as f64)+0.5));
@@ -119,7 +120,14 @@ fn fireColor()->i64{
         let temperature=sat(plus(scale(fuel,1.42),scale(inv(v),0.14)));
         let ash=mulf(sq(v),sat(plus(subf(lit(0.39),radial),turbulence)));
         let cloud=sat(plus(subf(plus(lit(0.31),scale(v,0.61)),radial),scale(turbulence,1.14)));
-        let sootDensity=mulf(mulf(cloud,inv(v)),scale(rim,1.52));
+        let envelope=mulf(rim,cloud);
+        let sootDensity=scale(mulf(envelope,inv(v)),1.52);
+        if heatOptics{
+            // Transparent gas persists above the luminous core. The soot
+            // envelope carries the cooling plume into the upper volume.
+            let gas=mulf(envelope,plus(lit(0.32),scale(temperature,0.68)));
+            hotColumn=plus(hotColumn,gas);
+        }
         let density=branchValue(sootDensity,mulf(rim,plus(scale(fuel,5.7),scale(ash,2.3))),smoke);
         total=plus(total,density);
         let next=ext(27,scale(mulf(step,total),-1.0));
@@ -134,6 +142,12 @@ fn fireColor()->i64{
     }
     // Sum(T[i]-T[i+1]) equals the final opacity for the constant tint.
     let alpha=inv(trans);
+    if heatOptics{
+        // Convert the normalized integration step to world distance.
+        let metric=ext(31,divf(dp(diff3(entry,origin),diff3(entry,origin)),ext2(40,lit(0.000001),dp(offset,offset))));
+        let column=mulf(mulf(hotColumn,step),mulf(metric,branchValue(lit(0.53),lit(1.0),smoke)));
+        save4(3191,vector(mulf(column,trans),lit(0.0),lit(0.0),alpha));
+    }
     return vector(plus(scale(alpha,0.034),scale(redLight,5.65)),plus(scale(alpha,0.028),scale(greenLight,1.73)),plus(scale(alpha,0.052),scale(blueLight,0.28)),alpha);
 }
 // A convex proxy needs only the entry faces. When its interior crosses the

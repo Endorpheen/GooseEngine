@@ -24,6 +24,7 @@ var desc:i64=0;
 var depthOnly:bool=false;var earlyPipe:i64=0;var earlyLayout:i64=0;
 var firePass:bool=false;var firePipeline:i64=0;var fireLayout:i64=0;var fireStart:i64=0;
 var volumeSetLayout:i64=0;var volumePool:i64=0;var volumeSet:i64=0;
+var heatOptics:bool=false;var heatImage:i64=0;
 fn depthSetIndex()->i64{if shadowed(){return 1;}return 0;}
 fn prepareVolumeDepth(){
     prepareVapor();
@@ -43,6 +44,7 @@ fn prepareVolumeDepth(){
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
 }
 fn preparePost(){
+    heatOptics=option("GOOSE_HEAT\0",1)!=0;
     post=false;shadowTarget();targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
     hdrLayout=layoutHandle;hdrPipeline=pipeline;
@@ -68,9 +70,13 @@ fn preparePost(){
     let sl=record(32);put(sl+20,1);linkAt(sl+24,sl+32);
     put(sl+36,1);put(sl+40,1);put(sl+44,16);
     if rayMode>=2{put(sl+20,2);put(sl+56,1);put(sl+60,1);put(sl+64,1);put(sl+68,16);}
+    if heatOptics{
+        let count=get(sl+20);let entry=sl+32+24*count;
+        put(sl+20,count+1);put(entry,2);put(entry+4,1);put(entry+8,1);put(entry+12,16);
+    }
     check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));setLayout=read64(out);
     let dp=record(33);put(dp+20,1);put(dp+24,1);linkAt(dp+32,dp+40);put(dp+40,1);put(dp+44,1);
-    if rayMode>=2{put(dp+44,2);}
+    put(dp+44,get(sl+20));
     check(vkCreateDescriptorPool(device,addr(dp),0,addr(out)));setPool=read64(out);
     let ds=record(34);wide(ds+16,setPool);put(ds+24,1);linkAt(ds+32,ds+40);wide(ds+40,setLayout);
     desc=record(0);check(vkAllocateDescriptorSets(device,addr(ds),addr(desc)));
@@ -78,6 +84,7 @@ fn preparePost(){
     linkAt(wr+40,wr+64);wide(wr+64,sampler);wide(wr+72,radiance);put(wr+80,5);
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
     if rayMode>=2{put(wr+24,1);wide(wr+72,read64(indirectImage));vkUpdateDescriptorSets(device,1,addr(wr),0,0);}
+    if heatOptics{put(wr+24,2);wide(wr+72,read64(heatImage));vkUpdateDescriptorSets(device,1,addr(wr),0,0);}
     post=true;targets();graphics();
 }
 fn releasePost(){
@@ -96,6 +103,7 @@ fn releasePost(){
     vkDestroyDescriptorPool(device,setPool,0);vkDestroyDescriptorSetLayout(device,setLayout,0);vkDestroySampler(device,sampler,0);
     vkDestroyFramebuffer(device,hdrFrame,0);vkDestroyRenderPass(device,hdrPass,0);
     vkDestroyImageView(device,radiance,0);
+    if heatOptics{vkDestroyImageView(device,read64(heatImage),0);vkDestroyImage(device,read64(heatImage+8),0);}
     if rayMode>=2{vkDestroyImageView(device,read64(indirectImage),0);vkDestroyImage(device,read64(indirectImage+8),0);}
     vkDestroyImageView(device,read64(hdrTarget),0);vkDestroyImageView(device,read64(hdrDepth),0);
     vkDestroyImage(device,read64(hdrTarget+8),0);vkDestroyImage(device,read64(hdrDepth+8),0);
@@ -164,18 +172,45 @@ fn exposureScale()->f64{
     let evFactor=4.0*4.0*60.0*100.0/800.0;
     return compensation*144.0/(1.2*evFactor);
 }
+fn heatAt(u:i64,v:i64)->i64{
+    let uv=fresh();op(5,80);word(51);word(uv);word(u);word(v);
+    let id=fresh();op(7,88);word(4);word(id);word(3193);word(uv);word(2);word(lit(0.0));
+    return component(id,0);
+}
+fn heatOffset(u:i64,v:i64,depth:i64)->Ray{
+    op(4,61);word(53);word(3193);word(3192);
+    let column=heatAt(u,v);let end=fresh();let cold=fresh();
+    pathBranch(above(mulf(column,sat(scale(depth,4.0))),0.00001),end,cold);
+    let aspect=(height as f64)/(width as f64);
+    let dx=lit(0.0016*aspect);let dy=lit(0.0016);
+    let gx=subf(heatAt(subf(u,dx),v),heatAt(plus(u,dx),v));
+    let gy=subf(heatAt(u,subf(v,dy)),heatAt(u,plus(v,dy)));
+    let strength=mulf(ease(sat(scale(column,92.0))),ext(32,plus(lit(0.0016),plus(sq(gx),sq(gy)))));
+    let du=scale(mulf(gx,strength),0.0015*aspect);let dv=scale(mulf(gy,strength),0.0015);
+    // Reject samples that cross foreground geometry or the HUD.
+    let target=component(fetch(plus(u,du),plus(v,dv)),3);
+    let edge=ext(4,subf(depth,target));
+    let edgeWeight=inv(ease(sat(divf(edge,plus(lit(0.002),scale(depth,0.028))))));
+    return pathMerge(Ray{x:mulf(du,edgeWeight),y:mulf(dv,edgeWeight),z:column},gray(lit(0.0)),end,cold);
+}
 fn postColor()->i64{
     op(4,61);word(53);word(56);word(55);
-    let u=component(22,0);let v=component(22,1);
+    var u=component(22,0);var v=component(22,1);
     let param=pushRow(4);let time=component(param,3);
     let px=lit(1.0/(width as f64));let py=lit(1.0/(height as f64));
     let orig=fetch(u,v);let depth=ext(4,component(orig,3));
+    if heatOptics && (inspectPass==0 || inspectPass==5 || inspectPass==10){
+        // Negative distance tags the existing lava distortion. Preserve its
+        // boundary and reuse its color lookup for the gas displacement.
+        let shift=heatOffset(u,v,component(orig,3));
+        u=plus(u,shift.x);v=plus(v,shift.y);
+    }
     let fade=inv(sat(component(pushRow(7),3)));
     var denoised=gray(lit(0.0));if rayMode>=2{denoised=filterTransport(u,v,depth,px,py);}
     let heat=scale(sat(scale(component(orig,3),-1.0)),0.85);
     let warp=mulf(mulf(px,heat),ext(13,plus(plus(scale(v,194.0),scale(time,6.0)),ext(13,scale(u,76.0)))));
     let warped=fetch(plus(u,warp),v);
-    let inside=above(scale(component(warped,3),-1.0),0.0);
+    let inside=above(ext2(40,component(orig,3),scale(component(warped,3),-1.0)),0.0);
     var bloom:i64[3];var smooth:i64[3];var c:i64=0;
     while c<3{bloom[c]=lit(0.0);smooth[c]=lit(0.0);c+=1;}
     var occlusion=lit(0.0);

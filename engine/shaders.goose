@@ -64,6 +64,9 @@ fn shader(vertex:bool)->i64 {
     let rt=rayMode!=0 && !vertex && !firePass && !post;
     var extra:i64=0;if rayMode>=2 && !post && !vertex{extra=1;}
     if probeGI && rt{extra=1;}
+    let heatOut=heatOptics && firePass && !vertex;
+    let heatIn=heatOptics && post && !vertex;
+    var outputs=extra;if heatOut{outputs+=1;}
     if codeBase==0{codeBase=record(0);cursor+=262144;}
     serial=64;words=0;literalCount=0;
     word(0x07230203);if rt{word(66560);}else{word(65536);}word(0);word(12288);word(0);
@@ -72,10 +75,11 @@ fn shader(vertex:bool)->i64 {
     if rt{pathCapabilities();}
     op(6,11);word(9);word(0x4c534c47);word(0x6474732e);word(0x3035342e);word(0);
     op(3,14);word(0);word(1);
-    if vertex {op(12,15);word(0);} else if rt{if shadowed(){op(17+extra,15);}else{op(13+extra,15);}word(4);}else {op(9+extra,15);word(4);}
+    if vertex {op(12,15);word(0);} else if rt{if shadowed(){op(17+extra,15);}else{op(13+extra,15);}word(4);}else {op(9+outputs,15);word(4);}
     word(10);word(0x6e69616d);word(0);word(11);word(12);word(13);word(18);
     if rt {word(3151);word(41);word(60);word(3003);if shadowed(){word(55);word(3161);word(3162);word(3174);}}
     if probeGI && rt{word(3103);extra=0;}else if extra==1{word(3100);}
+    if heatOut{word(3191);}
     if vertex {word(14);word(15);word(16);} else {op(3,16);word(10);word(7);}
     if !vertex && !post && !firePass{op(3,16);word(10);word(9);}
     location(11,0);location(12,1);location(18,2);
@@ -105,6 +109,8 @@ fn shader(vertex:bool)->i64 {
     if !vertex && !post && shadowed(){projectorDecoration();}
     if rt{pathDecorations();op(4,71);word(3151);word(11);word(23);}
     if extra==1{location(3100,1);}
+    if heatOut{location(3191,1+extra);}
+    if heatIn{op(4,71);word(3192);word(34);word(0);op(4,71);word(3192);word(33);word(2);}
     if rayMode>=2 && post && !vertex{op(4,71);word(3101);word(34);word(0);op(4,71);word(3101);word(33);word(1);}
     op(2,19);word(1);op(3,33);word(2);word(1);
     op(3,22);word(3);word(32);op(4,23);word(4);word(3);word(4);
@@ -138,6 +144,8 @@ fn shader(vertex:bool)->i64 {
     if !vertex && !post && shadowed(){projectorTypes();}
     if rt{pathTypes();op(4,32);word(3150);word(1);word(17);op(4,59);word(3150);word(3151);word(1);}
     if extra==1{variable(3100,3);}
+    if heatOut{variable(3191,3);}
+    if heatIn{op(4,59);word(54);word(3192);word(0);}
     if rayMode>=2 && post && !vertex{op(4,59);word(54);word(3101);word(0);}
     let body=words;words+=4096;
     op(5,54);word(1);word(10);word(0);word(2);
@@ -163,6 +171,7 @@ fn shader(vertex:bool)->i64 {
     } else {
         load4(23,18);
         if post {save4(13,postColor());}else if liquidPass{save4(13,liquidColor());if extra==1{save4(3100,vector(indirectWater.x,indirectWater.y,indirectWater.z,waterAlpha));}}else if firePass{
+            if heatOut{save4(3191,vector(lit(0.0),lit(0.0),lit(0.0),lit(0.0)));}
             crystalBranch(extra);
             loadVolumeLimit();
             beamBranch(extra);

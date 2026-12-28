@@ -1,0 +1,70 @@
+0 0 wall identical
+0 1 wall identical
+mode 0 stage 5
+0
+32891
+mode 0 stage 6
+0
+28736
+3 0 wall identical
+3 1 wall identical
+mode 3 stage 5
+0
+33111
+mode 3 stage 6
+0
+29286
+Shot 3 RGB identical at x y width height 730 50 460 31
+Shot 3 RGB identical at x y width height 44 947 365 80
+Shot 3 RGB identical at x y width height 1290 867 500 152
+Shot 3 RGB identical at x y width height 1120 725 260 290
+d57e75674e33871893c7e0a540c25dbd003a5340f637ee49fe79d85feda043ee  build/fifth/airLens-0-0-1.bmp
+d57e75674e33871893c7e0a540c25dbd003a5340f637ee49fe79d85feda043ee  build/fifth/airLens-0-0-2.bmp
+c04a51eb91160cd7dbe85ff0bc4ae58ff57d64506d799114502dda03557ca291  build/fifth/airLens-0-0-5.bmp
+6f03819f880639881ca36d34632799657e4e0fdcadb84ea6a1d036e6fd45935e  build/fifth/airLens-0-0-6.bmp
+d57e75674e33871893c7e0a540c25dbd003a5340f637ee49fe79d85feda043ee  build/fifth/airLens-0-1-1.bmp
+d57e75674e33871893c7e0a540c25dbd003a5340f637ee49fe79d85feda043ee  build/fifth/airLens-0-1-2.bmp
+bf1e692f02a47b4679b8979bbb9a99df3dd7fb7f8d2984b6ecbda65cafb283d3  build/fifth/airLens-0-1-5.bmp
+59b9864efe5930ecf67e4696f374adee55d90cf715bf14a0b2cf5a177be5ab3a  build/fifth/airLens-0-1-6.bmp
+c04a51eb91160cd7dbe85ff0bc4ae58ff57d64506d799114502dda03557ca291  build/fifth/airLens-1-0-5.bmp
+6f03819f880639881ca36d34632799657e4e0fdcadb84ea6a1d036e6fd45935e  build/fifth/airLens-1-0-6.bmp
+bf1e692f02a47b4679b8979bbb9a99df3dd7fb7f8d2984b6ecbda65cafb283d3  build/fifth/airLens-1-1-5.bmp
+59b9864efe5930ecf67e4696f374adee55d90cf715bf14a0b2cf5a177be5ab3a  build/fifth/airLens-1-1-6.bmp
+c04a51eb91160cd7dbe85ff0bc4ae58ff57d64506d799114502dda03557ca291  build/fifth/airLens-2-0-5.bmp
+6f03819f880639881ca36d34632799657e4e0fdcadb84ea6a1d036e6fd45935e  build/fifth/airLens-2-0-6.bmp
+bf1e692f02a47b4679b8979bbb9a99df3dd7fb7f8d2984b6ecbda65cafb283d3  build/fifth/airLens-2-1-5.bmp
+59b9864efe5930ecf67e4696f374adee55d90cf715bf14a0b2cf5a177be5ab3a  build/fifth/airLens-2-1-6.bmp
+feb8478107364fe83f26eb5606ba3b4db72f9c65fc22650016bd3b9bcae84ed4  build/fifth/airLens-3-0-1.bmp
+feb8478107364fe83f26eb5606ba3b4db72f9c65fc22650016bd3b9bcae84ed4  build/fifth/airLens-3-0-2.bmp
+5243fd9edc38cb92dd1b2f9fce17be4bb3bda8aa9f2d8a8328e571826fd76972  build/fifth/airLens-3-0-5.bmp
+367da9f55f8ef41c19c0c85d8a231fbde5632244342de2681900bee080fc9cc9  build/fifth/airLens-3-0-6.bmp
+feb8478107364fe83f26eb5606ba3b4db72f9c65fc22650016bd3b9bcae84ed4  build/fifth/airLens-3-1-1.bmp
+feb8478107364fe83f26eb5606ba3b4db72f9c65fc22650016bd3b9bcae84ed4  build/fifth/airLens-3-1-2.bmp
+4bedc6fa719d465d20c0ee91e8c5110d1bb44510901df4eac980744d8ccb703a  build/fifth/airLens-3-1-5.bmp
+40cb9177c71f483a68586dce048b182bcba4cee59182b49faceed341b4a238b5  build/fifth/airLens-3-1-6.bmp
+9dec6cbd39390f506a80d6843d6d62b37efd987e795fe506ce36f1811f388429  build/fifth/airLens-4-0-5.bmp
+a751882fdd6bb2442df4d31544c5dd9e19646c5c2c73d45fa0e868c1ef7f5196  build/fifth/airLens-4-0-6.bmp
+acb2baeada912f676536e4a05037a9fa756c500019d4c50be7950ecc39785880  build/fifth/airLens-4-1-5.bmp
+29bf23bbd39af738fd0f684b7e3d2219da2e65fd4e1eb27d1d907f2032ae76df  build/fifth/airLens-4-1-6.bmp
+175bd21d4db48096109731248091a09e8a2ea03470be626a22a3ca91c43ab08e  build/fifth/airLensBird-0-0.bmp
+a8efff08c70b1daab54f038933f9533e863f822d9254df24461be0525222fc64  build/fifth/airLensBird-0-5.bmp
+d0ef6014bdbccb34479ab4b84408bf629f23d45553ea27639bcab40186fdac7a  build/fifth/airLensBird-1-0.bmp
+3c1a5e8624832ebcc311733de29ff537233e3681c4bc2c1c59b6f3416e51b880  build/fifth/airLensBird-1-5.bmp
+mode 1 stage 5
+0
+32891
+mode 1 stage 6
+0
+28736
+mode 2 stage 5
+0
+32891
+mode 2 stage 6
+0
+28736
+mode 4 stage 5
+0
+32821
+mode 4 stage 6
+0
+28723

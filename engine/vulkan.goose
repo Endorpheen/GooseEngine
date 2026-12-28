@@ -189,6 +189,16 @@ fn targets(){
         put(a+68,4);put(refs+24,1);put(refs+28,4);
         let volumes=sub+72;copyRecord(volumes,sub,72);
         put(volumes+8,1);linkAt(volumes+16,refs+24);linkAt(volumes+48,refs+24);
+        if heatOptics{
+            // Only the volume subpass writes the R16F column integral.
+            let slot=get(rp+20);let colors=get(sub+24);
+            heatImage=target(76,20,1);wide(views+8*slot,read64(heatImage));
+            let desc=a+slot*36;copyRecord(desc,a,36);put(desc+4,76);put(desc+32,5);
+            put(rp+20,slot+1);put(volumes+24,colors+1);
+            let output=refs+32;copyRecord(output,refs,colors*8);linkAt(volumes+32,output);
+            put(output+8*colors,slot);put(output+8*colors+4,2);
+            put(dep+12,4224);put(dep+20,2080);
+        }
         put(rp+32,2);put(rp+48,2);put(dep,1);
         let between=dep+28;put(between+4,1);
         put(between+8,256|512|1024);put(between+12,128|256|512|1024);
@@ -196,9 +206,7 @@ fn targets(){
     }
     check(vkCreateRenderPass(device,addr(rp),0,addr(out)));renderPass=read64(out);
     let fb=record(37);wide(fb+24,renderPass);put(fb+32,2);linkAt(fb+40,views);
-    put(fb+48,width);put(fb+52,height);put(fb+56,1);
-    if !post && rayMode>=2{put(fb+32,3);}
-    if post{put(fb+32,1);}
+    put(fb+48,width);put(fb+52,height);put(fb+56,1);put(fb+32,get(rp+20));
     check(vkCreateFramebuffer(device,addr(fb),0,addr(out)));framebuffer=read64(out);
 }
 fn floatAt(o:i64,v:f64){
@@ -246,6 +254,10 @@ fn graphics(){
         copyRecord(ba+32,ba,32);
     }
     if !post && !makingDepth && rayMode>=2 {put(blend+28,2);put(ba+60,15);}
+    if firePass && heatOptics{
+        let colors=get(blend+28);
+        copyRecord(ba+32*colors,ba,32);put(blend+28,colors+1);
+    }
     if post{wide(gp+80,0);}
     if depthOnly{put(gp+20,1);put(ba+28,0);put(ba+60,0);}
     if makingDepth{
@@ -292,6 +304,7 @@ fn prepareScene(){
     let clear=record(0);put(clear+16,0x3f800000);linkAt(passInfo+56,clear);
     hdrInfo=record(0);copyRecord(hdrInfo,passInfo,64);wide(hdrInfo+16,hdrPass);wide(hdrInfo+24,hdrFrame);
     if rayMode>=2{put(hdrInfo+48,3);}
+    if heatOptics{put(hdrInfo+48,get(hdrInfo+48)+1);}
     region=record(0);put(region+16,1);put(region+28,1);
     put(region+44,width);put(region+48,height);put(region+52,1);
     submit=record(4);put(submit+40,1);linkAt(submit+48,out);

@@ -22,14 +22,27 @@ fn markerGeometry(){
 
 // Single-volume capture. The camera looks at a wall inside the proxy box.
 // At stage 2 the centre ray misses the visible portion of the ellipsoid.
-fn volumeWall(){
+fn volumeWall(stage:i64){
     countV=staticCount;plumeCount=0;setEmitter(0.0,121.0,0.5,0.0);
     material(0.15,0.15,0.15,0.0);
     face(-5.0,117.0,2.06,10.0,0.0,0.0,0.0,6.0,0.0,1.0);
+    if stage>=5{
+        // A high-contrast background and an opaque foreground strip.
+        luminous(0.54,0.67,0.81);
+        var k:i64= -18;while k<=18{
+            face((k as f64)*0.064,119.0,2.05,0.018,0.0,0.0,0.0,2.0,0.0,1.0);
+            k+=1;
+        }
+        luminous(0.12,0.041,0.032);
+        face(-0.041,119.0,0.85,0.082,0.0,0.0,0.0,2.0,0.0,1.0);
+        standardSurface();
+    }
     movingEnd=countV;
 }
 fn volumeSample(stage:i64){
-    if stage==2{emitFlame(0.47,119.65,3.0,1.0,2.0,0.0,false);}
+    if stage==2{emitFlame(0.47,119.65,3.1,1.0,2.0,0.0,false);}
     if stage==3{emitFlame(0.47,119.65,2.36,1.0,2.0,0.0,false);}
     if stage==4{emitFlame(0.0,119.65,0.0,1.0,2.0,0.0,false);}
+    if stage==5{emitFlame(0.0,119.45,1.5,0.39,1.08,0.09,false);}
+    if stage==6{emitFlame(0.0,119.45,1.5,0.39,1.08,0.09,true);}
 }
