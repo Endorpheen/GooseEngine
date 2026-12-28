@@ -215,18 +215,22 @@ fn waterMerge(directHit:Ray,background:Ray,tail:Ray,end:i64,miss:i64,direction:R
     let direct=packRay(directHit);let bounce=packRay(tail);let yes=fresh();
     op(2,249);word(yes);op(2,248);word(yes);op(2,249);word(end);
     op(2,248);word(miss);
-    var radiance=background;
+    var radiance=background;var from=miss;
     if skyMiss{
+        let join=fresh();let deep=fresh();
+        let distant=medium(gray(lit(0.0)),lit(48.0));
+        pathBranch(airSegment(),join,deep);
         var dim=lit(1.0);var flash=lit(0.0);
         if shadowed(){let weather=lightRow(43);dim=inv(scale(component(weather,2),0.76));flash=component(weather,3);}
         let skyLight=celestialDome(direction,component(pushRow(4),3));
-        radiance=sum3(times3(skyLight,dim),times3(Ray{x:lit(1.323),y:lit(1.917),z:lit(2.7)},flash));
+        let daylight=sum3(times3(skyLight,dim),times3(Ray{x:lit(1.323),y:lit(1.917),z:lit(2.7)},flash));
+        radiance=pathMerge(daylight,distant,join,deep);from=join;
     }
     let sky=packRay(radiance);let black=packRay(gray(lit(0.0)));
     op(2,249);word(end);op(2,248);word(end);
     let primary=fresh();let secondary=fresh();
-    op(7,245);word(4);word(primary);word(direct);word(yes);word(sky);word(miss);
-    op(7,245);word(4);word(secondary);word(bounce);word(yes);word(black);word(miss);
+    op(7,245);word(4);word(primary);word(direct);word(yes);word(sky);word(from);
+    op(7,245);word(4);word(secondary);word(bounce);word(yes);word(black);word(from);
     indirectWater=unpackRay(secondary);return unpackRay(primary);
 }
 fn crownPoint(r:Ripple,a:f64,f:f64){

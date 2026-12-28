@@ -48,3 +48,16 @@ Camera immersion now controls the refraction ratio, underwater attenuation and l
 Use the 140-frame command above with GOOSE_RECORD=build/hydro/buoyant-2.pcm and repeat with mode 1 and a separate output path. The [primed](../../results/fifth/buoyant-1.log) and [returning](../../results/fifth/buoyant-2.log) runs produced [identical final BMPs and identical stereo PCM](../../results/fifth/buoyant-hashes.log). At the entrance the water was 3.104 m deep. The camera ended 0.472 m above it. The [old fixed-height view](../../screenshots/forest/prefill-1-view.png) and the [floating view](../../screenshots/forest/buoyant-2-view.png) are downsampled previews. The changed viewpoint prevents a direct speed comparison with the earlier prepass runs.
 
 The regional solver still has a closed boundary. Room flooding through doorways is outside its domain.
+
+## Light paths viewed from below
+
+The [path generator](../../engine/paths.goose) selects the medium for the first segment leaving the interface. A reflected ray stays in the camera medium. A transmitted ray crosses into the other medium. The immersed segment receives distance-dependent absorption and scattering. Indirect energy gets the same attenuation without adding the scattering source twice. For outdoor water a miss on the air side evaluates the sky. A miss on the water side uses the long-distance limit of the medium. This approximation does not track arbitrary nested volumes through later bounces.
+
+| Path X3 comparison | Before | After |
+|---|---|---|
+| Forest, 1.293 m below the surface | [Reflection](../../screenshots/forest/dive-2-view.png) | [Attenuated reflection](../../screenshots/forest/deepOptics-2-view.png) |
+| Pool, looking toward the steps | [Reflection](../../screenshots/baths/firstRaybath.png) | [Attenuated reflection](../../screenshots/baths/secondRaybath.png) |
+
+For the [before](../../results/fifth/dive-2.log) and [after](../../results/fifth/deepOptics-2.log) forest frames use the remote reentry command with GOOSE_FRAMES=64. For the pool use [bath capture settings](BATHS.md) with shot 18 at tick 100. The two above-water controls used bath shot 24 at tick 100 and forest shot 51 at tick 95 with forced rain and sky time 9000 ms. Both controls matched byte for byte across the optical change. See [capture hashes](../../results/fifth/optics-hashes.log) and [regression results](../../results/fifth/optics-tests.log).
+
+The final 140-frame [primed](../../results/fifth/optics-1.log) and [returning](../../results/fifth/optics-2.log) runs matched each other in both final image and PCM. Compared with the buoyancy-only build, 417 bytes changed in the final 4K entrance BMP. Unlike the two fixed-camera controls, this view is sensitive to the new water-side miss response. On shot 51 at tick 95, toggling GOOSE_WATER_PREPASS still gave identical frames in Hybrid and Path X3.

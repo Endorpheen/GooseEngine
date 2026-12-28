@@ -109,7 +109,14 @@ fn pathBranch(hit:i64,end:i64,miss:i64){
 }
 // At each committed intersection sample a local emitter and a continuation
 // direction. Cosine-weighted diffuse sampling cancels the Lambert cosine/pdf.
+// Reflection keeps the incident medium. Only transmission crosses the interface.
+fn airSegment()->i64{
+    let camera=component(pushRow(7),3);
+    if waterTransmission{return above(scale(camera,-1.0),0.5);}
+    return above(camera,-0.5);
+}
 recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
+    let primaryLiquid=liquidPass && (remaining==3 || (remaining==1 && rayMode==2));
     var minimum=0.005;
     if runoffPass && waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){minimum=0.00025;}
     let hit=traceFrom(p,d,lit(88.0),false,minimum);
@@ -126,9 +133,10 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     }
     let n=times3(raw,ext(6,scale(dp(raw,d),-1.0)));
     var base=Ray{x:sat(sq(mat.x)),y:sat(sq(mat.y)),z:sat(sq(mat.z))};
-    if runoffPass && waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){
+    if runoffPass && primaryLiquid{
         let ground=above(inv(scale(ext(4,subf(mode,lit(0.245))),92.0)),0.5);
-        let bed=forestBed(origin.x,origin.z,ground);base=product(base,product(bed,bed));
+        let bed=forestBed(origin.x,origin.z,above(branchValue(lit(0.0),branchValue(lit(1.0),lit(0.0),ground),airSegment()),0.5));
+        base=product(base,product(bed,bed));
     }
     let emission=chooseRay(above(ext2(40,mat.x,mat.z),1.43),times3(product(mat,mat),lit(1.6)),gray(lit(0.0)));
     let l=diff3(lamp,origin);
@@ -159,18 +167,16 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
         let stageBounce=pathMerge(sum3(left,right),gray(lit(0.0)),finishKey,passKey);
         result=sum3(result,stageBounce);
     }
-    if liquidPass && !waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){
+    if primaryLiquid{
+        let air=airSegment();
         let skyWeight=plus(lit(0.37),scale(sat(n.y),0.42));
-        result=sum3(result,times3(base,skyWeight));
-    }
-    if waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){
-        let under=above(scale(component(pushRow(7),3),-1.0),0.5);
+        let litAir=sum3(result,times3(base,skyWeight));
         let flux=causticFlux(origin.x,origin.z,component(pushRow(4),3),subf(component(23,1),origin.y));
         let light=sum3(result,times3(base,plus(lit(0.21),scale(flux,0.29))));
-        result=chooseRay(under,result,medium(light,t));
-        if remaining==3{continuationLight=chooseRay(under,continuationLight,diff3(medium(continuationLight,t),medium(gray(lit(0.0)),t)));}
+        result=chooseRay(air,litAir,medium(light,t));
+        if remaining==3{continuationLight=chooseRay(air,continuationLight,diff3(medium(continuationLight,t),medium(gray(lit(0.0)),t)));}
     }
-    let skyMiss=runoffPass && !waterTransmission && (remaining==3 || (remaining==1 && rayMode==2));
+    let skyMiss=runoffPass && primaryLiquid;
     if liquidPass && (remaining==3 || skyMiss){return waterMerge(result,env,continuationLight,end,miss,d,skyMiss);}
     return pathMerge(result,env,end,miss);
 }
