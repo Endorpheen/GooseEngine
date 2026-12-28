@@ -38,8 +38,16 @@ fn batchMaterial(worker:bool,r:f64,g:f64,b:f64,m:f64){
     if worker{geometryRed=r;geometryGreen=g;geometryBlue=b;geometryGrain=m;}
     else{material(r,g,b,m);}
 }
-fn batchPoint(worker:bool,x:f64,y:f64,z:f64,u:f64,v:f64,l:f64){
-    if !worker{point(x,y,z,u,v,l);return;}
+fn batchPoint(worker:bool,x:f64,y:f64,z:f64,u:f64,v:f64,l:f64,n:Joint){
+    if !worker{
+        point(x,y,z,u,v,l);
+        if smoothVanes{
+            let j=(buffered-1)*12;var c=1.0;var s=0.0;if modelOn{c=rotC;s=rotS;}
+            data[j+3]=railCode(u,v) as f32;data[j+7]=(n.x*s+n.z*c) as f32;
+            data[j+8]=(n.x*c-n.z*s) as f32;data[j+9]=n.y as f32;
+        }
+        return;
+    }
     let i=geometryUsed*12;
     geometryStaging[i]=(geometryX+geometryC*(x-geometryX)-geometryS*(z-geometryZ)) as f32;
     geometryStaging[i+1]=y as f32;
@@ -49,6 +57,10 @@ fn batchPoint(worker:bool,x:f64,y:f64,z:f64,u:f64,v:f64,l:f64){
     if geometryDark && geometryRed<2.6{geometryStaging[i+4]=0.039;geometryStaging[i+5]=0.027;geometryStaging[i+6]=0.052;}
     geometryStaging[i+7]=1.0;geometryStaging[i+8]=(u*18.0) as f32;geometryStaging[i+9]=(v*18.0) as f32;
     geometryStaging[i+10]=geometryGrain as f32;geometryStaging[i+11]=1.0;geometryUsed+=1;
+    if smoothVanes{
+        geometryStaging[i+3]=railCode(u,v) as f32;geometryStaging[i+7]=(n.x*geometryS+n.z*geometryC) as f32;
+        geometryStaging[i+8]=(n.x*geometryC-n.z*geometryS) as f32;geometryStaging[i+9]=n.y as f32;
+    }
     if geometryUsed==72{
         memcpy(geometryOutput,unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(geometryStaging[0])) as i64,3456);
         geometryUsed=0;geometryOutput+=3456;

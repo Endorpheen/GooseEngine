@@ -63,6 +63,8 @@ fn pushRow(index:i64)->i64{
     let result=fresh();load4(result,id);return result;
 }
 fn shader(vertex:bool)->i64 {
+    let ribbons=smoothVanes && !post && !firePass && !liquidPass && !depthOnly && !makingDepth && (!plainMaterials || vaneMaterials);
+    var extraRail:i64=0;if ribbons{extraRail=1;}
     let rt=rayMode!=0 && !vertex && !firePass && !post;
     var extra:i64=0;if rayMode>=2 && !post && !vertex{extra=1;}
     if probeGI && rt{extra=1;}
@@ -79,8 +81,9 @@ fn shader(vertex:bool)->i64 {
     if rt{pathCapabilities();}
     op(6,11);word(9);word(0x4c534c47);word(0x6474732e);word(0x3035342e);word(0);
     op(3,14);word(0);word(1);
-    if vertex {op(12,15);word(0);} else if rt{if shadowed(){op(17+outputs,15);}else{op(13+outputs,15);}word(4);}else {op(9+outputs,15);word(4);}
+    if vertex {op(12+extraRail,15);word(0);} else if rt{if shadowed(){op(17+outputs+extraRail,15);}else{op(13+outputs+extraRail,15);}word(4);}else {op(9+outputs+extraRail,15);word(4);}
     word(10);word(0x6e69616d);word(0);word(11);word(12);word(13);word(18);
+    if ribbons{word(19);}
     if rt {word(3151);word(41);word(60);word(3003);if shadowed(){word(55);word(3161);word(3162);word(3174);}}
     if probeGI && rt{word(3103);extra=0;}else if extra==1{word(3100);}
     if heatOut{word(3191);}
@@ -88,6 +91,7 @@ fn shader(vertex:bool)->i64 {
     if vertex {word(14);word(15);word(16);} else {op(3,16);word(10);word(7);}
     if !vertex && !post && !firePass{op(3,16);word(10);word(9);}
     location(11,0);location(12,1);location(18,2);
+    if ribbons{location(19,3);}
     if firePass{op(3,71);if vertex{word(15);}else{word(11);}word(14);}
     if firePass && !vertex{
         op(4,71);word(3182);word(34);word(depthSetIndex());
@@ -127,6 +131,7 @@ fn shader(vertex:bool)->i64 {
     op(4,32);word(6);word(1);word(4);op(4,32);word(8);word(3);word(4);
     op(2,20);word(17);
     variable(11,1);variable(12,1);
+    if ribbons{if vertex{variable(19,3);}else{variable(19,1);}}
     if vertex {variable(13,1);variable(14,3);variable(15,3);variable(16,3);variable(18,3);}
     else {variable(13,3);variable(18,1);}
     op(10,30);word(38);j=0;while j<8{word(4);j+=1;}
@@ -169,10 +174,22 @@ fn shader(vertex:bool)->i64 {
         load4(23,13);
         let mode=component(23,3);
         let screen=above(mode,9.5);
+        var vertexPos:i64=21;var attrib:i64=23;
+        if smoothVanes && !post && !firePass && !liquidPass{
+            let code=scale(component(21,3),-1.0);let rail=above(code,1.5);
+            vertexPos=vector(component(21,0),component(21,1),component(21,2),branchValue(lit(1.0),component(21,3),rail));
+            if ribbons{
+                let slotID=ext(8,scale(code,0.5));
+                let u=scale(subf(slotID,lit(2.0)),18.0);let v=scale(subf(code,scale(slotID,2.0)),18.0);
+                let a=component(23,0);let b=component(23,1);
+                attrib=vector(branchValue(u,a,rail),branchValue(v,b,rail),component(23,2),mode);
+                save4(19,vector(a,b,component(22,3),branchValue(lit(1.0),lit(0.0),rail)));
+            }
+        }
         var coords:i64[4];j=0;
         while j<4{
             let row=pushRow(j);
-            let d=fresh();op(5,148);word(3);word(d);word(row);word(21);
+            let d=fresh();op(5,148);word(3);word(d);word(row);word(vertexPos);
             coords[j]=branchValue(component(21,j),d,screen);j+=1;
         }
         let hand=above(ext(4,plus(mode,lit(2.0))),0.4);
@@ -180,9 +197,10 @@ fn shader(vertex:bool)->i64 {
         let zHand=plus(scale(coords[2],0.12),scale(coords[3],0.015));
         if !makingDepth{coords[2]=branchValue(coords[2],branchValue(zWorld,zHand,hand),screen);}
         let pos=vector(coords[0],coords[1],coords[2],coords[3]);
-        save4(14,pos);save4(15,22);save4(16,23);save4(18,21);
+        save4(14,pos);save4(15,22);save4(16,attrib);save4(18,vertexPos);
     } else {
         load4(23,18);
+        if ribbons{load4(20,19);}
         if post {save4(13,postColor());}else if liquidPass{save4(13,liquidColor());if extra==1{save4(3100,vector(indirectWater.x,indirectWater.y,indirectWater.z,waterAlpha));}}else if firePass{
             if heatOut{save4(3191,vector(lit(0.0),lit(0.0),lit(0.0),lit(0.0)));}
             crystalBranch(extra);

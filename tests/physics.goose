@@ -406,6 +406,33 @@ fn checkVane(span:Joint,w:f64,curl:f64,len:i64){
         i+=3;
     }
     if jlength(vectorTo(span,coatPos(len-3)))>0.000001{finish(237);}
+    // Keep an independent flat copy for geometry, material and UV comparisons.
+    var original:f32[1728];i=0;
+    while i<len*12{original[i]=data[..][i];i+=1;}
+    smoothVanes=true;buffered=0;countV=0;
+    quill(0.0,0.0,0.0,span.x,span.y,span.z,w,curl,0.53);
+    smoothVanes=false;
+    if countV!=len || buffered!=len{finish(237);}
+    i=0;while i<len{
+        let k=i*12;var j:i64=0;
+        while j<12{
+            if (j<3 || (j>=4 && j<=6) || j>=10) && original[k+j]!=data[..][k+j]{finish(237);}
+            j+=1;
+        }
+        let code= -(data[..][k+3] as f64);
+        let rail=floor(code*0.5);let v=code-2.0*rail;
+        if absf(18.0*(rail-2.0)-(original[k+8] as f64))>0.00001 || absf(v*18.0-(original[k+9] as f64))>0.00001{finish(237);}
+        let n=joint(data[..][k+8] as f64,data[..][k+9] as f64,data[..][k+7] as f64);
+        if !(absf(jlength(n)-1.0)<0.00001){finish(237);}
+        if i%12==0{
+            j=7;while j<=9{
+                if data[..][k+j]!=data[..][k+72+j]{finish(237);}
+                if i+12<len && data[..][k+24+j]!=data[..][k+144+j]{finish(237);}
+                j+=1;
+            }
+        }
+        i+=1;
+    }
 }
 fn checkVanes(){
     let oldCount=countV;let oldBuffer=buffered;let mode=surfaceMode;let scaleUV=density;
@@ -417,6 +444,7 @@ fn checkVanes(){
     checkVane(joint(0.62,-0.18,0.0),0.111,0.45,72);
     buffered=oldBuffer;countV=oldCount;surfaceMode=mode;density=scaleUV;
     puts(cs("PASS feather triangle area, shared shaft, tip placement and vertex budgets\0"));
+    puts(cs("PASS 504 ribbon vertices preserve positions, pigment and UV with shared unit normals\0"));
 }
 fn checkStem(){
     let saved=countV;let oldBuffer=buffered;buffered=0;

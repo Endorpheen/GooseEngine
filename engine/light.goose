@@ -113,6 +113,7 @@ fn shade()->i64{
     let curvedFace=above(ext(4,plus(tag,lit(1.0))),0.4);
     var n=norm(Ray{x:branchValue(faceN.x,component(22,0),curvedFace),y:branchValue(faceN.y,component(22,1),curvedFace),z:branchValue(faceN.z,component(21,3),curvedFace)});
     if !plainMaterials{n=turnedNormal(mode,n);}
+    if smoothVanes && (!plainMaterials || vaneMaterials){n=chooseRay(above(component(20,3),0.5),norm(unpackRay(20)),n);}
     let sign=ext(6,dp(n,view));
     let bump=branchValue(lit(0.158),branchValue(plus(lit(0.039),scale(scratch,0.043)),scale(amount,0.41),hand),bark);
     // Recover a tangent-plane height gradient in world units. Limit slopes at silhouettes.

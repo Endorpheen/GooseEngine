@@ -228,7 +228,7 @@ fn skinKernel(params:i64){
     let palette=asIndex(component(params,3));let tint=atVertex(palette);
     if warpCache{warpKernel(src,dest,tint);}
     let bind=atVertex(integerOp(128,index,asIndex(lit((3*bindLimit) as f64))));
-    let p=growAttached(atVertex(src),component(bind,3),component(tint,2));
+    let sourcePoint=atVertex(src);let p=growAttached(sourcePoint,component(bind,3),component(tint,2));
     let rgb=atVertex(integerOp(128,src,44));let uv=atVertex(integerOp(128,src,45));
     let normal=vector(component(uv,0),component(uv,1),component(rgb,3),lit(0.0));
     let left=integerOp(128,palette,asIndex(component(bind,0)));let right=integerOp(128,palette,asIndex(component(bind,1)));
@@ -243,7 +243,10 @@ fn skinKernel(params:i64){
         colors[i]=branchValue(branchValue(srcColor,lit(dark),above(component(rgb,0),2.6)),srcColor,shadow);i+=1;
     }
     let n=norm(Ray{x:ns[0],y:ns[1],z:ns[2]});
-    let mode=component(uv,3);let flat=above(ext(4,plus(mode,lit(1.0))),0.4);
+    let mode=component(uv,3);var flat=above(ext(4,plus(mode,lit(1.0))),0.4);
+    var w=lit(1.0);if smoothVanes{
+        w=component(sourcePoint,3);flat=above(branchValue(ext(4,plus(mode,lit(1.0))),lit(0.0),above(w,0.0)),0.4);
+    }
     let fieldKind=component(tint,3);
     let terrain=above(inv(ext(4,subf(fieldKind,lit(1.0)))),0.5);
     let groundCover=above(inv(ext(4,subf(fieldKind,lit(5.0)))),0.5);
@@ -257,7 +260,7 @@ fn skinKernel(params:i64){
     let flex=mulf(sq(length),component(tint,2));
     xyz[0]=branchValue(plus(xyz[0],scale(flex,0.027)),xyz[0],tuft);
     xyz[1]=branchValue(subf(xyz[1],scale(mulf(flex,flex),0.012)),xyz[1],tuft);
-    save4(probePtr(dest),vector(xyz[0],xyz[1],xyz[2],lit(1.0)));
+    save4(probePtr(dest),vector(xyz[0],xyz[1],xyz[2],w));
     let foliage=above(inv(scale(ext(4,subf(mode,lit(0.81))),33.0)),0.5);
     let deciduous=above(branchValue(lit(1.0),inv(ext(4,subf(fieldKind,lit(2.0)))),groundCover),0.5);
     let turning=branchValue(branchValue(component(tint,0),lit(0.0),deciduous),lit(0.0),foliage);

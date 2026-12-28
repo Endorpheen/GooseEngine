@@ -1,6 +1,5 @@
 // Sweep the edges around the shaft. The last edge pair stops before the
 // shaft tip so the two terminal triangles retain both area and UV span.
-struct VaneRing {shaft:Joint,left:Joint,right:Joint,t:f64,v:f64}
 fn vaneRing(root:Joint,span:Joint,widthQ:f64,curl:f64,phase:f64,arch:f64,i:i64,sections:i64)->VaneRing{
     let t=(i as f64)/(sections as f64);
     var v=t;if i==sections{v-=0.36/(sections as f64);}
@@ -20,9 +19,9 @@ fn vaneRing(root:Joint,span:Joint,widthQ:f64,curl:f64,phase:f64,arch:f64,i:i64,s
     let right=offsetJoint(center,across,r*(1.13+0.076*cos(v*9.31-phase)-0.107*maxf(0.0,sin(v*31.7-phase))));
     return VaneRing{shaft:shaft,left:left,right:right,t:t,v:v};
 }
-fn vanePoint(worker:bool,p:Joint,u:f64,v:f64){
+fn vanePoint(worker:bool,p:Joint,n:Joint,u:f64,v:f64){
     let light=0.76+0.22*v-absf(u)*(0.13+0.06*v);
-    batchPoint(worker,p.x,p.y,p.z,u,v,light);
+    batchPoint(worker,p.x,p.y,p.z,u,v,light,n);
 }
 fn vane(worker:bool,x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,widthQ:f64,curl:f64,heat:f64){
     var sections:i64=6;if curl< -0.3 || absf(dx)>0.88{sections=12;}
@@ -32,15 +31,19 @@ fn vane(worker:bool,x:f64,y:f64,z:f64,dx:f64,dy:f64,dz:f64,widthQ:f64,curl:f64,h
     let soot=0.42+0.29*heat;
     batchMaterial(worker,soot,soot*0.81,soot*0.66,0.058+0.126*heat);
     var p=vaneRing(root,span,widthQ,curl,phase,arch,0,sections);
+    var q=vaneRing(root,span,widthQ,curl,phase,arch,1,sections);
+    var f=ribbonFrame(p,p,q);
     var i:i64=1;while i<=sections{
-        let q=vaneRing(root,span,widthQ,curl,phase,arch,i,sections);
+        var after=q;if i<sections{after=vaneRing(root,span,widthQ,curl,phase,arch,i+1,sections);}
+        let g=ribbonFrame(p,q,after);
         var side:f64= -1.0;while side<=1.0{
             var a=p.left;var b=q.left;if side>0.0{a=p.right;b=q.right;}
-            vanePoint(worker,p.shaft,0.0,p.t);vanePoint(worker,a,side,p.v);vanePoint(worker,q.shaft,0.0,q.t);
-            vanePoint(worker,q.shaft,0.0,q.t);vanePoint(worker,a,side,p.v);vanePoint(worker,b,side,q.v);
+            var na=f.left;var nb=g.left;if side>0.0{na=f.right;nb=g.right;}
+            vanePoint(worker,p.shaft,f.center,0.0,p.t);vanePoint(worker,a,na,side,p.v);vanePoint(worker,q.shaft,g.center,0.0,q.t);
+            vanePoint(worker,q.shaft,g.center,0.0,q.t);vanePoint(worker,a,na,side,p.v);vanePoint(worker,b,nb,side,q.v);
             side+=2.0;
         }
-        p=q;i+=1;
+        p=q;q=after;f=g;i+=1;
     }
 }
 fn wings(x:f64,y:f64,z:f64,t:f64,worker:bool){

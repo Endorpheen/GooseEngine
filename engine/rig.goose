@@ -109,3 +109,23 @@ fn ballisticSpeed(rise:f64,duration:f64)->f64{
 fn ballisticHeight(origin:f64,speed:f64,elapsed:f64)->f64{
     return origin+elapsed*(speed-4.905*elapsed);
 }
+struct VaneRing {shaft:Joint,left:Joint,right:Joint,t:f64,v:f64}
+// Sweep a continuous normal frame along a three-rail ribbon. Use the same
+// frame on both copies of a seam and a one-sided tangent at either end.
+struct RibbonFrame {center:Joint,left:Joint,right:Joint}
+fn ribbonFrame(prev:VaneRing,ring:VaneRing,next:VaneRing)->RibbonFrame{
+    let across=vectorTo(ring.left,ring.right);
+    let tangent=vectorTo(prev.shaft,next.shaft);
+    let center=unitJoint(jcross(tangent,across));
+    let leftAxis=vectorTo(prev.left,next.left);
+    let rightAxis=vectorTo(prev.right,next.right);
+    let a=unitJoint(jcross(leftAxis,vectorTo(ring.left,ring.shaft)));
+    let b=unitJoint(jcross(rightAxis,vectorTo(ring.shaft,ring.right)));
+    let left=unitJoint(offsetJoint(center,a,1.52));
+    let right=unitJoint(offsetJoint(center,b,1.52));
+    return RibbonFrame{center:center,left:left,right:right};
+}
+// The three U coordinates are discrete. Store V within a separate interval
+// for each rail. Negative W is restored to one before any transformation.
+var smoothVanes:bool=false;
+fn railCode(u:f64,v:f64)->f64{return -(2.0*(u+2.0)+v);}

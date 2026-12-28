@@ -21,6 +21,7 @@ fn memoryReport(){
     }
 }
 fn main(){
+    smoothVanes=option("GOOSE_SMOOTH_VANES\0",1)!=0;
     oracleRules();
     processionSize=option("GOOSE_CROWD\0",216);if processionSize<1 || processionSize>216{finish(184);}
     herdSize=option("GOOSE_HERD\0",8);if herdSize<1 || herdSize>48{finish(217);}
