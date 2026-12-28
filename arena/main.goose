@@ -261,6 +261,8 @@ fn main(){
         }
         logNum("Solar vertices skipped %ld\n\0",shadowSkipped);logNum("Camera vertices skipped %ld\n\0",cameraSkipped);
         logNum("Coat-free batch vertices %ld\n\0",plainVertices);
+        logNum("Reused pose vertices %ld\n\0",reusedVertices);
+        logNum("Reused hit records %ld\n\0",reusedHits);
         logNum("Peak GPU skeletons %ld\n\0",peakSkinJobs);logNum("Skinned vertices %ld\n\0",skinnedVertices);
         logNum("Final vertices %ld\n\0",countV);
         logNum("Drawn detail pages %ld\n\0",residentCount);logNum("Fine detail pages %ld\n\0",finePages);logNum("Page uploads %ld\n\0",pageUploads);

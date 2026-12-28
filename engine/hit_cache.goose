@@ -80,7 +80,12 @@ fn updateHitCache(){
     vkCmdBindPipeline(commands,1,hitPipe);
     vkCmdBindDescriptorSets(commands,1,hitLayout,0,1,addr(raySet),0,0);
     if firstBuild{cacheTriangles(3,staticCount-3);}
-    cacheTriangles(staticCount+dynamicBase,movingEnd-staticCount);
+    let first=staticCount+dynamicBase;
+    if !firstBuild && hitSkipEnd-hitSkipStart>=12000{
+        cacheTriangles(first,hitSkipStart-first);
+        cacheTriangles(hitSkipEnd,movingEnd+dynamicBase-hitSkipEnd);
+        reusedHits+=(hitSkipEnd-hitSkipStart)/3;
+    }else{cacheTriangles(first,movingEnd-staticCount);}
     vkCmdPipelineBarrier(commands,2048,128,0,1,addr(hitSync),0,0,0,0);
 }
 fn releaseHitCache(){

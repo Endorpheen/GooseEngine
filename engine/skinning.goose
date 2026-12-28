@@ -10,6 +10,39 @@ var individualPigment:f64=0.0;
 struct Transform {u:Joint,v:Joint,w:Joint,p:Joint}
 struct SkinJob {first:i64,count:i64,output:i64,palette:i64}
 var skinJobs:SkinJob[768];var jobCount:i64=0;var paletteOffset:i64=0;
+// Keep exact palette snapshots for small, self-contained rigs. The slot
+// is identified by its physical vertex range, including single-scene mode.
+var reuseSkin:bool=false;var savedRows:f32[2800];var savedRig:i64[28];var savedOutput:i64[56];
+var savedCount:i64[2];var savedWorldEnd:i64[2];var savedSlot:i64=0;
+var previousCount:i64=0;var reuseJob:bool[28];var reusedVertices:i64=0;
+var hitSkipStart:i64=0;var hitSkipEnd:i64=0;var reusedHits:i64=0;
+fn beginReuse(base:i64){
+    savedSlot=0;if base!=0{savedSlot=1;}
+    previousCount=savedCount[..][savedSlot];
+    // A skipped acquire must never publish an unsubmitted palette.
+    savedCount[savedSlot]=0;hitSkipStart=0;hitSkipEnd=0;
+}
+fn sameRig(index:i64,id:i64,output:i64,kind:i64,values:const f32[:])->bool{
+    if index>=28{return false;}
+    let k=28*savedSlot+index;
+    if kind!=0 || values.len>100{
+        savedRig[index]= -1;return false;
+    }
+    let key=(id<<8)+values.len;
+    var same=savedRig[..][index]==key;
+    savedRig[index]=key;
+    var j:i64=0;while j<values.len{
+        let p=index*100+j;
+        if savedRows[..][p]!=values[j]{same=false;}
+        savedRows[p]=values[j];j+=1;
+    }
+    // Both outputs refer to the same palette. Invalidate the other slot
+    // immediately on any edit, even if the current submission is skipped.
+    if !same{savedOutput[index]= -1;savedOutput[28+index]= -1;}
+    let valid=same && index<previousCount && savedOutput[..][k]==output;
+    savedOutput[k]=output;
+    return valid;
+}
 var transforms:Transform[224];var rows:f32[2692];
 var bindWeights:f32[16384];
 var skinSupported:bool=false;var skinReady:bool=false;var bindingMesh:bool=false;
@@ -109,6 +142,7 @@ fn beginSkinFrame(){
         dynamicBase=0;
     }
     terrainEnd=0;poseBreak=false;jobCount=0;skinnedVertices=0;paletteOffset=paletteBase+slot*paletteStride;
+    if reuseSkin{beginReuse(dynamicBase);}
 }
 fn queueSkin(id:i64,bones:i64,flash:f64){
     let n=restCount[..][id];var size=bones*12+4;
@@ -131,6 +165,9 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
         rows[k+8]=m.u.z as f32;rows[k+9]=m.v.z as f32;rows[k+10]=m.w.z as f32;rows[k+11]=m.p.z as f32;i+=1;
     }
     if clipSkin!=0{poseBox(id,bones,jobCount);}
+    if reuseSkin && jobCount<28{
+        reuseJob[jobCount]=sameRig(jobCount,id,countV+dynamicBase,natureKind,rows[..size]);
+    }
     uploadVertices(skinMap+paletteOffset*16,rows[..size]);
     let root=transforms[..][0].p;var reach:f64=1.68;if id==0{reach=4.62;}
     if rayMode!=0 && refitPeriod>1{trackRoot(jobCount,transforms[..][0]);}
@@ -215,6 +252,9 @@ fn skinKernel(params:i64){
 }
 var skinLocal:i64=0;var skinDirty:bool=true;
 fn prepareSkin(){
+    reuseSkin=skinSupported && option("GOOSE_REUSE_SKIN\0",1)!=0;
+    savedCount[0]=0;savedCount[1]=0;reusedVertices=0;reusedHits=0;
+    hitSkipStart=0;hitSkipEnd=0;
     skinReady=false;if !skinSupported{return;}
     skinInput=buffer(sourceBytes,32|1);skinMap=bindResource(read64(skinInput),false);
     warpCache=option("GOOSE_WARP_CACHE\0",1)!=0;
@@ -253,14 +293,26 @@ fn dispatchSkin(){
     vkCmdCopyBuffer(commands,read64(skinInput),read64(skinLocal),1,addr(copyRegion));
     vkCmdPipelineBarrier(commands,4096,2048|4,0,1,addr(transferBarrier),0,0,0,0);
     vkCmdBindPipeline(commands,1,skinPipe);vkCmdBindDescriptorSets(commands,1,skinLayout,0,1,addr(skinSet),0,0);
+    var run:i64=0;var stop:i64=0;
     var i:i64=0;while i<jobCount{
         let job=skinJobs[..][i];i+=1;
+        if reuseSkin && i<=28 && reuseJob[..][i-1]{
+            reusedVertices+=job.count;
+            // Reuse only records written on both visits to this slot.
+            if cacheHits && job.output+job.count<=savedWorldEnd[..][savedSlot] && job.output+job.count<=movingEnd+dynamicBase{
+                if job.output!=stop{run=job.output;}
+                stop=job.output+job.count;
+                if stop-run>hitSkipEnd-hitSkipStart{hitSkipStart=run;hitSkipEnd=stop;}
+            }
+            continue;
+        }
         floatAt(skinArgs,job.first as f64);floatAt(skinArgs+4,job.count as f64);
         floatAt(skinArgs+8,(job.output/3) as f64);floatAt(skinArgs+12,job.palette as f64);
         vkCmdPushConstants(commands,skinLayout,32,0,16,addr(skinArgs));
         vkCmdDispatch(commands,(job.count+63)/64,1,1);
         if i==terrainEnd{vkCmdPipelineBarrier(commands,2048,2048|4,0,1,addr(skinSync),0,0,0,0);}
     }
+    if reuseSkin{savedCount[savedSlot]=jobCount;savedWorldEnd[savedSlot]=movingEnd+dynamicBase;}
     var consumers:i64=4|2048|128;if rayMode!=0{consumers=consumers|33554432;}
     vkCmdPipelineBarrier(commands,2048,consumers,0,1,addr(skinSync),0,0,0,0);
 }

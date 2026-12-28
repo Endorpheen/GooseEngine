@@ -346,3 +346,26 @@ The [camera pass](../../engine/volume.goose) now bounds a tilted flame or smoke 
 [87 checks](../../results/fifth/emberHull-tests.log) include 432 oblique rays through the interior from 48 eye positions, each with a single entry. [RGB PSNR](../../results/fifth/emberHull-images.log) compares the preceding 1920-wide replay frames at 665 and 1050 measured intervals and the final 4K frame using Netpbm pnmpsnr -rgb. Each block ends with the differing BMP byte count. The minimum channel PSNR was 72.01 dB across these three views. These are sampled comparisons and the images differ at the pixel level.
 
 The [4K Path X3 replay](../../results/fifth/emberHull.log) averaged 57.01 FPS with 45.38 and 43.70 FPS lows, P99 21.595 ms and worst 23.293 ms. CPU reached 36.67%, GPU 99.05%, peak RSS 726.14 MiB and VRAM 1178.72 MiB. The effects interval in samples 661–720 dropped from [2.898 ms](../../results/fifth/emberSorted.log) to 2.668 ms. Mean GPU command time fell from 16.830 to 16.770 ms. Worst host time increased from 23.039 to 23.293 ms. The run missed 1,077 deadlines and does not establish a sustained speedup.
+
+## Reusing stationary poses in rotating frame slots
+
+The [skinning scheduler](../../engine/skinning.goose) compares all float32 inputs of the first 28 jobs with at most eight bones each. The model ID, palette size and physical output offset must match. A palette change invalidates both stored offsets. Slots are published only by dispatch, so a failed acquire cannot authorize a reuse. Terrain, vegetation, deformed interiors and other externally driven jobs bypass this path. All geometry remains available to visibility, shadows and ray queries.
+
+The [hit record pass](../../engine/hit_cache.goose) skips the largest contiguous unchanged interval of at least 12,000 vertices covered by the world range in both submissions. Rebuilding the acceleration structures still uses the original primitive order. GOOSE_REUSE_SKIN=0 disables both skips.
+
+An earlier approach split repeated rigs into a separate BLAS. The [first prototype](../../results/fifth/poseTrial-3-1.log) rebuilt the group 595 times. A [refit prototype](../../results/fifth/poseStep-3-1.log) reduced full group builds to 50 but averaged 55.97 FPS against [56.71 with the group disabled](../../results/fifth/poseStep-3-0.log). Neither prototype is enabled or required for reproduction.
+
+The [89 checks](../../results/fifth/poseFinal-tests.log) ran on an 8192 KiB stack with GOOSE_HYDRO_STEPS=2404. The headless hydrology test uses the idle fixed vertex staging array for its reference samples. This avoids a stack overflow observed with additional pose storage. The [profiler](../../engine/metrics.goose) now keeps the 164 largest full-precision intervals needed for 1% and 0.1% lows over at most 16,384 samples. Longer runs retain the existing histogram path.
+
+### Native 4K Ultra Path X3
+
+Use the preceding RTX 4070 replay protocol with GOOSE_REUSE_SKIN=0 then 1. For the gate route replace GOOSE_REPLAY=1 with GOOSE_JOURNEY=1 and set GOOSE_FRAMES=450. Reuse counts include warmup. Timing excludes it.
+
+| Route | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU preparation ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Gate off](../../results/fifth/slotWalk-3-0.log) |69.64|51.74|51.19|19.185|19.534|46|1.402|115.57|99|727.97|1178.72|
+| [Gate on](../../results/fifth/slotWalk-3-1.log) |69.64|46.93|46.30|20.975|21.594|48|1.326|116.68|99|728.37|1178.72|
+| [Combat off](../../results/fifth/slotFight-3-0.log) |57.73|45.50|43.96|21.325|23.100|1063|1.141|37.46|99|725.17|1178.72|
+| [Combat on](../../results/fifth/slotFight-3-1.log) |58.15|45.54|44.25|21.495|22.608|968|1.109|37.44|99.23|725.51|1178.72|
+
+The combat replay reused 258,243,660 vertex results and 74,660,580 triangle records across submissions. The gate route reused 114,759,804 and 20,512,988 respectively. Preparation time decreased in both pairs, but P99 increased in both. The runs do not establish an overall speedup. [Endpoint hashes](../../results/fifth/slot-images.log) matched for both 4K pairs. The 1920-wide single-buffer snapshots at 665 and 1050 intervals also matched the preceding sheared-proxy build using the ember protocol.

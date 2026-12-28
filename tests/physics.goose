@@ -231,6 +231,7 @@ fn testThaw(){
     puts(cs("PASS thaw, retained meltwater, freezing, sliding and water-equivalent conservation\0"));
 }
 fn testRefit(){
+    testSlotReuse();
     refitPeriod=4;previousJobs=0;jobCount=1;poseBreak=false;
     skinJobs[0]=SkinJob{first:15,count:30,output:300,palette:0};
     if refitAllowed(10,300){finish(244);}
@@ -266,6 +267,19 @@ fn testRefit(){
     puts(cs("PASS large BLAS cadence, explicit override and early pose invalidation\0"));
     puts(cs("PASS volatile particle range before later skin jobs and oversized fallback\0"));
     puts(cs("PASS BLAS slot movement, rebuild cadence, layout changes and pose discontinuity\0"));
+}
+fn testSlotReuse(){
+    var p:f32[4];p[0]=1.0;p[1]=0.0;p[2]=0.0;p[3]=0.0;
+    savedCount[0]=0;savedCount[1]=0;
+    beginReuse(0);if sameRig(0,13,300,0,p[..]){finish(244);}savedCount[0]=1;
+    beginReuse(600);if sameRig(0,13,900,0,p[..]){finish(244);}savedCount[1]=1;
+    beginReuse(0);if !sameRig(0,13,300,0,p[..]){finish(244);}
+    beginReuse(0);if sameRig(0,13,300,0,p[..]){finish(244);}savedCount[0]=1;
+    beginReuse(600);p[2]=0.00001;if sameRig(0,13,900,0,p[..]){finish(244);}
+    beginReuse(0);p[2]=0.0;if sameRig(0,13,303,0,p[..]){finish(244);}savedCount[0]=1;
+    beginReuse(0);if sameRig(0,12,303,0,p[..]){finish(244);}savedCount[0]=1;
+    beginReuse(0);if sameRig(0,12,303,5,p[..]) || sameRig(32,12,303,0,p[..]){finish(244);}
+    puts(cs("PASS pose slot isolation, missed submission, motion, offset, mesh and terrain rejection\0"));
 }
 fn testPoseBounds(){
     let saveX=eyeX;let saveY=eyeY;let saveZ=eyeZ;
