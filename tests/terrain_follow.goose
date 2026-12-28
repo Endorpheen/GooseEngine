@@ -47,6 +47,7 @@ fn groundReference(x:f64,z:f64)->f64{
     return planeSample(mappedPosition(first),mappedPosition(first+1),mappedPosition(first+2),x,z);
 }
 fn verifyRootHeights(){
+    if auditGround{verifyGroundBounds();}
     if !auditGround{return;}
     if terrainEnd==0{finish(191);}
     var i=terrainEnd;var samples:i64=0;var worst=0.0;var previous=0.0;var aboveSoil:i64=0;
@@ -75,4 +76,29 @@ fn verifyRootHeights(){
     logNum("Prior model max error um %ld\n\0",(previous*1000000.0) as i64);
     logNum("Rendered plane max error um %ld\n\0",(worst*1000000.0) as i64);
     if samples==0 || worst>0.00025{finish(191);}
+}
+
+// Check every output, including vertices rejected by drawing. Deformation
+// and ray queries still consume the full stream, so readback covers both.
+fn verifyGroundBounds(){
+    if !clipGround || clipSkin==0{return;}
+    var i:i64=0;var samples:i64=0;var groups:i64=0;var outside:i64=0;
+    while i<jobCount{
+        let job=skinJobs[..][i];let base=i*6;i+=1;
+        if job.first!=restStart[..][16] && job.first!=restStart[..][22] && job.first!=restStart[..][23]{continue;}
+        let v=posedBoxes[..];
+        if v[base+3]<0.0{finish(191);}
+        groups+=1;if hiddenJob(i-1,false){outside+=job.count;}
+        var k:i64=0;while k<job.count{
+            let p=mappedPosition(job.output+k);k+=1;
+            if !(absf(p.x-(v[base] as f64))<=(v[base+3] as f64)
+                && absf(p.y-(v[base+1] as f64))<=(v[base+4] as f64)
+                && absf(p.z-(v[base+2] as f64))<=(v[base+5] as f64)){finish(192);}
+            samples+=1;
+        }
+    }
+    logNum("Terrain and cover groups %ld\n\0",groups);
+    logNum("Bounded GPU ground vertices %ld\n\0",samples);
+    logNum("Outside camera ground vertices %ld\n\0",outside);
+    if groups==0 || samples==0{finish(192);}
 }

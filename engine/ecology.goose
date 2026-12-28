@@ -21,8 +21,10 @@ fn updateWeather(t:f64){
     settleSnow(t);
     if forcedStorm{breeze=1.37+0.32*cos(t*2.9);}
 }
+// The culling envelope and both terrain evaluators share these amplitudes.
+const reliefA:f64=3.11;const reliefB:f64=1.82;const reliefC:f64=0.43;const reliefD:f64=0.197;
 fn baseLandscape(x:f64,z:f64)->f64{
-    return 3.11*sin(x*0.056+z*0.028)+1.82*cos(z*0.092-x*0.023)+0.43*sin(x*0.221+z*0.148)+0.197*cos(z*0.327+x*0.192);
+    return reliefA*sin(x*0.056+z*0.028)+reliefB*cos(z*0.092-x*0.023)+reliefC*sin(x*0.221+z*0.148)+reliefD*cos(z*0.327+x*0.192);
 }
 fn groundHeight(x:f64,z:f64)->f64{
     var result=baseLandscape(x,z)*clamp((z-60.0)/23.0,0.0,1.0);
@@ -37,10 +39,10 @@ fn groundHeight(x:f64,z:f64)->f64{
     return result;
 }
 fn terrainGraph(x:i64,z:i64)->i64{
-    let a=scale(ext(13,plus(scale(x,0.056),scale(z,0.028))),3.11);
-    let b=scale(ext(14,subf(scale(z,0.092),scale(x,0.023))),1.82);
-    let c=scale(ext(13,plus(scale(x,0.221),scale(z,0.148))),0.43);
-    let d=scale(ext(14,plus(scale(z,0.327),scale(x,0.192))),0.197);
+    let a=scale(ext(13,plus(scale(x,0.056),scale(z,0.028))),reliefA);
+    let b=scale(ext(14,subf(scale(z,0.092),scale(x,0.023))),reliefB);
+    let c=scale(ext(13,plus(scale(x,0.221),scale(z,0.148))),reliefC);
+    let d=scale(ext(14,plus(scale(z,0.327),scale(x,0.192))),reliefD);
     return mulf(plus(plus(a,b),plus(c,d)),sat(scale(subf(z,lit(60.0)),1.0/23.0)));
 }
 fn gustAt(x:f64,z:f64,t:f64)->f64{

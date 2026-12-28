@@ -191,6 +191,9 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
         rows[k+4]=m.u.y as f32;rows[k+5]=m.v.y as f32;rows[k+6]=m.w.y as f32;rows[k+7]=m.p.y as f32;
         rows[k+8]=m.u.z as f32;rows[k+9]=m.v.z as f32;rows[k+10]=m.w.z as f32;rows[k+11]=m.p.z as f32;i+=1;
     }
+    if clipSkin!=0 && clipGround && natureKind==1{
+        tileDepression=trackDepthLimit();deepestTrack=maxf(deepestTrack,tileDepression);
+    }
     if clipSkin!=0{poseBox(id,bones,jobCount);}
     if reuseSkin && jobCount<28{
         reuseJob[jobCount]=sameRig(jobCount,id,countV+dynamicBase,natureKind,rows[..size]);
@@ -320,6 +323,7 @@ fn prepareSkin(){
     skinInput=buffer(sourceBytes,32|1);skinMap=bindResource(read64(skinInput),false);
     warpCache=option("GOOSE_WARP_CACHE\0",1)!=0;
     clipSkin=option("GOOSE_SKIN_CLIP\0",3);
+    clipGround=option("GOOSE_GROUND_CLIP\0",1)!=0;
     bakeBirds();
     skinLocal=buffer(sourceBytes,32|2);bindStorage(read64(skinLocal),false,true);skinDirty=true;
     let out=record(0);let sl=record(32);put(sl+20,2);linkAt(sl+24,sl+32);

@@ -50,8 +50,9 @@ fn finishBoxes(id:i64){
 }
 fn poseBox(id:i64,bones:i64,index:i64){
     let p=index*6;posedBoxes[p+3]= -1.0;
-    // The terrain kernel displaces these meshes independently of their bones.
-    if natureKind==1 || natureKind==5 || natureKind==6 || boxStart[..][id]+bones>1024 || boxCount[..][id]>bones{return;}
+    if natureKind==6 || boxStart[..][id]+bones>1024 || boxCount[..][id]>bones{return;}
+    if natureKind==1 && (!clipGround || bones!=17){return;}
+    if natureKind==5 && (!clipGround || terrainEnd==0){return;}
     var lo:f64[3];var hi:f64[3];var k:i64=0;
     while k<3{lo[k]=1000000.0;hi[k]= -1000000.0;k+=1;}
     var i:i64=0;while i<boxCount[..][id]{
@@ -67,6 +68,11 @@ fn poseBox(id:i64,bones:i64,index:i64){
         }
     }
     if hi[0]<lo[0]{return;}
+    if natureKind==1{
+        lo[1]= -groundAmplitude()-tileDepression;hi[1]=groundAmplitude();
+    }else if natureKind==5{
+        lo[1]-=groundAmplitude()+deepestTrack;hi[1]+=groundAmplitude();
+    }
     var margin=0.02;
     if natureKind==4{let f=absf(rows[..][2] as f64);margin+=0.027*f+0.012*f*f;}
     k=0;while k<3{

@@ -1,0 +1,157 @@
+ALSA stereo 48000
+Parallel catchment worker
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Hit table bytes 74831808
+Dynamic BLAS build flags 5
+Device-local detail pages
+Virtual geometry pages 108
+Large shader words before constant packing 64719
+Large shader words before constant packing 66172
+GPU draw packets 1966
+Static material runs 6
+Compact hit records 32 bytes
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 815106
+Vulkan host import / MIT-SHM
+Dedicated transfer queue / two full-resolution targets
+Warmup vertices 5827635
+Final drain us 28697
+Motion events 1
+Fixed simulation 60 Hz
+Quality 3
+Hares drawn 32
+Hare centers in frustum 30
+Storm override active
+Regional water litres 0
+Window rebuilds 31
+Water steps 29
+Flood peak mm 0
+Wet cells 0
+Lightning events 0
+Temperature milli C -11885
+Liquid x1000 0
+Ice x1000 0
+Snow coverage x1000 1000
+Hare bind vertices 118803
+Forest trees 162
+Heavy landings 31
+Peak projectors 0
+Fluid impacts 0
+Marchers 0
+Dynamic BLAS builds 20
+Dynamic BLAS refits 430
+Opaque dynamic submissions 617
+Opaque dynamic triangles 815198145
+Static pane bounds 65
+Positive lamp clearance frames 450
+Mean lamp clearance mm 17314
+Variable suffix builds 167
+Early pose rebuilds 0
+Static solar vertices skipped 471708900
+Solar vertices skipped 2333168451
+Camera vertices skipped 573798312
+Tangent plume caps 0
+Vane batch vertices 0
+Coat-free batch vertices 437294844
+Reused pose vertices 12712608
+Reused hit records 4237536
+Skin dispatches 130506
+Skin dispatches merged 0
+Max skin rows 1
+Peak GPU skeletons 291
+Skinned vertices 5411016
+Final vertices 5828061
+Drawn detail pages 0
+Fine detail pages 0
+Page uploads 108
+Width 3840
+Height 2160
+Frames 420
+Elapsed us 11008586
+FPS x100 3815
+Frame us 26210
+Shots fired 0
+Active weapon 1
+Armor absorbed 0
+Warden HP 60
+Exploration active
+Pelicans killed 0
+Pelican bites 0
+Wave 0
+Boss attacks 0
+Damage events 0
+Player health 100
+Phase 1
+Hits 0
+Max feet mm 1210
+End X mm 64000
+End Z mm 86000
+Yaw mrad 0
+Simulation us 856
+Mixer us 3
+Boss mesh us 243
+Other mesh us 8656
+Submit and wait us 16168
+Display us 199
+CPU pct x100 4716
+GPU device pct x100 9948
+NVML samples 41
+GPU command us 24645
+Timestamp pairs 420
+p50 us 26015
+p95 us 28535
+p99 us 31575
+Worst us 34679
+Stddev us 1603
+Over 16.67 ms 419
+Minor faults 7
+Major faults 0
+1pct low FPS x100 3035
+0.1pct low FPS x100 2883
+Over 50 ms 0
+Worst frame 133
+Navigation builds 0
+Navigation max us 0
+Max frame navigation us 0
+Max frame simulation us 307
+Max frame geometry us 8677
+Max frame submit us 25545
+Max frame display us 144
+Present avg us 0
+Present peak us 0
+GPU wait avg us 14996
+GPU wait max us 24359
+Acquire and display wait avg us 59
+Async copy us 1380
+Async copies 420
+GPU build and RT data us 4088
+GPU probes and cull us 137
+GPU rebuild samples 18 prep mean us 8588 max us 10592
+GPU refit samples 402 prep mean us 3886 max us 5555
+GPU shadow map us 1845
+GPU HDR and rays us 17231
+GPU pyramid us 130
+GPU post us 1211
+GPU transfer us 0
+GPU HDR and rays max us 18603
+Peak GPU sample 132 total us 32632 depth 701 dynamic 15968 static 1 liquid 0 effects 1047
+GPU samples 1-60 mean us 24521 max 28920 depth 678 dynamic 15588 static 22 liquid 0 effects 701 late 60
+GPU samples 61-120 mean us 24481 max 32024 depth 687 dynamic 15539 static 34 liquid 0 effects 723 late 60
+GPU samples 121-180 mean us 24178 max 32632 depth 691 dynamic 15859 static 25 liquid 0 effects 489 late 60
+GPU samples 181-240 mean us 24566 max 30320 depth 697 dynamic 15767 static 0 liquid 0 effects 710 late 60
+GPU samples 241-300 mean us 25333 max 30663 depth 684 dynamic 16429 static 17 liquid 0 effects 721 late 60
+GPU samples 301-360 mean us 25073 max 29804 depth 683 dynamic 15856 static 4 liquid 0 effects 791 late 60
+GPU samples 361-420 mean us 24367 max 30060 depth 684 dynamic 15906 static 22 liquid 0 effects 600 late 60
+Visible packets 0
+Peak RSS KiB 1013372
+NVML graphics bytes 1576833024
+ALSA frames 360000
+Dropped frames 0
+Narrated cues 0

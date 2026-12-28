@@ -338,6 +338,7 @@ fn testPoseBounds(){
     if hiddenJob(0,true) || posedBoxes[..][3]<4.0{finish(252);}
     natureKind=5;poseBox(0,2,0);natureKind=0;
     if posedBoxes[..][3]>=0.0 || hiddenJob(0,true){finish(253);}
+    testDisplacedBounds();
     eyeX=saveX;eyeY=saveY;eyeZ=saveZ;
     puts(cs("PASS pose bounds, opposing joint transforms, clip boundaries and displaced fallback\0"));
 }
@@ -785,4 +786,29 @@ fn testHitLayout(){
     compactHits=false;if hitTriangle(903,600)!=301{finish(241);}
     compactHits=oldCompact;dynamicBase=oldBase;movingEnd=oldEnd;jobCount=oldJobs;
     puts(cs("PASS shared hit rows, suffix offsets, moved poses, skipped submission and empty stream\0"));
+}
+
+// Use the two opposing bind boxes from testPoseBounds. The terrain
+// displacement must replace bone Y, while the cover retains local height.
+fn testDisplacedBounds(){
+    let oldClip=clipGround;let oldEnd=terrainEnd;let oldKind=natureKind;
+    let oldPeak=deepestTrack;let oldTile=tileDepression;
+    clipGround=true;terrainEnd=0;var i:i64=0;
+    while i<16{rows[22+12*i]=0.0;i+=1;}
+    rows[22]=0.25;rows[22+12*15]=0.875;
+    tileDepression=trackDepthLimit();deepestTrack=tileDepression;
+    if tileDepression!=0.875 || absf(groundAmplitude()-5.82)>0.000000001{finish(253);}
+    rows[11]=3.0;rows[23]=3.0;
+    natureKind=1;poseBox(0,17,0);
+    let bounds=posedBoxes[..];
+    if bounds[3]<0.0 || absf((bounds[1] as f64)+0.4375)>0.00001 || (bounds[4] as f64)<groundAmplitude()+0.4375{finish(253);}
+    natureKind=5;poseBox(0,2,0);
+    if posedBoxes[..][3]>=0.0{finish(253);}
+    terrainEnd=1;poseBox(0,2,0);
+    if posedBoxes[..][3]<0.0 || absf((posedBoxes[..][1] as f64)-2.5625)>0.00001{finish(253);}
+    let grid=terrainGrid;
+    beginTerrain(0.0,0.0,1,1,1,1.0);if deepestTrack!=0.0{finish(253);}
+    terrainGrid=grid;deepestTrack=oldPeak;tileDepression=oldTile;
+    natureKind=oldKind;clipGround=oldClip;terrainEnd=oldEnd;
+    puts(cs("PASS terrain height replacement, last track, cover offset, missing grid and reset\0"));
 }

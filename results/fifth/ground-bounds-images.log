@@ -1,0 +1,132 @@
+groundFinal-45-1.log:Terrain and cover groups 100
+groundFinal-45-1.log:Bounded GPU ground vertices 595398
+groundFinal-45-1.log:Outside camera ground vertices 316089
+groundFinal-45-1.log:Anchored vertex samples 118768
+groundFinal-45-1.log:Rendered plane max error um 8
+groundFinal-46-1.log:Terrain and cover groups 100
+groundFinal-46-1.log:Bounded GPU ground vertices 573450
+groundFinal-46-1.log:Outside camera ground vertices 282189
+groundFinal-46-1.log:Anchored vertex samples 109088
+groundFinal-46-1.log:Rendered plane max error um 8
+groundFinal-47-1.log:Terrain and cover groups 38
+groundFinal-47-1.log:Bounded GPU ground vertices 190836
+groundFinal-47-1.log:Outside camera ground vertices 13824
+groundFinal-47-1.log:Anchored vertex samples 28008
+groundFinal-47-1.log:Rendered plane max error um 0
+groundFinal-48-1.log:Terrain and cover groups 126
+groundFinal-48-1.log:Bounded GPU ground vertices 693174
+groundFinal-48-1.log:Outside camera ground vertices 357006
+groundFinal-48-1.log:Anchored vertex samples 119488
+groundFinal-48-1.log:Rendered plane max error um 23
+groundFinal-49-1.log:Terrain and cover groups 103
+groundFinal-49-1.log:Bounded GPU ground vertices 599430
+groundFinal-49-1.log:Outside camera ground vertices 260898
+groundFinal-49-1.log:Anchored vertex samples 118192
+groundFinal-49-1.log:Rendered plane max error um 8
+groundFinal-50-1.log:Terrain and cover groups 107
+groundFinal-50-1.log:Bounded GPU ground vertices 619590
+groundFinal-50-1.log:Outside camera ground vertices 277314
+groundFinal-50-1.log:Anchored vertex samples 118768
+groundFinal-50-1.log:Rendered plane max error um 8
+groundFinal-51-1.log:Terrain and cover groups 107
+groundFinal-51-1.log:Bounded GPU ground vertices 619590
+groundFinal-51-1.log:Outside camera ground vertices 300579
+groundFinal-51-1.log:Anchored vertex samples 118768
+groundFinal-51-1.log:Rendered plane max error um 8
+terrainNight-48-1.log:Terrain and cover groups 126
+terrainNight-48-1.log:Bounded GPU ground vertices 693174
+terrainNight-48-1.log:Outside camera ground vertices 357006
+terrainNight-48-1.log:Anchored vertex samples 119488
+terrainNight-48-1.log:Rendered plane max error um 23
+terrainNight-49-1.log:Terrain and cover groups 103
+terrainNight-49-1.log:Bounded GPU ground vertices 599430
+terrainNight-49-1.log:Outside camera ground vertices 260898
+terrainNight-49-1.log:Anchored vertex samples 118192
+terrainNight-49-1.log:Rendered plane max error um 8
+terrainNight-51-1.log:Terrain and cover groups 107
+terrainNight-51-1.log:Bounded GPU ground vertices 619590
+terrainNight-51-1.log:Outside camera ground vertices 300579
+terrainNight-51-1.log:Anchored vertex samples 118768
+terrainNight-51-1.log:Rendered plane max error um 8
+de80dd4aeb07e06673749a028e23b727910690e1f68ca73814449d8022be1fc1  groundFinal-45-0.bmp
+de80dd4aeb07e06673749a028e23b727910690e1f68ca73814449d8022be1fc1  groundFinal-45-1.bmp
+d5f52439f469edf317fe841b89785b46b3d693582f74884f78d1e553f343151c  groundFinal-46-0.bmp
+d5f52439f469edf317fe841b89785b46b3d693582f74884f78d1e553f343151c  groundFinal-46-1.bmp
+3def81633c2c862e98957b08a7fba18a490b77932af3b595a9c017dabe6e2e41  groundFinal-47-0.bmp
+3def81633c2c862e98957b08a7fba18a490b77932af3b595a9c017dabe6e2e41  groundFinal-47-1.bmp
+0b6e75a9210b951b8bddfc2fe9c4c2ee62b0993ecf0fb52fe44617e8fedd71ad  groundFinal-48-0.bmp
+0b6e75a9210b951b8bddfc2fe9c4c2ee62b0993ecf0fb52fe44617e8fedd71ad  groundFinal-48-1.bmp
+1d872a3bd9e7b84139fba6059115577e761da27f9e4941993892c9d6c1eded35  groundFinal-49-0.bmp
+1d872a3bd9e7b84139fba6059115577e761da27f9e4941993892c9d6c1eded35  groundFinal-49-1.bmp
+792a3cf7f6d6c22509c6cc23176634fe187166fda67013157d88a9e38d76b69f  groundFinal-50-0.bmp
+792a3cf7f6d6c22509c6cc23176634fe187166fda67013157d88a9e38d76b69f  groundFinal-50-1.bmp
+b0010348076e2e46a71aacd4c0b28ae91984fddbc5004aee39d0fb2995effb11  groundFinal-51-0.bmp
+b0010348076e2e46a71aacd4c0b28ae91984fddbc5004aee39d0fb2995effb11  groundFinal-51-1.bmp
+7e0aab22d292682845e6134f329ffc3d5f3bdc3dc36877c469a101a1c2085efd  terrainNight-48-0.bmp
+7e0aab22d292682845e6134f329ffc3d5f3bdc3dc36877c469a101a1c2085efd  terrainNight-48-1.bmp
+578d92e9e0f284b3fde8be7326702580339f461b73636f78fa361053c90d1ef0  terrainNight-49-0.bmp
+578d92e9e0f284b3fde8be7326702580339f461b73636f78fa361053c90d1ef0  terrainNight-49-1.bmp
+e3ab991122201b2089bca64736478fbf559d4de5e42e89f75f1822905f102167  terrainNight-51-0.bmp
+e3ab991122201b2089bca64736478fbf559d4de5e42e89f75f1822905f102167  terrainNight-51-1.bmp
+groundOther-0-48-1.log:Terrain and cover groups 126
+groundOther-0-48-1.log:Bounded GPU ground vertices 693174
+groundOther-0-48-1.log:Outside camera ground vertices 357006
+groundOther-0-48-1.log:Anchored vertex samples 119488
+groundOther-0-48-1.log:Rendered plane max error um 23
+groundOther-0-49-1.log:Terrain and cover groups 103
+groundOther-0-49-1.log:Bounded GPU ground vertices 599430
+groundOther-0-49-1.log:Outside camera ground vertices 260898
+groundOther-0-49-1.log:Anchored vertex samples 118192
+groundOther-0-49-1.log:Rendered plane max error um 8
+groundOther-1-48-1.log:Terrain and cover groups 126
+groundOther-1-48-1.log:Bounded GPU ground vertices 693174
+groundOther-1-48-1.log:Outside camera ground vertices 357006
+groundOther-1-48-1.log:Anchored vertex samples 119488
+groundOther-1-48-1.log:Rendered plane max error um 23
+groundOther-1-49-1.log:Terrain and cover groups 103
+groundOther-1-49-1.log:Bounded GPU ground vertices 599430
+groundOther-1-49-1.log:Outside camera ground vertices 260898
+groundOther-1-49-1.log:Anchored vertex samples 118192
+groundOther-1-49-1.log:Rendered plane max error um 8
+groundOther-2-48-1.log:Terrain and cover groups 126
+groundOther-2-48-1.log:Bounded GPU ground vertices 693174
+groundOther-2-48-1.log:Outside camera ground vertices 357006
+groundOther-2-48-1.log:Anchored vertex samples 119488
+groundOther-2-48-1.log:Rendered plane max error um 23
+groundOther-2-49-1.log:Terrain and cover groups 103
+groundOther-2-49-1.log:Bounded GPU ground vertices 599430
+groundOther-2-49-1.log:Outside camera ground vertices 260898
+groundOther-2-49-1.log:Anchored vertex samples 118192
+groundOther-2-49-1.log:Rendered plane max error um 8
+groundOther-4-48-1.log:Terrain and cover groups 126
+groundOther-4-48-1.log:Bounded GPU ground vertices 693174
+groundOther-4-48-1.log:Outside camera ground vertices 357006
+groundOther-4-48-1.log:Anchored vertex samples 119488
+groundOther-4-48-1.log:Rendered plane max error um 23
+groundOther-4-49-1.log:Terrain and cover groups 103
+groundOther-4-49-1.log:Bounded GPU ground vertices 599430
+groundOther-4-49-1.log:Outside camera ground vertices 260898
+groundOther-4-49-1.log:Anchored vertex samples 118192
+groundOther-4-49-1.log:Rendered plane max error um 8
+d5b4e3128f51f6bdc96beef0b14711f66f8d6efcc06a4c6ae3326e66762fe772  groundOther-0-48-0.bmp
+d5b4e3128f51f6bdc96beef0b14711f66f8d6efcc06a4c6ae3326e66762fe772  groundOther-0-48-1.bmp
+c03307751d418427b1ca1efd33ecc11b4617eea35d4d0eb7fdcc0fe075b05ec7  groundOther-0-49-0.bmp
+c03307751d418427b1ca1efd33ecc11b4617eea35d4d0eb7fdcc0fe075b05ec7  groundOther-0-49-1.bmp
+8ed2e8f6c9c31fde117e7439f29da3cac399721cf723f6e32ad7539026cc4c38  groundOther-1-48-0.bmp
+8ed2e8f6c9c31fde117e7439f29da3cac399721cf723f6e32ad7539026cc4c38  groundOther-1-48-1.bmp
+9dd32775923b1ef28820378e7dd09f67f039ae500e670ad8d44a7b497a33c5b3  groundOther-1-49-0.bmp
+9dd32775923b1ef28820378e7dd09f67f039ae500e670ad8d44a7b497a33c5b3  groundOther-1-49-1.bmp
+76f9110a6ff1984e428b222c70074488c74f46f80182e84d6c9ecede624ef979  groundOther-2-48-0.bmp
+76f9110a6ff1984e428b222c70074488c74f46f80182e84d6c9ecede624ef979  groundOther-2-48-1.bmp
+559b43aa84790c750a91cd3f8e9d2a4ff576ac5316b8cee863083af45df1e378  groundOther-2-49-0.bmp
+559b43aa84790c750a91cd3f8e9d2a4ff576ac5316b8cee863083af45df1e378  groundOther-2-49-1.bmp
+3a4ca3f5d15943651271a713e219017906c05ada2f4c443739d1450b1d26ae5b  groundOther-4-48-0.bmp
+3a4ca3f5d15943651271a713e219017906c05ada2f4c443739d1450b1d26ae5b  groundOther-4-48-1.bmp
+c43994464e45d99f7c77a04cca6998a13d15f60a6174362afce7d0b2e13cfba6  groundOther-4-49-0.bmp
+c43994464e45d99f7c77a04cca6998a13d15f60a6174362afce7d0b2e13cfba6  groundOther-4-49-1.bmp
+b724ebbca3d24530ebd8940a92046ea2a021669e03489dd129a0d5297974b753  groundStorm0.bmp
+b724ebbca3d24530ebd8940a92046ea2a021669e03489dd129a0d5297974b753  groundStorm1.bmp
+391fc3c57d212650a95fc49945f0fbe5f72fcacf1914a7ff1a49a4dd83da6c46  groundStorm48-0.bmp
+391fc3c57d212650a95fc49945f0fbe5f72fcacf1914a7ff1a49a4dd83da6c46  groundStorm48-1.bmp
+b724ebbca3d24530ebd8940a92046ea2a021669e03489dd129a0d5297974b753  casterGrid3.bmp
+391fc3c57d212650a95fc49945f0fbe5f72fcacf1914a7ff1a49a4dd83da6c46  caster48-3.bmp

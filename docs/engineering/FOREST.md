@@ -468,3 +468,24 @@ Position-only input delivered most of the measured shadow savings at 32 hares. T
 [Image hashes](../../results/fifth/caster-images.log) match within each forest configuration and all 22 still pairs. Capture names encode pass, mode, shot and both switches (0 or 1). Use width 1920, fixed 120 frames, quality 3, bath tick 106. Pass 0 at sky 11900 ms uses shots 26 and 48 across modes 0–4 and adds shots 3, 15 (film 1 at 2700 ms), 34, 47 and 51 in Path X3. Pass 11 at sky 45000 ms uses shots 3, 26, 34, 48 and 51 in Path X3. Pass 10 uses sky 100 ms, GOOSE_INDIRECT=0 and shots 26 and 47 in Path X3.
 
 The [1,657-frame combat replay](../../results/fifth/shadowFight1.log) averaged 56.00 FPS, 45.33 FPS at 1% low and P99 21.485 ms. All 12 pelicans and the Warden were defeated. Its final image matched the preceding shared hit table build. There were 1,196 intervals above 16.67 ms.
+
+## Culling deformed terrain and ground cover
+
+The [visibility pass](../../engine/skin_visibility.goose) previously submitted every terrain and ground-cover job because its bones alone cannot bound the final height. [Terrain bounds](../../engine/terrain_follow.goose) now use the same amplitudes as the CPU and GPU landscape functions. The four waves are bounded by 5.557 m in absolute value. The entrance ramp and [basin interpolation](../../engine/phase_change.goose) are convex blends. The bowl adds at most 0.263 m in absolute value while its weight is nonzero. The combined envelope is ±5.82 m before footprints.
+
+The lower bound of a tile subtracts the maximum depth of its 16 uploaded track records. Compaction uses a maximum of weighted depths with weights between zero and one. Cover follows barycentric interpolation of the displaced terrain. Its posed Y range is therefore expanded by the terrain envelope and the deepest uploaded imprint across the current grid. The existing 20 mm margin covers rounding. Missing grid data and unknown pose bounds retain the complete draw. Culling applies independently to the camera and each sun. Deformation and ray queries still use all vertices.
+
+[109 checks](../../results/fifth/ground-bounds-tests.log) at an 8192 KiB stack include height replacement, last-slot track depth, cover offsets, fallback and grid reset. [Readback and hashes](../../results/fifth/ground-bounds-images.log) compare GOOSE_GROUND_CLIP=0 with 1 (default). The [audit](../../tests/terrain_follow.goose) fails if any sampled GPU vertex escapes its box. The ten Path X3 captures with bounds enabled checked 5,803,662 vertices, including 2,726,382 outside the camera test. The maximum measured root height error was 23 µm. Counts include repeated triangle corners and views.
+
+Use GOOSE_GROUND_AUDIT=1, GOOSE_WIDTH=1920, GOOSE_QUALITY=3, GOOSE_PASS=10, GOOSE_FIXED=1 and GOOSE_FRAMES=120. Daylight captures use GOOSE_SKY_MS=11900 and shots 45–51 in Path X3, plus shots 48 and 49 in the four other modes. Set GOOSE_SEASON_MS=30000 and GOOSE_BATH_TICK=66 except shot 47 (14500 and 15) and shot 49 (90000 and 6). Repeat shots 48, 49 and 51 at sky 45000 ms in Path X3 with GOOSE_BATCH_SKIN=2. All 18 still pairs and both 4K endpoints matched byte for byte.
+
+Use the 420-frame native 4K Ultra Path X3 blizzard protocol above. Run 32 hares with the control first and 48 with culling first. Both pairs avoided 282,387,600 additional camera vertex submissions and 87,091,200 solar submissions over 450 frames including warmup. These counts include repeated passes.
+
+| Hares and variant | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [32 control](../../results/fifth/groundStorm0.log) |37.96|31.02|29.63|31.655|33.742|419|24.871|46.49|99.90|989.43|1503.79|
+| [32 culled](../../results/fifth/groundStorm1.log) |38.15|30.35|28.83|31.575|34.679|419|24.645|47.16|99.48|989.62|1503.79|
+| [48 control](../../results/fifth/groundStorm48-0.log) |34.71|27.56|26.78|35.605|37.330|419|27.340|42.74|100|1167.88|1744.16|
+| [48 culled](../../results/fifth/groundStorm48-1.log) |34.84|26.84|26.08|36.265|38.338|419|27.120|43.83|99.93|1167.21|1744.16|
+
+Mean GPU time fell by about 0.22 ms in each pair. The 1% lows declined and the worst frame took longer in both pairs. These single runs confirm reduced submission counts but do not establish improved frame stability.

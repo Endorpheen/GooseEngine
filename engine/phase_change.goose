@@ -36,12 +36,13 @@ fn gripAt(x:f64,z:f64)->f64{
     let wet=maxf(coverAt(x,z),sat01(runoffDepth(x,z)*21.0));
     return clamp(1.0-0.36*groundPack-wet*(0.296+0.637*maxf(freeze,runoffIce)),0.067,1.0);
 }
+const basinRelief:f64=0.263;const basinLimit:f64=1.71;
 fn basinHeight(x:f64,z:f64,terrain:f64)->f64{
     if z<80.0{return terrain;}
     let p=basin(x,z);
-    let fade=sat01(1.88*(1.71-p.y));
+    let fade=sat01(1.88*(basinLimit-p.y));
     let water=minf(1.0,climate.water+climate.ice);
-    let bowl=baseLandscape(p.x,p.z)+0.263*(maxf(water,p.y)-1.0);
+    let bowl=baseLandscape(p.x,p.z)+basinRelief*(maxf(water,p.y)-1.0);
     return terrain+(bowl-terrain)*fade;
 }
 fn soilPhase(x:i64,z:i64,terrain:i64,tint:i64,enabled:i64)->Ray{
@@ -50,8 +51,8 @@ fn soilPhase(x:i64,z:i64,terrain:i64,tint:i64,enabled:i64)->Ray{
     let cz=plus(lit(99.0),scale(ext(8,scale(subf(z,lit(87.0)),1.0/24.0)),24.0));
     let d=plus(sq(scale(subf(x,cx),1.0/5.7)),sq(scale(subf(z,cz),1.0/4.3)));
     let amount=sat(plus(component(tint,0),component(tint,2)));
-    let fade=sat(scale(subf(lit(1.71),d),1.88));
-    let bowl=plus(terrainGraph(cx,cz),scale(subf(ext2(40,amount,d),lit(1.0)),0.263));
+    let fade=sat(scale(subf(lit(basinLimit),d),1.88));
+    let bowl=plus(terrainGraph(cx,cz),scale(subf(ext2(40,amount,d),lit(1.0)),basinRelief));
     let area=above(z,79.9999);
     let water=mulf(sat(scale(subf(amount,d),6.7)),inv(component(tint,1)));
     let ice=divf(component(tint,2),ext2(40,amount,lit(0.00001)));

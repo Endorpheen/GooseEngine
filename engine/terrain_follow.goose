@@ -3,6 +3,7 @@
 struct TerrainGrid {x:f64,z:f64,cols:i64,rows:i64,cells:i64,side:f64,first:i64}
 var terrainGrid:TerrainGrid;var terrainEnd:i64=0;
 fn beginTerrain(x:f64,z:f64,cols:i64,rows:i64,cells:i64,side:f64){
+    deepestTrack=0.0;
     terrainGrid=TerrainGrid{x:x,z:z,cols:cols,rows:rows,cells:cells,side:side,first:countV+dynamicBase};
 }
 fn endTerrain(){
@@ -45,4 +46,22 @@ fn renderedGround(palette:i64,x:i64,z:i64,enabled:i64)->Ray{
     let wc=branchValue(subf(sum,lit(1.0)),v,upper);
     let result=sum3(sum3(times3(groundCorner(a),wa),times3(groundCorner(b),wb)),times3(groundCorner(c),wc));
     return pathMerge(result,gray(lit(0.0)),done,skip);
+}
+
+// The terrain shader replaces Y, then subtracts the strongest weighted
+// depression. Anchored vegetation adds the interpolated result to posed Y.
+var clipGround:bool=false;
+var deepestTrack:f64=0.0;var tileDepression:f64=0.0;
+fn trackDepthLimit()->f64{
+    var depth=0.0;var i:i64=0;
+    while i<16{
+        // Third component of palette row 5 + 3*i, as in compactSoil.
+        depth=maxf(depth,rows[..][22+12*i] as f64);i+=1;
+    }
+    return depth;
+}
+fn groundAmplitude()->f64{
+    // The entrance ramp and basin fade are convex blends. The bowl only
+    // matters at normalized squared distances below basinLimit.
+    return reliefA+reliefB+reliefC+reliefD+basinRelief*maxf(1.0,basinLimit-1.0);
 }
