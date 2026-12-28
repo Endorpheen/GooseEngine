@@ -71,3 +71,45 @@ fn coatSheen(tangent:Ray,view:Ray,light:Ray,nv:i64)->i64{
     let axial=sq(sq(sq(band)));
     return mulf(axial,plus(lit(0.026),scale(sq(inv(nv)),0.217)));
 }
+
+// A one-dimensional value field along the cross section of a fiber bundle.
+// Hash integer cells only. Interpolated material attributes never enter the
+// hash, so subpixel changes in a posed triangle cannot reseed its pattern.
+var fiberBundles:bool=true;
+fn fiberNoise(q:i64)->i64{
+    let cell=ext(8,q);let w=ease(ext(10,q));
+    let a=hash2(cell,lit(0.713));let b=hash2(plus(cell,lit(1.0)),lit(0.713));
+    return subf(scale(blend(a,b,w),2.0),lit(1.0));
+}
+fn resolvedFiber(coord:i64)->i64{
+    let span=ext(31,plus(sq(deriv(coord,207)),sq(deriv(coord,208))));
+    return inv(ease(sat(scale(subf(span,lit(0.24)),1.31578947))));
+}
+// The two sides of a shaft have independent spacing and curvature. The
+// coordinate is tied to the undeformed vane, with no camera or time seed.
+fn barbResponse(u:i64,v:i64,grainID:i64,shaft:i64,enabled:i64)->Ray{
+    let side=ext(6,u);let r=ext(4,u);
+    let seed=scale(grainID,713.43);
+    let phase=plus(seed,scale(side,17.13));
+    let tilt=plus(lit(0.043),scale(ext(13,phase),0.017));
+    let bend=plus(mulf(r,tilt),scale(sq(r),0.014));
+    let arc=subf(v,mulf(bend,subf(lit(1.19),scale(v,0.42))));
+    let warp=scale(ext(13,plus(phase,plus(scale(arc,16.3),scale(u,1.84)))),0.004);
+    let root=plus(arc,mulf(r,warp));
+    let spacing=plus(lit(263.0),scale(ext(13,scale(phase,1.73)),51.0));
+    let fine=plus(mulf(root,spacing),phase);
+    let group=plus(scale(root,83.7),scale(phase,0.731));
+    let coarse=plus(scale(root,19.4),scale(phase,0.247));
+    // Evaluate screen derivatives before divergent control flow.
+    let f=resolvedFiber(fine);let g=resolvedFiber(group);let c=resolvedFiber(coarse);
+    let end=fresh();let skip=fresh();pathBranch(enabled,end,skip);
+    let strand=mulf(f,fiberNoise(fine));let tuft=mulf(g,fiberNoise(group));
+    let drift=mulf(c,fiberNoise(coarse));
+    let comb=plus(scale(strand,0.94),scale(tuft,0.39));
+    let edge=sq(sat(r));
+    let split=mulf(edge,sat(scale(subf(tuft,lit(0.46)),2.0)));
+    let contrast=subf(plus(scale(comb,0.242),scale(drift,0.064)),scale(split,0.39));
+    let color=plus(plus(lit(0.956),scale(shaft,0.235)),mulf(contrast,inv(shaft)));
+    let rough=subf(plus(lit(0.76),plus(scale(drift,0.043),scale(tuft,0.026))),scale(shaft,0.18));
+    return pathMerge(Ray{x:comb,y:color,z:rough},gray(lit(0.0)),end,skip);
+}

@@ -22,6 +22,7 @@ fn memoryReport(){
 }
 fn main(){
     smoothVanes=option("GOOSE_SMOOTH_VANES\0",1)!=0;
+    fiberBundles=option("GOOSE_FIBER_BUNDLES\0",1)!=0;
     oracleRules();
     processionSize=option("GOOSE_CROWD\0",216);if processionSize<1 || processionSize>216{finish(184);}
     herdSize=option("GOOSE_HERD\0",8);if herdSize<1 || herdSize>48{finish(217);}
@@ -33,6 +34,7 @@ fn main(){
     if bench<0{finish(19);}
     forcedRain=option("GOOSE_RAIN\0",0)!=0;
     let shot=option("GOOSE_SHOT\0",0);
+    var poseFrame:i64=0;if shot==3{poseFrame=option("GOOSE_POSE_FRAME\0",0);if poseFrame<0 || poseFrame>120{finish(19);}}
     var volumeProbe:i64=0;if shot==2{volumeProbe=option("GOOSE_VOLUME_CHECK\0",0);}
     auditGround=shot>=45 && shot<=51 && option("GOOSE_GROUND_AUDIT\0",0)!=0;
     let sequence=(option("GOOSE_FIXED\0",0)!=0 && bench>0) || shot==9;
@@ -205,7 +207,7 @@ fn main(){
         mark(6);
         if sequence && batch!=0 && n==grabFrame{capture("build/replay.bmp\0");}
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
-        if (shot!=0 && shot!=9 && n==0) || (shot==9 && n==88){
+        if (shot!=0 && shot!=9 && n==poseFrame) || (shot==9 && n==88){
             running=false;
             if shot>=17 && shot<=51{capture("screenshots/baths.bmp\0");}
             if shot==1{capture("screenshots/menu.bmp\0");}

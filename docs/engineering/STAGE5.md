@@ -674,3 +674,22 @@ Native 3840 × 2160 Ultra Path X3, RTX 4070, 30 warmup and 1,657 measured frames
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | [Flat](../../results/fifth/ribbonFight0.log) |55.25|44.09|42.78|22.315|23.690|1237|17.312|36.33|99.16|718.89|1183.35|
 | [Continuous](../../results/fifth/ribbonFight1.log) |55.08|44.07|42.99|22.305|23.486|1215|17.362|37.06|99.13|759.59|1183.35|
+
+## Feather fiber bundles
+
+The [fiber shader](../../engine/fur.goose) samples three one-dimensional value fields along curved paths in vane UV space. A fixed material scalar and the shaft side vary the bend and spacing. The hash uses integer cell indices. Interpolation within each cell keeps the pattern continuous as the mesh moves. Each scale fades separately as its screen-space gradient grows from 0.24 to one cell per pixel. The shader takes derivatives before branching on feather coverage. [Surface shading](../../engine/light.goose) uses the combined fields for pigment, roughness, axial sheen and tip emission. The edge response darkens gaps within the vane. It does not cut holes in its silhouette.
+
+Compare the [native 4K wing crops](../../screenshots/fifth/barb-wing.png) with the old material on the left. Set GOOSE_SHOT=3, GOOSE_PASS=10, GOOSE_RT=3, GOOSE_QUALITY=3, GOOSE_WIDTH=3840, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_SKY_MS=11900 and GOOSE_BATH_TICK=106. Vary GOOSE_FIBER_BUNDLES from 0 to 1 (default). The [pose sequence](../../screenshots/fifth/barb-motion.png) uses width 1920, default sky and bath timing, and GOOSE_POSE_FRAME values 0, 1, 2, 3, 12 and 24 in reading order. Frame zero follows the first fixed simulation step. For shot 3 use a frame index from 0 to 120 and enough benchmark frames to reach it.
+
+[100 regression checks](../../results/fifth/barb-tests.log) passed with an 8192 KiB stack. [Captured frames](../../results/fifth/barb-images.log) cover all five modes, shot 9 with the flock and seven Warden poses. Independent repeats of poses 0, 2, 24 and 48 matched byte for byte. This verifies repeatability at selected times. It does not rule out temporal aliasing between samples. Broad bands remain visible on some bright tips.
+
+The RTX 4070 runs used the native 3840 × 2160 Ultra Path X3 replay protocol with GPU windows, 30 warmup and 1,657 measured frames. Pair A ran the new material first. Pair B reversed the order.
+
+| Variant | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [A original](../../results/fifth/barbFight0.log) |54.79|44.18|43.02|22.285|23.383|1221|14.021|35.57|99.18|719.16|1183.35|
+| [A bundles](../../results/fifth/barbFight1.log) |54.49|42.89|41.04|22.765|24.652|1271|14.045|35.61|99.16|758.98|1183.35|
+| [B original](../../results/fifth/barbReverse0.log) |55.10|43.96|42.73|22.155|23.514|1196|13.940|36.46|99.22|719.44|1183.35|
+| [B bundles](../../results/fifth/barbReverse1.log) |55.45|45.34|44.55|21.715|22.502|1235|13.960|37.14|99.21|718.18|1183.35|
+
+All four runs submitted 60,480,822 vane vertices, killed 12 pelicans, defeated the Warden and ended at 45 HP. The new material added 0.024 and 0.020 ms to mean HDR and ray time in these pairs. The direction of the FPS change reversed between pairs. Both new runs had more intervals over 16.67 ms than their controls. Stable 60 FPS remains unmet.

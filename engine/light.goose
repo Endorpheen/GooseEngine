@@ -163,15 +163,20 @@ fn shade()->i64{
         let radius=plus(lit(0.012),scale(inv(sat(texV)),0.039));
         let width=plus(radius,scale(footprint,0.44));
         let shaft=mulf(divf(radius,width),falloff(sq(divf(featherU,width))));
-        let sweep=plus(scale(featherU,32.0),plus(scale(texU,4.7),scale(sq(featherU),12.8)));
-        let arc=subf(mulf(texV,plus(lit(369.0),scale(amount,379.0))),sweep);
-        let featherArc=plus(arc,scale(ext(13,plus(scale(arc,0.237),scale(texU,1.87))),1.48));
-        let bandwidth=plus(ext(4,deriv(featherArc,207)),ext(4,deriv(featherArc,208)));
-        let featherFilter=inv(sat(scale(subf(bandwidth,lit(1.03)),0.43)));
-        barbs=mulf(featherFilter,ext(13,featherArc));
-        let down=mulf(inv(sat(scale(bandwidth,0.083))),ext(13,scale(featherArc,0.247)));
-        plume=plus(plus(plus(lit(0.96),scale(barbs,0.152)),scale(shaft,0.18)),scale(down,0.083));
-        vaneRough=subf(plus(lit(0.76),scale(down,0.042)),scale(shaft,0.18));
+        if fiberBundles{
+            let response=barbResponse(texU,texV,amount,shaft,feather);
+            barbs=response.x;plume=response.y;vaneRough=response.z;
+        }else{
+            let sweep=plus(scale(featherU,32.0),plus(scale(texU,4.7),scale(sq(featherU),12.8)));
+            let arc=subf(mulf(texV,plus(lit(369.0),scale(amount,379.0))),sweep);
+            let featherArc=plus(arc,scale(ext(13,plus(scale(arc,0.237),scale(texU,1.87))),1.48));
+            let bandwidth=plus(ext(4,deriv(featherArc,207)),ext(4,deriv(featherArc,208)));
+            let featherFilter=inv(sat(scale(subf(bandwidth,lit(1.03)),0.43)));
+            barbs=mulf(featherFilter,ext(13,featherArc));
+            let down=mulf(inv(sat(scale(bandwidth,0.083))),ext(13,scale(featherArc,0.247)));
+            plume=plus(plus(plus(lit(0.96),scale(barbs,0.152)),scale(shaft,0.18)),scale(down,0.083));
+            vaneRough=subf(plus(lit(0.76),scale(down,0.042)),scale(shaft,0.18));
+        }
     }
     let featherMask=branchValue(lit(1.0),lit(0.0),feather);
     let baseTex=plus(subf(lit(0.74),scale(mulf(mulf(pits,metal),detailFade),0.122)),mulf(amount,scale(subf(pattern,lit(0.5)),2.75)));
