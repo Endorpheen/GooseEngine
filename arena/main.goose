@@ -29,6 +29,7 @@ fn main(){
     profiling=option("GOOSE_PROFILE\0",0)!=0;
     if bench>0{profiling=true;}
     if bench<0{finish(19);}
+    forcedRain=option("GOOSE_RAIN\0",0)!=0;
     let shot=option("GOOSE_SHOT\0",0);
     let sequence=(option("GOOSE_FIXED\0",0)!=0 && bench>0) || shot==9;
     let replay=sequence && option("GOOSE_REPLAY\0",0)!=0;
@@ -46,7 +47,7 @@ fn main(){
         var k:i64=3;while k<=7{settings[k]=option("GOOSE_QUALITY\0",2);k+=1;}
     }
     bossOnly=bench>0 && (option("GOOSE_BOSS\0",0)!=0 || (shot>=2 && shot<=8));
-    openBank();openSound();startWorker();startGeometry(unsafe_c_callback<MixerEntry>(featherJob));startRigs(unsafe_c_callback<MixerEntry>(visitorWorker));if profiling{initMetrics();}savedCursor=cursor;
+    openBank();openSound();openHydrology();startWorker();startGeometry(unsafe_c_callback<MixerEntry>(featherJob));startRigs(unsafe_c_callback<MixerEntry>(visitorWorker));if profiling{initMetrics();}savedCursor=cursor;
     if option("GOOSE_PLAY\0",0)!=0 || (bench!=0 && shot!=1 && option("GOOSE_MENU\0",0)==0){startGame(false);}
     if replay || traverse || shot==9{finalReplayStart();}
     startGraphics();
@@ -89,7 +90,7 @@ fn main(){
     }
     if shot==32{eyeX=64.0;eyeZ=37.0;eyeY=1.77;yaw=0.0;pitch=1.445;}
     if shot==33{eyeX=64.0;eyeZ=25.96;eyeY=1.77;yaw=0.0;pitch=0.636;}
-    if shot>=45 && shot<=50 || forestCamera!=0{
+    if shot>=45 && shot<=51 || forestCamera!=0{
         eyeX=64.0;eyeZ=91.0;yaw=0.0;pitch=0.029;
         if shot==46{eyeX=65.7;eyeZ=100.1;yaw= -0.158;pitch=0.174;}
         if shot==47{eyeZ=53.92;pitch=0.24;}
@@ -100,6 +101,7 @@ fn main(){
     seasonOverride=option("GOOSE_SEASON_MS\0",-1);
     thermalPreview=option("GOOSE_THAW\0",0);
     if shot==50{eyeX=64.0;eyeZ=92.7;yaw=0.12;pitch= -0.305;feet=groundHeight(eyeX,eyeZ);eyeY=feet+1.72;}
+    if shot==51{forcedRain=true;eyeX=64.0;eyeZ=92.7;yaw=0.12;pitch= -0.153;feet=groundHeight(eyeX,eyeZ);eyeY=feet+1.72;}
     let fixedSky=option("GOOSE_SKY_MS\0",-1);
     stageLimit=option("GOOSE_LIGHTS\0",0);
     if stageLimit!=0 && stageLimit!=32 && stageLimit!=64 && stageLimit!=128 && stageLimit!=256{finish(190);}
@@ -120,11 +122,15 @@ fn main(){
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
     let emptyBath=shot>=17 && shot<=38 && option("GOOSE_EMPTY_BATH\0",0)!=0;
-    if shot>=17 && shot<=50{
+    if shot>=17 && shot<=51{
         if shot==49{updateWeather(0.0);pressGround(64.0,103.0,1.0);}
         if shot==47{doorSounds=false;var open:i64=0;while open<224{driveDoors(0.008);open+=1;}doorSounds=true;}
         if shot>=34 && shot<=37{
             var j:i64=0;while j<180{rainSamples(64.0,0.209,-41.0,(j as f64)*0.024,0.024,false);advanceFilm(0.024,0.13);j+=1;}
+        }
+        if shot==51{
+            updateWeather(0.0);var j:i64=0;
+            while j<52{advanceWater(0.0039,0.00051,9.0);j+=1;}restoreView(eyeX,eyeZ);
         }
         let previewSteps=option("GOOSE_BATH_TICK\0",0);var tick:i64=0;
         while tick<previewSteps{updateWeather(ambient);herdStep(0.008);visitorTick(0.008);waterTick(0.008,eyeX,eyeZ,feet);ambient+=0.008;tick+=1;}
@@ -161,7 +167,8 @@ fn main(){
         var tension:f64=0.12;
         if page==0 && !exploring(){tension=0.39+0.43*(1.0-(bossHP as f64)/60.0)+maxf(0.0,cooldown);}
         intensity+=(tension-intensity)*delta*3.0;
-        updateWeather(ambient);prepareShow(ambient);
+        var environmentTime=matchTime;if shot!=0{environmentTime=ambient;}
+        updateWeather(environmentTime);runWeather(environmentTime);stormTick(environmentTime);prepareShow(ambient);
         if forestCamera==2 && bench>0{eyeX=64.0;eyeZ=86.0;eyeY=15.4;yaw=0.0;pitch= -0.293;}
         mark(1);
         if (film==0 || arrivalShot()) && !emptyBath{startVisitors();}
@@ -173,7 +180,7 @@ fn main(){
         camera();
         if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);ringWorld(ambient);drawPortals(ambient);forestWorld(ambient);if !emptyBath{drawVisitors();}movingEnd=countV;outdoorSky();detonation(ambient);if inspectPass!=10{interface(ambient);}}
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
-        waterMesh(ambient);if film==0{droplets();}flushFire();beamVolumes();if film==0 && eyeZ>60.0{snowVolume(ambient);}joinGeometry();mark(4);draw();mark(5);
+        waterMesh(ambient);if film==0{runoffMesh(ambient);droplets();}flushFire();beamVolumes();if film==0 && eyeZ>60.0{snowVolume(ambient);downpour(ambient);}joinGeometry();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
         if n==1 || clock-last>=0.5 {
             fpsValue=((interval as f64)/(clock-last)) as i64;frameTenths=((clock-last)*10000.0/(interval as f64)) as i64;
@@ -185,7 +192,7 @@ fn main(){
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if (shot!=0 && shot!=9 && n==0) || (shot==9 && n==88){
             running=false;
-            if shot>=17 && shot<=50{capture("screenshots/baths.bmp\0");}
+            if shot>=17 && shot<=51{capture("screenshots/baths.bmp\0");}
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
             if shot==3{capture("screenshots/warden.bmp\0");}
@@ -223,6 +230,8 @@ fn main(){
         logNum("Quality %ld\n\0",settings[3]);
         logNum("Hares drawn %ld\n\0",drawnHares);logNum("Hare centers in frustum %ld\n\0",inViewHares);
         if forcedStorm{puts(cs("Storm override active\0"));}
+        waitWater();logNum("Regional water litres %ld\n\0",(storedWater()*1000.0) as i64);logNum("Window rebuilds %ld\n\0",runoffViews);
+        logNum("Water steps %ld\n\0",waterSteps);logNum("Flood peak mm %ld\n\0",(floodPeak*1000.0) as i64);logNum("Wet cells %ld\n\0",wetCells);logNum("Lightning events %ld\n\0",flashes);
         logNum("Temperature milli C %ld\n\0",(temperature*1000.0) as i64);logNum("Liquid x1000 %ld\n\0",(climate.water*1000.0) as i64);logNum("Ice x1000 %ld\n\0",(climate.ice*1000.0) as i64);
         logNum("Snow coverage x1000 %ld\n\0",(snowDepth*1000.0) as i64);logNum("Hare bind vertices %ld\n\0",restCount[21]);
         logNum("Forest trees %ld\n\0",visibleTrees);logNum("Heavy landings %ld\n\0",landingCount);
@@ -244,5 +253,5 @@ fn main(){
         logNum("End Z mm %ld\n\0",(eyeZ*1000.0) as i64);logNum("Yaw mrad %ld\n\0",(yaw*1000.0) as i64);
         if profiling{reportMetrics();packetStats();memoryReport();}
     }
-    saveGame();stopGraphics();stopRigs();stopGeometry();stopWorker();closeSound();logNum("Narrated cues %ld\n\0",spoken);finish(0);
+    saveGame();stopGraphics();closeHydrology();stopRigs();stopGeometry();stopWorker();closeSound();logNum("Narrated cues %ld\n\0",spoken);finish(0);
 }

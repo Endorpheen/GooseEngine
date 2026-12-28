@@ -95,7 +95,7 @@ fn forestWorld(t:f64){
         }
         j+=1;
     }
-    natureKind=0;herdWorld(t);if eyeZ>60.0{particles(t);}
+    natureKind=0;lightningMesh();herdWorld(t);if eyeZ>60.0{particles(t);}
 }
 fn brush(){
     var i:i64=0;while i<14{

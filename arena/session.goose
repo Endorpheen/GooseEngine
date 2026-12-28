@@ -42,6 +42,7 @@ fn startGraphics(){
     endGraphicsSetup(page==0);
 }
 fn updateEmitter(){
+    if lightning>0.001{setEmitter(boltX,boltY+9.0,boltZ,lightning*1980.0);return;}
     if exploring() && gateEmitter(){return;}
     if active && !bossLive && waveNo<=3{
         var j:i64=0;while j<spawned{let h=flock[..][j];if h.hp>0{setEmitter(h.x+h.s*1.35,h.y+0.87,h.z-h.c*1.35,1.08);return;}j+=1;}

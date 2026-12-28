@@ -95,6 +95,9 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("engine/fur.goose\0");
     includeFile("engine/phase_change.goose\0");
     includeFile("engine/snow.goose\0");
+    includeFile("engine/runoff.goose\0");
+    includeFile("engine/hydrology.goose\0");
+    includeFile("engine/storm.goose\0");
     includeFile("engine/ecology.goose\0");
     includeFile("arena/woodland.goose\0");
     includeFile("arena/hares.goose\0");
@@ -117,7 +120,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
 
     if game{
         includeFile("arena/main.goose\0");
-    }else{includeFile("tests/narration.goose\0");includeFile("tests/pacing.goose\0");includeFile("tests/story.goose\0");includeFile("tests/arsenal.goose\0");includeFile("tests/flock.goose\0");includeFile("tests/encounter.goose\0");includeFile("tests/audio.goose\0");includeFile("tests/physics.goose\0");}
+    }else{includeFile("tests/hydrology.goose\0");includeFile("tests/narration.goose\0");includeFile("tests/pacing.goose\0");includeFile("tests/story.goose\0");includeFile("tests/arsenal.goose\0");includeFile("tests/flock.goose\0");includeFile("tests/encounter.goose\0");includeFile("tests/audio.goose\0");includeFile("tests/physics.goose\0");}
     if fclose(out)!=0 {finish(8);}
     args[0]=strptr("toolchain/fried-goose\0");
     args[1]=strptr("--threads\0");args[2]=strptr("1\0");

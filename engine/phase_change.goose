@@ -33,8 +33,8 @@ fn coverAt(x:f64,z:f64)->f64{
 fn gripAt(x:f64,z:f64)->f64{
     if z<80.0{return 1.0;}
     let freeze=climate.ice/maxf(0.00001,climate.ice+climate.water);
-    let wet=coverAt(x,z);
-    return clamp(1.0-0.36*groundPack-wet*(0.296+0.637*freeze),0.067,1.0);
+    let wet=maxf(coverAt(x,z),sat01(runoffDepth(x,z)*21.0));
+    return clamp(1.0-0.36*groundPack-wet*(0.296+0.637*maxf(freeze,runoffIce)),0.067,1.0);
 }
 fn basinHeight(x:f64,z:f64,terrain:f64)->f64{
     if z<80.0{return terrain;}

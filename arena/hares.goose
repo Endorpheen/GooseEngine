@@ -127,7 +127,7 @@ fn harePose(a:Grazer,id:i64){
         bendJoint(10+k,2,joint(s*0.65,3.49,-2.39),-0.21*ear,0.0,s*0.32*maxf(0.0,cos(phase*1.19)*22.0-21.0));
         s+=2.0;
     }
-    natureKind=4;furDrift=gustAt(a.x,a.z,t)+0.49*step+0.39*load;queueSkin(21,12,0.0);natureKind=0;
+    natureKind=4;furDrift=gustAt(a.x,a.z,t)*(1.0-0.57*soilMoisture)+0.49*step+0.39*load;queueSkin(21,12,0.0);natureKind=0;
 }
 var furDrift:f64=0.0;
 fn herdWorld(t:f64){

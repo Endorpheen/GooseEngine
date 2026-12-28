@@ -185,7 +185,10 @@ fn liquidColor()->i64{
     let clear=sum3(times3(mirror,f),times3(through,inv(f)));
     let highlight=ext2(26,sat(dp(reflected,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)})),lit(63.0));
     let foam=plus(scale(sq(inv(cosI)),0.72),scale(highlight,3.8));
-    let energy=chooseRay(detached,sum3(clear,Ray{x:scale(foam,0.68),y:scale(foam,0.86),z:foam}),clear);
+    let waterLayer=chooseRay(detached,sum3(clear,Ray{x:scale(foam,0.68),y:scale(foam,0.86),z:foam}),clear);
+    let iceMask=branchValue(sat(component(22,0)),lit(0.0),above(component(22,3),0.25));
+    let frost=plus(lit(0.34),scale(field(scale(pos.x,14.2),scale(pos.z,14.2)),0.27));
+    let energy=sum3(times3(waterLayer,inv(scale(iceMask,0.63))),times3(Ray{x:lit(0.54),y:lit(0.77),z:lit(0.98)},mulf(iceMask,frost)));
     return vector(energy.x,energy.y,energy.z,ext(31,dp(viewer,viewer)));
 }
 // Merge both branches at the same control-flow join so the first intersection

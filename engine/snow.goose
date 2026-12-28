@@ -11,8 +11,13 @@ fn settleSnow(t:f64){
     let dt=clamp(t-previousClimate,0.0,0.12);previousClimate=t;
     let deposit=storm*snowDepth;let melt=1.0-snowDepth;
     climate.snow=sat01(climate.snow+dt*deposit*0.053);
-    climate.water=sat01(climate.water+dt*wetness*0.026);
+    climate.water=sat01(climate.water);
+    let prevWater=climate.water;
     climate=thermalStep(climate,temperature,dt);
+    if thermalPreview==0{
+        let released=maxf(0.0,climate.water-prevWater)*0.63;
+        climate.water-=released;pendingMelt+=released*0.115;
+    }
     climate.water=maxf(0.0,climate.water-dt*(0.002+maxf(0.0,temperature)*0.00041));
     groundPack=climate.snow;
     branchPack=sat01(branchPack+dt*(deposit*0.13-melt*0.152-0.027*absf(breeze)*branchPack));
@@ -59,7 +64,9 @@ fn crystalBranch(extra:i64){
     let arm=falloff(scale(sq(distance),318.0));
     let rim=falloff(scale(sq(subf(r2,lit(0.36))),58.0));
     let shape=plus(lit(0.19),plus(scale(arm,0.72),scale(rim,0.09)));
-    let opacity=mulf(mulf(component(22,2),aperture),shape);
+    let rain=above(component(22,3),5.24);
+    let profile=branchValue(scale(sat(inv(sq(y))),0.56),shape,rain);
+    let opacity=mulf(mulf(component(22,2),aperture),profile);
     let day=sat(scale(orbitalDay(component(pushRow(4),3)),2.0));
     let rgb=times3(unpackRay(21),mulf(opacity,plus(lit(0.19),scale(day,1.05))));
     save4(13,vector(rgb.x,rgb.y,rgb.z,opacity));

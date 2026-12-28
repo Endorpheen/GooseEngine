@@ -66,6 +66,7 @@ fn main(){
     testCampaign();
     testPacing();
     checkNarration();
+    verifyHydrology();
     finish(0);
 }
 fn testBathRoute(){

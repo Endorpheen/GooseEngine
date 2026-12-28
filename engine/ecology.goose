@@ -14,6 +14,7 @@ fn updateWeather(t:f64){
     leafMass=0.12+0.88*sat01(0.58+0.67*sin(cycle)+0.26*cos(cycle));
     storm=sat01(0.35+0.39*sin(t*0.179+1.63)+0.27*sin(0.331*t));
     if forcedStorm{storm=1.0;}
+    if forcedRain{temperature=9.0;storm=1.0;snowDepth=0.0;}
     if thermalPreview!=0{snowDepth=0.0;storm=0.0;}
     wetness=storm*(1.0-snowDepth);
     breeze=(0.24+0.62*storm)*(0.58+0.42*sin(t*1.17));
@@ -90,7 +91,7 @@ fn outdoorSky(){
     surfaceMode=0.0;
 }
 fn particles(t:f64){
-    if snowDepth>0.2{return;}
+    if snowDepth>0.2 || autumn<=0.38{return;}
     var count:i64=780;if forcedStorm{count=2750;}
     var i:i64=0;while i<count{
         let f=i as f64;let angle=f*2.399963;
@@ -101,7 +102,7 @@ fn particles(t:f64){
         let z=eyeZ+cos(angle)*16.0*noise(f,2.14)+0.46*wind;
         let h=18.0*noise(f,1.44)-t*fall;
         let y=eyeY+h-18.0*floor(h/18.0)-6.0;
-        if y>groundHeight(x,z) && z>60.0 && (leaf || noise(f,5.2)<storm){
+        if y>groundHeight(x,z) && z>60.0 && leaf{
             var r:f64=0.006;var d:f64=0.23;material(0.54,0.69,0.772,0.16);
             if leaf{r=0.061;d=0.137;material(0.96,0.312+noise(f,3.54)*0.24,0.047,0.091);}
             meshTriangle(x-r,y,z,x+r,y,z+r,x-r*wind,y+d,z-r);

@@ -106,7 +106,9 @@ fn shade()->i64{
     let tile=above(inv(scale(ext(4,subf(mode,lit(0.46))),41.0)),0.5);
     let roughSurface=branchValue(plus(lit(0.135),scale(wear,0.12)),roughDry,tile);
     let dryRough=branchValue(lit(0.102),branchValue(plus(lit(0.54),scale(scales,-0.23)),roughSurface,scutes),wetFilm);
-    let rough=blend(dryRough,plus(lit(0.081),scale(mulf(frozen,wear),0.156)),wetAmount);
+    var moisture=lit(0.0);if shadowed(){moisture=component(lightRow(43),2);}
+    let wetRough=ext2(40,lit(0.12),subf(dryRough,scale(moisture,0.19)));
+    let rough=blend(wetRough,plus(lit(0.081),scale(mulf(frozen,wear),0.156)),wetAmount);
     let cellU=scale(texU,2.0);let cellV=scale(texV,2.0);
     let seam=ext2(37,ext(10,cellU),ext(10,cellV));
     let pixelSpan=plus(plus(ext(4,deriv(cellU,207)),ext(4,deriv(cellU,208))),plus(ext(4,deriv(cellV,207)),ext(4,deriv(cellV,208))));
@@ -165,8 +167,9 @@ fn shade()->i64{
     if settings[6]>0{
         haze=scatter(x,y,z,eye,t,distance);
     }
-    var snow=lit(0.0);if shadowed(){snow=component(lightRow(43),1);}
-    let fog=inv(ext(27,mulf(distance,subf(lit(-0.026),scale(snow,0.009)))));
+    var snow=lit(0.0);var rain=lit(0.0);var flash=lit(0.0);
+    if shadowed(){let climateRow=lightRow(43);snow=component(climateRow,1);rain=component(climateRow,2);flash=component(climateRow,3);}
+    let fog=inv(ext(27,mulf(distance,subf(lit(-0.026),plus(scale(snow,0.009),scale(rain,0.003))))));
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
     let ui=above(mode,9.5);let river=above(mode,1.5);
     let canopy=branchValue(lit(1.0),mulf(sat(scale(subf(x,lit(39.0)),0.18)),sat(scale(subf(z,lit(17.0)),0.21))),above(z,60.0));
@@ -194,7 +197,7 @@ fn shade()->i64{
         if i==2{fire=0.029;cold=1.0;sky=0.108;ice=1.0;}
         let src=component(21,i);
         let stain=scale(mulf(oxide,metal),fire*0.115-0.037);
-        let base=sat(plus(sq(mulf(src,albedo)),plus(stain,scale(mulf(scratch,metal),0.029))));
+        let base=mulf(inv(scale(moisture,0.24)),sat(plus(sq(mulf(src,albedo)),plus(stain,scale(mulf(scratch,metal),0.029)))));
         let f0=blend(lit(0.042),base,metal);
         let f=blend(f0,lit(1.0),fresnel);
         let spec=mulf(mulf(distribution,vis),f);
@@ -273,7 +276,9 @@ fn shade()->i64{
         let forestFog=mulf(distant,plus(lit(0.093),scale(solarDay,0.98)));
         let rime=branchValue(mulf(snow,scale(sq(sat(scale(subf(wear,lit(0.62)),3.1))),0.087)),lit(0.0),above(normal.y,0.2));
         let weatherAir=branchValue(forestFog,air,exterior);
-        let atmosphere=branchValue(rayChannel(vault,i),blend(plus(world,rime),weatherAir,fog),above(scale(mode,-1.0),3.29));
+        let cloudFront=plus(scale(mulf(flash,sat(plus(lit(0.32),scale(normal.y,0.68)))),cold),mulf(world,inv(scale(rain,0.21))));
+        let rainySky=plus(mulf(rayChannel(vault,i),inv(scale(rain,0.76))),scale(flash,cold*2.7));
+        let atmosphere=branchValue(rainySky,blend(plus(cloudFront,rime),weatherAir,fog),above(scale(mode,-1.0),3.29));
         rgb[i]=branchValue(src,atmosphere,ui);
         i+=1;
     }
