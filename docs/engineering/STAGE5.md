@@ -1344,3 +1344,20 @@ RTX 4070 under Xvfb, native 3840 × 2160 Ultra Path X3. Use GOOSE_GPU_WINDOWS=1 
 | [Baths off](../../results/fifth/eyePipelineBath0.log) |76.39|63.87|62.58|15.435|15.977|0|12.420|123.04|99.00|727.20|1148.22|
 
 All 1,687 combat frames including warmup selected the smaller pipeline when enabled. Both runs ended with 12 kills, zero Warden HP and 45 player HP. HDR plus rays took 13.300 ms off and 13.307 ms on. All 450 bath frames used the full shader in both runs (9.070 ms on and 8.946 ms off). The bath run with selection enabled recorded lower FPS but stayed inside the frame budget. These single pairs do not establish a consistent speedup.
+
+## GPU time by deadline and BLAS operation
+
+The [profiler](../../engine/metrics.goose) partitions completed timestamp sets by full dynamic BLAS build versus update and by GPU command duration above or within 1/60 s. Without ray queries, rebuild is zero. Enable GOOSE_GPU_WINDOWS=1 to collect all groups without additional timestamps. The fixed 72-double table retains totals beyond the 128 detailed windows. Empty groups are omitted. Excess is the sum of positive overruns, in microseconds. The effects breakdown is part of the effects interval, not an additional cost. These GPU groups exclude host scheduling, display and asynchronous DMA. A host deadline miss and an over-budget GPU sample are different events.
+
+[131 checks](../../results/fifth/deadline-tests.log) include the exact boundary, a one-nanosecond overrun, both build states, interval sums, samples outside the window table and reset. Repeat the [native 4K combat replay](#static-material-specialization) with GOOSE_GPU_PREP=1 GOOSE_GPU_EFFECTS=1 and GOOSE_REFIT values 4, 8, 8 and 4 in order. All runs use Ultra Path X3 on RTX 4070 under Xvfb. The interval limits consecutive reuse of the acceleration structure topology. Vertex positions still update every frame and layout or large pose changes can force earlier builds.
+
+| Interval | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Host misses | GPU command ms | CPU % | GPU % | RSS KiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [4](../../results/fifth/deadlineFight4.log) |57.23|45.03|43.53|21.815|23.369|1031|16.690|31.99|99.00|741160|1148.22|
+| [8](../../results/fifth/deadlineFight8.log) |57.98|45.98|43.83|21.025|22.836|991|16.563|30.66|99.00|740884|1148.22|
+| [8 repeat](../../results/fifth/deadlineFight8b.log) |56.53|45.15|43.86|21.675|22.912|1154|16.859|32.29|99.00|741736|1148.22|
+| [4 repeat](../../results/fifth/deadlineFight4b.log) |56.81|44.49|43.20|21.905|23.318|1163|16.815|32.30|99.00|740940|1148.22|
+
+Each run ended with 12 kills, zero Warden HP and 45 player HP. All four final BMPs matched byte for byte (SHA-256 `898db135b2b9c30792f66ec609019ae57a3a15ae01364e8435dd176924520105`). This checks only the endpoint. Of 6,628 GPU samples, 3,346 exceeded budget. Updates accounted for 2,360 of the overruns. Within the update group, dynamic draws averaged 2.969–3.070 ms on time and 5.602–5.906 ms over budget across the four runs. Static draws cost less in the late group. In the first run the gas interval increased from 0.067 to 0.530 ms and preparation from 0.878 to 0.945 ms. These are associations with scene workload. Timestamp intervals include pipeline overlap and do not isolate individual objects.
+
+The longer interval reduced full builds from 507 to 327. Its FPS advantage reversed on repeat, so the default schedule is unchanged. Two preliminary shader experiments were discarded. Omitting inactive solar and projector branches in eligible interior draws measured 56.09 versus 57.35 FPS. A separate gas pipeline measured 56.28 versus 56.63 FPS and differed in 44 endpoint bytes. Neither change is in the measured build above.

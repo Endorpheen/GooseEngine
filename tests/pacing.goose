@@ -42,6 +42,7 @@ fn testPacing(){
         if sum!=slowGpu[..][5] || sum!=1600.0{finish(254);}
         effectBase+=6;
     }
+    testDeadlines();
     effectBase=0;puts(cs("PASS effects subpass timings partition the peak and windows with and without preparation stamps\0"));
     wide(queryStorage,0);wide(queryStorage+8,2800);i=0;
     while i<6{wide(queryStorage+96+8*i,50*(i+1)*(i+2));i+=1;}
@@ -53,4 +54,19 @@ fn testPacing(){
     }
     puts(cs("PASS seven GPU preparation intervals with independent build and refit totals\0"));
     puts(cs("PASS GPU time partition, scale, frame deadline and window boundaries\0"));
+}
+
+fn testDeadlines(){
+    clearDeadlines();effectBase=18;
+    recordDeadline(gpuBudgetNs,false);recordDeadline(gpuBudgetNs+1.0,false);
+    recordDeadline(gpuBudgetNs-1.0,true);recordDeadline(gpuBudgetNs+2.0,true);
+    let v=deadlines[..];
+    if v[0]!=1.0 || v[18]!=1.0 || v[36]!=1.0 || v[54]!=1.0 || v[20]!=1.0 || v[56]!=2.0{finish(254);}
+    clearDeadlines();accumulateWindow(7680);
+    var row:i64=18;if rayMode!=0 && refitAge==0{row=54;}
+    var i:i64=3;var sum:f64=0.0;while i<=13{sum+=v[row+i];i+=1;}
+    if sum!=v[row+1] || v[row+7]!=2000.0 || v[row+8]!=1000.0 || v[row+15]!=200.0{finish(254);}
+    if v[row+14]+v[row+15]+v[row+16]+v[row+17]!=v[row+10]{finish(254);}
+    clearDeadlines();i=0;while i<v.len{if v[i]!=0.0{finish(254);}i+=1;}
+    puts(cs("PASS GPU deadline boundary, excess, build groups, stage sums, long runs and reset\0"));
 }

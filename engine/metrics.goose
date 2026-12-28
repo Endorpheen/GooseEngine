@@ -171,6 +171,7 @@ fn beginProfile(){
     profileTrace=option("GOOSE_TRACE\0",0)!=0;
 }
 fn startProfile(){
+    clearDeadlines();
     buildSamples=0;updateSamples=0;buildTotal=0.0;updateTotal=0.0;buildPeak=0.0;updatePeak=0.0;
     if stampCount>=18{var j:i64=0;while j<14{prepStages[j]=0.0;j+=1;}}
     slowGpu[0]=0.0;slowGpuIndex=0;
@@ -260,6 +261,7 @@ fn stampSpan(start:i64,end:i64)->f64{
     return ((read64(queryStorage+end*8)-read64(queryStorage+start*8)) as f64)*stampScale;
 }
 fn accumulateWindow(frame:i64){
+    recordDeadline(stampSpan(0,7),rayMode!=0 && refitAge==0);
     let p=(frame/windowSize)*8;if p>=1024{return;}
     let v=gpuWindows[..];let duration=stampSpan(0,7);
     if effectBase!=0{
@@ -292,6 +294,7 @@ fn reportEffects(v:const f64[:],divisor:f64){
     logNum(" end %ld\n\0",(v[4]/divisor) as i64);
 }
 fn reportWindows(){
+    reportDeadlines();
     if rayMode!=0{logNum("Peak GPU frame BLAS age %ld\0",peakRefitAge);logNum(" prep us %ld\n\0",(peakPrepNs/1000.0) as i64);}
     let peak=slowGpu[..];logNum("Peak GPU sample %ld\0",slowGpuIndex);
     logNum(" total us %ld\0",(peak[0]/1000.0) as i64);logNum(" depth %ld\0",(peak[1]/1000.0) as i64);
@@ -346,4 +349,44 @@ fn reportPrep(base:i64,count:i64){
         logNum(" suffix %ld\0",(values[base+5]/divisor) as i64);
     }
     logNum(" top %ld\n\0",(values[base+6]/divisor) as i64);
+}
+
+// Keep all successful samples, including those beyond the rolling report.
+// Rows distinguish deadline outcomes for updates and full BLAS builds.
+const gpuBudgetNs:f64=1000000000.0/60.0;
+var deadlines:f64[72];
+fn clearDeadlines(){
+    var i:i64=0;while i<deadlines.len{deadlines[i]=0.0;i+=1;}
+}
+fn recordDeadline(duration:f64,rebuild:bool){
+    var row:i64=0;if rebuild{row=36;}if duration>gpuBudgetNs{row+=18;}
+    let v=deadlines[..];v[row]+=1.0;v[row+1]+=duration;v[row+2]+=maxf(0.0,duration-gpuBudgetNs);
+    v[row+3]+=stampSpan(0,1);v[row+4]+=stampSpan(1,2);v[row+5]+=stampSpan(2,3);
+    v[row+6]+=stampSpan(3,8);v[row+7]+=stampSpan(8,9);v[row+8]+=stampSpan(9,10);
+    v[row+9]+=stampSpan(10,11);v[row+10]+=stampSpan(11,4);
+    v[row+11]+=stampSpan(4,5);v[row+12]+=stampSpan(5,6);v[row+13]+=stampSpan(6,7);
+    if effectBase!=0{
+        v[row+14]+=stampSpan(11,effectBase);v[row+15]+=stampSpan(effectBase,effectBase+1);
+        v[row+16]+=stampSpan(effectBase+1,effectBase+2);v[row+17]+=stampSpan(effectBase+2,4);
+    }
+}
+fn reportDeadlines(){
+    var row:i64=0;while row<72{
+        let v=deadlines[row..row+18];row+=18;
+        if v[0]==0.0{continue;}
+        let d=v[0]*1000.0;
+        var build:i64=0;if row>36{build=1;}
+        logNum("GPU budget rebuild %ld\0",build);logNum(" late %ld\0",(row/18-1)%2);
+        logNum(" samples %ld\0",v[0] as i64);logNum(" excess total us %ld\n\0",(v[2]/1000.0) as i64);
+        logNum("Mean us %ld\0",(v[1]/d) as i64);logNum(" prep %ld\0",(v[3]/d) as i64);
+        logNum(" cull and probes %ld\0",(v[4]/d) as i64);logNum(" shadows %ld\0",(v[5]/d) as i64);
+        logNum(" depth %ld\0",(v[6]/d) as i64);logNum(" dynamic %ld\0",(v[7]/d) as i64);
+        logNum(" static %ld\0",(v[8]/d) as i64);logNum(" liquid %ld\0",(v[9]/d) as i64);
+        logNum(" effects %ld\0",(v[10]/d) as i64);logNum(" pyramid %ld\0",(v[11]/d) as i64);
+        logNum(" post %ld\0",(v[12]/d) as i64);logNum(" transfer %ld\n\0",(v[13]/d) as i64);
+        if effectBase!=0{
+            logNum("Effects mean us transition %ld\0",(v[14]/d) as i64);logNum(" gas %ld\0",(v[15]/d) as i64);
+            logNum(" beams %ld\0",(v[16]/d) as i64);logNum(" precipitation and end %ld\n\0",(v[17]/d) as i64);
+        }
+    }
 }
