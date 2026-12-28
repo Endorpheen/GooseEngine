@@ -190,6 +190,14 @@ fn rigOval(poseData:f32[:],id:i64,x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,t
             let bottom=s*(1.0-s*taper)+taper*cp*cp;let top=t*(1.0-t*taper)+taper*cq*cq;
             let ay=(bottom-lean*nx*cp)/h;let by=(bottom-lean*mx*cp)/h;
             let cy=(top-lean*nx*cq)/h;let dy=(top-lean*mx*cq)/h;
+            if reuseCorners && id>=0{
+                if i>0{copyPoseVertex(poseData,id,3);copyPoseVertex(poseData,id,2);}
+                else{smoothVertex(poseData,id,ax,low,az,nx*cp,ay,nz*cp);smoothVertex(poseData,id,cx,high,cz,nx*cq,cy,nz*cq);}
+                smoothVertex(poseData,id,bx,low,bz,mx*cp,by,mz*cp);
+                copyPoseVertex(poseData,id,1);copyPoseVertex(poseData,id,3);
+                smoothVertex(poseData,id,dx,high,dz,mx*cq,dy,mz*cq);
+                i+=1;continue;
+            }
             smoothVertex(poseData,id,ax,low,az,nx*cp,ay,nz*cp);smoothVertex(poseData,id,cx,high,cz,nx*cq,cy,nz*cq);smoothVertex(poseData,id,bx,low,bz,mx*cp,by,mz*cp);
             smoothVertex(poseData,id,bx,low,bz,mx*cp,by,mz*cp);smoothVertex(poseData,id,cx,high,cz,nx*cq,cy,nz*cq);smoothVertex(poseData,id,dx,high,dz,mx*cq,dy,mz*cq);
             i+=1;

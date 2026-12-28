@@ -32,11 +32,24 @@ fn skinPoint(poseData:f32[:],id:i64,frame:SkinRing,c:f64,s:f64){
     smoothVertex(poseData,id,p.x,p.y,p.z,normal.x,normal.y,normal.z);
 }
 fn skinBand(poseData:f32[:],id:i64,a:SkinRing,b:SkinRing,n:i64){
+    linkedBand(poseData,id,a,b,n,false);
+}
+fn linkedBand(poseData:f32[:],id:i64,a:SkinRing,b:SkinRing,n:i64,previous:bool){
     var i:i64=0;var c:f64=1.0;var s:f64=0.0;
     while i<n{
         i+=1;let angle=6.283185307*(i as f64)/(n as f64);let u=cos(angle);let v=sin(angle);
-        skinPoint(poseData,id,a,c,s);skinPoint(poseData,id,a,u,v);skinPoint(poseData,id,b,c,s);
-        skinPoint(poseData,id,b,c,s);skinPoint(poseData,id,a,u,v);skinPoint(poseData,id,b,u,v);
+        if reuseCorners && id>=0 && n<=682{
+            if previous{copyPoseVertex(poseData,id,6*n-2);copyPoseVertex(poseData,id,6*n-4);}
+            else{
+                if i==1{skinPoint(poseData,id,a,c,s);}else{copyPoseVertex(poseData,id,2);}
+                skinPoint(poseData,id,a,u,v);
+            }
+            if i==1{skinPoint(poseData,id,b,c,s);}else{copyPoseVertex(poseData,id,3);}
+            copyPoseVertex(poseData,id,1);copyPoseVertex(poseData,id,3);skinPoint(poseData,id,b,u,v);
+        }else{
+            skinPoint(poseData,id,a,c,s);skinPoint(poseData,id,a,u,v);skinPoint(poseData,id,b,c,s);
+            skinPoint(poseData,id,b,c,s);skinPoint(poseData,id,a,u,v);skinPoint(poseData,id,b,u,v);
+        }
         c=u;s=v;
     }
 }
@@ -58,21 +71,22 @@ fn skinChain(poseData:f32[:],id:i64,chain:Chain,rootR:f64,midR:f64,endR:f64,uppe
         let bulge=sin(f*3.141592654);let radius=r+(q-r)*f+muscle*bulge*bulge;
         let slope=(r-q-3.141592654*muscle*sin(f*6.283185307))/maxf(jlength(delta),0.0001);
         let current=SkinRing{center:center,axis:tangent,u:u,v:v,r:radius,slope:slope};
-        skinBand(poseData,id,prev,current,sides);prev=current;i+=1;
+        linkedBand(poseData,id,prev,current,sides,i>1);prev=current;i+=1;
     }
 }
 // Independent staging ranges allow rigs to be built in any order. The main
 // thread appends completed ranges in a stable order before acceleration builds.
 struct PoseFrame {x:f64,z:f64,c:f64,s:f64}
 struct SkinColor {r:f64,g:f64,b:f64,m:f64}
-var poseFrames:PoseFrame[3];var poseColors:SkinColor[3];var poseCounts:i64[3];
+var poseFrames:PoseFrame[3];var poseColors:SkinColor[3];var poseCounts:i64[48];
+var poseStride:i64=16;var reuseCorners:bool=true;
 var poseFirst:i64[3];
 fn rigMaterial(id:i64,r:f64,g:f64,b:f64,m:f64){
     poseColors[id]=SkinColor{r:r,g:g,b:b,m:m};
 }
 fn smoothVertex(poseData:f32[:],id:i64,x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
     if id<0{curved(x,y,z,nx,ny,nz);return;}
-    let n=poseCounts[..][id];if n>=65536{finish(175);}
+    let n=poseCounts[..][8+id*poseStride];if n>=65536{finish(175);}
     var i=n*12;if id>=rigWorkers{i=(n%4096)*12;}let tr=poseFrames[..][id];let color=poseColors[..][id];
     let inv=1.0/sqrt(nx*nx+ny*ny+nz*nz+0.000000001);
     poseData[i]=(tr.x+tr.c*(x-tr.x)-tr.s*(z-tr.z)) as f32;
@@ -81,16 +95,16 @@ fn smoothVertex(poseData:f32[:],id:i64,x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
     poseData[i+5]=(color.g*0.86) as f32;poseData[i+6]=(color.b*0.86) as f32;
     poseData[i+7]=((nx*tr.s+nz*tr.c)*inv) as f32;
     poseData[i+8]=((nx*tr.c-nz*tr.s)*inv) as f32;poseData[i+9]=(ny*inv) as f32;
-    poseData[i+10]=color.m as f32;poseData[i+11]= -1.0;poseCounts[id]=n+1;
+    poseData[i+10]=color.m as f32;poseData[i+11]= -1.0;poseCounts[8+id*poseStride]=n+1;
     if i+12==poseData.len && id>=rigWorkers{uploadSerialPose(poseData);}
 }
 fn reservePose(id:i64){
-    let n=poseCounts[..][id];
+    let n=poseCounts[..][8+id*poseStride];
     if countV+dynamicBase+n>sceneVertices || countV-staticCount+n>slotVertices{finish(11);}
     poseFirst[id]=countV+dynamicBase;countV+=n;
 }
 fn uploadPose(id:i64,stream:const f32[:]){
-    uploadVertices(vertexMap+poseFirst[..][id]*48,stream[..poseCounts[..][id]*12]);
+    uploadVertices(vertexMap+poseFirst[..][id]*48,stream[..poseCounts[..][8+id*poseStride]*12]);
 }
 fn uploadSerialPose(stream:const f32[:]){
     let count=stream.len/12;
@@ -129,3 +143,19 @@ fn ribbonFrame(prev:VaneRing,ring:VaneRing,next:VaneRing)->RibbonFrame{
 // for each rail. Negative W is restored to one before any transformation.
 var smoothVanes:bool=false;
 fn railCode(u:f64,v:f64)->f64{return -(2.0*(u+2.0)+v);}
+
+// The serial page stays resident until overwritten. A short backward
+// reference can cross the upload boundary while retaining the same order.
+fn copyPoseVertex(stream:f32[:],id:i64,back:i64){
+    let slotIndex=8+id*poseStride;
+    let n=poseCounts[..][slotIndex];
+    if n>=65536 || back<=0 || back>n || back>=4096{finish(175);}
+    var dst=n;var src=n-back;
+    if id>=rigWorkers{dst=dst%4096;src=src%4096;}
+    let i=dst*12;let k=src*12;
+    stream[i]=stream[k];stream[i+1]=stream[k+1];stream[i+2]=stream[k+2];stream[i+3]=stream[k+3];
+    stream[i+4]=stream[k+4];stream[i+5]=stream[k+5];stream[i+6]=stream[k+6];stream[i+7]=stream[k+7];
+    stream[i+8]=stream[k+8];stream[i+9]=stream[k+9];stream[i+10]=stream[k+10];stream[i+11]=stream[k+11];
+    poseCounts[slotIndex]=n+1;
+    if i+12==stream.len && id>=rigWorkers{uploadSerialPose(stream);}
+}

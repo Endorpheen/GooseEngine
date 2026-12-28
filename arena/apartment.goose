@@ -423,7 +423,7 @@ fn beginFabric(){
     fabricLanes=rigWorkers;if !pinnedDrapes && fabricLanes>1{fabricLanes=1;}
     var i:i64=0;while i<fabricLanes{
         let lane=rigMail+256*i;
-        poseCounts[i]=fabricSize(i);put(lane+80,2);sem_post(addr(lane));i+=1;
+        poseCounts[8+i*poseStride]=fabricSize(i);put(lane+80,2);sem_post(addr(lane));i+=1;
     }
     fabricJobs+=fabricLanes;
 }

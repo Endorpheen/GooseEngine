@@ -21,6 +21,8 @@ fn memoryReport(){
     }
 }
 fn main(){
+    if option("GOOSE_POSE_SPACING\0",1)==0{poseStride=1;}
+    reuseCorners=option("GOOSE_POSE_CORNERS\0",1)!=0;
     rigidStream=option("GOOSE_RIGID_STREAM\0",1)!=0;
     stageArrival=option("GOOSE_STAGE_ARRIVAL\0",1)!=0;
     pinnedDrapes=option("GOOSE_PINNED_DRAPES\0",1)!=0;

@@ -1271,3 +1271,28 @@ Repeat pair B of the [opening handoff](#opening-handoff-to-exploration) with sta
 | [Baths single write](../../results/fifth/bathRig1.log) |74.77|59.39|58.45|16.685|17.107|5|12.091|194.72|95.42|726.75|1148.22|
 
 The baths CPU interval labeled Other mesh fell from 12.007 to 11.372 ms. The handoff took 15.551 versus 16.599 ms and the earlier cut took 14.727 versus 12.270 ms. Both recordings contained nine narrated cues with zero dropped audio frames. Deadline misses remained unchanged in both pairs. These single runs do not establish stable 60 FPS.
+
+## Reusing transformed character vertices
+
+The [rig emitter](../../engine/rig.goose) can copy the 12 final scalar attributes of a shared corner within the same pose. Consecutive limb bands use the preceding ring. [Head triangles](../../arena/visitors.goose) reference the two rolling rings and [ovals](../../engine/mesh.goose) reuse corners within each latitude band. The serial path can read a recent vertex across the 4,096-vertex page boundary before its slot is overwritten. No vertex is reused across frames, poses or materials. Primitive order, normals, animation, geometry counts and ray inputs stay intact.
+
+GOOSE_POSE_CORNERS=1 enables this path. GOOSE_POSE_SPACING=1 places the three worker counters 128 bytes apart to reduce cache line contention. Both default to 1. In the logs the final digit is 0 for neither change, 1 for corners only, 2 for spacing only and 3 for both. [127 checks](../../results/fifth/pose-corner-tests.log) include all attributes of 1,716 consecutive head, oval and limb vertices plus a backward reference across a serial page wrap.
+
+### Bath measurements
+
+Use GOOSE_BATH=1 GOOSE_AUDIO=null GOOSE_WIDTH=3840 GOOSE_RT=3 GOOSE_QUALITY=3 GOOSE_FIXED=1 GOOSE_FRAMES=420 GOOSE_GPU_WINDOWS=1 GOOSE_CAPTURE_LAST=1 under Xvfb on RTX 4070 with the default three pose workers. The CPU interval labeled Other mesh includes waiting for the visitors. CPU utilization covers multiple threads. Only the order of the four variants changed between series.
+
+| Run | Other mesh ms | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | CPU % | GPU % | GPU command ms | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [A0](../../results/fifth/poseTrialA0.log) |11.563|73.40|59.75|57.53|16.315|17.382|2|193.42|97.22|12.215|727.78|1148.22|
+| [A1](../../results/fifth/poseTrialA1.log) |9.130|74.90|62.77|61.77|15.715|16.187|0|148.54|99.00|12.539|727.17|1148.22|
+| [A2](../../results/fifth/poseTrialA2.log) |10.581|75.12|65.28|64.35|15.145|15.538|0|174.59|98.61|12.420|726.71|1148.22|
+| [A3](../../results/fifth/poseTrialA3.log) |8.223|75.45|65.18|64.92|15.285|15.401|0|126.73|99.00|12.562|727.26|1148.22|
+| [B3](../../results/fifth/poseTrialB3.log) |8.284|73.40|62.73|62.56|15.875|15.982|0|123.50|99.00|12.709|727.30|1148.22|
+| [B2](../../results/fifth/poseTrialB2.log) |10.508|75.22|62.12|61.31|15.865|16.308|0|174.26|98.80|12.372|726.68|1148.22|
+| [B1](../../results/fifth/poseTrialB1.log) |8.972|75.70|65.10|62.27|14.955|16.058|0|145.86|99.00|12.475|726.82|1148.22|
+| [B0](../../results/fifth/poseTrialB0.log) |12.673|69.69|58.44|57.21|16.915|17.477|11|204.34|92.69|12.051|726.96|1148.22|
+
+All eight final frames contained 876,900 vertices and matched byte for byte. Both changes reduced CPU work together, though the combined variant did not always have the highest FPS. Shots 18, 19, 21, 22 and 23 also matched at width 1920, quality 3, RT 3, pass 10, fixed 120 frames, sky 11900 and bath tick 106 with GOOSE_THREADS=1 and 7 and both switches off and on.
+
+[Hashes](../../results/fifth/pose-corner-hashes.log) cover the stills, bath endpoints and full opening plus one second of gameplay. Repeat the [opening pair B](#opening-handoff-to-exploration) with staging and rigid streaming enabled and toggle both pose switches together. [Enabled](../../results/fifth/poseFilm1.log) ran first, followed by [disabled](../../results/fifth/poseFilm0.log). The geometry portion of the handoff fell from 11.688 to 8.079 ms and the host interval from 16.448 to 15.762 ms. Average FPS was 78.29 versus 78.31 and deadline misses were seven versus nine. Both runs retained all nine narration cues with byte-identical PCM and final images. The zero-miss result applies to the two short bath runs, not to the full prologue.

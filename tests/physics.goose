@@ -51,6 +51,7 @@ fn main(){
     testBathRoute();
     testRig();
     testCranium();
+    testPoseCorners();
     testShadowSegment();
     testVolumeHull();
     testCanopy();
@@ -1033,4 +1034,32 @@ fn testRigidStream(){
     transforms[0]=oldFrame;transforms[1]=oldChild;bindRigid(oldBone);
     countV=oldCount;buffered=oldBuffer;surfaceMode=oldMode;portalCPU=oldCPU;rigidStream=oldStream;
     puts(cs("PASS all 12 rigid vertex attributes across 128 root and joint transforms including a zero normal\0"));
+}
+
+fn testPoseCorners(){
+    let workers=rigWorkers;let prior=reuseCorners;let spacing=poseStride;
+    let frame=poseFrames[..][0];let color=poseColors[..][0];let count=poseCounts[..][8];
+    rigWorkers=1;poseFrames[0]=PoseFrame{x:1.0,z:2.0,c:0.6,s:0.8};
+    rigMaterial(0,0.27,0.8,0.4,0.17);
+    let chain=Chain{root:joint(0.23,1.66,0.01),hinge:joint(0.34,1.31,0.22),tip:joint(0.27,1.12,-0.15)};
+    var i:i64=0;poseCounts[8]=0;
+    while i<2{
+        reuseCorners=i==1;
+        cranium(data[..],0,0.2,0.5,-0.4,0.017,8);
+        rigOval(data[..],0,0.71,0.08,-0.12,0.23,0.42,0.17,0.12,0.07,8);
+        skinChain(data[..],0,chain,0.1,0.05,0.07,0.04,0.07,3,9);
+        i+=1;
+    }
+    let size=6*16*12+240+324;
+    if poseCounts[..][8]!=size*2{finish(175);}
+    i=0;while i<size*12{
+        if data[..][i]!=data[..][size*12+i]{logNum("Pose mismatch %ld\n\0",i);finish(175);}i+=1;
+    }
+    rigWorkers=0;poseStride=16;poseCounts[8]=4097;
+    copyPoseVertex(data[..],0,3);
+    i=0;while i<12{if data[..][i+12]!=data[..][4094*12+i]{finish(175);}i+=1;}
+    if poseCounts[..][8]!=4098{finish(175);}
+    poseCounts[8]=count;poseFrames[0]=frame;poseColors[0]=color;
+    rigWorkers=workers;poseStride=spacing;reuseCorners=prior;
+    puts(cs("PASS 1716 posed vertices match all 12 lanes across skull, oval, limb and serial page reuse\0"));
 }

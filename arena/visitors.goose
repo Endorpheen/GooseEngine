@@ -90,7 +90,7 @@ fn attendant(poseData:f32[:],a:Attendant,id:i64){
     let x=a.x;let y=a.y;let z=a.z;let t=a.breath;
     let dist=sqrt((x-eyeX)*(x-eyeX)+(z-eyeZ)*(z-eyeZ));var detail:i64=22;
     if dist<4.2{detail=32;}else if dist>13.0{detail=14;}
-    poseCounts[id]=0;poseFrames[id]=PoseFrame{x:x,z:z,c:cos(a.angle),s:sin(a.angle)};
+    poseCounts[8+id*poseStride]=0;poseFrames[id]=PoseFrame{x:x,z:z,c:cos(a.angle),s:sin(a.angle)};
     let sway=sin(a.cycle)*0.041*a.velocity+0.013*sin(t);
     let breath=0.012*sin(t);let fold=a.crouch;
     let hip=joint(x+sway,y+1.021+0.026*absf(sin(a.cycle))*a.velocity-fold,z);
@@ -172,6 +172,16 @@ fn cranium(poseData:f32[:],id:i64,x:f64,h:f64,z:f64,gape:f64,detail:i64){
                 normals[nowN+i]=unitJoint(jcross(vectorTo(p[prev+i],p[next+i]),vectorTo(p[a],p[b])));
             }
             if row>0 && i>0{
+                if reuseCorners && id>=0{
+                    if row>1{copyPoseVertex(poseData,id,6*n-4);copyPoseVertex(poseData,id,6*n-1);}
+                    else{
+                        if i==1{skullVertex(poseData,id,x,h,z,p[prev+i-1],v[oldN+i-1]);}else{copyPoseVertex(poseData,id,5);}
+                        skullVertex(poseData,id,x,h,z,p[prev+i],v[oldN+i]);
+                    }
+                    skullVertex(poseData,id,x,h,z,p[k],v[nowN+i]);copyPoseVertex(poseData,id,1);
+                    if i==1{skullVertex(poseData,id,x,h,z,p[k-1],v[nowN+i-1]);}else{copyPoseVertex(poseData,id,8);}
+                    copyPoseVertex(poseData,id,5);i+=1;continue;
+                }
                 skullVertex(poseData,id,x,h,z,p[prev+i-1],v[oldN+i-1]);
                 skullVertex(poseData,id,x,h,z,p[prev+i],v[oldN+i]);
                 skullVertex(poseData,id,x,h,z,p[k],v[nowN+i]);
@@ -255,7 +265,7 @@ fn drawVisitors(){
             waitSignal(rigMail+256*i+32);reservePose(i);sem_post(addr(rigMail+256*i));
         }else{
             attendant(data[..],visitors[..][i],i);
-            uploadSerialPose(data[..(poseCounts[..][i]%4096)*12]);
+            uploadSerialPose(data[..(poseCounts[..][8+i*poseStride]%4096)*12]);
         }
         i+=1;
     }
