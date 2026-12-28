@@ -76,11 +76,9 @@ fn intersectionValue(ins:i64,ty:i64)->i64{
 fn pathIndex()->i64{
     let inst=intersectionValue(6019,42);
     let tri=intersectionValue(6023,42);
-    let offset=component(pushRow(7),2);
-    let dynamic=fresh();op(4,109);word(42);word(dynamic);word(offset);
-    let base=integerOp(128,46,integerOp(132,inst,integerOp(130,dynamic,46)));
-    if cacheHits{return integerOp(132,integerOp(128,tri,integerOp(134,base,46)),45);}
-    return integerOp(128,integerOp(132,tri,3006),integerOp(132,base,46));
+    let absolute=integerOp(128,inst,tri);
+    if cacheHits{return integerOp(132,absolute,45);}
+    return integerOp(132,absolute,3006);
 }
 fn surfaceDirection(n:Ray,incoming:Ray,rough:i64,mode:i64,xi:i64,rand:i64)->Ray{
     let s=subf(scale(xi,2.0),lit(1.0));let r=ext(31,sat(inv(sq(s))));

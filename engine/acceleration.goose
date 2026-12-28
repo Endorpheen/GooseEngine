@@ -10,12 +10,12 @@ var rayMode:i64=0;
 var rayLayout:i64=0;
 var raySet:i64=0;
 var rayPool:i64=0;
-var structures:i64[3];
-var asBuffers:i64[3];
-var buildInfos:i64[3];
-var buildRanges:i64[3];
-var geometries:i64[3];
-var accelerationAddresses:i64[3];
+var structures:i64[4];
+var asBuffers:i64[4];
+var buildInfos:i64[4];
+var buildRanges:i64[4];
+var geometries:i64[4];
+var accelerationAddresses:i64[4];
 extern fn vkCmdCopyBuffer(cmd:i64,src:i64,dst:i64,num:i64,regions:i64);
 var rayVertices:i64=0;var copyRegion:i64=0;var transferBarrier:i64=0;
 var leafInput:i64=0;
@@ -26,6 +26,40 @@ var asBarrier:i64=0;
 var firstBuild:bool=true;
 var buildingAS:u64=0;
 var supportedRT:bool=false;
+// Keep a small, variable suffix out of the refittable triangle range.
+const suffixLimit:i64=65536;
+var instanceRows:i64=0;var refitPeriod:i64=0;var refitAge:i64=0;
+var refits:i64=0;var rebuilds:i64=0;var suffixBuilds:i64=0;
+var previousJobs:i64=0;var previousTriangles:i64=0;
+var previousLayout:i64[768];
+var previousAxis:Joint[768];
+var poseBreak:bool=false;var poseRebuilds:i64=0;
+fn trackRoot(i:i64,m:Transform){
+    let current=joint(m.u.x,m.p.y,m.u.z);
+    if i<previousJobs{
+        let last=previousAxis[..][i];let bounds=skinBounds[..][i];
+        let dx=m.p.x-bounds.x;let dy=m.p.y-last.y;let dz=m.p.z-bounds.z;
+        let du=current.x-last.x;let dv=current.z-last.z;
+        if dx*dx+dy*dy+dz*dz>0.25 || du*du+dv*dv>0.09{poseBreak=true;}
+    }
+    previousAxis[i]=current;
+}
+fn refitAllowed(triangles:i64,first:i64)->bool{
+    if refitPeriod<=1{return false;}
+    var same=previousTriangles==triangles && previousJobs==jobCount;
+    var i:i64=0;while i<jobCount{
+        let job=skinJobs[..][i];
+        let key=(job.first<<32)+(job.output-first);
+        if previousLayout[..][i]!=key{same=false;}
+        previousLayout[i]=key;i+=1;
+    }
+    previousJobs=jobCount;previousTriangles=triangles;
+    if same && jobCount>0 && refitAge+1<refitPeriod{
+        if poseBreak{poseRebuilds+=1;refitAge=0;return false;}
+        refitAge+=1;return true;
+    }
+    refitAge=0;return false;
+}
 fn rtProc(name:const u8[:])->u64{
     let p=vkGetDeviceProcAddr(device,cs(name));if p==0{puts(cs(name));finish(85);}return p;
 }
@@ -94,10 +128,13 @@ fn makeStructure(index:i64,start:i64,primitives:i64){
     }
     let bi=record(1000150000);buildInfos[index]=bi;
     put(bi+16,kind);put(bi+20,4);if index==1{put(bi+20,8);}
+    if index==1 && refitPeriod>1{put(bi+20,9);}
+    if index==3{put(bi+20,8);}
     put(bi+48,1);linkAt(bi+56,geo);
     let r=record(primitives);linkAt(r+16,r);buildRanges[index]=r;
     let sz=record(1000150020);sizes(device,1,addr(bi),addr(r),addr(sz));
     if read64(sz+32)>workBytes{workBytes=read64(sz+32);}
+    if index==1 && refitPeriod>1 && read64(sz+24)>workBytes{workBytes=read64(sz+24);}
     let bufferInfo=rtBuffer(read64(sz+16),1048576,false);
     asBuffers[index]=read64(bufferInfo);
     let ci=record(1000150017);wide(ci+24,read64(bufferInfo));wide(ci+40,read64(sz+16));put(ci+48,kind);
@@ -107,6 +144,8 @@ fn makeStructure(index:i64,start:i64,primitives:i64){
 }
 fn accelerationInit(){
     firstBuild=true;workBytes=0;
+    refitPeriod=option("GOOSE_REFIT\0",4);poseRebuilds=0;
+    previousJobs=0;previousTriangles=0;refitAge=0;refits=0;rebuilds=0;suffixBuilds=0;
     copyRegion=record(0);transferBarrier=record(46);put(transferBarrier+16,4096);put(transferBarrier+20,32|4|64);
     if rayMode==0{
         rayVertices=vertices;
@@ -118,18 +157,19 @@ fn accelerationInit(){
     leafInput=gpuPointer(read64(rayVertices));
     makeStructure(0,3,(staticCount-3)/3);
     makeStructure(1,staticCount,slotVertices/3);
-    instanceBuffer=rtBuffer(128,524288,true);
-    let entries=record(0);var i:i64=0;
-    while i<2{
+    makeStructure(3,staticCount,suffixLimit);
+    instanceBuffer=rtBuffer(192,524288,true);
+    let entries=record(0);instanceRows=entries;var i:i64=0;
+    while i<3{
         let p=entries+i*64;
         floatAt(p,1.0);floatAt(p+20,1.0);floatAt(p+40,1.0);
-        put(p+48,4278190080+i);wide(p+56,accelerationAddresses[i]);i+=1;
+        var index=i;if i==2{index=3;}
+        put(p+48,4278190081);wide(p+56,accelerationAddresses[index]);i+=1;
     }
-    memcpy(read64(instanceBuffer+16),addr(entries),128);
-    makeStructure(2,0,2);
+    makeStructure(2,0,3);
     workBuffer=rtBuffer(workBytes+4096,32,false);
     let scratch=(gpuPointer(read64(workBuffer))+4095)&(-4096);
-    i=0;while i<3{wide(buildInfos[i]+72,scratch);i+=1;}
+    i=0;while i<4{wide(buildInfos[i]+72,scratch);i+=1;}
     asBarrier=record(46);put(asBarrier+16,4194304);put(asBarrier+20,6291456);
     let out=record(0);
     let sl=record(32);put(sl+20,2);linkAt(sl+24,sl+32);
@@ -181,11 +221,39 @@ fn rebuildAcceleration(){
     if rayMode==0{firstBuild=false;return;}
     let build=unsafe_c_fnptr<BuildAS>(unsafe_c_ptr<c_ptr<void>>(buildingAS));
     updateHitCache();
-    wide(geometries[1]+48,leafInput+(staticCount+dynamicBase)*48);
-    put(buildRanges[1],(movingEnd-staticCount)/3);
+    let start=staticCount+dynamicBase;
+    let end=movingEnd+dynamicBase;
+    var split=end;
+    if jobCount>0 && refitPeriod>1{
+        let last=skinJobs[..][jobCount-1];let stop=last.output+last.count;
+        if stop>start && stop<end && end-stop<=suffixLimit*3{split=stop;}
+    }
+    let triangles=(split-start)/3;
+    wide(geometries[1]+48,leafInput+start*48);put(buildRanges[1],triangles);
+    let update=refitAllowed(triangles,start);
+    if update{
+        put(buildInfos[1]+24,1);wide(buildInfos[1]+32,structures[1]);refits+=1;
+    }else{
+        put(buildInfos[1]+24,0);wide(buildInfos[1]+32,0);rebuilds+=1;
+    }
+    // The instance custom index is the absolute first triangle in either slot.
+    if end/3>=16777216{finish(181);}
+    put(instanceRows+112,4278190080+start/3);
+    var instances:i64=2;
+    if split<end{
+        instances=3;suffixBuilds+=1;
+        wide(geometries[3]+48,leafInput+split*48);put(buildRanges[3],(end-split)/3);
+        put(instanceRows+176,4278190080+split/3);
+    }
+    put(buildRanges[2],instances);
+    memcpy(read64(instanceBuffer+16),addr(instanceRows),instances*64);
     floatAt(matrix+120,(staticCount+dynamicBase) as f64);
     var i:i64=1;if firstBuild{i=0;firstBuild=false;}
     while i<3{
+        if i==2 && instances==3{
+            build(commands,1,addr(buildInfos[3]),addr(buildRanges[3]+16));
+            vkCmdPipelineBarrier(commands,33554432,33556608,0,1,addr(asBarrier),0,0,0,0);
+        }
         build(commands,1,addr(buildInfos[i]),addr(buildRanges[i]+16));
         vkCmdPipelineBarrier(commands,33554432,33556608,0,1,addr(asBarrier),0,0,0,0);
         i+=1;
@@ -195,7 +263,7 @@ fn releaseAcceleration(){
     if rayMode==0{if !mappedScene{vkDestroyBuffer(device,read64(rayVertices),0);}return;}
     let destroy=unsafe_c_fnptr<DestroyAS>(unsafe_c_ptr<c_ptr<void>>(rtProc("vkDestroyAccelerationStructureKHR\0")));
     vkDestroyDescriptorPool(device,rayPool,0);vkDestroyDescriptorSetLayout(device,rayLayout,0);
-    var i:i64=3;
+    var i:i64=4;
     while i>0{i-=1;destroy(device,structures[i],0);vkDestroyBuffer(device,asBuffers[i],0);}
     if !mappedScene{vkDestroyBuffer(device,read64(rayVertices),0);}
     vkDestroyBuffer(device,read64(instanceBuffer),0);vkDestroyBuffer(device,read64(workBuffer),0);

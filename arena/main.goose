@@ -248,6 +248,11 @@ fn main(){
         logNum("Forest trees %ld\n\0",visibleTrees);logNum("Heavy landings %ld\n\0",landingCount);
         logNum("Peak projectors %ld\n\0",peakLights);logNum("Fluid impacts %ld\n\0",fluidContacts);
         logNum("Marchers %ld\n\0",marching);
+        if rayMode!=0{
+            logNum("Dynamic BLAS builds %ld\n\0",rebuilds);logNum("Dynamic BLAS refits %ld\n\0",refits);
+            logNum("Variable suffix builds %ld\n\0",suffixBuilds);
+            logNum("Early pose rebuilds %ld\n\0",poseRebuilds);
+        }
         logNum("Peak GPU skeletons %ld\n\0",peakSkinJobs);logNum("Skinned vertices %ld\n\0",skinnedVertices);
         logNum("Final vertices %ld\n\0",countV);
         logNum("Drawn detail pages %ld\n\0",residentCount);logNum("Fine detail pages %ld\n\0",finePages);logNum("Page uploads %ld\n\0",pageUploads);

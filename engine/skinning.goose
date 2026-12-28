@@ -66,7 +66,7 @@ fn beginSkinFrame(){
         awaitDraw();if inFlight{check(vkQueueWaitIdle(queue));}
         dynamicBase=0;
     }
-    jobCount=0;skinnedVertices=0;paletteOffset=paletteBase+slot*paletteStride;
+    poseBreak=false;jobCount=0;skinnedVertices=0;paletteOffset=paletteBase+slot*paletteStride;
 }
 fn queueSkin(id:i64,bones:i64,flash:f64){
     let n=restCount[..][id];let size=bones*12+4;
@@ -86,6 +86,7 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
     }
     uploadVertices(skinMap+paletteOffset*16,rows[..size]);
     let root=transforms[..][0].p;var reach:f64=1.68;if id==0{reach=4.62;}
+    if rayMode!=0 && refitPeriod>1{trackRoot(jobCount,transforms[..][0]);}
     skinBounds[jobCount]=joint(root.x,reach,root.z);
     skinJobs[jobCount]=SkinJob{first:restStart[..][id],count:n,output:countV+dynamicBase,palette:paletteOffset};
     jobCount+=1;paletteOffset+=size/4;countV+=n;skinnedVertices+=n;

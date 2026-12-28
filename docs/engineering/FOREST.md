@@ -99,3 +99,51 @@ Use the full-geometry blizzard command above with the same five GOOSE_RT values.
 | [RT Probes](../../results/fifth/grove-32-4.log) |60.59|49.57|47.15|19.285|21.206|70.11|99.42|1005.64|1323.85|
 
 Each run drew 162 trees and 32 hares with 29 centres in the final frustum. Only Raster met every 16.67 ms deadline. The 0.1% low represents a single frame in this sample.
+
+## Dynamic acceleration structures
+
+The [Vulkan builder](../../engine/acceleration.goose) keeps the static BLAS and rebuilds the top-level structure each frame. The main dynamic BLAS can update in place. The final skin job separates the stable prefix from variable geometry such as landing debris. A suffix of up to 65,536 triangles gets a separate build. A larger suffix stays in the main build. Each instance carries its first triangle in the custom index, so [ray queries](../../engine/paths.goose) can address both the full vertex stream and compact hit records across frame slots.
+
+GOOSE_REFIT defaults to 4. A full build permits up to three subsequent refits. A changed triangle count, job count, bind mesh or slot-relative output layout forces a new build. An early build also occurs if the root moves more than 0.5 m or the horizontal component of its first basis vector changes by more than 0.3 in Euclidean distance. This is a heuristic for traversal cost. Refit still processes the current full geometry and no triangle count, resolution or ray depth is reduced. Set GOOSE_REFIT=0 for the single dynamic BLAS rebuild control.
+
+### Interval selection
+
+Repeat the 32-hare storm command above. Each row represents one 420-frame run on the RTX 4070, with 30 warmup frames included in BLAS counters. The interval sweep preceded the motion guard. The GPU preparation column includes transfers, skinning, hit data and acceleration structures. The slowest frame is the 0.1% low sample.
+
+| Path X3 build | FPS | 1% low | P99 ms | Worst ms | GPU preparation ms | HDR and rays ms |
+|---|---:|---:|---:|---:|---:|---:|
+| [edf331a](../../results/fifth/preRefit-32-3.log) |33.35|28.67|33.995|36.412|8.429|16.231|
+| [0](../../results/fifth/trial0-32-3.log) |33.60|29.25|33.925|34.584|8.347|16.180|
+| [4](../../results/fifth/trial4-32-3.log) |38.18|30.65|32.095|33.259|4.443|16.430|
+| [8](../../results/fifth/trial8-32-3.log) |38.65|28.83|33.785|36.552|3.792|16.778|
+| [16](../../results/fifth/trial16-32-3.log) |37.16|22.11|42.595|48.716|3.441|18.087|
+| [4 with motion guard](../../results/fifth/motion-32-3.log) |38.83|30.11|32.215|33.883|4.623|16.144|
+
+The interval of 16 had a 38.930 ms peak HDR and ray pass. With the motion guard the peak was 17.585 ms, versus 21.123 ms at the same interval of four without the guard. The guarded version did not improve every percentile. It performed 311 refits, 139 full dynamic builds including 47 early pose rebuilds, and 156 separate suffix builds. VRAM increased from 1526.85 to 1540.29 MiB compared with edf331a.
+
+### Final build
+
+With GOOSE_REFIT=0 the [same executable](../../results/fifth/control-32-3.log) reached 34.26 FPS, 29.42 FPS at 1% low, P99 33.535 ms and 8.136 ms for GPU preparation. Its last frame matched edf331a exactly. The default run differed from that frame in 12 channel values, each by one 8-bit step. The [comparison](../../results/fifth/refit-images.log) lists SHA-256 hashes followed by byte positions and octal values from cmp -l. This checks a single endpoint. [Regression checks](../../results/fifth/refit-tests.log) exercise slot rotation, periodic rebuilds, layout changes and sudden turns.
+
+| Mode and hares | FPS | 1% low | 0.1% low | P99 ms | Worst ms | CPU % | GPU % | Peak RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Raster 32](../../results/fifth/motion-32-0.log) |105.57|64.77|62.32|15.095|16.045|104.85|96.73|865.83|1112.60|
+| [RT Shadows 32](../../results/fifth/motion-32-1.log) |79.89|52.46|47.32|18.165|21.130|83.42|98.10|1004.26|1337.10|
+| [Hybrid 32](../../results/fifth/motion-32-2.log) |77.00|53.89|52.96|18.305|18.878|82.91|97.38|1016.34|1400.91|
+| [Path X3 32](../../results/fifth/motion-32-3.log) |38.83|30.11|29.51|32.215|33.883|45.48|100|977.94|1540.29|
+| [RT Probes 32](../../results/fifth/motion-32-4.log) |78.18|53.71|50.27|17.875|19.892|81.05|97.80|1010.46|1337.29|
+| [Path X3 8](../../results/fifth/motion-8-3.log) |48.66|41.45|40.47|23.685|24.708|53.94|99.21|709.76|1148.47|
+| [Path X3 48](../../results/fifth/motion-48-3.log) |34.47|27.17|26.87|36.525|37.202|40.43|100|1157.67|1801.41|
+
+Only Raster met every 16.67 ms deadline. The 48-hare run ended at 7,348,611 vertices with 43 hare centres in the frustum. All 48 landed during the test.
+
+### Combat regression
+
+For the [combat replay](STAGE5.md) use GOOSE_REPLAY=1, GOOSE_FRAMES=1657, GOOSE_RT=3 and GOOSE_CAPTURE_LAST=1 with the same 4K Ultra fixed-step setup and no forest overrides. Both runs ended with 97 shots, 12 pelicans killed, zero Warden HP, 45 player HP and byte-identical final BMP files.
+
+| GOOSE_REFIT | FPS | 1% low | P99 ms | Worst ms | GPU preparation ms | Over 16.67 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| [0](../../results/fifth/refit-combat-0.log) |60.25|49.69|19.815|21.343|1.424|848|
+| [4](../../results/fifth/refit-combat-4.log) |60.88|50.32|19.445|21.191|0.983|751|
+
+This replay covers the final fight. Mean throughput alone does not demonstrate a sustained 60 FPS.

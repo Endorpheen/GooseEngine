@@ -140,6 +140,11 @@ fn herdWorld(t:f64){
             let dy=a.y+3.1-eyeY;let h=dx*sin(yaw)+dz*cos(yaw);let d=h*cos(pitch)+dy*sin(pitch);
             if d>0.0 && absf(dx*cos(yaw)-dz*sin(yaw))<d*(width as f64)/(height as f64)/1.48 && absf(dy*cos(pitch)-h*sin(pitch))<d/1.48{inViewHares+=1;}
         }
+        i+=1;
+    }
+    // Keep variable impact geometry after the contiguous deformation batch.
+    i=0;while i<herdSize{
+        let a=herd[..][i];let dx=a.x-eyeX;let dz=a.z-eyeZ;let r=dx*dx+dz*dz;
         if a.react>0.0 && r<625.0{
             var k:i64=0;while k<98{
                 let b=(k as f64)*2.39996;let age=0.95-a.react;let d=1.06+age*(1.67+noise(b,a.x)*4.54);

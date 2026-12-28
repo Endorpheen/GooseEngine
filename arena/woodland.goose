@@ -59,7 +59,7 @@ fn forestWorld(t:f64){
         }
         j+=1;
     }
-    meadowWorld(t);natureKind=0;rainSplashes(t);lightningMesh();herdWorld(t);if eyeZ>60.0{particles(t);}
+    meadowWorld(t);natureKind=0;herdWorld(t);rainSplashes(t);lightningMesh();if eyeZ>60.0{particles(t);}
 }
 fn brush(){
     var i:i64=0;while i<14{

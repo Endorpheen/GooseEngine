@@ -53,6 +53,7 @@ fn main(){
     testCanopy();
     testShow();
     testSkinHierarchy();
+    testRefit();
     testEncounter();
     fightSequence();
     testFlock();
@@ -216,4 +217,21 @@ fn testThaw(){
     climate=thermalStep(climate,11.0,17.0);
     if absf(climate.water+climate.snow+climate.ice-0.91)>0.000001 || climate.ice>0.00001{finish(229);}
     puts(cs("PASS thaw, retained meltwater, freezing, sliding and water-equivalent conservation\0"));
+}
+fn testRefit(){
+    refitPeriod=4;previousJobs=0;jobCount=1;poseBreak=false;
+    skinJobs[0]=SkinJob{first:15,count:30,output:300,palette:0};
+    if refitAllowed(10,300){finish(244);}
+    skinJobs[0].output=900;
+    if !refitAllowed(10,900) || !refitAllowed(10,900) || !refitAllowed(10,900){finish(245);}
+    if refitAllowed(10,900) || refitAllowed(11,900){finish(246);}
+    skinJobs[0].first=21;
+    if refitAllowed(11,900){finish(247);}
+    worldRoot(0.0,0.0,0.0,1.0,0.0);skinBounds[0]=joint(0.0,0.0,0.0);
+    previousAxis[0]=joint(1.0,0.0,0.0);trackRoot(0,transforms[..][0]);
+    if !refitAllowed(11,900){finish(248);}
+    worldRoot(0.0,0.0,0.0,0.0,1.0);trackRoot(0,transforms[..][0]);
+    if refitAllowed(11,900){finish(249);}
+    jobCount=0;refitPeriod=0;previousJobs=0;poseBreak=false;
+    puts(cs("PASS BLAS slot movement, rebuild cadence, layout changes and pose discontinuity\0"));
 }
