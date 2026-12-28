@@ -117,6 +117,7 @@ fn caption(line:const u8[:]){
     labelAt(800-9*line.len,802,line,3,0xffdbad);
 }
 fn subtitles(){
+    overlayStart=countV;
     let t=filmTime;surfaceMode=10.0;
     let bar=(86.0*clamp((filmLength-t)*0.7,0.0,1.0)) as i64;
     rect(0,0,1600,bar,0x040608);rect(0,900-bar*118/86,1600,bar*118/86,0x040608);

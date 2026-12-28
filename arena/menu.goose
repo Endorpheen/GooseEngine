@@ -299,6 +299,7 @@ fn drawMenu(t:f64){
     rect(w-2,402+(sin(t)*320.0) as i64,4,50,0xff7429);
 }
 fn interface(t:f64){
+    overlayStart=countV;
     if page==0 && inspectPass!=10 && (speaker>=0 || keys[23]){surfaceMode=10.0;oraclePanel();surfaceMode=0.0;return;}
     surfaceMode=10.0;
     if page!=0 {drawMenu(t);}

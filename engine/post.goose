@@ -14,6 +14,8 @@ var hdrPass:i64=0;
 var hdrFrame:i64=0;
 var hdrLayout:i64=0;
 var hdrPipeline:i64=0;
+var overlayStart:i64= -1;var overlayPipe:i64=0;var overlayLayout:i64=0;
+var overlayPass:bool=false;var fastOverlay:bool=true;
 var vanePipe:i64=0;var vaneLayout:i64=0;var vaneMaterials:bool=false;var vaneVertices:i64=0;
 var plainPipe:i64=0;var plainLayout:i64=0;var plainMaterials:bool=false;
 var prunePaneLight:bool=false;
@@ -60,6 +62,10 @@ fn preparePost(){
     post=false;shadowTarget();targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
     hdrLayout=layoutHandle;hdrPipeline=pipeline;
+    fastOverlay=option("GOOSE_FAST_OVERLAY\0",1)!=0 && (inspectPass==0 || inspectPass==10);
+    if fastOverlay{
+        overlayPass=true;graphics();overlayPipe=pipeline;overlayLayout=layoutHandle;overlayPass=false;
+    }
     if shadowed() && option("GOOSE_AREA_LIGHT\0",1)!=0{
         areaPass=true;graphics();areaPipe=pipeline;areaLayout=layoutHandle;areaPass=false;
     }
@@ -114,6 +120,7 @@ fn preparePost(){
     post=true;targets();graphics();
 }
 fn releasePost(){
+    if overlayPipe!=0{vkDestroyPipeline(device,overlayPipe,0);vkDestroyPipelineLayout(device,overlayLayout,0);overlayPipe=0;}
     if areaVane!=0{vkDestroyPipeline(device,areaVane,0);vkDestroyPipelineLayout(device,areaVaneLayout,0);areaVane=0;}
     if areaPlain!=0{vkDestroyPipeline(device,areaPlain,0);vkDestroyPipelineLayout(device,areaPlainLayout,0);areaPlain=0;}
     if areaPipe!=0{vkDestroyPipeline(device,areaPipe,0);vkDestroyPipelineLayout(device,areaLayout,0);areaPipe=0;}
@@ -157,7 +164,14 @@ fn renderWorld(){
     if rayMode!=0{vkCmdBindDescriptorSets(commands,0,hdrLayout,traceSetIndex(),1,addr(raySet),0,0);}
     vkCmdPushConstants(commands,hdrLayout,17,0,128,addr(matrix));
     bindSceneVertices();
-    drawPosed(staticCount,waterStart,false,plainPipe!=0);
+    var opaqueEnd=waterStart;
+    if overlayPipe!=0 && overlayStart>=staticCount && overlayStart<waterStart{opaqueEnd=overlayStart;}
+    drawPosed(staticCount,opaqueEnd,false,plainPipe!=0);
+    if opaqueEnd<waterStart{
+        vkCmdBindPipeline(commands,0,overlayPipe);
+        vkCmdDraw(commands,waterStart-opaqueEnd,1,opaqueEnd+dynamicBase,0);
+        if area{vkCmdBindPipeline(commands,0,areaPipe);}else{vkCmdBindPipeline(commands,0,hdrPipeline);}
+    }
     if stampCount>8{stageMark(9);}
     if area{staticDraw();}else{drawStaticMaterials();}
     renderPages();
@@ -236,6 +250,17 @@ fn postColor()->i64{
     let param=pushRow(4);let time=component(param,3);
     let px=lit(1.0/(width as f64));let py=lit(1.0/(height as f64));
     let orig=fetch(u,v);let depth=ext(4,component(orig,3));
+    // Screen-space floor reflections require derivatives from the whole quad,
+    // including lanes on the other side of a menu or HUD boundary.
+    if fastOverlay && (rayMode>=2 || settings[5]==0){
+        // Zero-distance samples bypass the camera response but still fade.
+        let scene=fresh();let flat=fresh();let test=above(depth,0.0001);
+        op(3,247);word(scene);word(0);op(4,250);word(test);word(scene);word(flat);
+        op(2,248);word(flat);
+        let overlayFade=inv(sat(component(pushRow(7),3)));
+        save4(13,packRay(times3(unpackRay(orig),overlayFade)));
+        op(1,253);op(2,248);word(scene);
+    }
     if heatOptics && (inspectPass==0 || inspectPass==5 || inspectPass==10){
         // Negative distance tags the existing lava distortion. Preserve its
         // boundary and reuse its color lookup for the gas displacement.

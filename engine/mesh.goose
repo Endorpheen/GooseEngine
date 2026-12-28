@@ -27,6 +27,7 @@ fn rowAt(index:i64,x:f64,y:f64,z:f64,offset:f64){
     floatAt(m+12,offset-x*eyeX-y*eyeY-z*eyeZ);
 }
 fn camera(){
+    overlayStart= -1;
     areaActive=false;
     casterSkip=0;interiorPass=false;floatAt(matrix+108,0.0);
     floatAt(matrix+64,eyeX);floatAt(matrix+68,eyeY);floatAt(matrix+72,eyeZ);

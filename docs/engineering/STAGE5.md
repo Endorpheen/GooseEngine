@@ -816,3 +816,22 @@ The RTX 4070 runs used the same native 3840 × 2160 Ultra Path X3 cinematic sett
 | [Escape after](../../results/fifth/windowFinal-2.log) |78.88|63.03|61.00|15.615|16.392|0|12.009|46.16|99.00|719.37|1183.35|
 
 The revised apartment regressed from zero to 349 missed intervals in the 18-second excerpt. The [full 42-second opening](../../results/fifth/windowStory-1.log) at GOOSE_FRAMES=2491 averaged 71.12 FPS with 50.93 FPS at 1% low, P99 19.165 ms and 353 intervals above 16.67 ms. It completed all nine cues, dropped zero audio frames on ALSA null and entered exploration at the baths. The [combat replay](../../results/fifth/windowCombat1.log) averaged 55.85 FPS with 43.65 FPS at 1% low. Its endpoint matched the prior [depth reconstruction replay](../../results/fifth/edgeFight1.log) exactly. Sustained 60 FPS remains unresolved.
+
+## Screen-space overlays
+
+The [overlay shader](../../engine/shaders.goose) writes unlit RGB, zero distance and the original indirect-light exclusion marker for the final contiguous UI range. [Draw submission](../../engine/post.goose) preserves its order relative to world geometry, the prepass and liquid surfaces. When screen-space floor tracing is inactive, zero-distance samples also return after applying the cinematic fade. No world pixel changes resolution or path count.
+
+An initial unconditional post shortcut caused differences on menu and HUD boundaries in modes 0, 1 and 4. The floor tracer estimates planarity from derivatives across neighboring lanes. The final shader keeps those lanes active when floor tracing is enabled. Diagnostic passes other than 10 retain their usual material path. GOOSE_FAST_OVERLAY=0 enables the previous behavior.
+
+[103 checks](../../results/fifth/hud-tests.log) passed with an 8192 KiB stack. Use the fixed native 4K Ultra Path X3 apartment excerpt protocol above with GPU windows enabled, seven threads and 1,050 measured frames. The control ran first. For comparison, a [full dynamic rebuild every frame](../../results/fifth/warpBuild-1.log) on a5149b5 with GOOSE_REFIT=1 averaged 66.32 FPS with 20.355 ms P99. The default refit schedule remains in use.
+
+| Excerpt | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | Post ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Original](../../results/fifth/hudBefore-1.log) |66.52|50.69|49.18|19.385|20.495|332|11.509|1.316|64.42|99.31|719.30|1183.35|
+| [Overlay](../../results/fifth/hudAfter-1.log) |68.85|50.66|49.52|19.335|20.445|233|11.130|1.092|68.02|99.28|747.68|1183.35|
+
+[Capture hashes](../../results/fifth/overlay-images.log) match within each pair of 4K Path X3 previews at 700, 2700, 14300, 17500, 34500 and 41000 ms in film 1, plus 8000 and 12400 ms in film 2. Use shot 15, pass 0, fixed 120 frames and quality 3. The last digit denotes GOOSE_FAST_OVERLAY. For the ten menu and HUD pairs use shots 1 and 2, width 1920, sky 11900 ms and bath tick 106 across RT modes 0–4. The overlayFixed filenames encode pass, mode, shot and overlay setting.
+
+[Full opening](../../results/fifth/overlayStory-1.log) at 2,491 measured frames averaged 73.17 FPS with 51.50 FPS at 1% low and P99 18.905 ms. It missed 282 deadlines versus 353 in the [preceding build](../../results/fifth/windowStory-1.log). Both full-opening PCM and the arrival image matched. The improvement in the excerpt is concentrated in average time and deadline count. Its slowest 1% still averaged about 50.7 FPS.
+
+The [native 4K Ultra Path X3 combat replay](../../results/fifth/overlayCombat1.log) defeated the 12 pelicans and the Warden at 56.24 FPS, 45.53 FPS at 1% low and P99 21.645 ms. Its endpoint matched a5149b5. With 1,168 missed deadlines the sustained performance target is still open.

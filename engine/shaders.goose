@@ -63,9 +63,9 @@ fn pushRow(index:i64)->i64{
     let result=fresh();load4(result,id);return result;
 }
 fn shader(vertex:bool)->i64 {
-    let ribbons=smoothVanes && !post && !firePass && !liquidPass && !depthOnly && !makingDepth && (!plainMaterials || vaneMaterials);
+    let ribbons=!overlayPass && smoothVanes && !post && !firePass && !liquidPass && !depthOnly && !makingDepth && (!plainMaterials || vaneMaterials);
     var extraRail:i64=0;if ribbons{extraRail=1;}
-    let rt=rayMode!=0 && !vertex && !firePass && !post;
+    let rt=!overlayPass && rayMode!=0 && !vertex && !firePass && !post;
     var extra:i64=0;if rayMode>=2 && !post && !vertex{extra=1;}
     if probeGI && rt{extra=1;}
     let heatOut=heatOptics && firePass && !vertex;
@@ -209,6 +209,12 @@ fn shader(vertex:bool)->i64 {
             let volume=fireColor();save4(13,volume);
             // Composite the same transmittance over indirect radiance, retaining the normal guide.
             if extra==1{save4(3100,vector(lit(0.0),lit(0.0),lit(0.0),component(volume,3)));}
+        }else if overlayPass{
+            save4(13,vector(component(21,0),component(21,1),component(21,2),lit(0.0)));
+            if extra==1{
+                var marker=lit(4.0);if receiverFilter{marker=lit(-16.0);}
+                save4(3100,vector(lit(0.0),lit(0.0),lit(0.0),marker));
+            }
         }else{save4(13,shade());}
     }
     op(1,253);op(1,56);
