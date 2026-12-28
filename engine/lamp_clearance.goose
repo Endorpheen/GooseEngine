@@ -54,3 +54,75 @@ fn packLampRadius(){
     var value=radius+1.0;if reflectedCount==0{value= -value;}
     floatAt(matrix+120,value);
 }
+
+// Collect complete, opaque, vertical rectangles from the static triangle
+// stream. A missing candidate only costs an opportunity to skip traversal.
+struct LampWall {u:f64,y:f64,z:f64,w:f64,h:f64,swap:bool}
+var lampWalls:LampWall[512];var wallCount:i64=0;var wallFrames:i64=0;
+var wallTest:bool=false;
+fn scanLampWalls(v:const f32[:],count:i64){
+    var i:i64=0;
+    while i+6<=count && wallCount<lampWalls.len{
+        let a=i*12;i+=3;
+        let y=v[a+1] as f64;let top=v[a+25] as f64;
+        if top-y<2.0 || absf(y)>512.0 || absf(top)>512.0{continue;}
+        var along:i64=0;if v[a]==v[a+12]{along=2;}
+        let across=2-along;
+        let left=v[a+along] as f64;let right=v[a+12+along] as f64;
+        let plane=v[a+across] as f64;
+        if right-left<2.0 || absf(left)>512.0 || absf(right)>512.0 || absf(plane)>512.0{continue;}
+        var j:i64=0;while j<6{
+            let k=a+j*12;var u=left;var h=y;
+            if j==1 || j>=4{u=right;}
+            if j==2 || j==3 || j==5{h=top;}
+            if v[k+along]!=u || v[k+1]!=h || v[k+across]!=plane || !(v[k+11]>= -2.49){break;}
+            j+=1;
+        }
+        if j==6{
+            lampWalls[wallCount]=LampWall{u:(left+right)*0.5,y:(y+top)*0.5,z:plane,w:(right-left)*0.5,h:(top-y)*0.5,swap:along==2};
+            wallCount+=1;i+=3;
+        }
+    }
+}
+// Rank by angular margin around the lamp-to-camera segment. Selection
+// affects performance only. The shader checks each actual biased segment.
+fn wallScore(b:LampWall,p:Joint,eye:Joint)->f64{
+    var u=p.x;var z=p.z;var dest=eye.x;var depth=eye.z;
+    if b.swap{u=p.z;z=p.x;dest=eye.z;depth=eye.x;}
+    let dist=absf(b.z-z);
+    if dist<0.5 || absf(depth-z)<4.0{return 0.0;}
+    let f=(b.z-z)/(depth-z);if f<=0.0 || f>=1.0{return 0.0;}
+    let du=b.w-absf(u+f*(dest-u)-b.u);let dy=b.h-absf(p.y+f*(eye.y-p.y)-b.y);
+    return maxf(0.0,minf(du,dy))/dist;
+}
+fn selectLampWall(){
+    var score=0.0;var best:i64= -1;let eye=joint(eyeX,eyeY,eyeZ);
+    var i:i64=0;while i<wallCount{
+        let s=wallScore(lampWalls[..][i],lampCenter,eye);
+        if s>score{score=s;best=i;}i+=1;
+    }
+    i=8;while i<16{lightRecords[i]=0.0;i+=1;}
+    if best<0{return;}
+    let b=lampWalls[..][best];wallFrames+=1;
+    lightRecords[8]=b.u as f32;lightRecords[9]=b.y as f32;lightRecords[10]=b.z as f32;
+    if b.swap{lightRecords[11]=1.0;}
+    lightRecords[12]=(b.w-0.01) as f32;lightRecords[13]=(b.h-0.01) as f32;
+}
+// Test the original segment before any secondary-ray reversal. Keep a
+// centimetre around edges and at least one percent at both endpoints.
+fn behindLampWall(origin:Ray,segment:Ray)->i64{
+    let b=lightRow(45);let extent=lightRow(46);
+    let swap=above(component(b,3),0.5);
+    let z=branchValue(origin.x,origin.z,swap);let u=branchValue(origin.z,origin.x,swap);
+    let dz=branchValue(segment.x,segment.z,swap);let du=branchValue(segment.z,segment.x,swap);
+    let time=divf(subf(component(b,2),z),branchValue(dz,lit(1.0),above(ext(4,dz),1.0)));
+    let dx=ext(4,subf(plus(u,mulf(du,time)),component(b,0)));
+    let dy=ext(4,subf(plus(origin.y,mulf(segment.y,time)),component(b,1)));
+    let room=ext2(37,subf(component(extent,0),dx),subf(component(extent,1),dy));
+    let inside=ext2(37,subf(lit(0.49),ext(4,subf(time,lit(0.5)))),subf(ext(4,dz),lit(1.0)));
+    // Fall back for long or grazing segments to bound projection error.
+    let span=dp(segment,segment);
+    let stable=ext2(37,subf(lit(262144.0),span),subf(scale(sq(dz),400.0),span));
+    let enabled=ext2(37,stable,subf(lit(0.5),component(lightRow(43),0)));
+    return above(ext2(37,enabled,ext2(37,inside,room)),0.0);
+}

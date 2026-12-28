@@ -112,6 +112,7 @@ fn rtProc(name:const u8[:])->u64{
 }
 fn rayFeatures(dc:i64,physical:i64,version:i64){
     contactSegments=option("GOOSE_CONTACT_SEGMENTS\0",1)!=0;
+    wallTest=false;
     glassShadows=option("GOOSE_GLASS_SHADOWS\0",1)!=0;
     opaqueRanges=glassShadows && option("GOOSE_OPAQUE_RANGES\0",1)!=0;
     clearanceMode=false;lampTests=0;clearFrames=0;clearTotal=0.0;
@@ -137,6 +138,7 @@ fn rayFeatures(dc:i64,physical:i64,version:i64){
     if rayMode==0{return;}
     if !supportedRT && getenv(cs("GOOSE_RT\0"))==0{settings[14]=0;rayMode=0;probeGI=false;cacheHits=false;puts(cs("Saved ray mode unavailable on this device, using raster.\0"));return;}
     if !supportedRT{puts(cs("Vulkan ray queries unavailable for requested GOOSE_RT mode\0"));finish(85);}
+    wallTest=contactSegments && option("GOOSE_LAMP_WALL\0",1)!=0;
     let rq=record(1000348013);let acc=record(1000150013);let bda=record(1000257000);
     linkAt(dc+8,rq);linkAt(rq+8,acc);linkAt(acc+8,bda);
     put(rq+16,1);put(acc+16,1);put(bda+16,1);

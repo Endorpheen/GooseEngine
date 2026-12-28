@@ -558,6 +558,7 @@ fn checkCoat(){
     countV=0;buffered=0;
 }
 fn testShadowSegment(){
+    testLampWalls();
     beginPaneBounds(0);
     let lamp=joint(0.0,0.0,0.0);
     paneVertex(3,joint(-5.0,-2.0,3.0));
@@ -834,4 +835,29 @@ fn testDisplacedBounds(){
     terrainGrid=grid;deepestTrack=oldPeak;tileDepression=oldTile;
     natureKind=oldKind;clipGround=oldClip;terrainEnd=oldEnd;
     puts(cs("PASS terrain height replacement, last track, cover offset, missing grid and reset\0"));
+}
+
+fn testLampWalls(){
+    var v:f32[72];var j:i64=0;
+    while j<6{
+        let k=j*12;v[k]= -3.0;v[k+1]= -2.0;v[k+2]=5.0;v[k+11]=0.0;
+        if j==1 || j==4 || j==5{v[k]=3.0;}
+        if j==2 || j==3 || j==5{v[k+1]=2.0;}
+        j+=1;
+    }
+    wallCount=0;scanLampWalls(v[..],3);if wallCount!=0{finish(228);}
+    scanLampWalls(v[..],6);if wallCount!=1{finish(228);}
+    let b=lampWalls[..][0];let p=joint(0.0,0.0,0.0);
+    if b.swap || wallScore(b,p,joint(0.0,0.0,10.0))<=0.0{finish(228);}
+    if wallScore(b,p,joint(6.0,0.0,10.0))!=0.0 || wallScore(b,p,joint(0.0,0.0,4.0))!=0.0{finish(228);}
+    v[47]= -3.0;scanLampWalls(v[..],6);v[47]=0.0;
+    v[62]=5.01;scanLampWalls(v[..],6);v[62]=5.0;
+    v[60]=2.0;scanLampWalls(v[..],6);v[60]=3.0;
+    if wallCount!=1{finish(228);}
+    j=0;while j<6{let k=j*12;v[k+2]=v[..][k];v[k]=5.0;j+=1;}
+    scanLampWalls(v[..],6);let side=lampWalls[..][1];
+    if wallCount!=2 || !side.swap || wallScore(side,p,joint(10.0,0.0,0.0))<=0.0{finish(228);}
+    wallCount=lampWalls.len;scanLampWalls(v[..],6);if wallCount!=lampWalls.len{finish(228);}
+    wallCount=0;
+    puts(cs("PASS opaque lamp walls, both axes, partial faces, gaps, glass, edges and capacity\0"));
 }

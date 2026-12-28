@@ -514,3 +514,34 @@ RTX 4070, Xvfb, null audio, one run per setting. Use the same config with GOOSE_
 | [Combat cylindrical](../../results/fifth/barkFight1.log) |55.39|43.99|43.16|22.325|23.174|1239|17.211|38.73|99.06|720.82|1143.16|
 
 Both combat runs ended with 12 kills, zero Warden HP, 45 player HP and byte-identical final captures. The shared shader variant coincided with 0.271 ms higher average GPU command time in combat and 0.502 ms lower in the blizzard. Single runs cannot isolate shader cost from run variance. Both workloads missed the 60 FPS target.
+
+## Opaque walls and point-light visibility
+
+The [static packet scanner](../../engine/lamp_clearance.goose) recognizes complete pairs of triangles that form opaque axis-aligned vertical rectangles. It retains up to 512 candidates in fixed Goose storage. Split rectangles, panes, small faces and unsupported layouts can be missed safely. Each frame the engine chooses one candidate by the clearance of the lamp-to-camera line through its interior. This ranking does not decide visibility.
+
+The [shader](../../engine/paths.goose) tests the actual biased point-light segment against that rectangle before a shadow query. An interior crossing guarantees zero transmittance even when other objects lie along the ray. The shader keeps a 1 cm border and a 1% endpoint margin. It falls back for normal displacement of 1 m or less, grazing incidence with absolute direction cosine at most 0.05, and lengths of 512 m or more. Without a selected wall or with active projectors it uses the usual query. Closest-hit rays, area lights and probe updates retain their original paths. Direct visibility pass 12 forces demand even for back-facing surfaces so the wall test can be checked separately.
+
+The [regressions](../../results/fifth/wall-tests.log) cover both orientations, partial and malformed rectangles, glass, edges and capacity. The candidate list reached its limit in these scenes. The frame counter measures selection, not the number of skipped rays.
+
+### RTX 4070, native 3840 × 2160 Ultra Path X3
+
+Use the following paired protocol with GOOSE_LAMP_WALL=0 and 1 on a 4K Xvfb screen. For 48 hares change GOOSE_HERD. For the combat replay replace the forest, herd, storm, season and sky options with GOOSE_REPLAY=1 and set GOOSE_FRAMES=1657.
+
+```sh
+GOOSE_CONFIG=build/fifth/bench.cfg GOOSE_SAVE=build/fifth/bench.sav GOOSE_AUDIO=null GOOSE_WIDTH=3840 GOOSE_FIXED=1 GOOSE_QUALITY=3 GOOSE_RT=3 GOOSE_GPU_WINDOWS=1 GOOSE_FOREST=2 GOOSE_HERD=32 GOOSE_STORM=1 GOOSE_SEASON_MS=90000 GOOSE_SKY_MS=11900 GOOSE_FRAMES=420 GOOSE_CAPTURE_LAST=1 GOOSE_LAMP_WALL=1 ./FriedGooseArena
+```
+
+| Scene | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [32 control](../../results/fifth/wallHerd0.log) |37.83|30.79|29.94|32.085|33.399|420|24.729|47.95|99.69|989.44|1503.79|
+| [32 wall](../../results/fifth/wallHerd1.log) |46.45|36.36|35.45|26.605|28.201|419|19.865|58.28|98.97|1021.48|1503.79|
+| [48 control](../../results/fifth/wallCrowd0.log) |35.40|28.56|28.07|34.365|35.618|420|26.613|45.46|99.84|1167.15|1744.16|
+| [48 wall](../../results/fifth/wallCrowd1.log) |41.96|29.26|27.85|30.435|35.901|420|22.145|53.99|99.63|1168.59|1744.16|
+| [Combat control](../../results/fifth/wallCombat0.log) |57.20|46.41|44.91|21.205|22.675|1078|16.788|40.17|99.10|721.07|1143.16|
+| [Combat wall](../../results/fifth/wallCombat1.log) |56.79|45.07|43.79|21.875|22.850|1154|16.839|40.59|99.12|721.53|1143.16|
+
+Control ran first for 32 hares and last for 48 hares and combat. With the default enabled, a wall qualified in all 450 forest frames including warmup. Mean dynamic draw time fell from 15.787 to 11.278 ms at 32 hares and from 16.722 to 11.897 ms at 48. The 48-hare worst frame and 0.1% low regressed slightly. No wall qualified in combat, where GPU command time increased by 0.051 ms. The two combat runs ended with 12 kills, zero Warden HP and 45 player HP. These single pairs do not establish stable 60 FPS.
+
+All three paired final BMPs matched byte for byte. At 1920 × 1080 direct lamp visibility (GOOSE_PASS=12, GOOSE_RT=3) matched on shots 3, 26, 46 and 48. Use GOOSE_SHOT with the chosen number, GOOSE_SKY_MS=11900 GOOSE_SEASON_MS=30000 GOOSE_BATH_TICK=292 GOOSE_FRAMES=120 and the same quality, fixed step and audio settings, omitting the replay and forest overrides.
+
+Shot 46 also matched at GOOSE_PASS=10 for RT Shadows, Hybrid and RT Probes. These comparisons cover the named captures only.

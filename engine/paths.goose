@@ -113,13 +113,17 @@ fn surfaceOffset(p:Ray,n:Ray)->Ray{
 }
 fn localVisibility(position:Ray,normal:Ray,toLight:Ray,secondary:bool,demand:i64,pointSource:bool)->Ray{
     let end=fresh();let back=fresh();
-    if inspectPass!=12{pathBranch(above(demand,0.0),end,back);}
     var offset=times3(normal,lit(0.022));var segment=toLight;
     if contactSegments{
         offset=surfaceOffset(position,normal);
         segment=diff3(toLight,offset);
     }
     let origin=sum3(position,offset);
+    var needed=demand;if inspectPass==12{needed=lit(1.0);}
+    if wallTest && pointSource && shadowed() && !compilingProbes{
+        needed=branchValue(lit(0.0),needed,behindLampWall(origin,segment));
+    }
+    pathBranch(above(needed,0.0),end,back);
     let distance=ext(31,dp(segment,segment));
     var limit=ext2(40,lit(0.008),subf(distance,lit(0.13)));
     var direction=norm(segment);
@@ -140,7 +144,6 @@ fn localVisibility(position:Ray,normal:Ray,toLight:Ray,secondary:bool,demand:i64
     if glassShadows{visible=paneVisibility(source,travel,limit,pointSource);}
     else{visible=gray(branchValue(lit(0.0),lit(1.0),traceFrom(source,travel,limit,true,segmentNear())));}
     if contactSegments{visible=chooseRay(above(distance,shadowNear+0.00025),visible,gray(lit(1.0)));}
-    if inspectPass==12{return visible;}
     return pathMerge(visible,gray(lit(0.0)),end,back);
 }
 fn chooseRay(condition:i64,a:Ray,b:Ray)->Ray{

@@ -64,6 +64,7 @@ fn boundPacket(first:i64,n:i64,info:i64){
     let ptr=unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(data[0])) as i64;
     memcpy(ptr,vertexMap+48*first,n*48);
     let stream=data[..];
+    if wallTest{scanLampWalls(stream,n);}
     if plainPipe!=0{
         let plain=plainSurface(stream,n,0,0.0) && (!paneOptics || !transmittingMesh(stream,n));
         recordMaterialRun((first-3)/192+1,plain,plain && rigidPipe!=0 && rigidSurface(stream,n));
@@ -146,6 +147,7 @@ fn packetShader()->i64{
     return finishModule(body);
 }
 fn prepareIndirect(){
+    wallCount=0;wallFrames=0;
     casterGroups=0;culledCasters=0;solarCull=option("GOOSE_SOLAR_CULL\0",1)!=0;
     materialCount=0;
     staticPlain=indirect && plainPipe!=0;

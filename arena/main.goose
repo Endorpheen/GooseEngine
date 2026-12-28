@@ -277,6 +277,7 @@ fn main(){
             logNum("Dynamic BLAS builds %ld\n\0",rebuilds);logNum("Dynamic BLAS refits %ld\n\0",refits);
             logNum("Opaque dynamic submissions %ld\n\0",opaqueSubmissions);
             logNum("Opaque dynamic triangles %ld\n\0",opaqueTriangles);
+            if wallTest{logNum("Static lamp rectangles %ld\n\0",wallCount);logNum("Lamp wall frames %ld\n\0",wallFrames);}
             if lampTests>0{
                 logNum("Static pane bounds %ld\n\0",fixedBounds);
                 logNum("Positive lamp clearance frames %ld\n\0",clearFrames);
