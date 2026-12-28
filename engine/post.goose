@@ -14,6 +14,8 @@ var hdrPass:i64=0;
 var hdrFrame:i64=0;
 var hdrLayout:i64=0;
 var hdrPipeline:i64=0;
+var plainPipe:i64=0;var plainLayout:i64=0;var omitCoat:bool=false;
+var plainVertices:i64=0;
 var hdrInfo:i64=0;
 var sampler:i64=0;
 var setLayout:i64=0;
@@ -25,6 +27,9 @@ fn preparePost(){
     post=false;shadowTarget();targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
     hdrLayout=layoutHandle;hdrPipeline=pipeline;
+    if rayMode>=2 && option("GOOSE_MATERIAL_BATCHES\0",1)!=0{
+        omitCoat=true;graphics();plainPipe=pipeline;plainLayout=layoutHandle;omitCoat=false;
+    }
     if option("GOOSE_PREPASS\0",1)!=0{
         depthOnly=true;graphics();earlyPipe=pipeline;earlyLayout=layoutHandle;depthOnly=false;
     }
@@ -56,6 +61,7 @@ fn preparePost(){
     post=true;targets();graphics();
 }
 fn releasePost(){
+    if plainPipe!=0{vkDestroyPipeline(device,plainPipe,0);vkDestroyPipelineLayout(device,plainLayout,0);plainPipe=0;}
     if earlyPipe!=0{vkDestroyPipeline(device,earlyPipe,0);vkDestroyPipelineLayout(device,earlyLayout,0);earlyPipe=0;}
     vkDestroyBuffer(device,read64(surfaceIndices),0);
     vkDestroyPipeline(device,fullPipe,0);vkDestroyPipelineLayout(device,fullLayout,0);
@@ -78,7 +84,7 @@ fn renderWorld(){
         vkCmdPushConstants(commands,earlyLayout,17,0,128,addr(matrix));
         bindSceneVertices();
         if prefillWater && shoreStart>runoffStart{vkCmdDraw(commands,shoreStart-runoffStart,1,runoffStart+dynamicBase,0);}
-        drawPosed(staticCount,waterStart,false);
+        drawPosed(staticCount,waterStart,false,false);
         staticDraw();
     }
     if stampCount>8{stageMark(8);}
@@ -87,9 +93,11 @@ fn renderWorld(){
     if rayMode!=0{vkCmdBindDescriptorSets(commands,0,hdrLayout,traceSetIndex(),1,addr(raySet),0,0);}
     vkCmdPushConstants(commands,hdrLayout,17,0,128,addr(matrix));
     bindSceneVertices();
-    drawPosed(staticCount,waterStart,false);
+    drawPosed(staticCount,waterStart,false,plainPipe!=0);
     if stampCount>8{stageMark(9);}
+    if staticPlain{vkCmdBindPipeline(commands,0,plainPipe);}
     staticDraw();
+    if staticPlain{vkCmdBindPipeline(commands,0,hdrPipeline);}
     renderPages();
     if stampCount>8{stageMark(10);}
     if fireStart>waterStart{

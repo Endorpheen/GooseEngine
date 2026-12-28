@@ -261,3 +261,33 @@ Use the full 420-frame native 4K Ultra command above. Each animal still uses 118
 | [Path X3, 32](../../results/fifth/silk-32-3.log) |33.16|25.79|25.36|38.135|39.431|39.38|100|1026.83|1550.29|
 | [Path X3, 48](../../results/fifth/silk-48-3.log) |30.48|23.34|23.11|42.495|43.263|36.73|100|1165.99|1811.41|
 | [Hybrid, 32](../../results/fifth/silk-32-2.log) |73.69|50.69|49.84|19.465|20.060|84.25|98.09|1016.23|1410.91|
+
+## Separating coat geometry from shader cost
+
+The trial uses the same fixed 32-hare storm, RTX 4070, native 3840 × 2160 Ultra, Path X3, 420 measured frames and GOOSE_GPU_WINDOWS=1. Each row is one run. The two intermediate builds are diagnostic controls only.
+
+| Geometry | Material | FPS | GPU preparation ms | HDR and rays ms |
+|---|---|---:|---:|---:|
+| [6bd808b](../../results/fifth/coatBase-32-3.log) |6bd808b|36.71|4.293|17.941|
+| [466fb67](../../results/fifth/coatForm-32-3.log) |6bd808b|35.45|4.498|18.192|
+| [6bd808b](../../results/fifth/coatLight-32-3.log) |466fb67|33.16|4.571|20.057|
+| [466fb67](../../results/fifth/coatBoth-32-3.log) |466fb67|32.97|4.533|20.231|
+
+For the middle rows use the 466fb67 builder and select the geometry revision for arena/hares.goose, coat and fiberPoint. Include coatAnchor when required. Use the material revision for engine/light.goose, engine/sky.goose, engine/paths.goose and the fragment functions in engine/fur.goose. Keep the shared helpers in engine/mesh.goose and engine/skinning.goose. The geometry comparison includes the neck weights. The larger cost increase follows the shader change.
+
+### Material-specific draws
+
+Hybrid and Path X3 build a second opaque pipeline during startup. The [mesh classifier](../../engine/skinning.goose) rejects a batch from this variant if any material code falls below −0.66. This conservative cutoff includes fur and packed scale attributes. A mixed mesh retains the general shader. The static indirect stream must pass in full. Unclassified gaps, detail pages and direct static draws retain the general shader too. The [range emitter](../../engine/skin_visibility.goose) keeps the original primitive order. Both pipelines use the same scene buffers, depth, rays, shadow maps and attachment formats.
+
+Set GOOSE_MATERIAL_BATCHES=0 for the control or 1 for the default. Keep GOOSE_GPU_WINDOWS=1. Use the same blizzard test as above and the [combat replay](STAGE5.md) with 1657 measured frames. The forest geometry was identical in the paired runs at 5,756,931 final vertices. The optimized variant handled 547,514,244 animated vertex submissions including warmup. This count excludes static packets. Runs used the RTX 4070 at native 3840 × 2160 Ultra.
+
+| Scene | Batches | FPS | 1% low | P99 ms | HDR and rays ms | Late intervals |
+|---|---|---:|---:|---:|---:|---:|
+| [Forest Path X3](../../results/fifth/mat0-32-3.log) | Off |33.23|26.34|37.585|20.242|420|
+| [Forest Path X3](../../results/fifth/mat1-32-3.log) | On |34.52|26.43|36.575|19.062|419|
+| [Forest Hybrid](../../results/fifth/mat0-32-2.log) | Off |73.04|48.29|19.945|5.404|83|
+| [Forest Hybrid](../../results/fifth/mat1-32-2.log) | On |73.63|51.38|19.125|5.347|86|
+| [Combat Path X3](../../results/fifth/materialCombat-0.log) | Off |58.76|48.55|20.435|12.880|965|
+| [Combat Path X3](../../results/fifth/materialCombat-1.log) | On |59.38|48.77|20.135|12.746|879|
+
+Each row is a single run. Hybrid and combat differences are small. No workload sustained 60 FPS. Both combat runs finished with 12 kills, zero Warden HP and 45 player HP. The [70 checks](../../results/fifth/material-tests.log) cover mixed material tags. [Image hashes](../../results/fifth/material-images.log) matched within each of the three endpoint pairs and six additional Path X3 pairs. Repeat the six per-view rejection captures above with GOOSE_MATERIAL_BATCHES=0 and 1, using GOOSE_SKIN_CLIP=0 for shot 48 and GOOSE_INDIRECT=0 for shot 51. The captures do not establish equivalence at every frame.

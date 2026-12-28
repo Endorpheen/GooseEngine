@@ -4,6 +4,7 @@ extern fn vkCmdDispatch(a:i64,b:i64,c:i64,d:i64);
 extern fn vkCmdDrawIndirect(a:i64,b:i64,c:i64,d:i64,e:i64);
 extern fn vkGetPhysicalDeviceFeatures(a:i64,b:i64);
 var indirect:bool=false;
+var staticPlain:bool=false;
 var packetCount:i64=0;
 var commandsBuffer:i64=0;
 var commandMap:i64=0;
@@ -23,6 +24,7 @@ fn boundPacket(first:i64,n:i64,info:i64){
     let ptr=unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(data[0])) as i64;
     memcpy(ptr,vertexMap+48*first,n*48);
     let stream=data[..];
+    if staticPlain{staticPlain=coatFree(stream,n);}
     var lo:f64[3];var hi:f64[3];var i:i64=0;
     while i<3 {lo[i]=100000.0;hi[i]= -100000.0;i+=1;}
     i=0;
@@ -99,6 +101,7 @@ fn packetShader()->i64{
     return finishModule(body);
 }
 fn prepareIndirect(){
+    staticPlain=indirect && plainPipe!=0;
     if !indirect{return;}
     packetCount=(staticCount-3+191)/192;
     let size=((packetCount+63)/64)*1024;
@@ -135,6 +138,7 @@ fn prepareIndirect(){
     vkDestroyShaderModule(device,module,0);
     cullBarrier=record(46);put(cullBarrier+16,64);put(cullBarrier+20,1);
     logNum("GPU draw packets %ld\n\0",packetCount);
+    if staticPlain{puts(cs("Coat-free static pipeline\0"));}
 }
 fn cullScene(){
     if !indirect{return;}

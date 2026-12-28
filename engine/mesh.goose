@@ -46,6 +46,7 @@ fn flushMesh(){
     if vertexMap==0{buffered=0;return;}
     if (pendingDraw && countV-staticCount>slotVertices) || countV+dynamicBase>sceneVertices {finish(11);}
     if bindingMesh{
+        if plainPipe!=0{classifyBatch();}
         if countV>bindLimit{finish(181);}
         if clipSkin!=0{collectBoxes();}
         uploadVertices(skinMap+bindLimit*48+(countV-buffered)*16,bindWeights[..buffered*4]);

@@ -333,6 +333,10 @@ fn rootPlaneError(root:Joint,vertices:i64)->f64{
     return absf(furthest);
 }
 fn checkCoat(){
+    var stream:f32[36];stream[10]=0.134;stream[22]= -0.61;stream[34]= -0.746;
+    if !coatFree(stream[..],2) || coatFree(stream[..],3){finish(235);}
+    stream[34]= -0.97;if coatFree(stream[..],3){finish(235);}
+    puts(cs("PASS material classification keeps mixed and encoded meshes on the full shader\0"));
     bindRamp(1,2,joint(0.0,2.0,0.0),joint(0.0,3.0,-1.0));
     weightVertex(0,0.0,2.0,0.0,0.0);weightVertex(4,0.0,2.5,-0.5,0.0);weightVertex(8,0.0,3.0,-1.0,0.0);
     if bindWeights[..][2]!=0.0 || bindWeights[..][6]!=0.5 || bindWeights[..][10]!=1.0{finish(235);}

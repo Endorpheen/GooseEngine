@@ -43,7 +43,8 @@ fn shade()->i64{
     let localCoordinates=above(branchValue(lit(1.0),branchValue(lit(1.0),lit(0.0),anchored),carved),0.5);
     let worldU=branchValue(component(22,0),branchValue(component(22,0),plus(x,scale(z,0.719)),hand),localCoordinates);
     let worldV=branchValue(component(22,1),branchValue(component(22,1),plus(y,scale(z,0.933)),hand),localCoordinates);
-    let underfur=above(inv(scale(ext(4,plus(grainID,lit(0.748))),12.7)),0.0);
+    var underfur=above(lit(0.0),0.5);
+    if !omitCoat{underfur=above(inv(scale(ext(4,plus(grainID,lit(0.748))),12.7)),0.0);}
     let u=branchValue(scale(plus(mode,lit(1.0)),15.384615),branchValue(bindU,worldU,scutes),underfur);
     let v=branchValue(scale(plus(grainID,lit(0.76)),111.111111),branchValue(bindV,worldV,scutes),underfur);
     let tex=field(scale(u,3.8),scale(v,3.8));

@@ -36,7 +36,7 @@ fn renderSolarMaps()->bool{
         beginLight(lightInfo);
         if activeSky{
             vkCmdDraw(commands,casterEnd-3,1,3,0);
-            drawPosed(staticCount+casterSkip,movingEnd,true);
+            drawPosed(staticCount+casterSkip,movingEnd,true,false);
         }
         vkCmdEndRenderPass(commands);i+=1;
     }

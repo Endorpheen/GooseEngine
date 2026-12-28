@@ -106,16 +106,37 @@ fn hiddenJob(i:i64,solar:bool)->bool{
     return outsideView(PoseBox{center:center,extent:extent},solar);
 }
 // Emit contiguous ranges in their original order, including all unbound gaps.
-fn drawPosed(first:i64,end:i64,solar:bool){
+fn drawPosed(first:i64,end:i64,solar:bool,materials:bool){
     var start=first+dynamicBase;let limit=end+dynamicBase;
-    if (solar && (clipSkin&1)!=0) || (!solar && (clipSkin&2)!=0){
+    let clip=(solar && (clipSkin&1)!=0) || (!solar && (clipSkin&2)!=0);
+    var plain=false;var cursorV=start;
+    if clip || materials{
         var i:i64=0;while i<jobCount{
             let job=skinJobs[..][i];i+=1;
-            if job.output<start || job.output+job.count>limit || !hiddenJob(i-1,solar){continue;}
-            if job.output>start{vkCmdDraw(commands,job.output-start,1,start,0);}
-            start=job.output+job.count;
-            if solar{shadowSkipped+=job.count;}else{cameraSkipped+=job.count;}
+            if job.output<cursorV || job.output+job.count>limit{continue;}
+            if plain && job.output>cursorV{
+                if cursorV>start{vkCmdDraw(commands,cursorV-start,1,start,0);}
+                start=cursorV;plain=false;vkCmdBindPipeline(commands,0,hdrPipeline);
+            }
+            cursorV=job.output+job.count;
+            if clip && hiddenJob(i-1,solar){
+                if job.output>start{vkCmdDraw(commands,job.output-start,1,start,0);}
+                start=cursorV;
+                if solar{shadowSkipped+=job.count;}else{cameraSkipped+=job.count;}
+                continue;
+            }
+            let next=materials && jobPlain[..][i-1];
+            if next!=plain{
+                if job.output>start{vkCmdDraw(commands,job.output-start,1,start,0);}
+                start=job.output;plain=next;
+                if plain{vkCmdBindPipeline(commands,0,plainPipe);}else{vkCmdBindPipeline(commands,0,hdrPipeline);}
+            }
+            if plain{plainVertices+=job.count;}
         }
+    }
+    if plain{
+        if cursorV>start{vkCmdDraw(commands,cursorV-start,1,start,0);}
+        start=cursorV;vkCmdBindPipeline(commands,0,hdrPipeline);
     }
     if limit>start{vkCmdDraw(commands,limit-start,1,start,0);}
 }

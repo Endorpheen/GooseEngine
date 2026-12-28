@@ -68,7 +68,21 @@ fn weightVertex(i:i64,x:f64,y:f64,z:f64,v:f64){
     bindWeights[i]=((a*3+1) as f32);bindWeights[i+1]=((b*3+1) as f32);
     bindWeights[i+2]=(weight*weight*(3.0-2.0*weight)) as f32;bindWeights[i+3]=growthPivot as f32;
 }
+var restPlain:bool[32];var jobPlain:bool[768];var batchModel:i64=0;
+// The packed skin and coat attributes use negative material codes.
+// Keep ambiguous meshes on the full shader, including scale encodings.
+fn coatFree(stream:const f32[:],count:i64)->bool{
+    var i:i64=0;while i<count{
+        if !(stream[i*12+10]>= -0.66){return false;}
+        i+=1;
+    }
+    return true;
+}
+fn classifyBatch(){
+    if restPlain[..][batchModel]{restPlain[batchModel]=coatFree(data[..],buffered);}
+}
 fn beginRest(id:i64){
+    batchModel=id;restPlain[id]=true;
     if clipSkin!=0{beginBoxes(id);}
     countV=restUsed;buffered=0;dynamicBase=0;vertexMap=skinMap;bindingMesh=true;
     restStart[id]=restUsed;bindRigid(1);
@@ -108,6 +122,7 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
     let root=transforms[..][0].p;var reach:f64=1.68;if id==0{reach=4.62;}
     if rayMode!=0 && refitPeriod>1{trackRoot(jobCount,transforms[..][0]);}
     skinBounds[jobCount]=joint(root.x,reach,root.z);
+    jobPlain[jobCount]=restPlain[..][id];
     skinJobs[jobCount]=SkinJob{first:restStart[..][id],count:n,output:countV+dynamicBase,palette:paletteOffset};
     jobCount+=1;paletteOffset+=size/4;countV+=n;skinnedVertices+=n;
     if jobCount>peakSkinJobs{peakSkinJobs=jobCount;}
