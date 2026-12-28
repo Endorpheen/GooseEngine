@@ -1384,3 +1384,28 @@ Both pairs raised mean conservative lamp clearance from 5.471 to 6.905 m. Positi
 All 12 final pairs matched byte for byte, including the direct visibility pass. An earlier capture series inherited GOOSE_REPLAY=1 from combat and differed from the still controls. It was excluded and both sides were recaptured independently of the combat settings.
 
 Two discarded trials also used this combat route. An additional per-fragment lamp box test measured 57.16 versus 57.59 FPS. Splitting the dynamic BLAS at the first possible pane increased refit-frame preparation from 0.877 to 1.363 ms and measured 54.67 versus 56.73 FPS. Neither trial is enabled or included in the source.
+
+## Articulated Warden bill
+
+[Matched 4K crops](../../screenshots/fifth/warden-bill.png) show the original model on the left. The [replacement](../../arena/goose.goose) uses two closed shells with separate outer and oral surfaces. Recessed nostrils, a tapered nail and dark inner edges are part of the upper shell. Each jaw has 16 rings of 20 samples and two poles. The [surface generator](../../engine/surfaces.goose) uses periodic central differences across each ring and longitudinal differences between adjacent sections, then emits indexed positions as a triangle stream. Each end closes with a triangle fan. No extra dark volume protrudes through the lip.
+
+The [hinge](../../engine/skinning.goose) rotates the mandible in the plane defined by the forward and opening directions. [Head motion](../../arena/bird_pose.goose) composes with the jaw rotation. Breathing, hits and wing spread drive opening up to 0.53 rad. The default GPU path bakes the shape once. Total bind vertices changed from 875,946 to 876,276 within the existing 876,544 reservation. Only 268 slots remain in this configuration.
+
+[134 regression checks](../../results/fifth/bill-tests.log) include area and winding of all 1,280 triangles, unit normals, material classification, pivot stability, tip travel and a stationary upper shell in head space. See the [compiler report](COMPILER_ISSUES.md#fg-ge-007-and-fg-ge-013-follow-up--closed-shells) for two native slice assignment failures.
+
+For [captures](../../results/fifth/bill-images.log), use GOOSE_SHOT=3 GOOSE_WIDTH=3840 GOOSE_FRAMES=120 GOOSE_FIXED=1 GOOSE_QUALITY=3 GOOSE_AUDIO=null GOOSE_SKY_MS=11900 GOOSE_BATH_TICK=106 GOOSE_PASS=10 GOOSE_RT=3. Compare GOOSE_SHAPED_BILL=0 and 1 (default). Crop 748 × 430 at (1390, 475). The curve files encode mode, switch and GOOSE_POSE_FRAME. The curveDiag files encode mode and pass. Additional frames 23 and 65 show the jaw in motion. Modes 0, 1, 2 and 4 also rendered the revised model. Passes 9, 11, 12 and 13 isolate normals, shadow maps, local visibility and indirect lighting in mode 3.
+
+A thin dark mark on the lower jaw remained after changing its curvature. [Pass 12](../../screenshots/fifth/bill-shadow.png) isolates the effect at frame zero. The left crop disables spark geometry with GOOSE_SHOT_EMBERS=0, the right uses the default 1. Both use the same flame emitter. Crop 165 × 114 at (1690, 669) and enlarge 2×. The marks disappeared without sparks. The shot-only control leaves gameplay unchanged. Point-source shadows from small embers can still be unnaturally sharp.
+
+The CPU fallback rendered frames 0 and 23 with GOOSE_SKIN=0. It uses the same hinge but retains the CPU head animation, so the two paths are not pixel-identical.
+
+### Combat timing with articulated jaws
+
+Use the [deadline protocol](#gpu-time-by-deadline-and-blas-operation) with automatic refit, GOOSE_GPU_PREP=1 and GOOSE_GPU_EFFECTS=1. Each completed run used a separate Xvfb display on RTX 4070, native 3840 × 2160 Ultra Path X3, 30 warmup and 1,657 measured frames. An earlier control lost its X connection and a launcher retry failed before rendering. Neither contributed samples.
+
+| GOOSE_SHAPED_BILL | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Host misses | GPU command ms | CPU % | GPU % | RSS KiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [0](../../results/fifth/billMatch0.log) |57.48|47.27|46.16|20.865|21.830|1091|16.595|32.65|99.00|741936|1148.22|
+| [1](../../results/fifth/billMatch1.log) |57.61|46.27|44.40|21.185|22.712|1064|16.638|32.34|99.02|741520|1148.22|
+
+Both runs ended with 12 kills, zero Warden HP and 45 player HP. Mean throughput was close, both lows fell and P99 increased by 0.320 ms. One pair cannot establish a speed change. The 60 FPS target remains open.

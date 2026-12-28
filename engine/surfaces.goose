@@ -205,3 +205,38 @@ fn deckLights(o:Joint,p:DeckProfile,outer:f64,inner:f64,y:f64){
         j+=1;
     }
 }
+
+// An ordered stack of closed rings with a single vertex at either pole.
+// The rings share normals across both the longitudinal and angular seams.
+struct ShellPoint {p:Joint,tint:Joint,n:Joint}
+fn shellVertex(v:ShellPoint,texture:f64){
+    material(v.tint.x,v.tint.y,v.tint.z,texture);
+    curved(v.p.x,v.p.y,v.p.z,v.n.x,v.n.y,v.n.z);
+}
+fn shellNormal(grid:const ShellPoint[:],sides:i64,rings:i64,k:i64)->Joint{
+    let tip=1+rings*sides;let i=(k-1)%sides;let first=k-i;
+    let a=first+(i+sides-1)%sides;let b=first+(i+1)%sides;
+    var lower=0;var upper=tip;
+    if k>sides{lower=k-sides;}if k+sides<tip{upper=k+sides;}
+    let sweep=vectorTo(grid[lower].p,grid[upper].p);
+    let across=vectorTo(grid[a].p,grid[b].p);
+    return unitJoint(jcross(sweep,across));
+}
+fn closedShell(grid:const ShellPoint[:],sides:i64,rings:i64,texture:f64){
+    let tip=1+rings*sides;
+    if sides<3 || rings<2 || grid.len<=tip{finish(181);}
+    var j:i64=0;while j<rings{
+        let first=1+j*sides;var i:i64=0;while i<sides{
+            let a=first+i;let b=first+(i+1)%sides;
+            if j==0{shellVertex(grid[0],texture);shellVertex(grid[a],texture);shellVertex(grid[b],texture);}
+            shellVertex(grid[a],texture);
+            if j+1==rings{shellVertex(grid[tip],texture);shellVertex(grid[b],texture);}
+            else{
+                shellVertex(grid[a+sides],texture);shellVertex(grid[b],texture);
+                shellVertex(grid[b],texture);shellVertex(grid[a+sides],texture);shellVertex(grid[b+sides],texture);
+            }
+            i+=1;
+        }
+        j+=1;
+    }
+}

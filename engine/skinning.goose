@@ -463,3 +463,16 @@ fn warpKernel(src:i64,dest:i64,tint:i64){
     save4(probePtr(integerOp(128,dest,45)),vector(branchValue(normal.x,nx,smooth),branchValue(normal.y,ny,smooth),component(uv,2),mode));
     op(1,253);op(2,248);word(done);
 }
+
+// Rotate the local forward direction toward a perpendicular opening axis.
+fn hingeFrame(pivot:Joint,forward:Joint,opening:Joint,angle:f64)->Transform{
+    let f=unitJoint(forward);let d=bendPlane(f,opening);
+    let s=sin(angle);let c=cos(angle)-1.0;let zero=joint(0.0,0.0,0.0);
+    let a=offsetJoint(offsetJoint(zero,f,c),d,s);
+    let b=offsetJoint(offsetJoint(zero,d,c),f,-s);
+    var m=Transform{u:offsetJoint(offsetJoint(joint(1.0,0.0,0.0),a,f.x),b,d.x),v:offsetJoint(offsetJoint(joint(0.0,1.0,0.0),a,f.y),b,d.y),w:offsetJoint(offsetJoint(joint(0.0,0.0,1.0),a,f.z),b,d.z),p:zero};
+    m.p=vectorTo(rotateBy(m,pivot),pivot);return m;
+}
+fn composePose(parent:Transform,child:Transform)->Transform{
+    return Transform{u:rotateBy(parent,child.u),v:rotateBy(parent,child.v),w:rotateBy(parent,child.w),p:transformed(parent,child.p)};
+}

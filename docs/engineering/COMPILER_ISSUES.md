@@ -136,3 +136,7 @@ At 92ba341 the native main prologue reserved 0x7e2470 bytes (8,266,864). This le
 ### FG-GE-013 follow-up · Suspended fabric
 
 Fried Goose rejected assigning a complete Joint returned by hangingPoint to a mutable Joint slice in the first fabric implementation. It reported the writable scalar slice diagnostic, then missing-target and undefined-label errors as in FG-GE-013. [The panel generator](../../engine/fabric.goose) writes each position directly in the scope that owns the fixed array. The transformed row cache uses a scalar f32 slice. No compiler or allocator changes were needed.
+
+### FG-GE-007 and FG-GE-013 follow-up · Closed shells
+
+Fried Goose 0.3.7-preview SnowWing rejected both assigning a normal field and replacing an entire ShellPoint through a mutable slice. [Both diagnostics](../../results/fifth/bill-compiler.log) include the subsequent native fixup failures. The [surface generator](../../engine/surfaces.goose) reads a constant slice and returns a normal. The caller stores the record directly in its fixed Goose array. The compiler and allocator are unchanged.

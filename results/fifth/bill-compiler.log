@@ -1,0 +1,15 @@
+build/arena.goose:10123: error: native IR nested assignment requires writable addressable storage
+            grid[k].n=unitJoint(jcross(sweep,across));i+=1;
+                     ^
+FG_NATIVE_FAILURE|native-machine-functions|598|598|509|missing-target|272055|599
+FG_NATIVE_FAILURE|native-machine-fixups|597|597|21678|undefined-label|272006|598
+FG_NATIVE_FAILURE|native-machine-fixups|597|597|21683|undefined-label|272006|598
+build/arena.goose:10123: error: native IR assignment requires a writable scalar slice
+            let v=grid[k];grid[k]=ShellPoint{p:v.p,tint:v.tint,n:unitJoint(jcross(sweep,across))};i+=1;
+                                 ^
+build/arena.goose:10123: error: native IR expression representation rejected the checked operands
+            let v=grid[k];grid[k]=ShellPoint{p:v.p,tint:v.tint,n:unitJoint(jcross(sweep,across))};i+=1;
+                                 ^
+FG_NATIVE_FAILURE|native-machine-functions|598|598|509|missing-target|272078|599
+FG_NATIVE_FAILURE|native-machine-fixups|597|597|21678|undefined-label|272029|598
+FG_NATIVE_FAILURE|native-machine-fixups|597|597|21683|undefined-label|272029|598

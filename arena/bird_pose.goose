@@ -58,7 +58,8 @@ fn poseWarden(t:f64){
         j+=1;
     }
     let head=joint(-0.46,1.81,-0.64);
-    bendJoint(6,5,joint(-0.51,1.71,-0.79),-0.073*maxf(0.0,sin(t*4.2))-impact*0.92-0.18*maxf(0.0,spreadAngle),0.0,-0.14*impact);
+    if shapedBill{transforms[6]=composePose(transforms[..][5],billHinge(head,billAngle(t,impact,spreadAngle)));}
+    else{bendJoint(6,5,joint(-0.51,1.71,-0.79),-0.073*maxf(0.0,sin(t*4.2))-impact*0.92-0.18*maxf(0.0,spreadAngle),0.0,-0.14*impact);}
     let blink=clamp(0.86+0.12*breath-0.71*maxf(0.0,cos(t*1.52+1.9)*56.0-55.0),0.14,1.0);
     poseJoint(7,5,joint(-0.46,1.854,-0.64),center,0.0,0.0,0.0,1.0,blink/0.98);
     bendJoint(12,1,joint(0.0,0.0,0.62),0.14*sin(t*4.33),-0.21*gait+0.12*sin(t*3.6),0.06*breath);

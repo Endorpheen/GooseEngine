@@ -74,6 +74,7 @@ fn main(){
     testWoodland();
     testLeafGrowth();
     checkVanes();
+    testBill();
     checkStem();
     checkLoft();
     checkDocks();
@@ -1175,4 +1176,33 @@ fn testRigidPanes(){
     if paneParts[..][0]>=0{finish(228);}
     paneParts[0]=0;panePoses=0;
     puts(cs("PASS independent pane joints, open aperture, mirrored scale, invalid palette, warp and capacity fallback\0"));
+}
+
+fn testBill(){
+    let oldCount=countV;let oldBuffer=buffered;let attached=modelOn;let bind=bindingMesh;
+    modelOn=false;bindingMesh=false;buffered=0;countV=0;
+    let head=joint(-0.46,1.81,-0.64);let pivot=joint(head.x-0.168,head.y-0.112,head.z-0.126);
+    wardenBill(head,0.0);
+    if countV!=3840 || buffered!=3840 || transmittingMesh(data[..],buffered){finish(237);}
+    var i:i64=0;while i<3840{
+        let a=coatPos(i);let b=coatPos(i+1);let c=coatPos(i+2);
+        let faceN=jcross(vectorTo(a,b),vectorTo(a,c));
+        if !(jlength(faceN)>0.00000001){finish(237);}
+        var j:i64=0;var avg=joint(0.0,0.0,0.0);while j<3{
+            let k=(i+j)*12;
+            let n=joint(data[..][k+8] as f64,data[..][k+9] as f64,data[..][k+7] as f64);
+            if !(absf(jlength(n)-1.0)<0.00001){finish(237);}
+            avg=offsetJoint(avg,n,1.0);j+=1;
+        }
+        if !(jdot(avg,faceN)>0.0){logNum("Inverted shell vertex %ld\n\0",i);finish(237);}
+        i+=3;
+    }
+    let tip=coatPos(1861);let upper=coatPos(3781);
+    let motion=billHinge(head,0.53);let open=transformed(motion,tip);
+    if jlength(vectorTo(pivot,transformed(motion,pivot)))>0.0000001 || tip.y-open.y<0.28{finish(237);}
+    if absf(jlength(vectorTo(pivot,tip))-jlength(vectorTo(pivot,open)))>0.0000001{finish(237);}
+    countV=0;buffered=0;wardenBill(head,0.53);
+    if jlength(vectorTo(open,coatPos(1861)))>0.000001 || jlength(vectorTo(upper,coatPos(3781)))>0.000001{finish(237);}
+    countV=oldCount;buffered=oldBuffer;modelOn=attached;bindingMesh=bind;
+    puts(cs("PASS closed bill shells, winding, normals, fixed hinge, jaw arc and stationary upper bill\0"));
 }

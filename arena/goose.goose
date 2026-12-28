@@ -186,6 +186,10 @@ fn bird(t:f64){
         quill(neck+ca*0.35,head+0.061+f*0.07+minf(0.0,sa)*0.18,z-0.64+sa*0.31,ca*(0.175+curl)+0.124,-0.41-0.12*f,sa*0.11+0.127,0.072,0.143,f*0.41);
         surfaceMode=0.0;crest+=1;
     }
+    if shapedBill{
+        var opening=0.0;if !bindingMesh{opening=billAngle(t,maxf(0.0,actors[0].life),0.0);}
+        wardenBill(joint(neck,head,z-0.64),opening);
+    }else{
     // Blackened bill seam, amber upper ridge and paired hot eyes.
     if bindingMesh{bindRigid(6);}
     material(0.3,0.077,0.025,0.16);
@@ -195,6 +199,7 @@ fn bird(t:f64){
     material(1.32,0.565,0.071,0.097);
     oval(neck-0.327,head-0.057,z-1.004,0.384,0.111,0.219,0.114,0.39,18);
     iron();oval(neck-0.43,head-0.011,z-1.171,0.045,0.022,0.021,0.005,0.0,7);
+    }
     side= -1.0;
     while side<=1.0{
         let ex=neck-0.085+side*0.218;let ez=z-0.916-side*0.072;
@@ -371,4 +376,63 @@ export fn featherJob(ctx:c_ptr<void>)->c_ptr<void>{
         sem_post(addr(geometryQueue+32));
     }
     return ctx;
+}
+
+var shapedBill:bool=true;
+fn billAngle(t:f64,impact:f64,spread:f64)->f64{
+    return clamp(0.064*maxf(0.0,sin(t*4.2))+impact*0.81+0.29*maxf(0.0,spread),0.0,0.53);
+}
+fn billHinge(head:Joint,angle:f64)->Transform{
+    return hingeFrame(joint(head.x-0.168,head.y-0.112,head.z-0.126),joint(-0.8,0.0,-0.6),joint(0.0,-1.0,0.0),angle);
+}
+fn wardenBill(head:Joint,angle:f64){
+    if bindingMesh{bindRigid(6);}
+    billShell(head,true,angle);
+    if bindingMesh{bindRigid(5);}
+    billShell(head,false,0.0);
+}
+fn billShell(head:Joint,lower:bool,angle:f64){
+    var grid:ShellPoint[322];let axisBill=joint(-0.8,0.0,-0.6);
+    let hinge=billHinge(head,angle);let side=joint(0.6,0.0,-0.8);
+    var length=0.687;var sign=1.0;if lower{length=0.657;sign= -1.0;}
+    let base=joint(head.x,head.y-0.112,head.z);
+    var j:i64=0;while j<=17{
+        let a=3.141592653589793*(j as f64)/17.0;let t=0.5-0.5*cos(a);
+        let distance=0.172+length*t;
+        let root=1.0-t;let round=sin(a);
+        let envelope=round*(1.32-0.32*round*round);
+        var width=(0.163+0.127*root*root+0.009*sin(8.0*t+1.62))*envelope;
+        var depth=0.086+0.308*root*root;
+        if lower{width=0.183*round;depth=0.101;}
+        let hook=maxf(0.0,t-0.68);
+        var line=0.006*sin(t*4.1)-0.057*t-0.49*hook*hook+sign*0.012;
+        if lower{line= -0.014-0.102*t;}
+        var count:i64=20;if j==0 || j==17{count=1;}
+        var i:i64=0;while i<count{
+            let phi=6.283185307179586*(i as f64)/20.0;
+            let c=cos(phi);let s=sin(phi)*sign;
+            let nail=clamp((t-0.817)*8.1,0.0,1.0);
+            let pit=(t-0.409)/0.101;
+            let rim=(s-0.309)*5.5;
+            let hole=pit*pit+rim*rim;
+            var inset=0.0;var shade=1.0;
+            if !lower{
+                inset=0.031*maxf(0.0,1.0-hole)-0.006*maxf(0.0,1.0-absf(hole-1.0));
+                shade=clamp(hole*1.35,0.052,1.0);
+            }
+            var rise=0.018+s*(depth-0.018)*(0.84+0.16*s*s)-inset;
+            var pigment=joint(1.36-0.26*nail,0.49+0.174*s-0.23*nail,0.063+0.065*s);
+            if lower{pigment=joint(0.635-0.17*nail,0.237+0.095*s,0.069);rise=(0.018+s*(depth-0.018))*round/maxf(envelope,0.000001);}
+            if s< -0.001{rise=0.018*maxf(0.0,1.0+3.1*s)+s*0.009;pigment=joint(0.189,0.039,0.024);}
+            let p=offsetJoint(offsetJoint(base,axisBill,distance),side,c*width);
+            let pos=transformed(hinge,joint(p.x,p.y+line+sign*rise*envelope,p.z));
+            var index=1+(j-1)*20+i;var n=axisBill;
+            if j==0{index=0;n=joint(0.8,0.0,0.6);}if j==17{index=321;}
+            grid[index]=ShellPoint{p:pos,tint:offsetJoint(joint(0.0,0.0,0.0),pigment,shade),n:rotateBy(hinge,n)};
+            i+=1;
+        }
+        j+=1;
+    }
+    var k:i64=1;while k<321{let n=shellNormal(grid[..],20,16,k);let v=grid[..][k];grid[k]=ShellPoint{p:v.p,tint:v.tint,n:n};k+=1;}
+    closedShell(grid[..],20,16,0.153);
 }

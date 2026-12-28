@@ -34,6 +34,7 @@ fn main(){
     armorLuminance=option("GOOSE_ARMOR_POWER\0",0);
     smoothVanes=option("GOOSE_SMOOTH_VANES\0",1)!=0;
     barkCoordinates=option("GOOSE_BARK_UV\0",1)!=0;
+    shapedBill=option("GOOSE_SHAPED_BILL\0",1)!=0;
     fiberBundles=option("GOOSE_FIBER_BUNDLES\0",1)!=0;
     tightPlumes=option("GOOSE_PLUME_CAPS\0",1)!=0;earlyVolumes=option("GOOSE_EARLY_VOLUMES\0",1)!=0;
     oracleRules();
@@ -227,7 +228,7 @@ fn main(){
             var viewTime=ambient;if arrivalReady && filmPreview{viewTime=filmTime;}
             updateEmitter();effects(viewTime);gardenWorld(viewTime);ringWorld(viewTime);drawPortals(viewTime);forestWorld(viewTime);
             if !emptyBath{drawVisitors();}
-            drawOracles(viewTime);drawSparks();movingEnd=countV;outdoorSky();detonation(viewTime);
+            drawOracles(viewTime);if shot!=3 || option("GOOSE_SHOT_EMBERS\0",1)!=0{drawSparks();}movingEnd=countV;outdoorSky();detonation(viewTime);
             if arrivalReady{weapon(viewTime);subtitles();}else if inspectPass!=10{interface(viewTime);}
         }
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
