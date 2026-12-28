@@ -44,7 +44,7 @@ fn paneStack(front:Slab,d:Ray)->Slab{
     var tag=component(materialRow,3);var depth=component(a,3);
     if !cacheHits{
         let b=unpackRay(atVertex(integerOp(128,index,46)));let c=unpackRay(atVertex(integerOp(128,index,49)));
-        n=norm(cross3(diff3(b,n),diff3(c,n)));
+        n=facetNormal(diff3(b,n),diff3(c,n));
         let attrs=atVertex(integerOp(128,index,45));tag=component(attrs,3);depth=component(attrs,2);
     }
     let pane=above(scale(tag,-1.0),2.5);

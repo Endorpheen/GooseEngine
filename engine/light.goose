@@ -5,6 +5,13 @@ fn norm(a:Ray)->Ray{
     let f=ext(32,plus(dp(a,a),lit(0.00000001)));
     return Ray{x:mulf(f,a.x),y:mulf(f,a.y),z:mulf(f,a.z)};
 }
+// Cross products scale with triangle area. Clamp the denominator only
+// at degeneracy so small and large facets have the same unit normal.
+fn facetNormal(a:Ray,b:Ray)->Ray{
+    let c=cross3(a,b);
+    if !contactSegments{return norm(c);}
+    return times3(c,ext(32,ext2(40,lit(0.000000000000000000000001),dp(c,c))));
+}
 fn sum3(a:Ray,b:Ray)->Ray{return Ray{x:plus(a.x,b.x),y:plus(a.y,b.y),z:plus(a.z,b.z)};}
 fn deriv(a:i64,ins:i64)->i64{let id=fresh();op(4,ins);word(3);word(id);word(a);return id;}
 fn cross3(a:Ray,b:Ray)->Ray{
@@ -98,7 +105,7 @@ fn shade()->i64{
     let pattern=plus(scale(tex,0.51),plus(scale(wear,0.41),scale(ridges,0.08)));
     let dx=Ray{x:deriv(x,207),y:deriv(y,207),z:deriv(z,207)};
     let dy=Ray{x:deriv(x,208),y:deriv(y,208),z:deriv(z,208)};
-    let faceN=norm(cross3(dx,dy));
+    let faceN=facetNormal(dx,dy);
     let curvedFace=above(ext(4,plus(mode,lit(1.0))),0.4);
     var n=norm(Ray{x:branchValue(faceN.x,component(22,0),curvedFace),y:branchValue(faceN.y,component(22,1),curvedFace),z:branchValue(faceN.z,component(21,3),curvedFace)});
     if !plainMaterials{n=turnedNormal(mode,n);}
@@ -232,7 +239,11 @@ fn shade()->i64{
         // These final material selections replace the entire local lamp term.
         // Keep the visibility diagnostic independent of the material response.
         let demand=branchValue(lit(0.0),mulf(nl,receiveLight),leaf);
-        rtVisibility=localVisibility(position,normal,l,false,demand);
+        var castNormal=normal;
+        if contactSegments{
+            castNormal=times3(faceN,ext(6,dp(faceN,view)));
+        }
+        rtVisibility=localVisibility(position,castNormal,l,false,demand);
     }
     let lampDistance=ext2(40,lit(0.75),dp(l,l));
     let lampIntensity=divf(component(lamp,3),lampDistance);

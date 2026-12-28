@@ -542,3 +542,30 @@ HDR and ray time decreased by 0.410 ms in the conservatory and 0.135 ms in comba
 A preliminary experiment tested a separate shader for opaque articulated models. Garden HDR and ray times were [22.791 ms baseline](../../results/fifth/sheetTrial-3-00.log), [22.785 ms with the additional shader](../../results/fifth/sheetTrial-3-01.log), [22.270 ms skipping the discarded local and solar terms](../../results/fifth/sheetTrial-3-10.log) and [22.095 ms combining them](../../results/fifth/sheetTrial-3-11.log). The extra shader changed 109 bytes of the final 4K image and averaged [55.26 FPS in combat](../../results/fifth/sheetFight-3-1.log) against [56.11 without it](../../results/fifth/sheetFight-3-0.log). It was removed.
 
 [All 30 final capture pairs](../../results/fifth/prune-images.log) matched byte for byte. Besides the two 4K endpoints, use width 1920, fixed step, quality 3, 120 frames, sky 11900 ms and bath tick 106. Capture shots 3, 26, 32 and 44 in pass 10 for modes 0–4. Repeat shots 32 and 44 with passes 11 and 12 in modes 2 and 3. This compares specific samples only. [92 regression checks](../../results/fifth/prune-tests.log) passed with an 8192 KiB stack.
+
+## Finite lamp segments and facet normalization
+
+The [local visibility query](../../engine/paths.goose) formerly moved the origin by 22 mm along the shading normal, began traversal 5 mm later and stopped 130 mm short of the lamp. The direction was still based on the unshifted point. The revised path offsets along the geometric normal by 30 µm plus eight float32 epsilons times the sum of absolute projected position components. It aims at the original lamp from that point, starts 80 µm along the new segment and leaves 250 µm at the far end. Shorter segments return full visibility. The offset is a numerical heuristic, not a bound for arbitrary coordinates. This change concerns lamp shadows only. Other reflection and transmission biases are independent.
+
+A second issue was exposed by the small pane test. The squared length of its edge cross product was 5.184e-9, below the additive 1e-8 previously used in normalization. Short normals changed the Fresnel response. The [facet helper](../../engine/light.goose) clamps the denominator at degeneracy and is shared by fragment shading, [cached hit normals](../../engine/hit_cache.goose), raw triangle hits and [camera glass](../../engine/glass.goose). The 12 × 6 mm pane now gives the same center RGB (118, 189, 228) as the large pane. Before correcting normalization the small pane gave (116, 187, 225) with the new segment. Set GOOSE_CONTACT_SEGMENTS=0 for the previous segment and normalization.
+
+[Contact controls](../../screenshots/fifth/contact-geometry.png) show the original Path X3 segments above the corrected ones. Set GOOSE_SHOT=2, GOOSE_WIDTH=1280, GOOSE_PASS=12, GOOSE_QUALITY=3, GOOSE_FIXED=1 and GOOSE_FRAMES=120. Run GOOSE_RT=1 through 4 with the following GOOSE_VOLUME_CHECK values. The [GPU check](../../tests/floor.goose) reads all 921,600 pixels. The width tolerance is two pixels.
+
+| Stage | Geometry | Expected center row span in pixels | Observed |
+|---|---|---:|---:|
+| 22 | Clear wall at grazing incidence |0|0|
+| 23 | Opaque strip 4 mm from the receiver |28.54|29|
+| 24 | Opaque blocker 20 mm before the lamp |639.36|640|
+| 25 | Blocker 20 mm beyond the lamp |0|0|
+| 26 | Tinted pane 20 mm before the lamp |639.36|640|
+
+[GPU checks and hashes](../../results/fifth/contact-check.log) include the five stages and stage 12 for all four ray modes. Path X3 with GOOSE_HIT_CACHE=0 matched all five default captures and also passed stages 11–15. With GOOSE_GLASS_SHADOWS=0 and the cache disabled, stage 26 cast a solid shadow. [93 regression checks](../../results/fifth/near-tests.log) ran on an 8192 KiB stack. [Lamp visibility comparison](../../screenshots/fifth/contact-visibility.png) uses shots 3, 9 and 44 at width 1920, sky 11900 ms, bath tick 106, pass 12 and Path X3. The old calculation is on the left. Visibility alone does not include material response or other lights.
+
+The 1657-frame native 4K Ultra Path X3 replay used the RTX 4070 protocol above, updated build first. Both ended with 12 kills, zero boss HP and 45 player HP.
+
+| Version | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Before](../../results/fifth/nearFight-3-0.log) |55.14|44.19|42.07|21.945|23.903|1245|13.828|37.68|99.10|724.95|1177.35|
+| [After](../../results/fifth/nearFight-3-1.log) |54.58|44.13|42.10|22.195|23.840|1328|14.143|37.04|99.16|760.39|1177.35|
+
+HDR and ray time rose by 0.315 ms in this pair. Both runs missed the sustained 60 FPS target.

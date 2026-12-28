@@ -51,7 +51,7 @@ fn paneVisibility(origin:Ray,dir:Ray,limit:i64)->Ray{
     let o=rayVector(origin);let d=rayVector(dir);
     // TerminateOnFirstHit, with NoOpaque only for the reference path.
     var flags:i64=49;if opaqueRanges{flags=47;}
-    op(9,4473);word(63);word(3010);word(flags);word(3005);word(o);word(lit(shadowNear));word(d);word(limit);
+    op(9,4473);word(63);word(3010);word(flags);word(3005);word(o);word(lit(segmentNear()));word(d);word(limit);
     let entry=fresh();let head=fresh();let body=fresh();let tail=fresh();let done=fresh();
     let white=packRay(gray(lit(1.0)));let attenuation=fresh();let next=fresh();let more=fresh();
     op(2,249);word(entry);op(2,248);word(entry);op(2,249);word(head);op(2,248);word(head);
@@ -74,7 +74,7 @@ fn paneVisibility(origin:Ray,dir:Ray,limit:i64)->Ray{
     if !cacheHits{
         paint=atVertex(integerOp(128,index,44));
         let b=unpackRay(atVertex(integerOp(128,index,46)));let c=unpackRay(atVertex(integerOp(128,index,49)));
-        n=norm(cross3(diff3(b,n),diff3(c,n)));
+        n=facetNormal(diff3(b,n),diff3(c,n));
     }
     let cosine=sat(ext(4,dp(n,dir)));
     let transmission=scale(inv(ext2(26,inv(cosine),lit(5.0))),0.96254);
@@ -93,24 +93,46 @@ fn paneVisibility(origin:Ray,dir:Ray,limit:i64)->Ray{
     }
     return unpackRay(attenuation);
 }
-const shadowNear:f64=0.005;
+const shadowNear:f64=0.00008;
+var contactSegments:bool=true;
+const contactScale:f64=0.00000095367431640625;
+fn contactBias(projected:f64)->f64{return 0.00003+contactScale*projected;}
+fn segmentNear()->f64{if contactSegments{return shadowNear;}return 0.005;}
+// Bound the offset by the position components projected on the geometric
+// normal. A large translation parallel to a wall must not detach its shadow.
+fn surfaceOffset(p:Ray,n:Ray)->Ray{
+    let projected=plus(plus(ext(4,mulf(p.x,n.x)),ext(4,mulf(p.y,n.y))),ext(4,mulf(p.z,n.z)));
+    return times3(n,plus(lit(contactBias(0.0)),scale(projected,contactScale)));
+}
 fn localVisibility(position:Ray,normal:Ray,toLight:Ray,secondary:bool,demand:i64)->Ray{
     let end=fresh();let back=fresh();
     if inspectPass!=12{pathBranch(above(demand,0.0),end,back);}
-    let origin=sum3(position,times3(normal,lit(0.022)));
-    let limit=ext2(40,lit(0.008),subf(ext(31,dp(toLight,toLight)),lit(0.13)));
-    let direction=norm(toLight);var source=origin;var travel=direction;
-    // For binary occlusion only, reversing the segment maps t to tMin+tMax-t.
+    var offset=times3(normal,lit(0.022));var segment=toLight;
+    if contactSegments{
+        offset=surfaceOffset(position,normal);
+        segment=diff3(toLight,offset);
+    }
+    let origin=sum3(position,offset);
+    let distance=ext(31,dp(segment,segment));
+    var limit=ext2(40,lit(0.008),subf(distance,lit(0.13)));
+    var direction=norm(segment);
+    if contactSegments{
+        limit=ext2(40,lit(shadowNear),subf(distance,lit(0.00025)));
+        direction=times3(segment,divf(lit(1.0),ext2(40,distance,lit(0.000001))));
+    }
+    var source=origin;var travel=direction;
+    // Reversing the visibility segment maps t to tMin+tMax-t.
     // Keep camera-visible shadows in their original direction for edge precision.
     if reverseLight && secondary && !compilingProbes{
-        let start=sum3(origin,times3(direction,plus(limit,lit(shadowNear))));
+        let start=sum3(origin,times3(direction,plus(limit,lit(segmentNear()))));
         let longRay=above(limit,24.0);
         source=chooseRay(longRay,start,origin);
         travel=chooseRay(longRay,times3(direction,lit(-1.0)),direction);
     }
     var visible=gray(lit(1.0));
     if glassShadows{visible=paneVisibility(source,travel,limit);}
-    else{visible=gray(branchValue(lit(0.0),lit(1.0),traceFrom(source,travel,limit,true,shadowNear)));}
+    else{visible=gray(branchValue(lit(0.0),lit(1.0),traceFrom(source,travel,limit,true,segmentNear())));}
+    if contactSegments{visible=chooseRay(above(distance,shadowNear+0.00025),visible,gray(lit(1.0)));}
     if inspectPass==12{return visible;}
     return pathMerge(visible,gray(lit(0.0)),end,back);
 }
@@ -192,7 +214,7 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     var raw=unpackRay(first);var tex=component(first,3);var mode=component(info,3);
     if !cacheHits{
         let b=unpackRay(atVertex(integerOp(128,index,46)));let c=unpackRay(atVertex(integerOp(128,index,49)));
-        raw=norm(cross3(diff3(b,raw),diff3(c,raw)));
+        raw=facetNormal(diff3(b,raw),diff3(c,raw));
         let params=atVertex(integerOp(128,index,45));tex=component(params,2);mode=component(params,3);
     }
     let n=times3(raw,ext(6,scale(dp(raw,d),-1.0)));

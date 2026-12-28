@@ -206,6 +206,7 @@ fn main(){
             if volumeProbe==10 && inspectPass==19{verifyReceiverStrip();}
             if volumeProbe>=11 && volumeProbe<=15 && inspectPass==12{verifyPaneLight(volumeProbe);}
             if volumeProbe>=17 && volumeProbe<=21 && inspectPass==13{verifyPaneCamera(volumeProbe);}
+            if volumeProbe>=22 && volumeProbe<=26 && inspectPass==12{verifyShadowContact(volumeProbe);}
             if shot==3{capture("screenshots/warden.bmp\0");}
             if shot==4{capture("screenshots/gallery3.bmp\0");}
             if shot==5{capture("screenshots/turbine.bmp\0");}

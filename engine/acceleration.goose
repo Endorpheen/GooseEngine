@@ -111,6 +111,7 @@ fn rtProc(name:const u8[:])->u64{
     let p=vkGetDeviceProcAddr(device,cs(name));if p==0{puts(cs(name));finish(85);}return p;
 }
 fn rayFeatures(dc:i64,physical:i64,version:i64){
+    contactSegments=option("GOOSE_CONTACT_SEGMENTS\0",1)!=0;
     glassShadows=option("GOOSE_GLASS_SHADOWS\0",1)!=0;
     opaqueRanges=glassShadows && option("GOOSE_OPAQUE_RANGES\0",1)!=0;
     opaqueSubmissions=0;opaqueTriangles=0;

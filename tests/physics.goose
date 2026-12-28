@@ -476,6 +476,11 @@ fn checkCoat(){
     countV=0;buffered=0;
 }
 fn testShadowSegment(){
+    // Near the far edge of the forest the projection along a wall normal
+    // must not depend on translation parallel to that wall.
+    let delta=contactBias(2.0);
+    if delta<=0.0 || delta>0.00004 || contactBias(1088.0)>0.0011{finish(228);}
+    puts(cs("PASS local shadow offset scale from close geometry to distant terrain\0"));
     // Compare the float32 reversed endpoints against the original segment
     // computed in double precision, including a distant world coordinate.
     var worst:f64=0.0;var i:i64=0;

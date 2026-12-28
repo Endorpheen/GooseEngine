@@ -24,6 +24,24 @@ fn markerGeometry(){
 // At stage 2 the centre ray misses the visible portion of the ellipsoid.
 fn volumeWall(stage:i64){
     countV=staticCount;plumeCount=0;setEmitter(0.0,121.0,0.5,0.0);
+    if stage>=22 && stage<=26{
+        material(0.46,0.42,0.37,0.095);
+        face(-5.0,117.0,2.0,10.0,0.0,0.0,0.0,6.0,0.0,1.0);
+        setEmitter(3.0,120.0,1.94,8.0);
+        if stage==23{
+            // A grazing segment crosses x=0.2 at 4 mm from the receiver.
+            iron();face(0.15,119.58,1.996,0.10,0.0,0.0,0.0,0.84,0.0,1.0);
+        }
+        if stage>=24{
+            setEmitter(0.0,120.0,-2.0,4.0);
+            var z= -1.98;if stage==25{z= -2.02;}
+            iron();
+            if stage==26{surfaceMode= -3.0;material(0.48,0.77,0.93,0.026);}
+            face(-0.006,119.997,z,0.012,0.0,0.0,0.0,0.006,0.0,1.0);
+            standardSurface();
+        }
+        movingEnd=countV;return;
+    }
     if stage>=17 && stage<=21{
         // Red is behind the camera and green is beyond the sheet stack.
         luminous(0.9,0.0,0.0);face(-9.0,114.0,-1.0,18.0,0.0,0.0,0.0,12.0,0.0,1.0);
@@ -121,6 +139,30 @@ fn verifyReceiverStrip(){
     logNum("Panel leakage pixels %ld\n\0",leaks);
     logNum("Dark metal control pixels %ld\n\0",dark);
     if dark!=0 || (receiverFilter && leaks!=0){finish(239);}
+}
+fn verifyShadowContact(stage:i64){
+    if rayMode==0 || width!=1280 || height!=720{return;}
+    var row:u32[1280];var total:i64=0;var span:i64=0;var center:i64=0;var y:i64=0;
+    while y<height{
+        memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<u32>>(row[0])) as i64,pixelMap+4*y*width,5120);
+        var x:i64=0;while x<width{
+            let rgb=(row[..][x] as i64)&16777215;
+            if rgb!=16777215{total+=1;if y==360{span+=1;}}
+            if y==360 && x==640{center=rgb;}
+            x+=1;
+        }
+        y+=1;
+    }
+    logNum("Attenuated pixels %ld\n\0",total);logNum("Center row width %ld\n\0",span);
+    if stage==22 || stage==25{if total!=0{finish(239);}return;}
+    if !contactSegments{return;}
+    // Similar triangles project the blocker onto the wall at two metres.
+    var expected=0.012*4.0/0.02;
+    if stage==23{expected=0.10*0.06/0.056;}
+    if absf((span as f64)-expected*720.0*1.48/4.0)>2.0{finish(239);}
+    if stage==26 && glassShadows{
+        if absf((((center>>16)&255) as f64)-118.0)>1.0 || absf((((center>>8)&255) as f64)-189.0)>1.0 || absf(((center&255) as f64)-228.0)>1.0{finish(239);}
+    }else if center!=0{finish(239);}
 }
 fn verifyPaneLight(stage:i64){
     if rayMode==0{return;}

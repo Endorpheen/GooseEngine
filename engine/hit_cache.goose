@@ -48,7 +48,7 @@ fn buildRecordShader(skinning:bool)->i64{
     let src=integerOp(132,index,3006);let dest=integerOp(132,index,45);
     let a=unpackRay(atVertex(src));let b=unpackRay(atVertex(integerOp(128,src,46)));
     let c=unpackRay(atVertex(integerOp(128,src,49)));
-    let raw=norm(cross3(diff3(b,a),diff3(c,a)));
+    let raw=facetNormal(diff3(b,a),diff3(c,a));
     let mat=unpackRay(atVertex(integerOp(128,src,44)));
     let attrib=atVertex(integerOp(128,src,45));
     save4(probePtr(dest),vector(raw.x,raw.y,raw.z,component(attrib,2)));
