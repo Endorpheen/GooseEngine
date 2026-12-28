@@ -479,6 +479,15 @@ fn volumeHits(ray:Joint)->i64{
     return hits;
 }
 fn testVolumeHull(){
+    var flames:Plume[3];
+    flames[0]=Plume{x:1.0,y:0.0,z:0.0,r:0.2,h:1.0,b:0.0,smoke:false,seed:0.0,drift:0.0};
+    flames[1]=flames[0];flames[1].x=4.0;flames[1].r=0.4;
+    flames[2]=flames[1];flames[2].x=99.0;flames[2].smoke=true;
+    let source=flameLight(flames[..],0.0);
+    if absf(source.power-0.6)>0.00001 || absf(source.center.x-3.0)>0.00001 || absf(source.center.y-0.31)>0.00001{finish(234);}
+    let dark=flameLight(flames[2..3],0.0);
+    if dark.power!=0.0 || jlength(dark.center)!=0.0{finish(234);}
+    puts(cs("PASS area-weighted flame light centroid and non-emitting smoke\0"));
     let zero=joint(0.0,0.0,0.0);
     let start=PlumeMotion{position:zero,velocity:zero,clock:0.0,ready:false};
     let a=followSource(start,joint(2.0,3.0,1.0),1.0);

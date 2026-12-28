@@ -225,3 +225,11 @@ Use the same 1,657-frame combat protocol as the preceding section in Path X3. Th
 | [Repeated control](../../results/fifth/pyroOver0.log) |60.01|49.39|48.07|19.925|20.866|846|1.581|15.872|37.43|99.54|723.00|1162.47|
 
 The final pair ran the revision first. Mean GPU command time increased by 0.029 ms, with a much larger 1.166 ms effects increase during the entrance window. The two texture variants had similar costs there. These runs do not establish a sustained 60 FPS.
+
+## Flame-driven local light
+
+The [light estimator](../../engine/volume.goose) weights active flame centers by radius, height and phase-dependent emission. Smoke contributes no emitted power. In gameplay the Warden uses this group to move and modulate the existing local emitter. The forward offset keeps the point clear of the chest. Lightning retains priority. The [secondary light calculation](../../engine/paths.goose) now includes the emitter's power, which also affects other local lights and probe updates. Secondary surfaces can receive this light. Rays still cannot intersect the actual flame volume. One emitter approximates the whole group.
+
+[Final comparison](../../screenshots/fifth/fire-lit.png) uses the same wing crop as above. [Capture hashes](../../results/fifth/heat-images.log) include shot 3 in modes 0–4 before and after the lighting change, the wall controls and six cinematic cues. The wall-only and fully occluded images matched within each tested mode. [83 checks](../../results/fifth/heat-tests.log) include the centroid and smoke exclusion. During a separate Path X3 shot 51 launch the driver [reported device loss](../../results/fifth/heatWorld-3-51.log). The [isolated Xvfb repeat](../../results/fifth/heatBank-3-51.log) completed. The cause remains unknown.
+
+The [final combat run](../../results/fifth/heatFight.log) used the same native 4K Ultra Path X3 protocol. It measured 60.36 FPS with 49.12 and 46.39 FPS lows, P99 19.825 ms, worst 21.642 ms and 853 missed deadlines. GPU commands averaged 15.840 ms. The effects interval in samples 661–720 averaged 2.553 ms. CPU was 36.59%, GPU 99.44%, peak RSS 724.25 MiB and graphics memory 1162.72 MiB. The replay ended with 12 kills, zero Warden HP and 45 player HP. This is a single run and the small mean FPS difference from the repeated control is inconclusive.

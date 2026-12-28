@@ -108,6 +108,7 @@ fn neckMesh(x:f64,y:f64,z:f64,bob:f64){
     }
 }
 fn bird(t:f64){
+    let firstFlame=plumeCount;
     let x=actors[0].x;let y=actors[0].y;let z=actors[0].z;
     let hit=maxf(0.0,actors[0].life)*0.59;
     let bob=sin(t*3.1)*0.056;
@@ -223,6 +224,12 @@ fn bird(t:f64){
         crestIndex+=1;
     }
     if bindingMesh{return;}
+    if film==0 && lightning<=0.001 && plumeCount>firstFlame{
+        let glow=flameLight(plumes[firstFlame..plumeCount],t);
+        // Keep the effective point in front of the opaque chest.
+        let hot=offsetJoint(joint(x,y+1.04,z),vectorTo(joint(x,y+1.04,z),glow.center),0.63);
+        setEmitter(hot.x+1.65*rotS,hot.y,hot.z-1.65*rotC,0.34+0.27*glow.power);
+    }
     var i:i64=0;
     while i<28{
         let a=(i as f64)*2.39996;let r=1.25+0.27*sin(a*8.0);
@@ -273,7 +280,6 @@ fn animate(t:f64){
     actors[0].y=1.38+0.045*sin(t*6.2)+maxf(0.0,actors[0].life)*0.87;
     actors[0].z=0.34*cos(t*0.93);
 }
-struct Plume {x:f64,y:f64,z:f64,r:f64,h:f64,b:f64,smoke:bool,seed:f64,drift:f64}
 var plumes:Plume[256];
 var plumeCount:i64=0;
 fn flame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64){

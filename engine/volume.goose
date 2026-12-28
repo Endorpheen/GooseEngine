@@ -1,3 +1,20 @@
+struct Plume {x:f64,y:f64,z:f64,r:f64,h:f64,b:f64,smoke:bool,seed:f64,drift:f64}
+struct FlameLight {center:Joint,power:f64}
+// Collapse a compact group into one shadowed source. The bright lower
+// third supplies the centroid and projected area estimates radiant power.
+fn flameLight(group:const Plume[:],time:f64)->FlameLight{
+    var center=joint(0.0,0.0,0.0);var total:f64=0.0;var i:i64=0;
+    while i<group.len{
+        let p=group[i];i+=1;
+        if p.smoke || p.h<=0.0 || p.r<=0.0{continue;}
+        let phase=p.seed+time*6.1;
+        let flux=p.r*p.h*(1.0+0.18*sin(phase)+0.085*sin(phase*1.73));
+        let hot=joint(p.x+0.31*p.b,p.y+0.31*p.h,p.z+0.31*p.drift);
+        center=offsetJoint(center,hot,flux);total+=flux;
+    }
+    if total>0.0{center=joint(center.x/total,center.y/total,center.z/total);}
+    return FlameLight{center:center,power:total};
+}
 // Relative air velocity moves the hot gas away from its moving source.
 // A discontinuity resets history instead of stretching fire across a cut.
 struct PlumeMotion {position:Joint,velocity:Joint,clock:f64,ready:bool}

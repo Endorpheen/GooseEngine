@@ -66,7 +66,7 @@ fn drawEnemies(t:f64){
         var j:i64=0;
         while j<32{
             let a=(j as f64)*0.19635+t*1.94;let r=0.68+0.66*entryTime;
-            flame(wardenX+r*cos(a),bossFloor,wardenZ+r*sin(a),0.38,1.01+entryTime*1.87,0.5*cos(a));j+=1;
+            seededFlame(wardenX+r*cos(a),bossFloor,wardenZ+r*sin(a),0.38,1.01+entryTime*1.87,0.5*cos(a),(j as f64)*2.39996);j+=1;
         }
         if entryTime>1.55{return;}
     }
