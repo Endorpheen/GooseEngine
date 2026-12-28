@@ -232,7 +232,7 @@ fn main(){
             if shot==2{capture("screenshots/battle.bmp\0");}
             if volumeProbe==10 && inspectPass==19{verifyReceiverStrip();}
             if volumeProbe>=11 && volumeProbe<=15 && inspectPass==12{verifyPaneLight(volumeProbe);}
-            if ((volumeProbe>=17 && volumeProbe<=21) || (volumeProbe>=46 && volumeProbe<=48)) && inspectPass==13{verifyPaneCamera(volumeProbe);}
+            if ((volumeProbe>=17 && volumeProbe<=21) || (volumeProbe>=46 && volumeProbe<=52)) && inspectPass==13{verifyPaneCamera(volumeProbe);}
             if volumeProbe>=22 && volumeProbe<=26 && inspectPass==12{verifyShadowContact(volumeProbe);}
             if volumeProbe>=27 && volumeProbe<=29 && inspectPass==13{verifyMirrorContact(volumeProbe);}
             if volumeProbe>=30 && volumeProbe<=33 && (inspectPass==22 || inspectPass==24){verifyDepthStrip(volumeProbe);}

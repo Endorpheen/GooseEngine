@@ -2,7 +2,10 @@
 // normal incidence. The material scalar stores pane thickness in metres.
 var paneOptics:bool=false;
 var reusePaneHit:bool=true;var paneContact:bool=true;
-struct SurfaceHit {index:i64,travel:i64}
+// A negative travel value denotes a miss. Zero is a valid contact.
+struct SurfaceHit {index:i64,travel:i64,lower:i64}
+var flushPanes:bool=true;
+fn traceFromExit()->bool{return flushPanes && paneContact && contactReflections;}
 struct StackExit {slab:Slab,hit:SurfaceHit}
 struct Slab {exitPoint:Ray,through:Ray,mirror:Ray,traceExit:i64}
 fn paneChannel(f:i64,tint:i64,travel:i64)->Ray{
@@ -39,6 +42,8 @@ fn paneStack(front:Slab,d:Ray)->StackExit{
     op(2,248);word(body);
     let from=unpackRay(point);
     var minimum=0.005;if paneContact && contactReflections{minimum=shadowNear;}
+    // crossSlab already advances at least 0.1 mm along the inward normal.
+    if traceFromExit(){minimum=0.0;}
     let hit=traceFrom(from,d,lit(88.0),false,minimum);
     let tested=fresh();op(2,249);word(tested);op(2,248);word(tested);
     let test=fresh();op(3,247);word(test);word(0);op(4,250);word(hit);word(test);word(done);
@@ -72,9 +77,9 @@ fn paneStack(front:Slab,d:Ray)->StackExit{
     let last=fresh();op(9,245);word(42);word(last);
     word(43);word(head);word(43);word(tested);word(index);word(test);
     let length=fresh();op(9,245);word(3);word(length);
-    word(lit(0.0));word(head);word(lit(0.0));word(tested);word(distance);word(test);
+    word(lit(-1.0));word(head);word(lit(-1.0));word(tested);word(distance);word(test);
     let slab=Slab{exitPoint:unpackRay(point),through:unpackRay(tint),mirror:front.mirror,traceExit:traceExit};
-    return StackExit{slab:slab,hit:SurfaceHit{index:last,travel:length}};
+    return StackExit{slab:slab,hit:SurfaceHit{index:last,travel:length,lower:0}};
 }
 
 // Share one transport body. Ordinary materials execute one iteration.
@@ -92,7 +97,7 @@ fn surfacePaths(p:Ray,n:Ray,d:Ray,origin:Ray,dir:Ray,glass:i64,eligible:i64,lamp
     let exitPoint=mergeRGB(point,zero,pane,solid);let through=mergeRGB(tint,zero,pane,solid);
     let mirror=mergeRGB(r,white,pane,solid);
     let terminal=fresh();op(7,245);word(42);word(terminal);word(exitData.hit.index);word(pane);word(43);word(solid);
-    let length=fresh();op(7,245);word(3);word(length);word(exitData.hit.travel);word(pane);word(lit(0.0));word(solid);
+    let length=fresh();op(7,245);word(3);word(length);word(exitData.hit.travel);word(pane);word(lit(-1.0));word(solid);
     let reflected=norm(sum3(d,times3(n,scale(sat(scale(dp(n,d),-1.0)),2.0))));
     let first=chooseRay(glass,reflected,dir);
     let start=chooseRay(glass,sum3(p,times3(first,lit(0.001))),origin);
@@ -114,8 +119,11 @@ fn surfacePaths(p:Ray,n:Ray,d:Ray,origin:Ray,dir:Ray,glass:i64,eligible:i64,lamp
     let travel=chooseRay(second,d,first);
     var saved=emptyHit();
     if reusePaneHit && (paneContact || !contactReflections){
-        saved=SurfaceHit{index:terminal,travel:branchValue(length,lit(0.0),second)};
+        saved=SurfaceHit{index:terminal,travel:branchValue(length,lit(-1.0),second),lower:0};
     }
+    // At the stack cap, or with reuse disabled, only transmission starts
+    // at the slab exit. Reflection and all later bounces keep their bias.
+    if traceFromExit(){saved.lower=branchValue(lit(0.0),lit(shadowNear),second);}
     var light=bouncePath(source,travel,lamp,seed,depth,saved);
     if plumeRays{
         light=reflectPlumes(source,travel,light,above(branchValue(lit(0.0),eligible,second),0.41));

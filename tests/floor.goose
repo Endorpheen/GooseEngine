@@ -88,21 +88,25 @@ fn volumeWall(stage:i64){
         }
         movingEnd=countV;return;
     }
-    if (stage>=17 && stage<=21) || (stage>=46 && stage<=48){
+    if (stage>=17 && stage<=21) || (stage>=46 && stage<=52){
         // Red is behind the camera and green is beyond the sheet stack.
         luminous(0.9,0.0,0.0);face(-9.0,114.0,-1.0,18.0,0.0,0.0,0.0,12.0,0.0,1.0);
         luminous(0.0,0.6,0.0);face(-9.0,114.0,4.0,18.0,0.0,0.0,0.0,12.0,0.0,1.0);
-        var layers:i64=1;if stage==18{layers=2;}if stage==19{layers=8;}
+        var layers:i64=1;if stage==18{layers=2;}if stage==19 || stage==51{layers=8;}
         var row:i64=0;while row<layers{
             surfaceMode= -3.0;material(1.0,1.0,1.0,0.026);
             if stage==20{material(0.87,0.56,0.23,0.026);}
             face(-6.0,116.0,1.3+0.27*(row as f64),12.0,0.0,0.0,0.0,8.0,0.0,1.0);
             row+=1;
         }
-        if stage>=46 && stage<=48{
-            var gap=0.0007;if stage==47{gap=0.006;}if stage==48{gap=0.00004;}
+        if stage>=46 && stage<=49{
+            var gap=0.0007;if stage==47{gap=0.006;}if stage==48{gap=0.00004;}if stage==49{gap=0.000004;}
             surfaceMode= -3.0;material(1.0,1.0,1.0,0.026);
             face(-6.0,116.0,1.326+gap,12.0,0.0,0.0,0.0,8.0,0.0,1.0);standardSurface();
+        }
+        if stage>=50 && stage<=52{
+            var target=1.32604;if stage==51{target+=7.0*0.27;}if stage==52{target=1.32596;}
+            luminous(0.0,0.0,0.85);face(-6.0,116.0,target,12.0,0.0,0.0,0.0,8.0,0.0,1.0);
         }
         if stage==21{
             luminous(0.0,0.0,0.85);
@@ -258,15 +262,17 @@ fn verifyPaneCamera(stage:i64){
     }
     if !paneOptics{return;}
     let r=(1.48-1.0)/(1.48+1.0);let f=r*r;
-    var layers:i64=1;if stage==18 || stage==47 || (stage==46 && paneContact && contactReflections){layers=2;}if stage==19{layers=8;}
+    var layers:i64=1;if stage==18 || stage==47 || (stage==46 && paneContact && contactReflections){layers=2;}if stage==19 || stage==51{layers=8;}
+    if (stage==48 || stage==49) && traceFromExit(){layers=2;}
+    let blueTarget=stage==21 || ((stage==50 || stage==51) && traceFromExit());
     var channel:i64=0;while channel<3{
         var a=1.0;if stage==20{a=0.87;if channel==1{a=0.56;}if channel==2{a=0.23;}}
         let trans=(1.0-f)*(1.0-f)*a/(1.0-f*f*a*a);
         var expected=0.0;
         if channel==0{expected=0.9*(f+trans*f*a);}
         else{
-            if channel==1 && stage!=21{expected=0.6;}
-            if channel==2 && stage==21{expected=0.85;}
+            if channel==1 && !blueTarget{expected=0.6;}
+            if channel==2 && blueTarget{expected=0.85;}
             var j:i64=0;while j<layers{expected*=trans;j+=1;}
         }
         let raw=(rgb>>(16-8*channel))&255;

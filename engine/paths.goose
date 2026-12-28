@@ -29,9 +29,12 @@ fn rayVector(a:Ray)->i64{
 }
 fn times3(a:Ray,k:i64)->Ray{return Ray{x:mulf(a.x,k),y:mulf(a.y,k),z:mulf(a.z,k)};}
 fn traceFrom(origin:Ray,dir:Ray,limit:i64,anyHit:bool,minimum:f64)->i64{
+    return traceInterval(origin,dir,limit,anyHit,lit(minimum));
+}
+fn traceInterval(origin:Ray,dir:Ray,limit:i64,anyHit:bool,lower:i64)->i64{
     let o=rayVector(origin);let d=rayVector(dir);
     var flags:i64=44;if anyHit{flags=48;}
-    op(9,4473);word(63);word(3010);word(flags);word(3005);word(o);word(lit(minimum));word(d);word(limit);
+    op(9,4473);word(63);word(3010);word(flags);word(3005);word(o);word(lower);word(d);word(limit);
     let header=fresh();let body=fresh();let end=fresh();let proceed=fresh();
     op(2,249);word(header);op(2,248);word(header);
     op(4,4477);word(17);word(proceed);word(63);
@@ -212,34 +215,35 @@ fn airSegment()->i64{
     return above(camera,-0.5);
 }
 // Zero here is a generator sentinel, not a SPIR-V value ID.
-fn emptyHit()->SurfaceHit{return SurfaceHit{index:0,travel:0};}
-fn resolveSurface(p:Ray,d:Ray,minimum:f64,saved:SurfaceHit)->SurfaceHit{
+fn emptyHit()->SurfaceHit{return SurfaceHit{index:0,travel:0,lower:0};}
+fn resolveSurface(p:Ray,d:Ray,lower:i64,saved:SurfaceHit)->SurfaceHit{
     let done=fresh();let query=fresh();
-    pathBranch(above(saved.travel,0.0),done,query);
+    pathBranch(above(saved.travel,-0.5),done,query);
     let cached=fresh();op(2,249);word(cached);op(2,248);word(cached);op(2,249);word(done);
     op(2,248);word(query);
-    let hit=traceFrom(p,d,lit(88.0),false,minimum);
+    let hit=traceInterval(p,d,lit(88.0),false,lower);
     let join=fresh();let miss=fresh();pathBranch(hit,join,miss);
     let index=pathIndex();let t=intersectionValue(6018,3);
     let found=fresh();op(2,249);word(found);op(2,248);word(found);op(2,249);word(join);
     op(2,248);word(miss);op(2,249);word(join);op(2,248);word(join);
     let key=fresh();op(7,245);word(42);word(key);word(index);word(found);word(43);word(miss);
-    let distance=fresh();op(7,245);word(3);word(distance);word(t);word(found);word(lit(0.0));word(miss);
+    let distance=fresh();op(7,245);word(3);word(distance);word(t);word(found);word(lit(-1.0));word(miss);
     op(2,249);word(done);op(2,248);word(done);
     let outIndex=fresh();op(7,245);word(42);word(outIndex);word(saved.index);word(cached);word(key);word(join);
     let outT=fresh();op(7,245);word(3);word(outT);word(saved.travel);word(cached);word(distance);word(join);
-    return SurfaceHit{index:outIndex,travel:outT};
+    return SurfaceHit{index:outIndex,travel:outT,lower:0};
 }
 recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64,saved:SurfaceHit)->Ray{
     let primaryLiquid=liquidPass && (remaining==3 || (remaining==1 && rayMode==2));
     var minimum=0.005;
     if contactReflections && !primaryLiquid && !compilingProbes{minimum=shadowNear;}
     if runoffPass && waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){minimum=0.00025;}
+    var lower=lit(minimum);if saved.lower!=0{lower=saved.lower;}
     var hit:i64=0;var index:i64=0;var t:i64=0;
     if saved.travel!=0{
-        let surface=resolveSurface(p,d,minimum,saved);
-        index=surface.index;t=surface.travel;hit=above(t,0.0);
-    }else{hit=traceFrom(p,d,lit(88.0),false,minimum);}
+        let surface=resolveSurface(p,d,lower,saved);
+        index=surface.index;t=surface.travel;hit=above(t,-0.5);
+    }else{hit=traceInterval(p,d,lit(88.0),false,lower);}
     let end=fresh();let miss=fresh();pathBranch(hit,end,miss);
     if saved.travel==0{index=pathIndex();t=intersectionValue(6018,3);}
     let origin=sum3(p,times3(d,t));

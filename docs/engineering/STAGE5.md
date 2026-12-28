@@ -1142,3 +1142,34 @@ Repeat the [combat replay](#static-material-specialization) and the [216-marcher
 | [Combat repeat](../../results/fifth/slabCombat0.log) |57.39|46.84|45.76|21.025|21.965|1046|13.275|16.711|32.37|99.00|724.47|1147.66|
 
 Both 4K endpoint pairs matched byte for byte. Combat ended with 12 kills, zero Warden HP and 45 player HP. Mean HDR and ray time rose slightly in the garden and declined slightly in combat. These individual pairs do not demonstrate a general speedup or stable 60 FPS.
+
+## Visibility at the glass exit plane
+
+The [parallel slab calculation](../../engine/glass.goose) advances the transmission origin through the thickness of the material. The next sheet or receiver can start immediately beyond this position. GOOSE_FLUSH_PANES=1 (default) starts the query there with zero additional exclusion distance. This applies to stack traversal, the fresh query at the eight-sheet limit and the reference path with hit reuse disabled. Both contact options must be active. Camera reflection and later bounces retain their original numerical bias. [Hit selection](../../engine/paths.goose) now reserves a negative distance for an absent result so that a reported zero-distance intersection remains valid.
+
+### Optical controls
+
+Use the [short glass gap protocol](#short-glass-gaps-and-terminal-hit-reuse) with GOOSE_PANE_CONTACT=1 GOOSE_CONTACT_REFLECTIONS=1 and stages 48 through 52. With GOOSE_FLUSH_PANES=0 the previous 80 micrometre exclusion applies. [Recorded center RGB](../../results/fifth/exit-optics.log) agreed between Hybrid and Path X3.
+
+| Stage | Geometry | Previous | Exit plane |
+|---|---|---|---|
+| 48 | Second pane 40 µm beyond exit |17, 142, 0|17, 132, 0|
+| 49 | Second pane 4 µm beyond exit |17, 142, 0|17, 132, 0|
+| 50 | Blue surface 40 µm beyond one pane |17, 142, 0|17, 0, 201|
+| 51 | Blue surface 40 µm beyond eight panes |17, 84, 0|17, 0, 119|
+| 52 | Blue surface 40 µm inside first pane |17, 142, 0|17, 142, 0|
+
+Cache and Raw in the log toggle both GOOSE_HIT_CACHE and GOOSE_PANE_REUSE together. Their 20 full-image pairs matched byte for byte. Near toggles only GOOSE_PANE_REUSE with the new exit interval and hit cache enabled. All 12 Path X3 pairs matched across stages 17–21 and 46–52. [120 other checks](../../results/fifth/exit-tests.log) passed. The smallest verified positive gap is 4 µm near the center of this test setup. Float precision, grazing angles, coincident geometry and the assumed slab thickness still limit accuracy. This test does not guarantee resolution of arbitrary gaps throughout a large world.
+
+### Native 4K Ultra Path X3
+
+Repeat the preceding garden and combat benchmarks with reuse enabled and toggle only GOOSE_FLUSH_PANES. RTX 4070 under Xvfb with 216 marchers for the 240-frame garden run and 1,657 measured frames for combat.
+
+| Run | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Garden exit](../../results/fifth/exitGarden1.log) |40.07|35.33|35.13|28.205|28.464|239|18.185|23.297|51.26|99.31|760.77|1147.66|
+| [Garden previous](../../results/fifth/exitGarden0.log) |40.04|34.91|33.80|28.045|29.580|239|18.272|23.350|50.53|99.18|769.18|1147.66|
+| [Combat previous](../../results/fifth/exitCombat0.log) |57.20|46.16|44.54|21.175|22.625|1087|13.245|16.731|32.55|99.00|725.53|1147.66|
+| [Combat exit](../../results/fifth/exitCombat1.log) |57.16|44.85|43.30|21.705|23.257|1043|13.359|16.805|32.30|99.00|724.15|1147.66|
+
+The garden endpoints differed in 12 bytes across five pixels. The combat endpoints were identical, with 12 kills, zero Warden HP and 45 player HP. Mean rates were close, but the combat lows and P99 regressed despite fewer missed deadlines. These runs do not establish stable 60 FPS.
