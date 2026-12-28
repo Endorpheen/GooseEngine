@@ -216,6 +216,9 @@ fn makeStructure(index:i64,start:i64,primitives:i64){
 }
 fn accelerationInit(){
     firstBuild=true;workBytes=0;
+    compactHits=cacheHits && !singleScene && option("GOOSE_COMPACT_HITS\0",1)!=0;
+    if compactHits{hitBytes=((staticCount+slotVertices)/3)*32;}
+    if cacheHits{logNum("Hit table bytes %ld\n\0",hitBytes);}
     automaticRefit=getenv(cs("GOOSE_REFIT\0"))==0;
     refitPeriod=option("GOOSE_REFIT\0",4);poseRebuilds=0;
     previousJobs=0;previousTriangles=0;refitAge=0;refits=0;rebuilds=0;suffixBuilds=0;
@@ -329,15 +332,15 @@ fn rebuildAcceleration(){
     }else{
         put(buildInfos[1]+24,0);wide(buildInfos[1]+32,0);rebuilds+=1;
     }
-    // The instance custom index is the absolute first triangle in either slot.
+    // Custom indices address the same triangle stream as the hit shader.
     if end/3>=16777216{finish(181);}
-    put(instanceRows+112,16777216+start/3);
+    put(instanceRows+112,16777216+hitTriangle(start,dynamicBase));
     instanceOpacity(instanceRows+64,start,split);
     var instances:i64=2;
     if split<end{
         instances=3;suffixBuilds+=1;
         wide(geometries[3]+48,leafInput+split*48);put(buildRanges[3],(end-split)/3);
-        put(instanceRows+176,16777216+split/3);wide(instanceRows+184,accelerationAddresses[3]);
+        put(instanceRows+176,16777216+hitTriangle(split,dynamicBase));wide(instanceRows+184,accelerationAddresses[3]);
         instanceOpacity(instanceRows+128,split,end);
     }
     if plumeRays{

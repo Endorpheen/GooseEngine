@@ -871,3 +871,22 @@ The [skinning kernel](../../engine/skinning.goose) wrote vertex color before app
 [Matched previews](../../screenshots/fifth/scale-pigment.png) show 2add037 on the left and the corrected shader on the right. Use shots 27, 30 and 31, width 1920, quality 3, RT 3, fixed 120 frames, pass 10, sky 11900 ms, bath tick 106 and 216 marchers. [Hashes](../../results/fifth/pigment-images.log) also cover 26 and 29. Shots 3 and 48 matched byte for byte. [104 regression checks](../../results/fifth/pigment-tests.log) passed with an 8192 KiB stack.
 
 Use the native 4K Ultra Path X3 protocol with GOOSE_GARDEN=1, GOOSE_CROWD=216, GOOSE_SKY_MS=11900, GOOSE_GPU_WINDOWS=1 and GOOSE_FRAMES=240. The [original](../../results/fifth/pigment0.log) averaged 41.27 FPS with 36.09 FPS at 1% low and P99 27.375 ms. The [corrected shader](../../results/fifth/pigment1.log) averaged 41.16 FPS with 36.29 FPS at 1% low and P99 26.885 ms. Both missed 239 deadlines.
+
+## Shared triangle hit records
+
+The [hit table](../../engine/hit_cache.goose) stores 32 bytes per triangle. The vertex buffer still rotates between two physical frame slots so CPU production can overlap GPU rendering. The table now keeps a static prefix and one logical dynamic range. The existing fence or queue wait in [draw submission](../../engine/vulkan.goose) completes the preceding reader before GPU writes for the next submission. Concurrent GPU frames would require separate table ownership or a new dependency.
+
+The compute writer reads the physical vertex offset and receives an independent logical output index. [Both dynamic TLAS entries](../../engine/acceleration.goose) use the same mapping for ray queries. When caching is disabled, instance indices still address physical triangles. [Pose reuse](../../engine/skinning.goose) additionally checks the immediately preceding submitted layout. An absent, moved or changed pose cannot authorize skipping a write into a shared range. The original slot-local layout remains available with GOOSE_COMPACT_HITS=0. The default is 1 on double-buffered scenes with the hit cache enabled.
+
+Follow the 1,657-frame combat replay and [420-frame blizzard](FOREST.md) protocols at native 3840 × 2160 Ultra Path X3 on RTX 4070, with GOOSE_GPU_WINDOWS=1 and preparation markers disabled. At 48 hares run the slot-local layout first. For 32 hares and combat run the shared layout first. All three final image pairs matched. The benefit in these runs was memory use. None established a throughput improvement.
+
+| Scene | Hit bytes | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Combat, separate](../../results/fifth/compactBattle0.log) |83626688|56.55|44.05|42.67|22.115|23.455|1197|37.01|99.07|721.03|1181.35|
+| [Combat, shared](../../results/fifth/compactBattle1.log) |43599552|55.92|44.97|43.92|21.795|22.790|1205|38.05|99.14|720.06|1143.16|
+| [32, separate](../../results/fifth/compact32-0.log) |146091200|37.70|30.06|29.30|32.645|34.120|420|43.67|99.80|989.49|1571.79|
+| [32, shared](../../results/fifth/compact32-1.log) |74831808|37.65|30.32|29.22|32.135|34.215|419|44.16|100|988.84|1503.79|
+| [48, separate](../../results/fifth/compact48-0.log) |187734208|34.17|26.38|25.12|36.425|39.793|419|41.00|100|1191.45|1831.97|
+| [48, shared](../../results/fifth/compact48-1.log) |95653312|33.94|25.51|23.92|37.895|41.790|420|41.78|100|1166.53|1744.16|
+
+[107 regression checks](../../results/fifth/compact-tests.log) at an 8192 KiB stack include both frame slots, a suffix offset, layout changes, a skipped submission and an empty stream. [Endpoint hashes](../../results/fifth/compact-images.log) also cover the [full opening](../../results/fifth/compactIntro-1.log), which matched the prior traversal build in both final image and PCM. This run recorded nine cues, 77.68 FPS, 60.51 FPS at 1% low, P99 16.235 ms and three intervals above 16.67 ms. Endpoint agreement does not prove equivalence at every frame.

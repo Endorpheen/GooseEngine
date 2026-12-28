@@ -252,6 +252,7 @@ fn testRefit(){
     paneFirst= -1;paneEnd=0;
     puts(cs("PASS shadow opacity bounds, packed tags, overlapping groups and adjacent suffixes\0"));
     testSlotReuse();
+    testHitLayout();
     refitPeriod=4;previousJobs=0;jobCount=1;poseBreak=false;
     skinJobs[0]=SkinJob{first:15,count:30,output:300,palette:0};
     if refitAllowed(10,300){finish(244);}
@@ -752,4 +753,25 @@ fn testSkinRows(){
     skinJobs[2].count-=3;if skinRows(0)!=2{finish(241);}
     jobCount=oldCount;terrainEnd=oldEnd;reuseSkin=oldReuse;
     puts(cs("PASS independent skin rows, palette stride changes, terrain barrier, reuse and mesh gaps\0"));
+}
+fn testHitLayout(){
+    let oldBase=dynamicBase;let oldEnd=movingEnd;let oldJobs=jobCount;
+    let oldCompact=compactHits;compactHits=true;
+    if hitTriangle(3,0)!=1 || hitTriangle(303,0)!=101 || hitTriangle(903,600)!=101{finish(241);}
+    if hitTriangle(933,600)!=111{finish(241);}
+    dynamicBase=600;movingEnd=333;jobCount=2;
+    skinJobs[0]=SkinJob{first:3,count:30,output:903,palette:0};
+    skinJobs[1]=SkinJob{first:33,count:30,output:933,palette:4};
+    rememberHitLayout();
+    if lastHitOutput[0]!=303 || lastHitOutput[1]!= -1{finish(241);}
+    dynamicBase=0;movingEnd=363;jobCount=1;skinJobs[0].output=333;
+    rememberHitLayout();if lastHitOutput[0]!=333{finish(241);}
+    var p:f32[4];p[0]=1.0;p[1]=0.0;p[2]=0.0;p[3]=0.0;
+    beginReuse(0);sameRig(0,1,333,0,p[..]);rememberHitLayout();
+    p[0]=0.5;beginReuse(600);sameRig(0,1,933,0,p[..]);
+    if lastHitOutput[0]!= -1{finish(241);}
+    jobCount=0;rememberHitLayout();if lastHitOutput[0]!= -1{finish(241);}
+    compactHits=false;if hitTriangle(903,600)!=301{finish(241);}
+    compactHits=oldCompact;dynamicBase=oldBase;movingEnd=oldEnd;jobCount=oldJobs;
+    puts(cs("PASS shared hit rows, suffix offsets, moved poses, skipped submission and empty stream\0"));
 }

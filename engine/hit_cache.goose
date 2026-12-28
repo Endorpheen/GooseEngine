@@ -1,6 +1,24 @@
 // Two float4 records per triangle. The same normal and material evaluation
 // previously ran at every secondary hit. The static prefix is filled once.
 var cacheHits:bool=false;
+// Scene vertices rotate between host frame slots. The GPU finishes reading
+// the hit table before the next submission writes it, so its dynamic rows
+// can use logical vertex addresses shared by both slots.
+var compactHits:bool=false;var lastHitOutput:i64[28];
+fn hitTriangle(vertex:i64,slotOffset:i64)->i64{
+    if compactHits{return (vertex-slotOffset)/3;}
+    return vertex/3;
+}
+fn rememberHitLayout(){
+    var i:i64=0;while i<28{
+        lastHitOutput[i]= -1;
+        if i<jobCount{
+            let job=skinJobs[..][i];let logical=job.output-dynamicBase;
+            if logical+job.count<=movingEnd{lastHitOutput[i]=logical;}
+        }
+        i+=1;
+    }
+}
 var hitBuffer:i64=0;
 var hitPipe:i64=0;
 var hitLayout:i64=0;
@@ -57,7 +75,8 @@ fn buildRecordShader(skinning:bool)->i64{
         return finishModule(body);
     }
     let index=integerOp(128,asIndex(component(params,0)),16);
-    let src=integerOp(132,index,3006);let dest=integerOp(132,index,45);
+    let src=integerOp(132,index,3006);
+    let target=integerOp(128,asIndex(component(params,2)),16);let dest=integerOp(132,target,45);
     let a=unpackRay(atVertex(src));let b=unpackRay(atVertex(integerOp(128,src,46)));
     let c=unpackRay(atVertex(integerOp(128,src,49)));
     let raw=facetNormal(diff3(b,a),diff3(c,a));
@@ -81,9 +100,12 @@ fn initHitCache(){
     hitSync=record(46);put(hitSync+16,64);put(hitSync+20,32);hitParams=record(0);
     puts(cs("Compact hit records 32 bytes\0"));
 }
-fn cacheTriangles(first:i64,count:i64){
+fn cacheTriangles(first:i64,count:i64,base:i64){
     if count==0{return;}
     floatAt(hitParams,(first/3) as f64);floatAt(hitParams+4,(count/3) as f64);
+    let target=hitTriangle(first,base);
+    if target<0 || (target+count/3)*32>hitBytes{finish(181);}
+    floatAt(hitParams+8,target as f64);
     vkCmdPushConstants(commands,hitLayout,32,0,16,addr(hitParams));
     vkCmdDispatch(commands,((count/3)+63)/64,1,1);
 }
@@ -91,13 +113,14 @@ fn updateHitCache(){
     if !cacheHits{return;}
     vkCmdBindPipeline(commands,1,hitPipe);
     vkCmdBindDescriptorSets(commands,1,hitLayout,0,1,addr(raySet),0,0);
-    if firstBuild{cacheTriangles(3,staticCount-3);}
+    if firstBuild{cacheTriangles(3,staticCount-3,0);}
     let first=staticCount+dynamicBase;
     if !firstBuild && hitSkipEnd-hitSkipStart>=12000{
-        cacheTriangles(first,hitSkipStart-first);
-        cacheTriangles(hitSkipEnd,movingEnd+dynamicBase-hitSkipEnd);
+        cacheTriangles(first,hitSkipStart-first,dynamicBase);
+        cacheTriangles(hitSkipEnd,movingEnd+dynamicBase-hitSkipEnd,dynamicBase);
         reusedHits+=(hitSkipEnd-hitSkipStart)/3;
-    }else{cacheTriangles(first,movingEnd-staticCount);}
+    }else{cacheTriangles(first,movingEnd-staticCount,dynamicBase);}
+    if compactHits && reuseSkin{rememberHitLayout();}
     vkCmdPipelineBarrier(commands,2048,128,0,1,addr(hitSync),0,0,0,0);
 }
 fn releaseHitCache(){

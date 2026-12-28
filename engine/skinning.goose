@@ -38,7 +38,7 @@ fn sameRig(index:i64,id:i64,output:i64,kind:i64,values:const f32[:])->bool{
     }
     // Both outputs refer to the same palette. Invalidate the other slot
     // immediately on any edit, even if the current submission is skipped.
-    if !same{savedOutput[index]= -1;savedOutput[28+index]= -1;}
+    if !same{lastHitOutput[index]= -1;savedOutput[index]= -1;savedOutput[28+index]= -1;}
     let valid=same && index<previousCount && savedOutput[..][k]==output;
     savedOutput[k]=output;
     return valid;
@@ -360,8 +360,9 @@ fn dispatchSkin(){
         let job=skinJobs[..][i];i+=1;
         if reuseSkin && i<=28 && reuseJob[..][i-1]{
             reusedVertices+=job.count;
-            // Reuse only records written on both visits to this slot.
-            if cacheHits && job.output+job.count<=savedWorldEnd[..][savedSlot] && job.output+job.count<=movingEnd+dynamicBase{
+            // Shared rows must also match the immediately preceding submission.
+            let resident=!compactHits || lastHitOutput[..][i-1]==job.output-dynamicBase;
+            if cacheHits && resident && job.output+job.count<=savedWorldEnd[..][savedSlot] && job.output+job.count<=movingEnd+dynamicBase{
                 if job.output!=stop{run=job.output;}
                 stop=job.output+job.count;
                 if stop-run>hitSkipEnd-hitSkipStart{hitSkipStart=run;hitSkipEnd=stop;}
