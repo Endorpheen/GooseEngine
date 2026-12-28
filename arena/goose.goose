@@ -294,6 +294,7 @@ fn seededFlame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64,seed:f64){
 }
 fn flushFire(){
     fireStart=countV;
+    reflectedCount=plumeCount;
     let fires=plumeCount;var i:i64=0;
     while i<fires && plumeCount<256{
         let p=plumes[..][i];

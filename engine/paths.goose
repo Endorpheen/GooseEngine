@@ -20,7 +20,7 @@ fn pathTypes(){
     op(3,29);word(3000);word(4);op(3,30);word(3001);word(3000);
     op(4,32);word(3002);word(12);word(3001);op(4,59);word(3002);word(3003);word(12);
     op(4,32);word(3004);word(12);word(4);
-    op(4,43);word(42);word(3005);word(255);
+    op(4,43);word(42);word(3005);word(1);
     op(4,43);word(42);word(3006);word(9);
     if probeGI{op(4,59);word(3002);word(3103);word(12);}
 }
@@ -105,10 +105,17 @@ fn surfaceDirection(n:Ray,incoming:Ray,rough:i64,mode:i64,xi:i64,rand:i64)->Ray{
     return chooseRay(glass,bent,d);
 }
 fn pathMerge(value:Ray,other:Ray,end:i64,miss:i64)->Ray{
-    let id=packRay(value);let exitHit=fresh();
+    return mergeSurface(value,other,end,miss,0);
+}
+fn mergeSurface(value:Ray,other:Ray,end:i64,miss:i64,extent:i64)->Ray{
+    var id:i64=0;if extent!=0{id=vector(value.x,value.y,value.z,extent);}else{id=packRay(value);}
+    let exitHit=fresh();
     op(2,249);word(exitHit);op(2,248);word(exitHit);op(2,249);word(end);
-    op(2,248);word(miss);let ambient=packRay(other);op(2,249);word(end);
+    op(2,248);word(miss);
+    var ambient:i64=0;if extent!=0{ambient=vector(other.x,other.y,other.z,lit(88.0));}else{ambient=packRay(other);}
+    op(2,249);word(end);
     op(2,248);word(end);let result=fresh();op(7,245);word(4);word(result);word(id);word(exitHit);word(ambient);word(miss);
+    if extent!=0{reflectionLimit=component(result,3);}
     return unpackRay(result);
 }
 fn pathBranch(hit:i64,end:i64,miss:i64){
@@ -231,8 +238,11 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
         if remaining==3{continuationLight=chooseRay(air,continuationLight,diff3(medium(continuationLight,t),medium(gray(lit(0.0)),t)));}
     }
     let skyMiss=runoffPass && primaryLiquid;
-    if liquidPass && (remaining==3 || skyMiss){return waterMerge(result,env,continuationLight,end,miss,d,skyMiss);}
-    return pathMerge(result,env,end,miss);
+    // Carry the first solid distance in the unused component of the merge.
+    var extent:i64=0;
+    if plumeRays && !waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){extent=t;}
+    if liquidPass && (remaining==3 || skyMiss){return waterMerge(result,env,continuationLight,end,miss,d,skyMiss,extent);}
+    return mergeSurface(result,env,end,miss,extent);
 }
 fn transport(position:Ray,n:Ray,geometric:Ray,view:Ray,rough:i64,mode:i64,metal:i64,lamp:Ray)->Ray{
     let pixel=component(pushRow(7),3);
@@ -261,6 +271,10 @@ fn transport(position:Ray,n:Ray,geometric:Ray,view:Ray,rough:i64,mode:i64,metal:
     let correction=times3(gn,scale(ext2(37,lit(0.0),dp(sampled,gn)),2.0));
     let out=chooseRay(glass,sampled,diff3(sampled,correction));
     let from=sum3(position,times3(chooseRay(glass,out,gn),lit(0.014)));
-    let e=bouncePath(from,out,lamp,xi,depth);
+    var e=bouncePath(from,out,lamp,xi,depth);
+    if plumeRays{
+        let reflective=branchValue(lit(0.0),eligible,glass);
+        e=reflectPlumes(from,out,e,above(reflective,0.41));
+    }
     return pathMerge(e,gray(lit(0.0)),end,miss);
 }

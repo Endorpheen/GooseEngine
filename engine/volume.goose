@@ -84,15 +84,19 @@ fn fireColor()->i64{
     let closest=diff3(p,times3(d,dp(p,d)));
     let chord=inv(dp(closest,closest));
     let length=ext(31,sat(chord));
-    let count=3+settings[6]*2;
     let start=ext2(40,scale(length,-1.0),dp(p,d));
     let limit=plus(dp(p,d),mulf(subf(volumeRatio,lit(1.0)),ext(31,dp(offset,offset))));
     let span=ext2(40,lit(0.0),subf(ext2(37,length,limit),start));
     let alive=above(span,0.0);
     let end=fresh();let kill=fresh();op(3,247);word(end);word(0);op(4,250);word(alive);word(end);word(kill);
     op(2,248);word(kill);op(1,252);op(2,248);word(end);
-    let step=scale(span,1.0/(count as f64));
     let phase=scale(subf(component(22,3),branchValue(lit(3.5),lit(3.0),smoke)),31.41592654);
+    let metric=ext(31,divf(dp(diff3(entry,origin),diff3(entry,origin)),ext2(40,lit(0.000001),dp(offset,offset))));
+    return marchGas(closest,d,start,span,phase,smoke,time,metric);
+}
+fn marchGas(closest:Ray,d:Ray,start:i64,span:i64,phase:i64,smoke:i64,time:i64,metric:i64)->i64{
+    let count=3+settings[6]*2;
+    let step=scale(span,1.0/(count as f64));
     let flow=mulf(time,branchValue(lit(2.48),lit(6.1),smoke));
     let flutter=scale(ext(13,plus(scale(time,11.8),scale(phase,0.32))),0.43);
     var trans=lit(1.0);var total=lit(0.0);var redLight=lit(0.0);var greenLight=lit(0.0);var blueLight=lit(0.0);
@@ -122,7 +126,7 @@ fn fireColor()->i64{
         let cloud=sat(plus(subf(plus(lit(0.31),scale(v,0.61)),radial),scale(turbulence,1.14)));
         let envelope=mulf(rim,cloud);
         let sootDensity=scale(mulf(envelope,inv(v)),1.52);
-        if heatOptics{
+        if heatOptics && firePass{
             // Transparent gas persists above the luminous core. The soot
             // envelope carries the cooling plume into the upper volume.
             let gas=mulf(envelope,plus(lit(0.32),scale(temperature,0.68)));
@@ -142,13 +146,16 @@ fn fireColor()->i64{
     }
     // Sum(T[i]-T[i+1]) equals the final opacity for the constant tint.
     let alpha=inv(trans);
-    if heatOptics{
+    if heatOptics && firePass{
         // Convert the normalized integration step to world distance.
-        let metric=ext(31,divf(dp(diff3(entry,origin),diff3(entry,origin)),ext2(40,lit(0.000001),dp(offset,offset))));
         let column=mulf(mulf(hotColumn,step),mulf(metric,branchValue(lit(0.53),lit(1.0),smoke)));
         save4(3191,vector(mulf(column,trans),lit(0.0),lit(0.0),alpha));
     }
-    return vector(plus(scale(alpha,0.034),scale(redLight,5.65)),plus(scale(alpha,0.028),scale(greenLight,1.73)),plus(scale(alpha,0.052),scale(blueLight,0.28)),alpha);
+    let rgb=Ray{x:plus(scale(alpha,0.034),scale(redLight,5.65)),y:plus(scale(alpha,0.028),scale(greenLight,1.73)),z:plus(scale(alpha,0.052),scale(blueLight,0.28))};
+    if firePass{return vector(rgb.x,rgb.y,rgb.z,alpha);}
+    let tau=mulf(step,total);
+    let weighted=times3(rgb,divf(tau,ext2(40,alpha,lit(0.0000001))));
+    return vector(weighted.x,weighted.y,weighted.z,tau);
 }
 // A convex proxy needs only the entry faces. When its interior crosses the
 // camera clip plane, close the clipped hull with a single convex section.
@@ -277,7 +284,94 @@ fn vaporCoordinate(p:i64)->i64{
 }
 fn vaporField(x:i64,y:i64,z:i64)->i64{
     let u=vaporCoordinate(x);let v=vaporCoordinate(y);let w=vaporCoordinate(z);
-    let p=fresh();op(6,80);word(3189);word(p);word(u);word(v);word(w);
+    let p=fresh();op(6,80);if firePass{word(3189);}else{word(57);}word(p);word(u);word(v);word(w);
     let id=fresh();op(7,88);word(4);word(id);word(3190);word(p);word(2);word(lit(0.0));
     return subf(component(id,0),lit(0.5));
+}
+
+// First 24 bytes are VkAabbPositionsKHR. Two float4s after the padded
+// bounds describe the exact sheared ellipsoid used in the camera pass.
+var gasRecords:f32[4112];var reflectionLimit:i64=0;
+fn packPlume(i:i64,p:Plume){
+    let k=i*16;
+    // Support of a sheared unit sphere along each axis is the norm
+    // of the corresponding transform row, plus a float rounding margin.
+    let w=sqrt(p.r*p.r+0.25*p.b*p.b)+0.0002;
+    let depth=sqrt(p.r*p.r+0.25*p.drift*p.drift)+0.0002;
+    gasRecords[k]=(p.x+0.5*p.b-w) as f32;
+    gasRecords[k+1]=(p.y-0.0002) as f32;gasRecords[k+2]=(p.z+0.5*p.drift-depth) as f32;
+    gasRecords[k+3]=(p.x+0.5*p.b+w) as f32;
+    gasRecords[k+4]=(p.y+p.h+0.0002) as f32;gasRecords[k+5]=(p.z+0.5*p.drift+depth) as f32;
+    gasRecords[k+8]=(p.x+0.5*p.b) as f32;gasRecords[k+9]=(p.y+0.5*p.h) as f32;
+    gasRecords[k+10]=(p.z+0.5*p.drift) as f32;gasRecords[k+11]=p.r as f32;
+    gasRecords[k+12]=p.h as f32;gasRecords[k+13]=p.b as f32;gasRecords[k+14]=p.drift as f32;
+    let turns=p.seed/6.283185307;
+    var tag=3.0+0.2*(turns-floor(turns));if p.smoke{tag+=0.5;}
+    gasRecords[k+15]=tag as f32;
+}
+fn uploadPlumes(){
+    var i:i64=0;while i<reflectedCount{packPlume(i,plumes[..][i]);i+=1;}
+    let dest=read64(plumeBuffer+16);
+    uploadVertices(dest,gasRecords[..reflectedCount*16]);
+    gasRecords[4096]=reflectedCount as f32;
+    uploadVertices(dest+16384,gasRecords[4096..4100]);
+}
+fn gasRow(index:i64)->i64{
+    let p=fresh();op(6,65);word(3004);word(p);word(3194);word(43);word(index);
+    let id=fresh();load4(id,p);return id;
+}
+fn toGas(v:Ray,r:i64,params:i64)->Ray{
+    let y=divf(v.y,component(params,0));
+    return Ray{x:divf(subf(v.x,mulf(component(params,1),y)),r),y:scale(y,2.0),z:divf(subf(v.z,mulf(component(params,2),y)),r)};
+}
+fn reflectedChord(origin:Ray,dir:Ray,limit:i64)->i64{
+    let id=fresh();op(5,6023);word(42);word(id);word(63);word(43);
+    let k=integerOp(132,id,47);
+    let center=gasRow(integerOp(128,k,45));let params=gasRow(integerOp(128,k,46));
+    let r=component(center,3);
+    let p=toGas(diff3(origin,unpackRay(center)),r,params);
+    let velocity=toGas(dir,r,params);let d=norm(velocity);
+    let projection=dp(p,d);let closest=diff3(p,times3(d,projection));
+    let half=ext(31,sat(inv(dp(closest,closest))));
+    let start=ext2(40,scale(half,-1.0),projection);
+    let stop=ext2(37,half,plus(projection,mulf(limit,ext(31,dp(velocity,velocity)))));
+    let span=subf(stop,start);let end=fresh();let miss=fresh();
+    pathBranch(above(span,0.0),end,miss);
+    let tag=component(params,3);let smoke=above(tag,3.25);
+    let phase=scale(subf(tag,branchValue(lit(3.5),lit(3.0),smoke)),31.41592654);
+    let value=marchGas(closest,d,start,span,phase,smoke,component(pushRow(4),3),0);
+    let hit=fresh();op(2,249);word(hit);op(2,248);word(hit);op(2,249);word(end);
+    op(2,248);word(miss);let zero=vector(lit(0.0),lit(0.0),lit(0.0),lit(0.0));
+    op(2,249);word(end);op(2,248);word(end);
+    return mergeRGB(value,zero,hit,miss);
+}
+// Mask 2 sees only procedural bounds. No candidate is committed, so every
+// intersected plume contributes up to the nearest solid hit on mask 1.
+fn reflectPlumes(origin:Ray,dir:Ray,background:Ray,eligible:i64)->Ray{
+    let count=component(gasRow(asIndex(lit(1024.0))),0);
+    let end=fresh();let skip=fresh();pathBranch(above(branchValue(count,lit(0.0),eligible),0.0),end,skip);
+    op(4,61);word(3186);word(3190);word(3188);
+    let o=rayVector(origin);let d=rayVector(dir);
+    op(9,4473);word(63);word(3010);word(43);word(45);word(o);word(lit(0.0));word(d);word(reflectionLimit);
+    let zero=vector(lit(0.0),lit(0.0),lit(0.0),lit(0.0));
+    let init=fresh();let head=fresh();let body=fresh();let tail=fresh();let done=fresh();
+    let sum=fresh();let next=fresh();let more=fresh();
+    op(2,249);word(init);op(2,248);word(init);op(2,249);word(head);op(2,248);word(head);
+    op(7,245);word(4);word(sum);word(zero);word(init);word(next);word(tail);
+    op(4,4477);word(17);word(more);word(63);
+    op(4,246);word(done);word(tail);word(2);op(4,250);word(more);word(body);word(done);
+    op(2,248);word(body);let chord=reflectedChord(origin,dir,reflectionLimit);
+    op(2,249);word(tail);op(2,248);word(tail);
+    op(5,129);word(4);word(next);word(sum);word(chord);op(2,249);word(head);
+    op(2,248);word(done);
+    // Optical-depth weighted mixture avoids dependence on BVH visit order.
+    let tau=component(sum,3);let trans=ext(27,scale(tau,-1.0));
+    let gas=times3(unpackRay(sum),divf(inv(trans),ext2(40,tau,lit(0.0000001))));
+    let rgb=sum3(gas,times3(background,trans));
+    let value=vector(rgb.x,rgb.y,rgb.z,trans);let active=fresh();
+    op(2,249);word(active);op(2,248);word(active);op(2,249);word(end);
+    op(2,248);word(skip);let clear=packRay(background);op(2,249);word(end);op(2,248);word(end);
+    let result=mergeRGB(value,clear,active,skip);
+    if liquidPass{indirectWater=times3(indirectWater,component(result,3));}
+    return unpackRay(result);
 }

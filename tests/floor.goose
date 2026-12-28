@@ -25,8 +25,15 @@ fn markerGeometry(){
 fn volumeWall(stage:i64){
     countV=staticCount;plumeCount=0;setEmitter(0.0,121.0,0.5,0.0);
     material(0.15,0.15,0.15,0.0);
+    if stage==7 || stage==8{
+        // The entire flame lies behind the camera. Only a reflected ray
+        // can reach it. Stage 8 inserts a solid blocker behind the eye.
+        flame(0.0,119.22,-1.46,0.53,1.76,0.18);
+        if stage==8{face(-5.0,117.0,-0.36,10.0,0.0,0.0,0.0,6.0,0.0,1.0);}
+        material(0.69,0.67,0.62,0.59);
+    }
     face(-5.0,117.0,2.06,10.0,0.0,0.0,0.0,6.0,0.0,1.0);
-    if stage>=5{
+    if stage==5 || stage==6{
         // A high-contrast background and an opaque foreground strip.
         luminous(0.54,0.67,0.81);
         var k:i64= -18;while k<=18{

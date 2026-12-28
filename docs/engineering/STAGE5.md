@@ -273,3 +273,33 @@ The RTX 4070 runs use 3840 × 2160 Ultra, GOOSE_RT=3, GOOSE_FIXED=1, GOOSE_CAPTU
 The 32-hare [blizzard](FOREST.md) used the 420-frame protocol with GOOSE_GPU_WINDOWS=1 and the control first. The HDR and ray stage decreased by 0.039 to 0.086 ms across these single pairs. This is too little to claim a reliable speedup. Combat still missed 897 deadlines. Both combat runs finished with 12 kills, zero Warden HP and 45 player HP.
 
 [83 checks passed](../../results/fifth/zero-tests.log). [Image and audio comparisons](../../results/fifth/zero-images.log) include the previous build (efefa54) and default variant at width 1920, fixed step, quality 3 and 120 frames. For shot 15 use modes 3 and 4, film 1 at 2700, 9500 and 14300 ms and film 2 at 8000 ms. For shots 3, 18, 34 and 51 use mode 3, pass 10, sky 11900 ms and bath tick 106. All 12 pairs matched. The paired 4K combat, return and forest endpoints and both film PCM files also matched. Four bytes in the last intro frame differed by one step each. The log lists their positions and octal values. The cause of these small differences was not isolated.
+
+## Ray queries for reflected flames
+
+The [Vulkan scene](../../engine/acceleration.goose) submits a separate procedural BLAS for up to 256 burning plumes. Each 64-byte entry contains a world-space bounding box and the camera volume's shape and phase. A sheared sphere has axis support equal to the norm of the corresponding transform row. The bounds include 0.2 mm of padding. The upload runs after the preceding frame fence. Mask 1 selects solids for the existing rays. Mask 2 selects the flame bounds.
+
+The first [surface reflection](../../engine/paths.goose) on metallic or wet receivers and the first above-water [liquid reflection](../../engine/fluids.goose) reuse the nearest committed solid distance or the 88 m ray limit on a miss. The [volume integrator](../../engine/volume.goose) clips each candidate against the actual ellipsoid and evaluates the same moving three-dimensional field, sample count and temperature response as the camera. Optical depth attenuates the background and water continuation. Overlapping flames use an optical-depth weighted mixture because candidate traversal order is unspecified. This approximates their ordering. The extra query excludes separate smoke volumes, transmission through the surface and later bounces. Raster, RT Shadows and RT Probes retain their previous reflection paths.
+
+### Reproduction
+
+Set GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_PASS=10 and GOOSE_QUALITY=3. Compare GOOSE_FIRE_RAYS=0 on the left with 1 on the right. The default is enabled for Hybrid and Path X3.
+
+- [Metal](../../screenshots/fifth/fire-metal.png) uses GOOSE_WIDTH=1280, GOOSE_SHOT=2 and GOOSE_RT=3. GOOSE_VOLUME_CHECK=7 puts a flame behind the eye. Stage 8 adds an opaque blocker behind the eye. Both blocked pairs matched byte for byte in modes 2 and 3.
+- [Moving water](../../screenshots/fifth/fire-pool.png) uses GOOSE_WIDTH=1920, GOOSE_SHOT=23, GOOSE_RT=3 and GOOSE_VOLUME_CHECK=9. This places a diagnostic flame on the pool deck. The two rows use GOOSE_BATH_TICK=0 and 120. Additional captures use 48 and 186. The 1280-wide controls use tick 106 and modes 2 and 3.
+
+[Image hashes and byte counts](../../results/fifth/gasTight-images.log) and [84 checks](../../results/fifth/gasTight-tests.log) cover these captures and a slanted plume packed into the final buffer slot.
+
+### Reflection cost
+
+Use GOOSE_REPLAY=1, GOOSE_FRAMES=1657, GOOSE_GPU_WINDOWS=1, GOOSE_CAPTURE_LAST=1, GOOSE_WIDTH=3840, GOOSE_FIXED=1 and GOOSE_QUALITY=3 on RTX 4070 with Xvfb and ALSA null. Set GOOSE_RT=2 or 3. Run the enabled variant first for Hybrid and last for Path X3. The enabled Path X3 measurement was repeated separately after an interrupted display session.
+
+| Mode and flame rays | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Hybrid off](../../results/fifth/tightRT-2-0.log) |135.80|96.94|90.20|9.775|11.206|0|4.075|77.14|98.91|762.39|1098.85|
+| [Hybrid on](../../results/fifth/tightRT-2-1.log) |119.42|75.66|72.16|12.775|13.887|0|5.037|69.39|99.00|759.81|1098.91|
+| [Path X3 off](../../results/fifth/tightRT-3-0.log) |59.61|48.14|46.87|20.315|21.337|863|12.771|36.08|99.33|724.57|1178.66|
+| [Path X3 on](../../results/fifth/tightRT-3-1.log) |55.55|44.33|43.25|22.125|23.136|1189|13.671|34.86|99.13|725.67|1178.72|
+
+The HDR and ray stage rose by 0.962 ms in Hybrid and 0.900 ms in Path X3. During the boss entrance (samples 661–720) the static geometry window in Path X3 increased from 7.351 to 10.011 ms. These are single runs. The new effect misses the Path X3 frame target.
+
+All four replays ended with 12 kills, zero boss HP and 45 player HP. Path X3 also matched all three 1280-wide reflection cases with GOOSE_HIT_CACHE=0. Raster, RT Shadows and RT Probes matched 4190280 on shot 3 at 1920 width, tick 106, sky 11900 ms and pass 10. These checks cover selected viewpoints only.

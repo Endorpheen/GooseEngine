@@ -193,7 +193,9 @@ fn liquidColor()->i64{
     if rayMode>=2{
         var depth:i64=1;if rayMode==3{depth=3;}
         let lamp=unpackRay(pushRow(5));let seed=hash2(pos.x,pos.z);
-        mirror=bouncePath(sum3(pos,times3(n,lit(0.016))),reflected,lamp,seed,depth);
+        let reflectedStart=sum3(pos,times3(n,lit(0.016)));
+        mirror=bouncePath(reflectedStart,reflected,lamp,seed,depth);
+        if plumeRays{mirror=reflectPlumes(reflectedStart,reflected,mirror,airSegment());}
         let indirectMirror=indirectWater;
         let done=fresh();let miss=fresh();pathBranch(above(discriminant,0.0),done,miss);
         waterTransmission=true;
@@ -202,7 +204,7 @@ fn liquidColor()->i64{
         let refracted=bouncePath(diff3(pos,times3(n,lit(bias))),transmitted,lamp,plus(seed,lit(0.672)),depth);
         waterTransmission=false;
         if rayMode==3{
-            through=waterMerge(refracted,gray(lit(0.0)),indirectWater,done,miss,transmitted,false);
+            through=waterMerge(refracted,gray(lit(0.0)),indirectWater,done,miss,transmitted,false,0);
             indirectWater=sum3(times3(indirectMirror,f),times3(indirectWater,inv(f)));
         }else{through=pathMerge(refracted,gray(lit(0.0)),done,miss);}
     }else if runoffPass{
@@ -257,8 +259,9 @@ fn liquidColor()->i64{
 // Merge both branches at the same control-flow join so the first intersection
 // remains sharp and only stochastic continuation energy enters reconstruction.
 var indirectWater:Ray;
-fn waterMerge(directHit:Ray,background:Ray,tail:Ray,end:i64,miss:i64,direction:Ray,skyMiss:bool)->Ray{
-    let direct=packRay(directHit);let bounce=packRay(tail);let yes=fresh();
+fn waterMerge(directHit:Ray,background:Ray,tail:Ray,end:i64,miss:i64,direction:Ray,skyMiss:bool,extent:i64)->Ray{
+    var direct:i64=0;if extent!=0{direct=vector(directHit.x,directHit.y,directHit.z,extent);}else{direct=packRay(directHit);}
+    let bounce=packRay(tail);let yes=fresh();
     op(2,249);word(yes);op(2,248);word(yes);op(2,249);word(end);
     op(2,248);word(miss);
     var radiance=background;var from=miss;
@@ -272,11 +275,13 @@ fn waterMerge(directHit:Ray,background:Ray,tail:Ray,end:i64,miss:i64,direction:R
         let daylight=sum3(times3(skyLight,dim),times3(Ray{x:lit(1.323),y:lit(1.917),z:lit(2.7)},flash));
         radiance=pathMerge(daylight,distant,join,deep);from=join;
     }
-    let sky=packRay(radiance);let black=packRay(gray(lit(0.0)));
+    var sky:i64=0;if extent!=0{sky=vector(radiance.x,radiance.y,radiance.z,lit(88.0));}else{sky=packRay(radiance);}
+    let black=packRay(gray(lit(0.0)));
     op(2,249);word(end);op(2,248);word(end);
     let primary=fresh();let secondary=fresh();
     op(7,245);word(4);word(primary);word(direct);word(yes);word(sky);word(from);
     op(7,245);word(4);word(secondary);word(bounce);word(yes);word(black);word(from);
+    if extent!=0{reflectionLimit=component(primary,3);}
     indirectWater=unpackRay(secondary);return unpackRay(primary);
 }
 fn crownPoint(r:Ripple,a:f64,f:f64){

@@ -286,7 +286,7 @@ fn initRenderer(){
     countV=0;buffered=0;total=0;openPages();
 }
 fn prepareScene(){
-    let family=graphicsFamily;accelerationInit();
+    let family=graphicsFamily;prepareVapor();accelerationInit();
     preparePages();
     preparePost();
     prepareIndirect();

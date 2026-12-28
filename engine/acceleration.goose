@@ -10,12 +10,13 @@ var rayMode:i64=0;
 var rayLayout:i64=0;
 var raySet:i64=0;
 var rayPool:i64=0;
-var structures:i64[4];
-var asBuffers:i64[4];
-var buildInfos:i64[4];
-var buildRanges:i64[4];
-var geometries:i64[4];
-var accelerationAddresses:i64[4];
+var structures:i64[5];
+var asBuffers:i64[5];
+var buildInfos:i64[5];
+var buildRanges:i64[5];
+var geometries:i64[5];
+var accelerationAddresses:i64[5];
+var plumeRays:bool=false;var plumeBuffer:i64=0;var reflectedCount:i64=0;
 extern fn vkCmdCopyBuffer(cmd:i64,src:i64,dst:i64,num:i64,regions:i64);
 var rayVertices:i64=0;var copyRegion:i64=0;var transferBarrier:i64=0;
 var leafInput:i64=0;
@@ -96,6 +97,7 @@ fn rayFeatures(dc:i64,physical:i64,version:i64){
     stopDarkPaths=option("GOOSE_ZERO_PATHS\0",1)!=0;
     rayMode=option("GOOSE_RT\0",settings[14]);
     probeGI=rayMode==4;if probeGI{rayMode=1;}
+    plumeRays=rayMode>=2 && option("GOOSE_FIRE_RAYS\0",1)!=0;
     var cacheDefault:i64=0;if rayMode==3{cacheDefault=1;}
     cacheHits=rayMode>=2 && option("GOOSE_HIT_CACHE\0",cacheDefault)!=0;
     if rayMode<0 || rayMode>3{finish(85);}
@@ -152,6 +154,9 @@ fn makeStructure(index:i64,start:i64,primitives:i64){
     var kind:i64=1;
     if top{
         kind=0;put(geo+16,2);put(geo+24,1000150004);wide(geo+48,gpuPointer(read64(instanceBuffer)));
+    }else if index==4{
+        put(geo+16,1);put(geo+24,1000150003);wide(geo+40,gpuPointer(read64(plumeBuffer)));
+        wide(geo+48,64);put(geo+88,2);
     }else{
         put(geo+24,1000150005);put(geo+40,106);wide(geo+48,leafInput+start*48);
         wide(geo+56,48);put(geo+64,primitives*3-1);put(geo+68,1000165000);
@@ -190,28 +195,39 @@ fn accelerationInit(){
     makeStructure(0,3,(staticCount-3)/3);
     makeStructure(1,staticCount,slotVertices/3);
     makeStructure(3,staticCount,suffixLimit);
-    instanceBuffer=rtBuffer(192,524288,true);
+    var slots:i64=3;
+    if plumeRays{
+        slots=4;plumeBuffer=rtBuffer(257*64,524288|32,true);
+        makeStructure(4,0,256);
+    }
+    instanceBuffer=rtBuffer(slots*64,524288,true);
     let entries=record(0);instanceRows=entries;var i:i64=0;
-    while i<3{
+    while i<slots{
         let p=entries+i*64;
         floatAt(p,1.0);floatAt(p+20,1.0);floatAt(p+40,1.0);
-        var index=i;if i==2{index=3;}
-        put(p+48,4278190081);wide(p+56,accelerationAddresses[index]);i+=1;
+        var index=i;if i>=2{index=i+1;}
+        put(p+48,16777217);wide(p+56,accelerationAddresses[index]);i+=1;
     }
-    makeStructure(2,0,3);
+    makeStructure(2,0,slots);
     workBuffer=rtBuffer(workBytes+4096,32,false);
     let scratch=(gpuPointer(read64(workBuffer))+4095)&(-4096);
-    i=0;while i<4{wide(buildInfos[i]+72,scratch);i+=1;}
+    i=0;while i<=slots{wide(buildInfos[i]+72,scratch);i+=1;}
     asBarrier=record(46);put(asBarrier+16,4194304);put(asBarrier+20,6291456);
     let out=record(0);
     let sl=record(32);put(sl+20,2);linkAt(sl+24,sl+32);
     put(sl+36,1000150000);put(sl+40,1);put(sl+44,16);
     put(sl+56,1);put(sl+60,7);put(sl+64,1);put(sl+68,16);
     if probeGI || cacheHits{put(sl+20,3);put(sl+44,48);put(sl+68,48);put(sl+80,2);put(sl+84,7);put(sl+88,1);put(sl+92,48);}
+    if plumeRays{
+        let entry=sl+32+get(sl+20)*24;put(sl+20,get(sl+20)+2);
+        put(entry,3);put(entry+4,7);put(entry+8,1);put(entry+12,16);
+        put(entry+24,4);put(entry+28,1);put(entry+32,1);put(entry+36,16);
+    }
     check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));rayLayout=read64(out);
     let dp=record(33);put(dp+20,1);put(dp+24,2);linkAt(dp+32,dp+40);
     put(dp+40,1000150000);put(dp+44,1);put(dp+48,7);put(dp+52,1);
     if probeGI || cacheHits{put(dp+52,2);}
+    if plumeRays{put(dp+52,get(dp+52)+1);put(dp+24,3);put(dp+56,1);put(dp+60,1);}
     check(vkCreateDescriptorPool(device,addr(dp),0,addr(out)));rayPool=read64(out);
     let ds=record(34);wide(ds+16,rayPool);put(ds+24,1);linkAt(ds+32,ds+40);wide(ds+40,rayLayout);
     raySet=record(0);check(vkAllocateDescriptorSets(device,addr(ds),addr(raySet)));
@@ -223,6 +239,13 @@ fn accelerationInit(){
     vkUpdateDescriptorSets(device,1,addr(bw),0,0);
     if cacheHits{hitBuffer=rtBuffer(hitBytes,32,false);put(bw+24,2);wide(bw+64,read64(hitBuffer));wide(bw+80,hitBytes);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
     if probeGI{probeBuffer=rtBuffer(180224,32,false);put(bw+24,2);wide(bw+64,read64(probeBuffer));wide(bw+80,180224);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
+    if plumeRays{
+        put(bw+24,3);wide(bw+64,read64(plumeBuffer));wide(bw+80,257*64);
+        vkUpdateDescriptorSets(device,1,addr(bw),0,0);
+        put(bw+24,4);put(bw+36,1);wide(bw+48,0);linkAt(bw+40,bw+64);
+        wide(bw+64,vaporSampler);wide(bw+72,vaporView);put(bw+80,5);
+        vkUpdateDescriptorSets(device,1,addr(bw),0,0);
+    }
 }
 fn traceSetIndex()->i64{if compilingProbes{return 0;}if shadowed(){return 1;}return 0;}
 // Draw from the same device-local copy used for acceleration builds.
@@ -266,19 +289,29 @@ fn rebuildAcceleration(){
     }
     // The instance custom index is the absolute first triangle in either slot.
     if end/3>=16777216{finish(181);}
-    put(instanceRows+112,4278190080+start/3);
+    put(instanceRows+112,16777216+start/3);
     var instances:i64=2;
     if split<end{
         instances=3;suffixBuilds+=1;
         wide(geometries[3]+48,leafInput+split*48);put(buildRanges[3],(end-split)/3);
-        put(instanceRows+176,4278190080+split/3);
+        put(instanceRows+176,16777216+split/3);wide(instanceRows+184,accelerationAddresses[3]);
+    }
+    if plumeRays{
+        uploadPlumes();
+        if reflectedCount>0{
+            let row=instanceRows+64*instances;
+            put(row+48,33554432);wide(row+56,accelerationAddresses[4]);instances+=1;
+            put(buildRanges[4],reflectedCount);
+            build(commands,1,addr(buildInfos[4]),addr(buildRanges[4]+16));
+            vkCmdPipelineBarrier(commands,33554432,33556608,0,1,addr(asBarrier),0,0,0,0);
+        }
     }
     put(buildRanges[2],instances);
     memcpy(read64(instanceBuffer+16),addr(instanceRows),instances*64);
     floatAt(matrix+120,(staticCount+dynamicBase) as f64);
     var i:i64=1;if firstBuild{i=0;firstBuild=false;}
     while i<3{
-        if i==2 && instances==3{
+        if i==2 && split<end{
             build(commands,1,addr(buildInfos[3]),addr(buildRanges[3]+16));
             vkCmdPipelineBarrier(commands,33554432,33556608,0,1,addr(asBarrier),0,0,0,0);
         }
@@ -291,8 +324,9 @@ fn releaseAcceleration(){
     if rayMode==0{if !mappedScene{vkDestroyBuffer(device,read64(rayVertices),0);}return;}
     let destroy=unsafe_c_fnptr<DestroyAS>(unsafe_c_ptr<c_ptr<void>>(rtProc("vkDestroyAccelerationStructureKHR\0")));
     vkDestroyDescriptorPool(device,rayPool,0);vkDestroyDescriptorSetLayout(device,rayLayout,0);
-    var i:i64=4;
+    var i:i64=4;if plumeRays{i=5;}
     while i>0{i-=1;destroy(device,structures[i],0);vkDestroyBuffer(device,asBuffers[i],0);}
+    if plumeRays{vkDestroyBuffer(device,read64(plumeBuffer),0);}
     if !mappedScene{vkDestroyBuffer(device,read64(rayVertices),0);}
     vkDestroyBuffer(device,read64(instanceBuffer),0);vkDestroyBuffer(device,read64(workBuffer),0);
 }

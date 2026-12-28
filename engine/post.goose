@@ -27,7 +27,6 @@ var volumeSetLayout:i64=0;var volumePool:i64=0;var volumeSet:i64=0;
 var heatOptics:bool=false;var heatImage:i64=0;
 fn depthSetIndex()->i64{if shadowed(){return 1;}return 0;}
 fn prepareVolumeDepth(){
-    prepareVapor();
     let sl=record(32);put(sl+20,2);linkAt(sl+24,sl+32);
     put(sl+36,10);put(sl+40,1);put(sl+44,16);
     put(sl+56,1);put(sl+60,1);put(sl+64,1);put(sl+68,16);

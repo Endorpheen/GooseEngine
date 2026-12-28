@@ -67,6 +67,7 @@ fn shader(vertex:bool)->i64 {
     let heatOut=heatOptics && firePass && !vertex;
     let heatIn=heatOptics && post && !vertex;
     var outputs=extra;if heatOut{outputs+=1;}
+    let reflectGas=rt && plumeRays;if reflectGas{outputs+=2;}
     if codeBase==0{codeBase=record(0);cursor+=262144;}
     serial=64;words=0;literalCount=0;
     word(0x07230203);if rt{word(66560);}else{word(65536);}word(0);word(12288);word(0);
@@ -75,11 +76,12 @@ fn shader(vertex:bool)->i64 {
     if rt{pathCapabilities();}
     op(6,11);word(9);word(0x4c534c47);word(0x6474732e);word(0x3035342e);word(0);
     op(3,14);word(0);word(1);
-    if vertex {op(12,15);word(0);} else if rt{if shadowed(){op(17+extra,15);}else{op(13+extra,15);}word(4);}else {op(9+outputs,15);word(4);}
+    if vertex {op(12,15);word(0);} else if rt{if shadowed(){op(17+outputs,15);}else{op(13+outputs,15);}word(4);}else {op(9+outputs,15);word(4);}
     word(10);word(0x6e69616d);word(0);word(11);word(12);word(13);word(18);
     if rt {word(3151);word(41);word(60);word(3003);if shadowed(){word(55);word(3161);word(3162);word(3174);}}
     if probeGI && rt{word(3103);extra=0;}else if extra==1{word(3100);}
     if heatOut{word(3191);}
+    if reflectGas{word(3194);word(3188);}
     if vertex {word(14);word(15);word(16);} else {op(3,16);word(10);word(7);}
     if !vertex && !post && !firePass{op(3,16);word(10);word(9);}
     location(11,0);location(12,1);location(18,2);
@@ -108,6 +110,11 @@ fn shader(vertex:bool)->i64 {
     }
     if !vertex && !post && shadowed(){projectorDecoration();}
     if rt{pathDecorations();op(4,71);word(3151);word(11);word(23);}
+    if reflectGas{
+        op(4,71);word(3194);word(34);word(traceSetIndex());op(4,71);word(3194);word(33);word(3);
+        op(3,71);word(3194);word(24);
+        op(4,71);word(3188);word(34);word(traceSetIndex());op(4,71);word(3188);word(33);word(4);
+    }
     if extra==1{location(3100,1);}
     if heatOut{location(3191,1+extra);}
     if heatIn{op(4,71);word(3192);word(34);word(0);op(4,71);word(3192);word(33);word(2);}
@@ -129,10 +136,12 @@ fn shader(vertex:bool)->i64 {
         op(4,32);word(3181);word(0);word(3180);op(4,59);word(3181);word(3182);word(0);
         op(4,23);word(3183);word(42);word(2);
         op(5,44);word(3183);word(3184);word(43);word(43);
+    }
+    if (firePass && !vertex) || reflectGas{
         op(9,25);word(3185);word(3);word(2);word(0);word(0);word(0);word(1);word(0);
         op(3,27);word(3186);word(3185);
         op(4,32);word(3187);word(0);word(3186);op(4,59);word(3187);word(3188);word(0);
-        op(4,23);word(3189);word(3);word(3);
+        if !reflectGas{op(4,23);word(3189);word(3);word(3);}
     }
     if (post || shadowed()) && !vertex{
         op(4,23);word(51);word(3);word(2);
@@ -143,6 +152,7 @@ fn shader(vertex:bool)->i64 {
     }
     if !vertex && !post && shadowed(){projectorTypes();}
     if rt{pathTypes();op(4,32);word(3150);word(1);word(17);op(4,59);word(3150);word(3151);word(1);}
+    if reflectGas{op(4,59);word(3002);word(3194);word(12);}
     if extra==1{variable(3100,3);}
     if heatOut{variable(3191,3);}
     if heatIn{op(4,59);word(54);word(3192);word(0);}

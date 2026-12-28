@@ -488,6 +488,12 @@ fn testVolumeHull(){
     let dark=flameLight(flames[2..3],0.0);
     if dark.power!=0.0 || jlength(dark.center)!=0.0{finish(234);}
     puts(cs("PASS area-weighted flame light centroid and non-emitting smoke\0"));
+    flames[0].b= -0.5;flames[0].drift=0.36;
+    packPlume(255,flames[0]);
+    let bounds=gasRecords[..];
+    if absf((bounds[4080] as f64)-(0.7498-sqrt(0.1025)))>0.00001 || absf((bounds[4085] as f64)-(0.1802+sqrt(0.0724)))>0.00001{finish(234);}
+    if absf((bounds[4088] as f64)-0.75)>0.00001 || absf((bounds[4090] as f64)-0.18)>0.00001{finish(234);}
+    puts(cs("PASS reflected plume bounds and slanted center at maximum capacity\0"));
     let zero=joint(0.0,0.0,0.0);
     let start=PlumeMotion{position:zero,velocity:zero,clock:0.0,ready:false};
     let a=followSource(start,joint(2.0,3.0,1.0),1.0);

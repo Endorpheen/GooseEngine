@@ -1,0 +1,49 @@
+e2db8730031d5c7c4b65c352ac8f8dcc8ecfb05bfb7ac69170ca21bd393f4ac7  build/fifth/gasTight-2-0-7.bmp
+5542c84c9be5bd69a64ebe97050e27a6b2498390aff8858c217c2ad4af6b0f4d  build/fifth/gasTight-2-0-8.bmp
+a42ba325c02d066768c4cadc2f5edb2b9cdd0ccbd2b694f19bd7e22ec3495826  build/fifth/gasTight-2-0-9.bmp
+8ac802aeb44c2808fd7f3ba8bdf328f6aebef649236f46e63a580c71e8b12c06  build/fifth/gasTight-2-1-7.bmp
+5542c84c9be5bd69a64ebe97050e27a6b2498390aff8858c217c2ad4af6b0f4d  build/fifth/gasTight-2-1-8.bmp
+eef2fdff37522b44d309672e3f41b67fac99fb27d001b3b8a9d18ea3b09bd159  build/fifth/gasTight-2-1-9.bmp
+46902dea2b442b3d1eb2a9439487901a908e6077d40d4d2a114e68df0dd34079  build/fifth/gasTight-3-0-7.bmp
+d23a16372d9d1ba01d4f32f2805903bf8a29da3dfe8c00dea36499fb6eb56f13  build/fifth/gasTight-3-0-8.bmp
+5b34074ef5d64ba49d070c7c5fc50e1e1e7b1c58a4259330e8fb7fa92210845e  build/fifth/gasTight-3-0-9.bmp
+0f6b8439f6738c8df57bf1e74396593db96c8b861c7693ccdf255ca04db507a6  build/fifth/gasTight-3-1-7.bmp
+d23a16372d9d1ba01d4f32f2805903bf8a29da3dfe8c00dea36499fb6eb56f13  build/fifth/gasTight-3-1-8.bmp
+fe361f4bf1121b85053c143b18133c8cb5ea58c5ec36807f29d42512f8181949  build/fifth/gasTight-3-1-9.bmp
+44fed0e4ff9e703a46efae0c3898e13c86cd9335fa75ecfe39e13351738cfa3b  build/fifth/ripplingFire-0-0.bmp
+d0a53ab683f4a40f20b3cccfd56219d5698b05466dd10ea699e243a99864cf91  build/fifth/ripplingFire-0-1.bmp
+fda90851b29dedb6df7e304791b647849075a79d5e6b2d3756eefd9e8e9a62b4  build/fifth/ripplingFire-120-0.bmp
+9ec7bd6b0b5aec2730d39a3e754d6ee99a016086cf0ff233721a6c1b306c910a  build/fifth/ripplingFire-120-1.bmp
+e03f361fe6dbb068440e5712e8ca29a92c5ceb7fa6e0d9d3eed8e243aa260111  build/fifth/ripplingFire-186-0.bmp
+b56501bb76fb083db371cabb62195b8f0a561437b3e531c2738f17c6520c7e37  build/fifth/ripplingFire-186-1.bmp
+bc9dff0f62fb30daba121eeb266a4b5a7001b462421631155dbf52d078feb1bc  build/fifth/ripplingFire-48-0.bmp
+ca3a367bcfbb0d8d31a71408337bda6e0e64886c334b6e37f6713c844193157a  build/fifth/ripplingFire-48-1.bmp
+Mode 2 stage 7 differing bytes
+154689
+Mode 2 stage 8 differing bytes
+0
+Mode 2 stage 9 differing bytes
+28861
+Mode 3 stage 7 differing bytes
+212760
+Mode 3 stage 8 differing bytes
+0
+Mode 3 stage 9 differing bytes
+27620
+Pool tick 0 differing bytes
+66637
+Pool tick 48 differing bytes
+62537
+Pool tick 120 differing bytes
+58491
+Pool tick 186 differing bytes
+53452
+b8457bb1cd2dff5f061c653aae41a0b922315af3bec6d3216b00c2c70dc6ba39  build/fifth/gasCompatNew-0-3.bmp
+7c10b0c765a08c515ca16c40b99a2ce370645b863932a35c051b4ef04e6208e0  build/fifth/gasCompatNew-1-3.bmp
+19720c9270412cda42bc729af73d66c14927f7955550fd89caef433d84141312  build/fifth/gasCompatNew-4-3.bmp
+b8457bb1cd2dff5f061c653aae41a0b922315af3bec6d3216b00c2c70dc6ba39  build/fifth/gasCompatOld-0-3.bmp
+7c10b0c765a08c515ca16c40b99a2ce370645b863932a35c051b4ef04e6208e0  build/fifth/gasCompatOld-1-3.bmp
+19720c9270412cda42bc729af73d66c14927f7955550fd89caef433d84141312  build/fifth/gasCompatOld-4-3.bmp
+0f6b8439f6738c8df57bf1e74396593db96c8b861c7693ccdf255ca04db507a6  build/fifth/gasRaw-3-1-7.bmp
+d23a16372d9d1ba01d4f32f2805903bf8a29da3dfe8c00dea36499fb6eb56f13  build/fifth/gasRaw-3-1-8.bmp
+fe361f4bf1121b85053c143b18133c8cb5ea58c5ec36807f29d42512f8181949  build/fifth/gasRaw-3-1-9.bmp
