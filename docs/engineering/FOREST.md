@@ -104,7 +104,7 @@ Each run drew 162 trees and 32 hares with 29 centres in the final frustum. Only 
 
 The [Vulkan builder](../../engine/acceleration.goose) keeps the static BLAS and rebuilds the top-level structure each frame. The main dynamic BLAS can update in place. The final skin job separates the stable prefix from variable geometry such as landing debris. A suffix of up to 65,536 triangles gets a separate build. A larger suffix stays in the main build. Each instance carries its first triangle in the custom index, so [ray queries](../../engine/paths.goose) can address both the full vertex stream and compact hit records across frame slots.
 
-GOOSE_REFIT defaults to 4. A full build permits up to three subsequent refits. A changed triangle count, job count, bind mesh or slot-relative output layout forces a new build. An early build also occurs if the root moves more than 0.5 m or the horizontal component of its first basis vector changes by more than 0.3 in Euclidean distance. This is a heuristic for traversal cost. Refit still processes the current full geometry and no triangle count, resolution or ray depth is reduced. Set GOOSE_REFIT=0 for the single dynamic BLAS rebuild control.
+These historical runs used GOOSE_REFIT=4. The current [automatic interval](#scaling-the-dynamic-blas-build-interval) depends on the triangle count. A changed triangle count, job count, bind mesh or slot-relative output layout forces a new build. An early build also occurs if the root moves more than 0.5 m or the horizontal component of its first basis vector changes by more than 0.3 in Euclidean distance. This is a heuristic for traversal cost. Refit still processes the current full geometry and no triangle count, resolution or ray depth is reduced. Set GOOSE_REFIT=0 for the single dynamic BLAS rebuild control.
 
 ### Interval selection
 
@@ -354,3 +354,52 @@ Use the 420-frame blizzard protocol above at native 3840 × 2160 Ultra Path X3 w
 HDR and ray time fell by 1.063 and 0.994 ms. Preparation time also varied between runs, so the full change in FPS cannot be attributed to the shader. At 48 hares P99 increased by 1.040 ms. Both baselines missed 419 deadlines and both updated runs missed 420. These are single pairs.
 
 [All 15 capture pairs](../../results/fifth/mask-images.log) matched byte for byte. They cover both 4K endpoints, the eight direct visibility and color views from the secondary traversal test above, and all five modes in the [outdoor water test](HYDROLOGY.md#outdoor-water-without-secondary-rays). This checks selected viewpoints. [78 regression checks](../../results/fifth/mask-tests.log) passed with an 8192 KiB stack.
+
+## Scaling the dynamic BLAS build interval
+
+The [scheduler](../../engine/acceleration.goose) uses the triangle count of the refittable prefix, excluding the separately rebuilt suffix. With GOOSE_REFIT unset it allows up to 23 updates between builds for at least 1,650,000 triangles, and up to three otherwise. The threshold is a heuristic intended to confine the change to large streams. Setting GOOSE_REFIT explicitly overrides both intervals. A layout change, volatile range overflow or abrupt root motion still forces a build. Every frame uses current vertex positions. The [79 checks](../../results/fifth/refitLarge-tests.log) exercise interval boundaries and invalidation.
+
+The [profiler](../../engine/metrics.goose) groups the first GPU timestamp interval by the main dynamic BLAS operation. Preparation includes uploads, deformation, the hit cache and acceleration work. These timings do not isolate the Vulkan build call. Counts in the GPU timing groups exclude warmup. The general BLAS counters include it.
+
+### Interval selection
+
+Exploratory RTX 4070 measurements used the 48-hare blizzard, native 3840 × 2160 Ultra Path X3, 30 warmup and 420 measured intervals, with GOOSE_GPU_WINDOWS=1. Each row is a single run.
+
+| GOOSE_REFIT | FPS | P99 ms | Worst ms | Preparation ms | HDR and rays ms |
+|---|---:|---:|---:|---:|---:|
+| [4](../../results/fifth/phaseBLAS0-48-3.log) |34.27|40.955|43.212|5.912|17.923|
+| [6](../../results/fifth/cadence6-48-3.log) |35.30|39.635|42.174|5.130|17.967|
+| [8](../../results/fifth/cadence8-48-3.log) |35.71|39.395|43.393|4.844|17.900|
+| [12](../../results/fifth/cadence12-48-3.log) |36.16|39.175|42.499|4.488|17.959|
+| [24](../../results/fifth/cadence24-48-3.log) |36.12|36.275|40.674|4.187|18.144|
+| [48](../../results/fifth/cadence48-48-3.log) |35.75|35.245|41.842|4.132|18.451|
+
+The 24-frame interval had the lowest worst interval in this sweep. Going to 48 saved only 0.055 ms of preparation and increased HDR and ray time by 0.307 ms. A [discarded prototype](../../results/fifth/phaseBLAS1-48-3.log) split triangles at the midpoint and offset the two four-frame build schedules by two frames. P99 dropped to 37.975 ms but HDR and ray cost rose to 20.632 ms and throughput fell to 31.33 FPS.
+
+### Paired runs
+
+GOOSE_REFIT=4 is the control. Unset the variable for automatic scheduling. For 48 hares run the control first. For 32 reverse the order. The 420-frame pairs each had 106 measured builds and 314 updates in the control and 18 builds and 402 updates with automatic scheduling.
+
+| Hares and interval | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Mean build-frame prep ms | Mean update-frame prep ms | HDR and rays ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [48, 4](../../results/fifth/refitLarge0-48-3.log) |34.73|24.41|23.46|39.905|42.617|11.612|3.850|17.859|
+| [48, automatic](../../results/fifth/refitLarge1-48-3.log) |36.84|27.15|26.59|36.095|37.594|11.037|3.748|18.021|
+| [32, 4](../../results/fifth/refitLarge0-32-3.log) |39.32|30.87|30.28|31.865|33.022|8.014|2.769|16.627|
+| [32, automatic](../../results/fifth/refitLarge1-32-3.log) |38.20|27.98|25.36|34.145|39.423|9.166|3.137|17.289|
+
+At 32 hares the first pair regressed. Repeating in reverse order with explicit intervals gave [40.39 FPS and P99 31.615 ms at four](../../results/fifth/secondCadence4-32-3.log), [42.01 FPS and 30.545 ms at 24](../../results/fifth/secondCadence24-32-3.log) and [41.75 FPS and 31.375 ms at 12](../../results/fifth/secondCadence12-32-3.log). The variability limits conclusions from short runs.
+
+### Longer runs
+
+Set GOOSE_FRAMES=1260 with the same settings. The 32-hare pair recorded 105 heavy landings and the 48-hare pair recorded 157. Both workloads went from 318 full builds to 58 in the measured window.
+
+| Hares and interval | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Preparation ms | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [32, 4](../../results/fifth/longCadence0-32-3.log) |38.90|30.72|30.01|32.175|33.669|3.893|17.328|47.37|99.69|991.39|1554.29|
+| [32, automatic](../../results/fifth/longCadence1-32-3.log) |40.00|31.50|31.14|31.445|32.116|2.893|17.589|48.01|99.61|992.65|1554.29|
+| [48, 4](../../results/fifth/longCadence0-48-3.log) |34.42|22.93|22.43|42.475|44.910|5.418|18.673|43.22|100|1171.67|1815.41|
+| [48, automatic](../../results/fifth/longCadence1-48-3.log) |34.86|25.49|24.46|38.045|40.979|4.157|19.343|43.54|99.91|1172.51|1815.41|
+
+Mean preparation cost fell by 1.000 and 1.261 ms while HDR and ray time rose by 0.261 and 0.670 ms. Longer refit chains can increase traversal cost. Both automatic runs missed 1,259 of 1,260 deadlines. These results cover a fixed viewpoint and one GPU.
+
+[Image hashes and byte comparisons](../../results/fifth/refitLarge-images.log) list byte offsets followed by octal values. At 420 frames the 32-hare endpoints matched and the 48-hare endpoints differed by one step in two color channels. At 1,260 frames the 32-hare endpoints differed by one step in one channel and the 48-hare endpoints matched. Endpoint checks do not establish equality throughout motion.

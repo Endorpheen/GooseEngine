@@ -251,7 +251,18 @@ fn testRefit(){
     if refitBoundary(900,963)!=930 || !refitAllowed(10,900){finish(245);}
     let tooLarge=933+3*suffixLimit;
     if refitBoundary(900,tooLarge)!=tooLarge || refitAllowed((tooLarge-900)/3,900) || refitAllowed(10,900){finish(246);}
-    volatileFirst= -1;jobCount=0;previousJobs=0;refitPeriod=0;
+    volatileFirst= -1;jobCount=1;previousJobs=0;
+    if rebuildInterval(1650000)!=4{finish(246);}
+    automaticRefit=true;
+    if rebuildInterval(1649999)!=4 || refitAllowed(1650000,900){finish(246);}
+    var age:i64=1;while age<24{
+        if !refitAllowed(1650000,900) || refitAge!=age{finish(246);}age+=1;
+    }
+    if refitAllowed(1650000,900) || !refitAllowed(1650000,900){finish(246);}
+    poseBreak=true;
+    if refitAllowed(1650000,900) || refitAge!=0{finish(246);}
+    poseBreak=false;automaticRefit=false;jobCount=0;previousJobs=0;refitPeriod=0;
+    puts(cs("PASS large BLAS cadence, explicit override and early pose invalidation\0"));
     puts(cs("PASS volatile particle range before later skin jobs and oversized fallback\0"));
     puts(cs("PASS BLAS slot movement, rebuild cadence, layout changes and pose discontinuity\0"));
 }

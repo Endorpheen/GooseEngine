@@ -42,6 +42,13 @@ fn refitBoundary(first:i64,end:i64)->i64{
     return end;
 }
 var instanceRows:i64=0;var refitPeriod:i64=0;var refitAge:i64=0;
+var automaticRefit:bool=false;
+fn rebuildInterval(triangles:i64)->i64{
+    // Amortize full builds only for large stable streams. Layout and pose
+    // invalidation still apply on every frame, including the first update.
+    if automaticRefit && triangles>=1650000{return 24;}
+    return refitPeriod;
+}
 var refits:i64=0;var rebuilds:i64=0;var suffixBuilds:i64=0;
 var previousJobs:i64=0;var previousTriangles:i64=0;
 var previousLayout:i64[768];
@@ -75,7 +82,7 @@ fn refitAllowed(triangles:i64,first:i64)->bool{
     }
     if previousJobs!=i{same=false;}
     previousJobs=i;previousTriangles=triangles;
-    if same && i>0 && refitAge+1<refitPeriod{
+    if same && i>0 && refitAge+1<rebuildInterval(triangles){
         if poseBreak{poseRebuilds+=1;refitAge=0;return false;}
         refitAge+=1;return true;
     }
@@ -166,6 +173,7 @@ fn makeStructure(index:i64,start:i64,primitives:i64){
 }
 fn accelerationInit(){
     firstBuild=true;workBytes=0;
+    automaticRefit=getenv(cs("GOOSE_REFIT\0"))==0;
     refitPeriod=option("GOOSE_REFIT\0",4);poseRebuilds=0;
     previousJobs=0;previousTriangles=0;refitAge=0;refits=0;rebuilds=0;suffixBuilds=0;
     copyRegion=record(0);transferBarrier=record(46);put(transferBarrier+16,4096);put(transferBarrier+20,32|4|64);

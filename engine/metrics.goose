@@ -42,11 +42,24 @@ fn initStamps(props:i64){
     queryStorage=record(0);
     if vkCreateQueryPool(device,addr(info),0,addr(queryStorage))==0{queryPool=read64(queryStorage);}
 }
+// The fence completes and is sampled before the next BLAS decision.
+// Bucket the whole preparation interval, including skinning and hit data.
+var buildSamples:i64=0;var updateSamples:i64=0;
+var buildTotal:f64=0.0;var updateTotal:f64=0.0;
+var buildPeak:f64=0.0;var updatePeak:f64=0.0;
 fn readStamps(){
     if queryPool==0{return;}
     if vkGetQueryPoolResults(device,queryPool,0,stampCount,stampCount*8,addr(queryStorage),8,1)==0{
         gpuTime+=(read64(queryStorage+56)-read64(queryStorage)) as f64*stampScale;gpuCount+=1;
         if stampCount>8{accumulateWindow(gpuCount-1);}
+        if rayMode!=0{
+            let prep=stampSpan(0,1);
+            if refitAge==0{
+                buildSamples+=1;buildTotal+=prep;buildPeak=maxf(buildPeak,prep);
+            }else{
+                updateSamples+=1;updateTotal+=prep;updatePeak=maxf(updatePeak,prep);
+            }
+        }
         var i:i64=1;while i<8{
             let ns=((read64(queryStorage+i*8)-read64(queryStorage+i*8-8)) as f64)*stampScale;
             buckets[i]+=ns;phasePeak[i]=maxf(phasePeak[i],ns);i+=1;
@@ -135,6 +148,7 @@ fn beginProfile(){
     profileTrace=option("GOOSE_TRACE\0",0)!=0;
 }
 fn startProfile(){
+    buildSamples=0;updateSamples=0;buildTotal=0.0;updateTotal=0.0;buildPeak=0.0;updatePeak=0.0;
     slowGpu[0]=0.0;slowGpuIndex=0;
     if stampCount>8{var k:i64=0;while k<1024{gpuWindows[k]=0.0;k+=1;}}
     transferTime=0.0;transfers=0;
@@ -210,6 +224,12 @@ fn reportProfile(){
     if gpuCount>0{
         if transfers>0{logNum("Async copy us %ld\n\0",(transferTime/((transfers as f64)*1000.0)) as i64);logNum("Async copies %ld\n\0",transfers);}
         logNum("GPU build and RT data us %ld\n\0",gpuStage(1));logNum("GPU probes and cull us %ld\n\0",gpuStage(2));
+        if buildSamples>0{
+            logNum("GPU rebuild samples %ld\0",buildSamples);logNum(" prep mean us %ld\0",(buildTotal/(1000.0*(buildSamples as f64))) as i64);logNum(" max us %ld\n\0",(buildPeak/1000.0) as i64);
+        }
+        if updateSamples>0{
+            logNum("GPU refit samples %ld\0",updateSamples);logNum(" prep mean us %ld\0",(updateTotal/(1000.0*(updateSamples as f64))) as i64);logNum(" max us %ld\n\0",(updatePeak/1000.0) as i64);
+        }
         logNum("GPU shadow map us %ld\n\0",gpuStage(3));logNum("GPU HDR and rays us %ld\n\0",gpuStage(4));
         logNum("GPU pyramid us %ld\n\0",gpuStage(5));logNum("GPU post us %ld\n\0",gpuStage(6));
         logNum("GPU transfer us %ld\n\0",gpuStage(7));logNum("GPU HDR and rays max us %ld\n\0",(phasePeak[4]/1000.0) as i64);
