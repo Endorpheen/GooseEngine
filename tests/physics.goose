@@ -235,6 +235,14 @@ fn testThaw(){
     puts(cs("PASS thaw, retained meltwater, freezing, sliding and water-equivalent conservation\0"));
 }
 fn testRefit(){
+    let priorJoined=joinedBuilds;joinedBuilds=true;
+    scratchNeeds[1]=8193;scratchNeeds[3]=4096;
+    if scratchOffset(0)!=0 || scratchOffset(1)!=0 || scratchOffset(2)!=0{finish(244);}
+    if scratchOffset(3)!=12288 || scratchOffset(4)!=16384{finish(244);}
+    scratchNeeds[3]=4097;if scratchOffset(4)!=20480{finish(244);}
+    joinedBuilds=false;if scratchOffset(3)!=0 || scratchOffset(4)!=0{finish(244);}
+    joinedBuilds=priorJoined;
+    puts(cs("PASS independent BLAS scratch ranges, alignment, shared top and serial fallback\0"));
     let pixels=3840*2160;
     if !preferTraversal(3,pixels,4,-1) || preferTraversal(3,pixels-1,4,-1){finish(244);}
     if preferTraversal(2,pixels,4,-1) || preferTraversal(3,pixels,1,-1){finish(244);}

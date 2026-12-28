@@ -23,6 +23,23 @@ var leafInput:i64=0;
 var instanceBuffer:i64=0;
 var workBuffer:i64=0;
 var workBytes:i64=0;
+var joinedBuilds:bool=false;var scratchNeeds:i64[5];
+var joinedInfo:i64=0;var joinedRanges:i64=0;var savedBuildCalls:i64=0;
+// Static and top-level builds run alone. The three dynamic structures
+// may execute concurrently and must never alias each other's scratch.
+fn scratchSpan(bytes:i64)->i64{return (bytes+4095)&(-4096);}
+fn scratchOffset(id:i64)->i64{
+    if !joinedBuilds || id<3{return 0;}
+    let prefix=scratchSpan(scratchNeeds[..][1]);
+    if id==3{return prefix;}
+    return prefix+scratchSpan(scratchNeeds[..][3]);
+}
+fn appendBuild(slotIndex:i64,id:i64){
+    // VkAccelerationStructureBuildGeometryInfoKHR is 80 bytes on x86-64.
+    // Keep each current mode and source handle, including in-place refits.
+    copyRecord(joinedInfo+slotIndex*80,buildInfos[..][id],80);
+    linkAt(joinedRanges+slotIndex*8,buildRanges[..][id]);
+}
 var asBarrier:i64=0;
 var firstBuild:bool=true;
 var buildingAS:u64=0;
@@ -208,8 +225,11 @@ fn makeStructure(index:i64,start:i64,primitives:i64){
     put(bi+48,1);linkAt(bi+56,geo);
     let r=record(primitives);linkAt(r+16,r);buildRanges[index]=r;
     let sz=record(1000150020);sizes(device,1,addr(bi),addr(r),addr(sz));
-    if read64(sz+32)>workBytes{workBytes=read64(sz+32);}
-    if index==1 && refitPeriod>1 && read64(sz+24)>workBytes{workBytes=read64(sz+24);}
+    var required=read64(sz+32);
+    if index==1 && refitPeriod>1 && read64(sz+24)>required{required=read64(sz+24);}
+    scratchNeeds[index]=required;
+    let stop=scratchOffset(index)+required;
+    if stop>workBytes{workBytes=stop;}
     let bufferInfo=rtBuffer(read64(sz+16),1048576,false);
     asBuffers[index]=read64(bufferInfo);
     let ci=record(1000150017);wide(ci+24,read64(bufferInfo));wide(ci+40,read64(sz+16));put(ci+48,kind);
@@ -219,6 +239,7 @@ fn makeStructure(index:i64,start:i64,primitives:i64){
 }
 fn accelerationInit(){
     firstBuild=true;workBytes=0;
+    joinedBuilds=option("GOOSE_JOIN_BLAS\0",1)!=0;savedBuildCalls=0;
     compactHits=cacheHits && !singleScene && option("GOOSE_COMPACT_HITS\0",1)!=0;
     if compactHits{hitBytes=((staticCount+slotVertices)/3)*32;}
     if cacheHits{logNum("Hit table bytes %ld\n\0",hitBytes);}
@@ -254,9 +275,11 @@ fn accelerationInit(){
         put(p+48,16777217);wide(p+56,accelerationAddresses[index]);i+=1;
     }
     makeStructure(2,0,slots);
+    if joinedBuilds{joinedInfo=record(0);joinedRanges=record(0);}
+    logNum("AS scratch bytes %ld\n\0",workBytes);
     workBuffer=rtBuffer(workBytes+4096,32,false);
     let scratch=(gpuPointer(read64(workBuffer))+4095)&(-4096);
-    i=0;while i<=slots{wide(buildInfos[i]+72,scratch);i+=1;}
+    i=0;while i<=slots{wide(buildInfos[i]+72,scratch+scratchOffset(i));i+=1;}
     asBarrier=record(46);put(asBarrier+16,4194304);put(asBarrier+20,6291456);
     let out=record(0);
     let sl=record(32);put(sl+20,2);linkAt(sl+24,sl+32);
@@ -353,8 +376,10 @@ fn rebuildAcceleration(){
             put(row+52,0);
             put(row+48,33554432);wide(row+56,accelerationAddresses[4]);instances+=1;
             put(buildRanges[4],reflectedCount);
-            build(commands,1,addr(buildInfos[4]),addr(buildRanges[4]+16));
-            vkCmdPipelineBarrier(commands,33554432,33556608,0,1,addr(asBarrier),0,0,0,0);
+            if !joinedBuilds{
+                build(commands,1,addr(buildInfos[4]),addr(buildRanges[4]+16));
+                vkCmdPipelineBarrier(commands,33554432,33556608,0,1,addr(asBarrier),0,0,0,0);
+            }
         }
     }
     put(buildRanges[2],instances);
@@ -364,12 +389,18 @@ fn rebuildAcceleration(){
     while i<3{
         if stampCount>=18 && i==1{stageMark(15);}
         if stampCount>=18 && i==2{stageMark(16);}
-        if i==2 && split<end{
+        if i==2 && split<end && !joinedBuilds{
             build(commands,1,addr(buildInfos[3]),addr(buildRanges[3]+16));
             vkCmdPipelineBarrier(commands,33554432,33556608,0,1,addr(asBarrier),0,0,0,0);
         }
         if stampCount>=18 && i==2{stageMark(17);}
-        build(commands,1,addr(buildInfos[i]),addr(buildRanges[i]+16));
+        if i==1 && joinedBuilds && instances>2{
+            appendBuild(0,1);
+            if split<end{appendBuild(1,3);}
+            if plumeRays && reflectedCount>0{appendBuild(instances-2,4);}
+            build(commands,instances-1,addr(joinedInfo),addr(joinedRanges));
+            savedBuildCalls+=instances-2;
+        }else{build(commands,1,addr(buildInfos[i]),addr(buildRanges[i]+16));}
         vkCmdPipelineBarrier(commands,33554432,33556608,0,1,addr(asBarrier),0,0,0,0);
         i+=1;
     }

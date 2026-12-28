@@ -23,6 +23,7 @@ var gpuSamples:i64=0;
 var queryPool:i64=0;
 var stampCount:i64=8;var gpuWindows:f64[1024];var windowSize:i64=60;
 var effectBase:i64=0;var effectWindows:f64[640];var peakEffects:f64[5];
+var peakRefitAge:i64=0;var peakPrepNs:f64=0.0;
 var slowGpu:f64[6];var slowGpuIndex:i64=0;
 var queryStorage:i64=0;
 var stampScale:f64=0.0;
@@ -272,6 +273,7 @@ fn accumulateWindow(frame:i64){
         }
     }
     if duration>slowGpu[..][0]{
+        peakRefitAge=refitAge;peakPrepNs=stampSpan(0,1);
         slowGpuIndex=frame+1;slowGpu[0]=duration;slowGpu[1]=stampSpan(3,8);slowGpu[2]=stampSpan(8,9);
         slowGpu[3]=stampSpan(9,10);slowGpu[4]=stampSpan(10,11);slowGpu[5]=stampSpan(11,4);
     }
@@ -290,6 +292,7 @@ fn reportEffects(v:const f64[:],divisor:f64){
     logNum(" end %ld\n\0",(v[4]/divisor) as i64);
 }
 fn reportWindows(){
+    if rayMode!=0{logNum("Peak GPU frame BLAS age %ld\0",peakRefitAge);logNum(" prep us %ld\n\0",(peakPrepNs/1000.0) as i64);}
     let peak=slowGpu[..];logNum("Peak GPU sample %ld\0",slowGpuIndex);
     logNum(" total us %ld\0",(peak[0]/1000.0) as i64);logNum(" depth %ld\0",(peak[1]/1000.0) as i64);
     logNum(" dynamic %ld\0",(peak[2]/1000.0) as i64);logNum(" static %ld\0",(peak[3]/1000.0) as i64);
@@ -334,8 +337,13 @@ fn reportPrep(base:i64,count:i64){
     logNum(" mean us upload %ld\0",(values[base]/divisor) as i64);
     logNum(" skin %ld\0",(values[base+1]/divisor) as i64);
     logNum(" hits %ld\0",(values[base+2]/divisor) as i64);
-    logNum(" plume and static %ld\0",(values[base+3]/divisor) as i64);
-    logNum(" dynamic %ld\0",(values[base+4]/divisor) as i64);
-    logNum(" suffix %ld\0",(values[base+5]/divisor) as i64);
+    if joinedBuilds{
+        let combined=values[base+3]+values[base+4]+values[base+5];
+        logNum(" combined bottom %ld\0",(combined/divisor) as i64);
+    }else{
+        logNum(" plume and static %ld\0",(values[base+3]/divisor) as i64);
+        logNum(" dynamic %ld\0",(values[base+4]/divisor) as i64);
+        logNum(" suffix %ld\0",(values[base+5]/divisor) as i64);
+    }
     logNum(" top %ld\n\0",(values[base+6]/divisor) as i64);
 }

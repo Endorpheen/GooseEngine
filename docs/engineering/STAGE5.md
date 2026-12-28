@@ -1173,3 +1173,22 @@ Repeat the preceding garden and combat benchmarks with reuse enabled and toggle 
 | [Combat exit](../../results/fifth/exitCombat1.log) |57.16|44.85|43.30|21.705|23.257|1043|13.359|16.805|32.30|99.00|724.15|1147.66|
 
 The garden endpoints differed in 12 bytes across five pixels. The combat endpoints were identical, with 12 kills, zero Warden HP and 45 player HP. Mean rates were close, but the combat lows and P99 regressed despite fewer missed deadlines. These runs do not establish stable 60 FPS.
+
+## Joint bottom-level acceleration builds
+
+The [Vulkan submission](../../engine/acceleration.goose) groups the changing triangle prefix, optional volatile suffix and procedural flame bounds in one build command. Their scratch regions are disjoint, aligned to 4096 bytes and sized using the device's build requirements, including updates on the prefix. The static scene and top-level build still run separately with barriers. No vertex or sample is discarded. GOOSE_JOIN_BLAS=0 restores serial submission. The default is 1.
+
+[121 checks](../../results/fifth/join-tests.log) include scratch offsets and alignment. Matched BMPs at width 1920, quality 3, RT 3, pass 10, fixed 120 frames, sky 11900 and bath tick 106 included shots 3, 9, 18, 21, 22, 23, 34 and 48. A serial control launch of shot 34 failed with SIGSEGV during startup at an 8 MiB stack limit. A repeat at 8 MiB and the additional 16 MiB captures completed. No usable stack trace established the cause.
+
+### Combat timing
+
+Use the [combat replay](#static-material-specialization) at native 4K Ultra Path X3 under Xvfb on RTX 4070 with GOOSE_GPU_PREP=1. The first pair used the parent revision with GOOSE_REFIT=4 then 8. The second pair used automatic scheduling and toggled only GOOSE_JOIN_BLAS. The larger interval cut measured builds from 507 to 327 but increased HDR and ray time from 13.313 to 13.457 ms. The interval policy remains unchanged.
+
+| Run | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Interval 4](../../results/fifth/periodTest4.log) |56.59|45.68|43.97|21.485|23.041|1092|16.875|33.21|99.00|724.61|1147.66|
+| [Interval 8](../../results/fifth/periodTest8.log) |56.35|45.27|43.93|21.695|22.976|1152|16.966|32.56|99.00|725.33|1147.66|
+| [Joint](../../results/fifth/joinCombat1.log) |56.55|45.37|43.87|21.595|22.795|1144|16.891|30.78|99.00|725.83|1148.22|
+| [Serial](../../results/fifth/joinCombat0.log) |55.87|44.48|42.94|21.765|23.525|1168|17.074|31.63|99.00|725.08|1147.66|
+
+Joint submission removed 2,727 command calls including warmup and increased scratch space by 576,512 bytes. Mean GPU preparation time fell from 1.816 to 1.632 ms on 507 builds and from 1.101 to 0.910 ms on 1,150 refits. The slowest GPU frame was a rebuild in the serial run and the first refit in the joint run. Effects consumed 3.534 and 3.835 ms respectively. The [profiler](../../engine/metrics.goose) reports combined bottom-level time for grouped submissions because individual overlapping costs cannot be inferred. Both paired final images matched exactly. All runs ended with 12 kills, zero Warden HP and 45 player HP. These are single pairs and none sustained 60 FPS.

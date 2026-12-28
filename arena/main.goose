@@ -291,6 +291,7 @@ fn main(){
         logNum("Peak projectors %ld\n\0",peakLights);logNum("Fluid impacts %ld\n\0",fluidContacts);
         logNum("Marchers %ld\n\0",marching);
         if rayMode!=0{
+            logNum("BLAS calls saved %ld\n\0",savedBuildCalls);
             logNum("Dynamic BLAS builds %ld\n\0",rebuilds);logNum("Dynamic BLAS refits %ld\n\0",refits);
             logNum("Opaque dynamic submissions %ld\n\0",opaqueSubmissions);
             logNum("Opaque dynamic triangles %ld\n\0",opaqueTriangles);
