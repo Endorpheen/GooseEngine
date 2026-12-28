@@ -97,3 +97,15 @@ fn uploadSerialPose(stream:const f32[:]){
     if countV+dynamicBase+count>sceneVertices || countV-staticCount+count>slotVertices{finish(11);}
     uploadVertices(vertexMap+(countV+dynamicBase)*48,stream);countV+=count;
 }
+
+// Shortest arc, with zero angular speed and acceleration at both ends.
+fn signedTurn(from:f64,to:f64)->f64{return atan2(sin(to-from),cos(to-from));}
+fn settleCurve(progress:f64)->f64{
+    let t=clamp(progress,0.0,1.0);return t*t*t*(10.0+t*(6.0*t-15.0));
+}
+fn ballisticSpeed(rise:f64,duration:f64)->f64{
+    return rise/duration+4.905*duration;
+}
+fn ballisticHeight(origin:f64,speed:f64,elapsed:f64)->f64{
+    return origin+elapsed*(speed-4.905*elapsed);
+}

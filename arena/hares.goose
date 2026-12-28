@@ -1,8 +1,8 @@
-struct Grazer {x:f64,y:f64,z:f64,angle:f64,time:f64,wait:f64,leap:f64,dx:f64,dz:f64,vy:f64,origin:f64,react:f64,call:f64,serial:i64}
+struct Grazer {x:f64,y:f64,z:f64,angle:f64,time:f64,wait:f64,leap:f64,dx:f64,dz:f64,vy:f64,origin:f64,react:f64,call:f64,serial:i64,goalX:f64,goalZ:f64,turnSpan:f64,facing:f64,turnBy:f64,neck:f64}
 var herd:Grazer[48];var herdSize:i64=8;var drawnHares:i64=0;var inViewHares:i64=0;var forcedStorm:bool=false;var forestCamera:i64=0;var herdReady:bool=false;var landingCount:i64=0;
 fn settleHare(i:i64,x:f64,z:f64){
     let h=groundHeight(x,z);let a=atan2(eyeX-x,z-eyeZ);
-    herd[i]=Grazer{x:x,y:h,z:z,angle:a,time:0.0,wait:2.17+noise(x,z)*3.1,leap:0.0,dx:0.0,dz:0.0,vy:0.0,origin:h,react:0.0,call:0.32+0.73*(i as f64),serial:0};
+    herd[i]=Grazer{x:x,y:h,z:z,angle:a,time:0.0,wait:2.17+noise(x,z)*3.1,leap:0.0,dx:0.0,dz:0.0,vy:0.0,origin:h,react:0.0,call:0.32+0.73*(i as f64),serial:0,goalX:x,goalZ:z,turnSpan:0.0,facing:a,turnBy:0.0,neck:0.0};
 }
 fn initializeHerd(){
     if herdSize>8{
@@ -23,30 +23,6 @@ fn initializeHerd(){
     }
     herdReady=true;
 }
-fn chooseJump(animal:Grazer,id:i64)->Grazer{
-    var a=animal;var j:i64=0;a.serial+=1;
-    while j<12{
-        let phase=a.angle+((j as f64)-0.07)*2.39996+sin(a.time)*0.71;
-        let dist=4.2+noise(phase,a.x)*4.39;
-        let dx=dist*sin(phase);let dz= -dist*cos(phase);let x=a.x+dx;let z=a.z+dz;
-        var clear=z>70.0 && absf(eyeX-x)+absf(eyeZ-z)>4.6;
-        var k:i64=1;while k<=5 && clear{
-            let f=(k as f64)*0.2;
-            if trunkHit(a.x+dx*f,a.z+dz*f,1.75){clear=false;}k+=1;
-        }
-        k=0;while k<herdSize && clear{
-            if k!=id && absf(herd[..][k].x-x)+absf(herd[..][k].z-z)<5.4{clear=false;}k+=1;
-        }
-        if clear{
-            let duration=1.09+0.22*noise(x,z);
-            a.dx=dx/duration;a.dz=dz/duration;a.origin=a.y;a.leap=duration;
-            a.vy=(groundHeight(x,z)-a.y)/duration+4.905*duration;
-            a.angle=phase;a.wait=duration;return a;
-        }
-        j+=1;
-    }
-    a.wait=1.3;return a;
-}
 fn herdStep(dt:f64){
     if eyeZ<54.0{return;}
     if !herdReady{initializeHerd();}
@@ -63,19 +39,28 @@ fn herdStep(dt:f64){
         a.time+=dt;a.react=maxf(0.0,a.react-dt);a.call-=dt;
         if a.call<=0.0 && range<31.0{soundAt(31,a.x,a.y+2.94,a.z,7.36);a.call=4.87+noise(a.time,a.z)*4.0;}
         if a.leap<=0.0{
-            let target=atan2(dx,-dz);let turn=atan2(sin(target-a.angle),cos(target-a.angle));
-            a.angle+=clamp(turn*1.6,-1.07,1.07)*dt;
-            a.wait-=dt;if a.wait<=0.0{a=chooseJump(a,i);}
+            if a.turnSpan<=0.0 && a.wait<=1.24{a=chooseJump(a,i);}
+            a.wait-=dt;
+            if a.turnSpan>0.0{
+                a.angle=a.facing+a.turnBy*settleCurve(1.0-a.wait/a.turnSpan);
+                if a.wait<=0.0{a=launchHare(a,i);}
+            }else{
+                let turn=signedTurn(a.angle,atan2(eyeX-a.x,a.z-eyeZ));
+                a.angle+=clamp(turn*1.6,-1.07,1.07)*dt;
+            }
         }else{
             let step=minf(dt,a.leap);a.leap-=step;
             a.x+=a.dx*step;a.z+=a.dz*step;
-            let t=a.wait-a.leap;a.y=a.origin+a.vy*t-4.905*t*t;
+            a.y=ballisticHeight(a.origin,a.vy,a.wait-a.leap);
             if a.leap<=0.0{
                 a.y=groundHeight(a.x,a.z);a.react=0.95;a.wait=2.63+3.84*noise(a.x,a.z);
                 landingCount+=1;pressGround(a.x,a.z,1.0);
                 if range<35.0{groundShock=1.0;impactX=a.x;impactZ=a.z;soundAt(32,a.x,a.y,a.z,10.31);}
             }
         }
+        let look=signedTurn(a.angle,atan2(eyeX-a.x,a.z-eyeZ));
+        let aim=clamp(look,-0.67,0.67);
+        a.neck+=clamp((aim-a.neck)*8.0,-2.6,2.6)*dt;
         herd[i]=a;i+=1;
     }
 }
@@ -112,9 +97,19 @@ fn bakeHare(){
     bindRigid(1);coat(0.0,2.012,2.352,0.636,0.608,0.649,0.03,0.135,13,737,0.17);endRest(21);
 }
 fn harePose(a:Grazer,id:i64){
-    let t=a.time;let phase=t*2.6+(id as f64);let breath=sin(phase);let step=sat01(a.leap*5.0);
-    let load=a.react*sin(3.14159*a.react);let crouch=load+sat01(1.0-a.wait*2.8)*(1.0-step);
-    let look=atan2(eyeX-a.x,a.z-eyeZ);let turn=clamp(atan2(sin(look-a.angle),cos(look-a.angle)),-0.67,0.67);
+    let t=a.time;let phase=t*2.6+(id as f64);let breath=sin(phase);
+    var step=0.0;var crouch=0.0;var pivot=0.0;
+    if a.leap>0.0{
+        let extension=settleCurve((a.wait-a.leap)/0.17);
+        step=extension*settleCurve(a.leap/0.23);crouch=1.0-extension;
+    }else if a.turnSpan>0.0{
+        crouch=settleCurve(1.0-a.wait/0.38);
+        let u=a.wait/a.turnSpan;
+        pivot=16.0*u*u*(1.0-u)*(1.0-u)*clamp(a.turnBy,-1.0,1.0);
+    }
+    let load=settleCurve((0.95-a.react)/0.12)*settleCurve((a.react-0.46)/0.37);
+    crouch+=load*0.68;
+    let turn=a.neck;
     worldRoot(a.x,a.y,a.z,cos(a.angle),sin(a.angle));let zero=joint(0.0,0.0,0.0);
     poseJoint(1,0,joint(0.0,1.0,0.0),joint(0.0,-crouch*0.23,0.0),-0.174*step+0.047*breath,0.0,0.013*sin(t),1.0+0.027*breath,1.0+0.038*breath-0.114*crouch);
     bendJoint(2,1,joint(0.0,2.27,-0.89),0.112+0.064*sin(phase*0.74)+0.15*load,turn,0.061*sin(t*1.36));
@@ -122,8 +117,11 @@ fn harePose(a:Grazer,id:i64){
     var s:f64= -1.0;while s<=1.0{
         let k=ifSide(s);let ear=sin(phase*1.49+s*1.93);
         bendJoint(4+k,2,joint(0.371*s,3.65,-1.57),0.144+0.192*ear+0.63*step+0.27*load,s*0.113*ear,-s*(0.135+0.16*sin(t*1.99+s)));
-        poseJoint(6+k,0,joint(s*1.04,1.95,1.0),zero,step*(0.72-a.leap*0.69),0.0,0.0,1.0+crouch*0.14,1.0-0.068*crouch);
-        bendJoint(8+k,0,joint(s*0.719,1.82,-1.02),step*0.62-0.161*load+s*0.03*breath,0.0,0.0);
+        let stride=s*pivot*sin(t*16.0);
+        let hind=joint(0.0,0.17*maxf(0.0,stride),stride*0.21);
+        let front=joint(0.0,0.14*maxf(0.0,-stride),-stride*0.17);
+        poseJoint(6+k,0,joint(s*1.04,1.95,1.0),hind,step*(0.72-a.leap*0.69),0.0,0.0,1.0+crouch*0.14,1.0-0.068*crouch);
+        poseJoint(8+k,0,joint(s*0.719,1.82,-1.02),front,step*0.62-0.161*load+s*0.03*breath,0.0,0.0,1.0,1.0);
         bendJoint(10+k,2,joint(s*0.65,3.49,-2.39),-0.21*ear,0.0,s*0.32*maxf(0.0,cos(phase*1.19)*22.0-21.0));
         s+=2.0;
     }
@@ -159,4 +157,45 @@ fn herdWorld(t:f64){
         }
         i+=1;
     }
+}
+fn clearLanding(id:i64,x:f64,z:f64)->bool{
+    if z<=70.0 || absf(eyeX-x)+absf(eyeZ-z)<=4.6{return false;}
+    var i:i64=0;while i<herdSize{
+        let other=herd[..][i];i+=1;if i-1==id{continue;}
+        if absf(other.x-x)+absf(other.z-z)<5.4{return false;}
+        if other.turnSpan>0.0 || other.leap>0.0{
+            if absf(other.goalX-x)+absf(other.goalZ-z)<5.4{return false;}
+        }
+    }
+    return true;
+}
+fn chooseJump(animal:Grazer,id:i64)->Grazer{
+    var a=animal;var j:i64=0;a.serial+=1;
+    while j<12{
+        let phase=a.angle+((j as f64)-0.07)*2.39996+sin(a.time+a.wait)*0.71;
+        let dist=4.2+noise(phase,a.x)*4.39;
+        a.goalX=a.x+dist*sin(phase);a.goalZ=a.z-dist*cos(phase);
+        var clear=clearLanding(id,a.goalX,a.goalZ);
+        var k:i64=1;while k<=5 && clear{
+            let f=(k as f64)*0.2;
+            if trunkHit(a.x+(a.goalX-a.x)*f,a.z+(a.goalZ-a.z)*f,1.75){clear=false;}k+=1;
+        }
+        if clear{
+            a.turnSpan=a.wait;a.facing=a.angle;
+            a.turnBy=signedTurn(a.angle,atan2(a.goalX-a.x,a.z-a.goalZ));
+            return a;
+        }
+        j+=1;
+    }
+    a.wait=2.55;return a;
+}
+fn launchHare(animal:Grazer,id:i64)->Grazer{
+    var a=animal;a.turnSpan=0.0;
+    if !clearLanding(id,a.goalX,a.goalZ){a.wait=1.6;return a;}
+    // Store both timers before any further calls (FG-GE-012).
+    a.origin=a.y;a.wait=1.09+0.22*noise(a.goalX,a.goalZ);a.leap=a.wait;
+    a.dx=(a.goalX-a.x)/a.wait;a.dz=(a.goalZ-a.z)/a.wait;
+    let rise=groundHeight(a.goalX,a.goalZ)-a.origin;
+    a.vy=ballisticSpeed(rise,a.wait);
+    return a;
 }

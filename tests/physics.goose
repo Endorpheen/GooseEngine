@@ -202,7 +202,7 @@ fn testWoodland(){
     let earlySnow=groundPack;let earlyCoat=coatPack;let earlyBranch=branchPack;updateWeather(0.1);
     if groundPack<=earlySnow || coatPack<=earlyCoat || branchPack<=earlyBranch{finish(225);}
     puts(cs("PASS height-field stamp packing and three independent deposition rates\0"));
-    j=0;while j<980{herdStep(0.008);j+=1;}
+    measureHerdMotion();
     if landingCount<18{finish(223);}
     logNum("Winter herd landings %ld\n\0",landingCount);
     puts(cs("PASS snow compaction and 32 independent jump trajectories\0"));
@@ -271,4 +271,47 @@ fn testLeafGrowth(){
     if spraySide(0)!= -1.0 || spraySide(1)!=1.0{finish(255);}
     countV=prev;bindRigid(0);
     puts(cs("PASS leaf anchor, shared branch influence and independent wood weights\0"));
+}
+fn measureHerdMotion(){
+    if absf(signedTurn(3.13,-3.13)-0.023185307)>0.000001{finish(234);}
+    if settleCurve(0.0)!=0.0 || settleCurve(1.0)!=1.0 || settleCurve(0.5)!=0.5{finish(235);}
+    initializeHerd();var previous:f64[48];var peak=0.0;var worst:i64=0;var who:i64=0;
+    var apex=0.0;var flightSamples:i64=0;
+    var airborne:bool[48];var starts:i64=0;var step:i64=0;
+    while step<980{
+        var i:i64=0;while i<herdSize{previous[i]=herd[..][i].angle;airborne[i]=herd[..][i].leap>0.0;i+=1;}
+        herdStep(0.008);
+        i=0;while i<herdSize{
+            let a=herd[..][i];let delta=a.angle-previous[i];
+            let angle=absf(atan2(sin(delta),cos(delta)));
+            if angle>peak{peak=angle;worst=step;who=i;}
+            if a.leap>0.0 && !airborne[i]{
+                if starts==0{logNum("Launch phase us %ld\n\0",((a.wait-a.leap)*1000000.0) as i64);}
+                if !(a.wait>=1.09 && a.wait<=1.31 && a.leap==a.wait){finish(236);}
+                if !(absf(signedTurn(a.angle,atan2(a.dx,-a.dz)))<0.0001){finish(237);}
+                let dx=a.goalX-a.x;let dz=a.goalZ-a.z;let reach=sqrt(dx*dx+dz*dz);
+                if !(reach>=4.19999 && reach<=8.59001){logNum("Invalid jump range mm %ld\n\0",(reach*1000.0) as i64);finish(242);}
+                let expected=groundHeight(a.goalX,a.goalZ);
+                if !(absf(ballisticHeight(a.origin,a.vy,a.wait)-expected)<0.00001){finish(238);}
+                starts+=1;
+            }
+            if a.leap>0.0{
+                if !(absf(a.x+a.leap*a.dx-a.goalX)<0.00001 && absf(a.z+a.leap*a.dz-a.goalZ)<0.00001){finish(239);}
+                let u=1.0-a.leap/a.wait;
+                let end=ballisticHeight(a.origin,a.vy,a.wait);
+                let lift=a.y-(a.origin+(end-a.origin)*u);
+                if !(absf(lift-4.905*a.leap*(a.wait-a.leap))<0.00001){finish(240);}
+                apex=maxf(apex,lift);flightSamples+=1;
+            }
+            i+=1;
+        }
+        step+=1;
+    }
+    logNum("Jump starts %ld\n\0",starts);
+    logNum("Peak turn per 8 ms microradians %ld\n\0",(peak*1000000.0) as i64);
+    logNum("Peak turn step %ld\n\0",worst);logNum("Peak turn animal %ld\n\0",who);
+    logNum("Airborne samples %ld\n\0",flightSamples);
+    logNum("Peak height above chord mm %ld\n\0",(apex*1000.0) as i64);
+    if peak>0.04 || starts<18 || apex<1.45{finish(241);}
+    puts(cs("PASS bounded prelaunch turns, aligned takeoff and ballistic flight\0"));
 }

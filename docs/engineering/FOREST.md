@@ -224,3 +224,19 @@ Compare the old geometry on the left with the new geometry on the right in [fern
 [All 66 checks](../../results/fifth/herbs-tests.log) passed. The [ridge](../../results/fifth/herbsridge.log), [snow](../../results/fifth/herbssnow.log), [bare ground](../../results/fifth/herbssoil.log) and [gate](../../results/fifth/herbsgate.log) audits checked 281,605 vertex samples in total. The largest reported error was 23 µm. This measures attachment accuracy at sampled vertices, not intersection-free leaves over their entire length.
 
 In the 420-frame native 4K Ultra Path X3 blizzard, [32 hares](../../results/fifth/herbs-32-3.log) reached 36.28 FPS with a 27.26 FPS 1% low and P99 35.895 ms. This adds 99,216 vertices compared with the same view at e467669. [48 hares](../../results/fifth/herbs-48-3.log) reached 32.78 FPS with a 24.68 FPS 1% low and P99 40.115 ms. GPU use reached 100% in both runs.
+
+## Takeoff and landing continuity
+
+A counted landing used to hide a broken trajectory. In the [original motion test](../../results/fifth/oldMotion.log), the first flight started at elapsed time −1.226413 s. The [SnowWing reproducer](COMPILER_ISSUES.md#fg-ge-012--native-f64-value-lost-across-a-call-on-snowwing-037) isolates a lost duration. The [jump controller](../../arena/hares.goose) now stores duration and remaining time before sampling destination height. It reserves a landing point up to 1.24 s ahead, checks again at launch and uses the [shortest-arc turn and ballistic helpers](../../engine/rig.goose). The body turns during preparation while the neck tracks the observer at a bounded speed. Foot lift alternates during the pivot. Launch extension and landing compression blend over time. Destination reservation does not test all possible midair collisions.
+
+The [67 checks](../../results/fifth/jump-motion-tests.log) ran on an 8192 KiB stack. The herd test covers 980 steps of 8 ms at X=64, Z=91 in forced winter. Across 32 animals the largest single-step yaw change dropped from 2.809319 to 0.035484 radians. The test recorded 34 starts, 31 landings and 4,710 airborne samples. It checks takeoff heading, horizontal range, predicted endpoint and height relative to the chord. Peak lift was 2.066 m above the chord.
+
+[Jump comparison](../../screenshots/forest/jump-motion.png) shows 59cf4cd above and the corrected motion below. Use GOOSE_SHOT=45, GOOSE_WIDTH=1920, GOOSE_QUALITY=3, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_RT=3, GOOSE_PASS=10, GOOSE_SEASON_MS=30000 and GOOSE_SKY_MS=11900. Set GOOSE_BATH_TICK to 330, 405 and 500. Each panel crops 800 × 920 at (604, 60) and scales to 415 pixels wide.
+
+The 420-frame 4K Ultra Path X3 blizzard command uses the same camera and settings as above. Motion changes the visible workload, so these runs cannot isolate the cost of smoothing. At 32 hares the early pose rebuild count fell from 47 to zero. GPU preparation fell from 4.959 to 4.682 ms while HDR and rays rose from 17.289 to 18.099 ms. Total throughput did not improve.
+
+| Build and herd | Landings | Final centres in view | FPS | 1% low | P99 ms | Worst ms | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| [59cf4cd, 32](../../results/fifth/preTurn-32-3.log) |32|29|35.96|27.20|36.615|36.934|1550.29|
+| [Corrected, 32](../../results/fifth/jumpNew-32-3.log) |31|30|35.21|26.41|37.235|39.460|1550.29|
+| [Corrected, 48](../../results/fifth/jumpNew-48-3.log) |46|46|33.50|23.84|41.355|42.934|1811.41|
