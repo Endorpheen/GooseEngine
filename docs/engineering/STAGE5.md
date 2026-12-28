@@ -1296,3 +1296,26 @@ Use GOOSE_BATH=1 GOOSE_AUDIO=null GOOSE_WIDTH=3840 GOOSE_RT=3 GOOSE_QUALITY=3 GO
 All eight final frames contained 876,900 vertices and matched byte for byte. Both changes reduced CPU work together, though the combined variant did not always have the highest FPS. Shots 18, 19, 21, 22 and 23 also matched at width 1920, quality 3, RT 3, pass 10, fixed 120 frames, sky 11900 and bath tick 106 with GOOSE_THREADS=1 and 7 and both switches off and on.
 
 [Hashes](../../results/fifth/pose-corner-hashes.log) cover the stills, bath endpoints and full opening plus one second of gameplay. Repeat the [opening pair B](#opening-handoff-to-exploration) with staging and rigid streaming enabled and toggle both pose switches together. [Enabled](../../results/fifth/poseFilm1.log) ran first, followed by [disabled](../../results/fifth/poseFilm0.log). The geometry portion of the handoff fell from 11.688 to 8.079 ms and the host interval from 16.448 to 15.762 ms. Average FPS was 78.29 versus 78.31 and deadline misses were seven versus nine. Both runs retained all nine narration cues with byte-identical PCM and final images. The zero-miss result applies to the two short bath runs, not to the full prologue.
+
+## Continuous eyes and eyelids
+
+The previous bath characters used separate ellipsoids for the eye, iris, pupil and highlight. At full closure the lid mesh still exposed parts of the eye. The [eye patch](../../engine/rig.goose) partitions one convex surface into a lower lid, exposed cornea and upper lid. Shared boundaries meet at the same positions throughout the blink. At full closure the exposed rows are omitted. Analytic normals account for the lateral slope and depth shear. The [attendants](../../arena/visitors.goose) track the camera in each head's local frame with bounded horizontal and vertical offsets.
+
+The [iris shader](../../engine/organic.goose) uses two periodic angular fields and reduces fine fiber contrast with projected footprint. The two interpolated coordinates occupy a subset of the existing smooth wet-film range. [Lighting](../../engine/light.goose) uses a dielectric reflectance of 0.026 at normal incidence. Reflections follow scene lighting in the available reflection paths. Secondary hits use a coarser vertex pigment. This is a surface approximation without a refractive lens or internal eye volume.
+
+[Open, half closed and fully closed](../../screenshots/fifth/eye-closure.png), previous at left and revised at right. Use GOOSE_SHOT=19 GOOSE_WIDTH=3840 GOOSE_RT=3 GOOSE_PASS=10 GOOSE_FIXED=1 GOOSE_FRAMES=120 GOOSE_QUALITY=3 GOOSE_AUDIO=null GOOSE_SKY_MS=11900 GOOSE_BATH_TICK=106. Set GOOSE_BLINK_PERCENT to 0, 50 or 100 for these captures only, and GOOSE_EYE_PATCH to 0 or 1 (default). Crop 574 × 326 at (1610,697). The open pose was also captured at width 1920 in the other four modes and in Path X3 without hit caching.
+
+[128 checks](../../results/fifth/iris-tests.log) cover row ordering and normal orthogonality at 101 blink phases. Twelve sampled meshes include 99% and full closure, material bounds, shared edges and exact output with and without corner reuse.
+
+### Native 4K Ultra Path X3
+
+Repeat the [bath measurements](#bath-measurements) and [combat replay](#static-material-specialization) with GOOSE_EYE_PATCH as the only switch in each pair. The blink override is absent. The baths use 420 measured frames and combat uses 1,657. The revised bath mesh eliminates overlapping parts and emitted 870,036 warmup vertices versus 876,756 previously. No change was made to resolution or path depth.
+
+| Run | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Baths previous](../../results/fifth/irisBath0.log) |72.92|62.05|60.63|15.835|16.491|0|12.873|125.52|99.00|773.56|1148.22|
+| [Baths patch](../../results/fifth/irisBath1.log) |74.33|63.55|62.62|15.625|15.968|0|12.736|125.40|99.00|770.88|1148.22|
+| [Combat patch](../../results/fifth/irisCombat1.log) |57.11|47.51|45.51|20.635|22.050|1136|16.714|32.49|99.00|724.39|1148.22|
+| [Combat previous](../../results/fifth/irisCombat0.log) |57.29|46.04|43.80|21.335|23.182|1084|16.652|32.75|99.00|723.21|1148.22|
+
+The 50% blink frame matched byte for byte with GOOSE_THREADS=1 and 7. Both combat replays ended with 12 kills, zero Warden HP, 45 player HP and the same final BMP. Combat had more deadline misses despite improved lows. The bath result applies only to the measured view and duration.

@@ -175,6 +175,11 @@ fn shade()->i64{
     let frozen=mulf(wetAmount,sat(component(22,1)));
     var wetFilm=above(inv(scale(ext(4,plus(grainID,lit(0.431))),41.0)),0.3);
     if rigidMaterials{wetFilm=above(lit(0.0),0.5);}
+    var surfaceRGB=unpackRay(21);var cornea=above(lit(0.0),0.5);
+    if !plainMaterials && continuousEyes{
+        cornea=above(branchValue(inv(scale(ext(4,plus(tag,lit(1.32))),16.0)),lit(0.0),wetFilm),0.0);
+        surfaceRGB=irisPigment(tag,grainID,cornea);
+    }
     let metal=sat(mulf(sat(scale(subf(amount,lit(0.2)),10.0)),subf(plus(lit(0.54),scale(tex,0.47)),scale(oxide,0.36))));
     let roughDry=ext2(40,lit(0.16),subf(plus(lit(0.183),plus(plus(scale(pattern,0.31),scale(mulf(pits,detailFade),0.116)),scale(inv(metal),0.29))),scale(scratch,0.029)));
     let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
@@ -252,7 +257,7 @@ fn shade()->i64{
     let carving=mulf(pigmentBase,plus(inv(scale(fissure,0.46)),branchValue(scale(fluting,0.071),lit(0.0),carved)));
     let coating=branchValue(plus(plus(lit(0.843),scale(tex,0.183)),scale(fibersFine,0.271)),branchValue(carving,pigmentBase,localCoordinates),underfur);
     let barkTint=cambium.y;
-    let albedo=branchValue(barkTint,coating,bark);
+    let albedo=branchValue(lit(1.0),branchValue(barkTint,coating,bark),cornea);
     // Keep direct BRDF intermediates out of the nested ray-query region.
     // Secondary projector hits need the shadow descriptors in either order.
     let position=Ray{x:x,y:y,z:z};
@@ -351,6 +356,7 @@ fn shade()->i64{
     if probeGI {indirect=lattice(position,normal);}
     if rayMode>=2 && !earlyTransport{indirect=transport(position,normal,faceN,view,rough,mode,metal,unpackRay(lamp),vault);}
     let reflectedEnergy=plus(lit(0.042),scale(ext2(26,inv(nv),lit(5.0)),0.958));
+    let ocularEnergy=plus(lit(0.026),scale(ext2(26,inv(nv),lit(5.0)),0.974));
     let phase=scale(t,0.33);
     let axialSheen=coatSheen(shaftDir,view,sun,nv);
     let vaneSheen=mulf(featherMask,mulf(shadow,mulf(axialSheen,plus(lit(0.74),scale(barbs,0.24)))));
@@ -396,12 +402,12 @@ fn shade()->i64{
         var fire:f64=1.0;var cold:f64=0.49;var sky:f64=0.059;var ice:f64=0.14;
         if i==1{fire=0.194;cold=0.71;sky=0.073;ice=0.75;}
         if i==2{fire=0.029;cold=1.0;sky=0.108;ice=1.0;}
-        let pigmentIn=mulf(component(21,i),blend(rayChannel(bedTint,i),lit(1.0),sat(scale(snow,1.45))));
+        let pigmentIn=mulf(rayChannel(surfaceRGB,i),blend(rayChannel(bedTint,i),lit(1.0),sat(scale(snow,1.45))));
         var moss:f64=0.483;if i==1{moss=0.491;}if i==2{moss=0.364;}
         let src=blend(pigmentIn,lit(moss),mulf(scale(lichenMask,0.81),inv(sat(scale(snow,1.45)))));
         let stain=scale(mulf(oxide,metal),fire*0.115-0.037);
         let base=mulf(inv(scale(moisture,0.24)),sat(plus(sq(mulf(src,albedo)),plus(stain,scale(mulf(scratch,metal),0.029)))));
-        let f0=blend(lit(0.042),base,metal);
+        let f0=branchValue(lit(0.026),blend(lit(0.042),base,metal),cornea);
         let f=blend(f0,lit(1.0),fresnel);
         let spec=mulf(mulf(distribution,vis),f);
         let diffuse=scale(mulf(mulf(inv(f),inv(metal)),base),0.31831);
@@ -421,7 +427,7 @@ fn shade()->i64{
         if probeGI{var gi=indirect.x;if i==1{gi=indirect.y;}if i==2{gi=indirect.z;}lighting=plus(lighting,mulf(base,gi));}
         if rayMode>=2{
             var radiance=indirect.x;if i==1{radiance=indirect.y;}if i==2{radiance=indirect.z;}
-            let responseDry=branchValue(plus(lit(0.42),scale(reflectedEnergy,0.58)),blend(blend(reflectedEnergy,sat(base),metal),sat(base),sat(scale(subf(rough,lit(0.5)),18.0))),wetFilm);
+            let responseDry=branchValue(branchValue(ocularEnergy,plus(lit(0.42),scale(reflectedEnergy,0.58)),cornea),blend(blend(reflectedEnergy,sat(base),metal),sat(base),sat(scale(subf(rough,lit(0.5)),18.0))),wetFilm);
             let response=blend(responseDry,plus(lit(0.32),scale(reflectedEnergy,0.68)),wetAmount);
             let delta=mulf(response,ext2(37,radiance,lit(4.0)));
             let filtered=mulf(delta,inv(fog));

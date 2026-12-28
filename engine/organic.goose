@@ -95,3 +95,27 @@ fn barkLayers(turn:i64,h:i64,span:i64)->Ray{
     let flake=plus(scale(micro,0.00042),scale(lichen,0.0013));
     return Ray{x:plus(height,flake),y:subf(tint,plus(scale(groove,0.54),scale(split,0.21))),z:lichen};
 }
+
+// Resolve the iris and pupil in continuous eye coordinates. Fade fine
+// radial fibers when a fragment covers a substantial fraction of the iris.
+fn irisPigment(tag:i64,grain:i64,active:i64)->Ray{
+    let x=scale(plus(tag,lit(1.32)),1.0/(0.044*0.43));
+    let y=scale(plus(grain,lit(0.431)),1.0/(0.009*0.63));
+    let span=plus(plus(ext(4,deriv(x,207)),ext(4,deriv(x,208))),plus(ext(4,deriv(y,207)),ext(4,deriv(y,208))));
+    let end=fresh();let other=fresh();pathBranch(active,end,other);
+    let r=ext(31,plus(sq(x),sq(y)));
+    let angle=ext2(25,y,plus(x,lit(0.00001)));
+    let turn=scale(angle,1.0/6.28318530718);
+    let bundles=ringField(turn,scale(r,4.7),32.0);
+    let drift=plus(turn,scale(mulf(bundles,r),0.017));
+    let fibers=ringField(drift,scale(r,8.5),128.0);
+    let fine=mulf(inv(sat(scale(span,14.0))),subf(fibers,lit(0.5)));
+    let wideBand=mulf(inv(sat(scale(span,4.0))),subf(bundles,lit(0.5)));
+    let ring=plus(lit(0.79),plus(scale(fine,0.65),scale(wideBand,0.48)));
+    let outer=ease(sat(scale(subf(plus(lit(0.99),scale(wideBand,0.09)),r),5.2)));
+    let inner=ease(sat(scale(subf(r,plus(lit(0.44),scale(fine,0.032))),14.0)));
+    let pigment=mulf(mulf(outer,inner),ring);
+    let dark=plus(lit(0.018),scale(ease(sat(scale(subf(r,lit(0.98)),5.0))),0.073));
+    let iris=Ray{x:plus(dark,scale(pigment,0.153)),y:plus(dark,scale(pigment,0.361)),z:plus(scale(dark,1.4),scale(pigment,0.416))};
+    return pathMerge(iris,unpackRay(21),end,other);
+}

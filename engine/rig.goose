@@ -85,6 +85,9 @@ fn rigMaterial(id:i64,r:f64,g:f64,b:f64,m:f64){
     poseColors[id]=SkinColor{r:r,g:g,b:b,m:m};
 }
 fn smoothVertex(poseData:f32[:],id:i64,x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
+    posedSurface(poseData,id,x,y,z,nx,ny,nz,-1.0);
+}
+fn posedSurface(poseData:f32[:],id:i64,x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64,tag:f64){
     if id<0{curved(x,y,z,nx,ny,nz);return;}
     let n=poseCounts[..][8+id*poseStride];if n>=65536{finish(175);}
     var i=n*12;if id>=rigWorkers{i=(n%4096)*12;}let tr=poseFrames[..][id];let color=poseColors[..][id];
@@ -95,7 +98,7 @@ fn smoothVertex(poseData:f32[:],id:i64,x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
     poseData[i+5]=(color.g*0.86) as f32;poseData[i+6]=(color.b*0.86) as f32;
     poseData[i+7]=((nx*tr.s+nz*tr.c)*inv) as f32;
     poseData[i+8]=((nx*tr.c-nz*tr.s)*inv) as f32;poseData[i+9]=(ny*inv) as f32;
-    poseData[i+10]=color.m as f32;poseData[i+11]= -1.0;poseCounts[8+id*poseStride]=n+1;
+    poseData[i+10]=color.m as f32;poseData[i+11]=tag as f32;poseCounts[8+id*poseStride]=n+1;
     if i+12==poseData.len && id>=rigWorkers{uploadSerialPose(poseData);}
 }
 fn reservePose(id:i64){
@@ -158,4 +161,73 @@ fn copyPoseVertex(stream:f32[:],id:i64,back:i64){
     stream[i+8]=stream[k+8];stream[i+9]=stream[k+9];stream[i+10]=stream[k+10];stream[i+11]=stream[k+11];
     poseCounts[slotIndex]=n+1;
     if i+12==stream.len && id>=rigWorkers{uploadSerialPose(stream);}
+}
+
+// A single curved patch partitions the opening and both lids. The free
+// edges share their coordinates with the cornea at every blink phase.
+var continuousEyes:bool=true;
+struct EyePatch {center:Joint,width:f64,height:f64,depth:f64,tilt:f64,sweep:f64}
+fn eyeLevel(row:i64,steps:i64,closure:f64)->f64{
+    let low= -0.18-0.60*(1.0-closure);let high= -0.18+1.04*(1.0-closure);
+    if row<4{return -1.2+(low+1.16)*(row as f64)/3.0;}
+    if row==4{return low;}
+    if row==4+steps{return high;}
+    if row>4+steps{return high+0.04+(1.16-high)*((row-5-steps) as f64)/3.0;}
+    return low+(high-low)*((row-4) as f64)/(steps as f64);
+}
+fn eyePosition(e:EyePatch,u:f64,v:f64)->Joint{
+    let x=e.width*u;
+    let dome=sqrt(maxf(0.0,1.0-u*u-0.68*v*v));
+    return joint(e.center.x+x,e.center.y+e.height*v+e.tilt*x,e.center.z+e.sweep*x-e.depth*dome);
+}
+fn eyeNormal(e:EyePatch,u:f64,v:f64)->Joint{
+    let z= -sqrt(maxf(0.0,1.0-u*u-0.68*v*v));let y=e.depth*0.68*v/e.height;
+    return joint(e.depth*u/e.width-e.tilt*y-e.sweep*z,y,z);
+}
+fn eyeVertex(stream:f32[:],id:i64,e:EyePatch,u:f64,v:f64,look:Joint,exposed:bool,rim:bool){
+    let p=eyePosition(e,u,v);let n=eyeNormal(e,u,v);
+    var tag:f64= -1.0;
+    if exposed{
+        let a=u-look.x;let b=v+e.tilt*u*e.width/e.height-look.y;
+        let r=a*a*5.41+b*b*2.52;
+        var pigment=0.21;if r<1.0{pigment=0.59;}if r<0.24{pigment=0.032;}
+        // Keep the response in the existing wet-film and smooth-normal
+        // intervals. Secondary hits use the coarse per-vertex pigment.
+        rigMaterial(id,pigment*0.45,pigment*0.91,pigment,-0.431+0.009*b);
+        tag= -1.32+0.044*a;
+    }else if rim{rigMaterial(id,0.397,0.291,0.333,-0.61);}
+    else{rigMaterial(id,0.661,0.692,0.714,-0.61);}
+    posedSurface(stream,id,p.x,p.y,p.z,n.x,n.y,n.z,tag);
+}
+fn eyePatch(stream:f32[:],id:i64,e:EyePatch,look:Joint,blink:f64,cols:i64,steps:i64){
+    let closed=clamp(blink,0.0,1.0);
+    var row:i64=0;while row<steps+8{
+        let exposed=row>=4 && row<4+steps;
+        if exposed && closed>=1.0{row+=1;continue;}
+        let rim=row==3 || row==4+steps;
+        let low=eyeLevel(row,steps,closed);let high=eyeLevel(row+1,steps,closed);
+        var i:i64=0;var u:f64= -1.0;var a=0.0;
+        while i<cols{
+            let angle=3.141592653589793*((i+1) as f64)/(cols as f64);
+            let w= -cos(angle);let b=sin(angle);
+            if i>0{
+                if reuseCorners{copyPoseVertex(stream,id,3);copyPoseVertex(stream,id,2);}
+                else{
+                    eyeVertex(stream,id,e,u,a*low,look,exposed,rim);
+                    eyeVertex(stream,id,e,u,a*high,look,exposed,rim);
+                }
+                eyeVertex(stream,id,e,w,b*low,look,exposed,rim);
+            }
+            if i+1<cols{
+                if reuseCorners && i>0{copyPoseVertex(stream,id,1);copyPoseVertex(stream,id,3);}
+                else{
+                    eyeVertex(stream,id,e,w,b*low,look,exposed,rim);
+                    eyeVertex(stream,id,e,u,a*high,look,exposed,rim);
+                }
+                eyeVertex(stream,id,e,w,b*high,look,exposed,rim);
+            }
+            u=w;a=b;i+=1;
+        }
+        row+=1;
+    }
 }

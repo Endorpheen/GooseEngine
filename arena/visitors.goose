@@ -66,6 +66,16 @@ fn handPose(poseData:f32[:],id:i64,p:Joint,s:f64,curl:f64){
         rigOval(poseData,id,c.x,c.y,c.z,0.0071,0.009,0.007,0.0,0.0,6);j+=1;
     }
 }
+var blinkPreview:i64= -1;
+fn attendantEye(stream:f32[:],id:i64,x:f64,y:f64,z:f64,s:f64,a:Attendant,detail:i64){
+    let tr=poseFrames[..][id];let dx=eyeX-tr.x;let dz=eyeZ-tr.z;
+    let forward=maxf(0.26,dx*tr.s-dz*tr.c-0.157);
+    let horizontal=(dx*tr.c+dz*tr.s-(x-tr.x))/forward;
+    let vertical=(eyeY-y)/forward;
+    let look=joint(clamp(0.58*horizontal+0.024*sin(a.breath*1.72),-0.22,0.22),clamp(0.69*vertical,-0.21,0.21),0.0);
+    let patch=EyePatch{center:joint(x,y,z+0.034),width:0.084,height:0.064,depth:0.106,tilt:0.32*s,sweep:0.48*s};
+    eyePatch(stream,id,patch,look,a.blink,detail,detail/2);
+}
 fn alienFace(poseData:f32[:],id:i64,x:f64,h:f64,z:f64,a:Attendant,detail:i64){
     let gape=0.005+0.015*a.gesture+0.009*sin(a.breath*2.7)*sin(a.breath*2.7);
     greySkin(id);cranium(poseData,id,x,h,z,gape,detail);
@@ -74,14 +84,17 @@ fn alienFace(poseData:f32[:],id:i64,x:f64,h:f64,z:f64,a:Attendant,detail:i64){
     var s:f64= -1.0;while s<=1.0{
         rigMaterial(id,0.12,0.094,0.132,0.1);rigOval(poseData,id,x+s*0.012,h-0.101,z-0.224,0.006,0.008,0.006,s*0.002,0.0,7);
         let ex=x+s*0.093;let ey=h+0.014;let ez=z-0.157;
-        rigMaterial(id,0.082,0.104,0.147,0.54);rigOval(poseData,id,ex,ey,ez,0.084,0.059,0.066,s*0.031,0.0,detail);
-        let gaze=0.009*sin(a.breath*1.72);
-        rigMaterial(id,0.11,0.237,0.254,0.47);rigOval(poseData,id,ex+gaze,ey,ez-0.061,0.033,0.036,0.01,0.0,0.0,12);
-        rigMaterial(id,0.014,0.015,0.028,0.46);rigOval(poseData,id,ex+gaze,ey,ez-0.069,0.018,0.031,0.006,0.0,0.0,10);
-        if a.blink<0.56{
-            rigMaterial(id,1.47,1.58,1.63,0.01);rigOval(poseData,id,ex+0.012,ey+0.018,ez-0.073,0.007,0.005,0.004,0.0,0.0,7);
+        if continuousEyes{attendantEye(poseData,id,ex,ey,ez,s,a,detail);}else{
+            rigMaterial(id,0.082,0.104,0.147,0.54);rigOval(poseData,id,ex,ey,ez,0.084,0.059,0.066,s*0.031,0.0,detail);
+            let gaze=0.009*sin(a.breath*1.72);
+            rigMaterial(id,0.11,0.237,0.254,0.47);rigOval(poseData,id,ex+gaze,ey,ez-0.061,0.033,0.036,0.01,0.0,0.0,12);
+            rigMaterial(id,0.014,0.015,0.028,0.46);rigOval(poseData,id,ex+gaze,ey,ez-0.069,0.018,0.031,0.006,0.0,0.0,10);
+            if a.blink<0.56{
+                rigMaterial(id,1.47,1.58,1.63,0.01);rigOval(poseData,id,ex+0.012,ey+0.018,ez-0.073,0.007,0.005,0.004,0.0,0.0,7);
+            }
+            greySkin(id);eyelids(poseData,id,ex,ey,ez,s,a.blink);
         }
-        greySkin(id);eyelids(poseData,id,ex,ey,ez,s,a.blink);
+        greySkin(id);
         rigOval(poseData,id,x+s*0.177,h-0.032,z+0.008,0.019,0.057,0.033,s*0.013,0.1,10);
         s+=2.0;
     }

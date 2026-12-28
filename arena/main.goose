@@ -21,6 +21,7 @@ fn memoryReport(){
     }
 }
 fn main(){
+    continuousEyes=option("GOOSE_EYE_PATCH\0",1)!=0;
     if option("GOOSE_POSE_SPACING\0",1)==0{poseStride=1;}
     reuseCorners=option("GOOSE_POSE_CORNERS\0",1)!=0;
     rigidStream=option("GOOSE_RIGID_STREAM\0",1)!=0;
@@ -46,6 +47,7 @@ fn main(){
     if bench<0{finish(19);}
     forcedRain=option("GOOSE_RAIN\0",0)!=0;
     let shot=option("GOOSE_SHOT\0",0);
+    if shot==19{blinkPreview=option("GOOSE_BLINK_PERCENT\0",-1);}
     var poseFrame:i64=0;if shot==3{poseFrame=option("GOOSE_POSE_FRAME\0",0);if poseFrame<0 || poseFrame>120{finish(19);}}
     var volumeProbe:i64=0;if shot==2{volumeProbe=option("GOOSE_VOLUME_CHECK\0",0);}
     let motionAA=inspectPass==25 && volumeProbe>=42 && volumeProbe<=45;
@@ -209,6 +211,7 @@ fn main(){
         stormTick(environmentTime);prepareShow(ambient);
         if forestCamera==2 && bench>0{eyeX=64.0;eyeZ=86.0;eyeY=15.4;yaw=0.0;pitch= -0.293;}
         mark(1);
+        if blinkPreview>=0 && visitorReady{visitors[0].blink=clamp((blinkPreview as f64)*0.01,0.0,1.0);}
         if (film==0 || arrivalShot()) && !emptyBath{startVisitors();}
         if sequence{submitMix(800);}else{audioTick();}
         mark(2);

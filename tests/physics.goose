@@ -52,6 +52,7 @@ fn main(){
     testRig();
     testCranium();
     testPoseCorners();
+    testEyePatch();
     testShadowSegment();
     testVolumeHull();
     testCanopy();
@@ -1062,4 +1063,41 @@ fn testPoseCorners(){
     poseCounts[8]=count;poseFrames[0]=frame;poseColors[0]=color;
     rigWorkers=workers;poseStride=spacing;reuseCorners=prior;
     puts(cs("PASS 1716 posed vertices match all 12 lanes across skull, oval, limb and serial page reuse\0"));
+}
+
+fn testEyePatch(){
+    let oldCount=poseCounts[..][8];let oldWorkers=rigWorkers;let prior=reuseCorners;
+    let tr=poseFrames[..][0];let color=poseColors[..][0];rigWorkers=1;
+    poseFrames[0]=PoseFrame{x:0.0,z:0.0,c:1.0,s:0.0};
+    let e=EyePatch{center:joint(0.0,0.0,0.0),width:0.084,height:0.064,depth:0.106,tilt:0.32,sweep:0.48};
+    var phase:i64=0;while phase<=100{
+        let blink=(phase as f64)*0.01;
+        var k:i64=0;while k<24{
+            if eyeLevel(k,16,blink)>eyeLevel(k+1,16,blink){finish(174);}k+=1;
+        }
+        let u=0.36;let v=eyeLevel(9,16,blink);let n=unitJoint(eyeNormal(e,u,v));
+        let du=vectorTo(eyePosition(e,u-0.00001,v),eyePosition(e,u+0.00001,v));
+        let dv=vectorTo(eyePosition(e,u,v-0.00001),eyePosition(e,u,v+0.00001));
+        if !(absf(jdot(n,unitJoint(du)))<0.00001 && absf(jdot(n,unitJoint(dv)))<0.00001){finish(174);}
+        if phase%10==0 || phase==99{
+            let look=joint(-0.22,0.21,0.0);let span=6*15;var rows:i64=16;if phase==100{rows=8;}
+            poseCounts[8]=0;reuseCorners=false;eyePatch(data[..],0,e,look,blink,16,8);
+            reuseCorners=true;eyePatch(data[..],0,e,look,blink,16,8);
+            let count=span*rows;if poseCounts[..][8]!=2*count{finish(174);}
+            var i:i64=0;while i<count{
+                let b=i*12;
+                var j:i64=0;while j<12{
+                    if data[..][b+j]!=data[..][b+j+count*12]{finish(174);}j+=1;
+                }
+                let tag=data[..][b+11] as f64;let grainV=data[..][b+10] as f64;
+                let visible=phase<100 && i>=4*span && i<12*span;
+                if visible!=(tag< -1.25) || (visible && (absf(tag+1.32)>=0.0625 || absf(grainV+0.431)>=0.017)){finish(174);}
+                if i>=span && i%span==0 && jlength(vectorTo(coatPos(i),coatPos(i-span+2)))>0.0000001{finish(174);}
+                i+=1;
+            }
+        }
+        phase+=1;
+    }
+    poseCounts[8]=oldCount;poseFrames[0]=tr;poseColors[0]=color;rigWorkers=oldWorkers;reuseCorners=prior;
+    puts(cs("PASS eye patch blink ordering, lid closure, iris bounds, analytic normals and shared corners\0"));
 }
