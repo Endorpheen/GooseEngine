@@ -195,14 +195,14 @@ fn liquidColor()->i64{
         var depth:i64=1;if rayMode==3{depth=3;}
         let lamp=unpackRay(pushRow(5));let seed=hash2(pos.x,pos.z);
         let reflectedStart=sum3(pos,times3(n,lit(0.016)));
-        mirror=bouncePath(reflectedStart,reflected,lamp,seed,depth);
+        mirror=bouncePath(reflectedStart,reflected,lamp,seed,depth,emptyHit());
         if plumeRays{mirror=reflectPlumes(reflectedStart,reflected,mirror,airSegment());}
         let indirectMirror=indirectWater;
         let done=fresh();let miss=fresh();pathBranch(above(discriminant,0.0),done,miss);
         waterTransmission=true;
         // The pool offset would start below the bed in centimetre-deep rainwater.
         var bias=0.016;if runoffPass{bias=0.00035;}
-        let refracted=bouncePath(diff3(pos,times3(n,lit(bias))),transmitted,lamp,plus(seed,lit(0.672)),depth);
+        let refracted=bouncePath(diff3(pos,times3(n,lit(bias))),transmitted,lamp,plus(seed,lit(0.672)),depth,emptyHit());
         waterTransmission=false;
         if rayMode==3{
             through=waterMerge(refracted,gray(lit(0.0)),indirectWater,done,miss,transmitted,false,0);

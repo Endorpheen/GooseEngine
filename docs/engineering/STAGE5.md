@@ -1111,3 +1111,34 @@ Run the [combat replay](#static-material-specialization) at native 3840 × 2160 
 | [Extended](../../results/fifth/tangentFight1.log) |57.51|45.11|43.01|21.575|23.327|1001|1.344|16.712|30.94|99.03|753.77|1147.66|
 
 There were fewer deadline misses but both lows and P99 regressed. One pair does not establish a performance gain or stable 60 FPS.
+
+## Short glass gaps and terminal hit reuse
+
+The [glass traversal](../../engine/glass.goose) previously walked sheets with a 5 mm minimum distance while the following [shading query](../../engine/paths.goose) used 80 micrometres. A second sheet inside that gap could be skipped during absorption and then shaded as the terminal object. The stack now uses the same lower bound as its outgoing ray. Both use the same normalized direction, exit point, solid mask and 88 m upper bound.
+
+When the stack reaches a solid, it retains the triangle record index and distance in shader-local values. The transmission iteration consumes them without repeating the closest-hit query. Reflection still traces independently. At the eight-sheet limit there is no saved solid, so traversal resumes normally. A miss still uses the background. Later bounces, liquid and probe rays keep their existing budgets. No history is shared between pixels or frames.
+
+GOOSE_PANE_CONTACT=0 restores the 5 mm stack minimum. GOOSE_PANE_REUSE=0 forces the second query. Both default to 1. Reuse is disabled automatically for incompatible minima. The [GPU controls](../../tests/floor.goose) use the preceding parallel glass protocol with stages 17–21 and 46–48. Set GOOSE_PASS=13, GOOSE_SHOT=2, GOOSE_WIDTH=1280, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_QUALITY=3, GOOSE_AUDIO=null. Use GOOSE_RT=2 and 3, GOOSE_HIT_CACHE=0 and 1, and toggle reuse with contact enabled.
+
+| Stage | Gap after the front slab | Center RGB, both ray modes |
+|---|---:|---|
+| 46 | 0.7 mm |17, 132, 0|
+| 47 | 6 mm |17, 132, 0|
+| 48 | 40 micrometres |17, 142, 0|
+
+The [readings](../../results/fifth/slab-optical.log) include the deliberately failing legacy stage 46 (exit 239). Hybrid returned 29, 16, 24 and Path X3 returned 29, 158, 24. With contact enabled the first two gaps match the two-sheet reference. Stage 48 is a negative control below the numerical offset and still returns the one-sheet value. This remains a limitation for very small separations.
+
+All [42 paired BMPs](../../results/fifth/slab-equality.log) matched byte for byte with reuse off and on. Raw and Check denote the two triangle storage paths. World covers shots 3, 23, 26, 32 and 44 in both modes at width 1920, pass 10, sky 11900 and bath tick 106. [120 other checks](../../results/fifth/slab-contact-tests.log) passed.
+
+### Native 4K Ultra Path X3
+
+Repeat the [combat replay](#static-material-specialization) and the [216-marcher run](#per-instance-scale-pigmentation) on RTX 4070 under Xvfb. Keep contact enabled and toggle only reuse. The garden used 240 measured frames and combat used 1,657. Rows follow launch order.
+
+| Scene | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Garden repeat](../../results/fifth/slabGarden0.log) |40.40|35.30|35.29|28.315|28.331|239|17.873|22.992|53.14|99.00|768.85|1147.66|
+| [Garden reuse](../../results/fifth/slabGarden1.log) |41.16|35.93|35.67|27.575|28.027|239|17.904|22.681|53.43|99.00|768.46|1147.66|
+| [Combat reuse](../../results/fifth/slabCombat1.log) |57.28|46.36|44.44|21.175|22.606|1120|13.231|16.689|32.63|99.00|723.97|1147.66|
+| [Combat repeat](../../results/fifth/slabCombat0.log) |57.39|46.84|45.76|21.025|21.965|1046|13.275|16.711|32.37|99.00|724.47|1147.66|
+
+Both 4K endpoint pairs matched byte for byte. Combat ended with 12 kills, zero Warden HP and 45 player HP. Mean HDR and ray time rose slightly in the garden and declined slightly in combat. These individual pairs do not demonstrate a general speedup or stable 60 FPS.

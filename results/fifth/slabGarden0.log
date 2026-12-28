@@ -1,0 +1,161 @@
+ALSA stereo 48000
+Parallel catchment worker
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Hit table bytes 43975872
+Dynamic BLAS build flags 5
+Device-local detail pages
+Virtual geometry pages 108
+Large shader words before constant packing 68686
+Large shader words before constant packing 70139
+Large shader words before constant packing 63762
+Large shader words before constant packing 65215
+Large shader words before constant packing 64351
+GPU draw packets 2150
+Static material runs 12
+Rigid static packets 2111
+Compact hit records 32 bytes
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 868098
+Vulkan host import / MIT-SHM
+Dedicated transfer queue / two full-resolution targets
+Warmup vertices 1954821
+Final drain us 28392
+Motion events 1
+Fixed simulation 60 Hz
+Quality 3
+Hares drawn 0
+Hare centers in frustum 0
+Regional water litres 12270120
+Window rebuilds 0
+Water steps 17
+Flood peak mm 0
+Wet cells 0
+Lightning events 0
+Temperature milli C 7626
+Liquid x1000 0
+Ice x1000 0
+Snow coverage x1000 0
+Hare bind vertices 118803
+Forest trees 0
+Heavy landings 0
+Peak projectors 0
+Fluid impacts 0
+Marchers 216
+Dynamic BLAS builds 79
+Dynamic BLAS refits 191
+Opaque dynamic submissions 540
+Opaque dynamic triangles 136115820
+Static lamp rectangles 512
+Lamp wall frames 0
+Lamp wall searches 270
+Lamp wall scores 0
+Static pane bounds 65
+Positive lamp clearance frames 0
+Mean lamp clearance mm 0
+Variable suffix builds 270
+Early pose rebuilds 0
+Static solar vertices skipped 261273600
+Solar vertices skipped 184293090
+Camera vertices skipped 288280848
+Tangent plume caps 0
+Vane batch vertices 0
+Coat-free batch vertices 100529100
+Reused pose vertices 0
+Reused hit records 0
+Skin dispatches 86105
+Skin dispatches merged 0
+Max skin rows 1
+Peak GPU skeletons 319
+Skinned vertices 1481676
+Final vertices 1923237
+Drawn detail pages 0
+Fine detail pages 0
+Page uploads 108
+Width 3840
+Height 2160
+Frames 240
+Elapsed us 5939589
+FPS x100 4040
+Frame us 24748
+Shots fired 0
+Active weapon 1
+Armor absorbed 0
+Warden HP 60
+Exploration active
+Pelicans killed 0
+Pelican bites 0
+Wave 0
+Boss attacks 0
+Damage events 0
+Player health 100
+Phase 1
+Hits 0
+Max feet mm 0
+End X mm 64000
+End Z mm 22200
+Yaw mrad 0
+Simulation us 246
+Mixer us 4
+Boss mesh us 192
+Other mesh us 10036
+Submit and wait us 14055
+Display us 74
+CPU pct x100 5314
+GPU device pct x100 9900
+NVML samples 22
+GPU command us 22992
+Timestamp pairs 240
+p50 us 24525
+p95 us 27495
+p99 us 28315
+Worst us 28331
+Stddev us 1687
+Over 16.67 ms 239
+Minor faults 6
+Major faults 0
+1pct low FPS x100 3530
+0.1pct low FPS x100 3529
+Over 50 ms 0
+Worst frame 146
+Navigation builds 0
+Navigation max us 0
+Max frame navigation us 0
+Max frame simulation us 248
+Max frame geometry us 10703
+Max frame submit us 17357
+Max frame display us 13
+Present avg us 0
+Present peak us 0
+GPU wait avg us 12662
+GPU wait max us 16500
+Acquire and display wait avg us 61
+Async copy us 1449
+Async copies 240
+GPU build and RT data us 1995
+GPU probes and cull us 127
+GPU rebuild samples 69 prep mean us 3089 max us 4337
+GPU refit samples 171 prep mean us 1554 max us 2585
+GPU shadow map us 1479
+GPU HDR and rays us 17873
+GPU pyramid us 142
+GPU post us 1374
+GPU transfer us 0
+GPU HDR and rays max us 19033
+Peak GPU sample 80 total us 26503 depth 371 dynamic 13117 static 3680 liquid 1 effects 1136
+GPU samples 1-60 mean us 22985 max 25668 depth 371 dynamic 12754 static 4038 liquid 0 effects 559 late 60
+GPU samples 61-120 mean us 23235 max 26503 depth 370 dynamic 13157 static 3672 liquid 0 effects 631 late 60
+GPU samples 121-180 mean us 22947 max 26290 depth 371 dynamic 13008 static 4058 liquid 0 effects 564 late 60
+GPU samples 181-240 mean us 22802 max 25092 depth 374 dynamic 12938 static 3935 liquid 0 effects 684 late 60
+Visible packets 155
+Peak RSS KiB 787300
+NVML graphics bytes 1203408896
+ALSA frames 216000
+Dropped frames 0
+Narrated cues 0

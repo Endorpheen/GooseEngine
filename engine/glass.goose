@@ -1,6 +1,9 @@
 // Planar, parallel interfaces. Each tint is the bulk transmission at
 // normal incidence. The material scalar stores pane thickness in metres.
 var paneOptics:bool=false;
+var reusePaneHit:bool=true;var paneContact:bool=true;
+struct SurfaceHit {index:i64,travel:i64}
+struct StackExit {slab:Slab,hit:SurfaceHit}
 struct Slab {exitPoint:Ray,through:Ray,mirror:Ray,traceExit:i64}
 fn paneChannel(f:i64,tint:i64,travel:i64)->Ray{
     let a=ext2(26,sat(tint),travel);
@@ -24,7 +27,7 @@ fn crossSlab(p:Ray,d:Ray,normal:Ray,tint:Ray,thickness:i64)->Slab{
 }
 // Walk additional sheets along the outgoing parallel ray. The terminal
 // surface is shaded by the regular path, with its full interaction budget.
-fn paneStack(front:Slab,d:Ray)->Slab{
+fn paneStack(front:Slab,d:Ray)->StackExit{
     let first=packRay(front.exitPoint);let pass=packRay(front.through);
     let entry=fresh();let head=fresh();let body=fresh();let tail=fresh();let done=fresh();
     let point=fresh();let tint=fresh();let nextPoint=fresh();let nextTint=fresh();
@@ -35,7 +38,8 @@ fn paneStack(front:Slab,d:Ray)->Slab{
     op(4,246);word(done);word(tail);word(2);op(4,250);word(more);word(body);word(done);
     op(2,248);word(body);
     let from=unpackRay(point);
-    let hit=traceFrom(from,d,lit(88.0),false,0.005);
+    var minimum=0.005;if paneContact && contactReflections{minimum=shadowNear;}
+    let hit=traceFrom(from,d,lit(88.0),false,minimum);
     let tested=fresh();op(2,249);word(tested);op(2,248);word(tested);
     let test=fresh();op(3,247);word(test);word(0);op(4,250);word(hit);word(test);word(done);
     op(2,248);word(test);
@@ -47,10 +51,11 @@ fn paneStack(front:Slab,d:Ray)->Slab{
         n=facetNormal(diff3(b,n),diff3(c,n));
         let attrs=atVertex(integerOp(128,index,45));tag=component(attrs,3);depth=component(attrs,2);
     }
+    let distance=intersectionValue(6018,3);
     let pane=above(scale(tag,-1.0),2.5);
     let enter=fresh();op(3,247);word(enter);word(0);op(4,250);word(pane);word(enter);word(done);
     op(2,248);word(enter);
-    let p=sum3(from,times3(d,intersectionValue(6018,3)));
+    let p=sum3(from,times3(d,distance));
     let slab=crossSlab(p,d,n,unpackRay(materialRow),depth);
     let next=slab.exitPoint;
     let advanced=vector(next.x,next.y,next.z,plus(layer,lit(1.0)));
@@ -62,7 +67,14 @@ fn paneStack(front:Slab,d:Ray)->Slab{
     // path. A miss already established the background along this segment.
     let traceExit=fresh();op(9,245);word(3);word(traceExit);
     word(lit(1.0));word(head);word(lit(0.0));word(tested);word(lit(1.0));word(test);
-    return Slab{exitPoint:unpackRay(point),through:unpackRay(tint),mirror:front.mirror,traceExit:traceExit};
+    // Only the solid exit has a committed triangle. At the layer cap a
+    // fresh query is necessary. A miss already resolved the background.
+    let last=fresh();op(9,245);word(42);word(last);
+    word(43);word(head);word(43);word(tested);word(index);word(test);
+    let length=fresh();op(9,245);word(3);word(length);
+    word(lit(0.0));word(head);word(lit(0.0));word(tested);word(distance);word(test);
+    let slab=Slab{exitPoint:unpackRay(point),through:unpackRay(tint),mirror:front.mirror,traceExit:traceExit};
+    return StackExit{slab:slab,hit:SurfaceHit{index:last,travel:length}};
 }
 
 // Share one transport body. Ordinary materials execute one iteration.
@@ -71,7 +83,7 @@ fn surfacePaths(p:Ray,n:Ray,d:Ray,origin:Ray,dir:Ray,glass:i64,eligible:i64,lamp
     let zero=vector(lit(0.0),lit(0.0),lit(0.0),lit(0.0));let white=packRay(gray(lit(1.0)));
     let join=fresh();let solid=fresh();pathBranch(glass,join,solid);
     let front=crossSlab(p,d,n,unpackRay(21),component(22,2));
-    let stack=paneStack(front,d);
+    let exitData=paneStack(front,d);let stack=exitData.slab;
     let q=stack.exitPoint;
     let point=vector(q.x,q.y,q.z,stack.traceExit);let tint=packRay(stack.through);let r=packRay(front.mirror);
     let pane=fresh();op(2,249);word(pane);op(2,248);word(pane);op(2,249);word(join);
@@ -79,6 +91,8 @@ fn surfacePaths(p:Ray,n:Ray,d:Ray,origin:Ray,dir:Ray,glass:i64,eligible:i64,lamp
     op(2,249);word(join);op(2,248);word(join);
     let exitPoint=mergeRGB(point,zero,pane,solid);let through=mergeRGB(tint,zero,pane,solid);
     let mirror=mergeRGB(r,white,pane,solid);
+    let terminal=fresh();op(7,245);word(42);word(terminal);word(exitData.hit.index);word(pane);word(43);word(solid);
+    let length=fresh();op(7,245);word(3);word(length);word(exitData.hit.travel);word(pane);word(lit(0.0));word(solid);
     let reflected=norm(sum3(d,times3(n,scale(sat(scale(dp(n,d),-1.0)),2.0))));
     let first=chooseRay(glass,reflected,dir);
     let start=chooseRay(glass,sum3(p,times3(first,lit(0.001))),origin);
@@ -98,7 +112,11 @@ fn surfacePaths(p:Ray,n:Ray,d:Ray,origin:Ray,dir:Ray,glass:i64,eligible:i64,lamp
     let second=above(iteration,0.5);
     let source=chooseRay(second,unpackRay(exitPoint),start);
     let travel=chooseRay(second,d,first);
-    var light=bouncePath(source,travel,lamp,seed,depth);
+    var saved=emptyHit();
+    if reusePaneHit && (paneContact || !contactReflections){
+        saved=SurfaceHit{index:terminal,travel:branchValue(length,lit(0.0),second)};
+    }
+    var light=bouncePath(source,travel,lamp,seed,depth,saved);
     if plumeRays{
         light=reflectPlumes(source,travel,light,above(branchValue(lit(0.0),eligible,second),0.41));
     }

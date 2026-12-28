@@ -56,7 +56,7 @@ fn probeShader()->i64{
     let y=subf(scale(plus(counter,lit(0.5)),1.0/6.0),lit(1.0));
     let r=ext(31,sat(inv(sq(y))));let phi=plus(scale(counter,2.399963),scale(cellID,0.19));
     let direction=Ray{x:mulf(r,ext(14,phi)),y:y,z:mulf(r,ext(13,phi))};
-    let lightRay=bouncePath(p,direction,light,phi,2);
+    let lightRay=bouncePath(p,direction,light,phi,2,emptyHit());
     let sample=packRay(times3(lightRay,lit(1.0/12.0)));
     op(5,129);word(4);word(updated);word(sum);word(sample);
     op(2,249);word(cont);op(2,248);word(cont);op(5,129);word(3);word(next);word(counter);word(lit(1.0));op(2,249);word(head);

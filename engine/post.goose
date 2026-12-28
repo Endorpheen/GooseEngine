@@ -54,6 +54,7 @@ fn preparePost(){
     let prepass=option("GOOSE_PREPASS\0",1)!=0;
     pageDepth=0;if prepass{pageDepth=option("GOOSE_PAGE_DEPTH\0",2);}
     paneOptics=rayMode>=2 && option("GOOSE_PANE_OPTICS\0",1)!=0;
+    paneContact=option("GOOSE_PANE_CONTACT\0",1)!=0;reusePaneHit=option("GOOSE_PANE_REUSE\0",1)!=0;
     prunePaneLight=option("GOOSE_PANE_PRUNE\0",1)!=0;
     pruneKey=option("GOOSE_KEY_DEMAND\0",1)!=0;
     earlyTransport=rayMode>=2 && option("GOOSE_EARLY_PATH\0",1)!=0;

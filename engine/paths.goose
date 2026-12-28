@@ -211,15 +211,37 @@ fn airSegment()->i64{
     if waterTransmission{return above(scale(camera,-1.0),0.5);}
     return above(camera,-0.5);
 }
-recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
+// Zero here is a generator sentinel, not a SPIR-V value ID.
+fn emptyHit()->SurfaceHit{return SurfaceHit{index:0,travel:0};}
+fn resolveSurface(p:Ray,d:Ray,minimum:f64,saved:SurfaceHit)->SurfaceHit{
+    let done=fresh();let query=fresh();
+    pathBranch(above(saved.travel,0.0),done,query);
+    let cached=fresh();op(2,249);word(cached);op(2,248);word(cached);op(2,249);word(done);
+    op(2,248);word(query);
+    let hit=traceFrom(p,d,lit(88.0),false,minimum);
+    let join=fresh();let miss=fresh();pathBranch(hit,join,miss);
+    let index=pathIndex();let t=intersectionValue(6018,3);
+    let found=fresh();op(2,249);word(found);op(2,248);word(found);op(2,249);word(join);
+    op(2,248);word(miss);op(2,249);word(join);op(2,248);word(join);
+    let key=fresh();op(7,245);word(42);word(key);word(index);word(found);word(43);word(miss);
+    let distance=fresh();op(7,245);word(3);word(distance);word(t);word(found);word(lit(0.0));word(miss);
+    op(2,249);word(done);op(2,248);word(done);
+    let outIndex=fresh();op(7,245);word(42);word(outIndex);word(saved.index);word(cached);word(key);word(join);
+    let outT=fresh();op(7,245);word(3);word(outT);word(saved.travel);word(cached);word(distance);word(join);
+    return SurfaceHit{index:outIndex,travel:outT};
+}
+recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64,saved:SurfaceHit)->Ray{
     let primaryLiquid=liquidPass && (remaining==3 || (remaining==1 && rayMode==2));
     var minimum=0.005;
     if contactReflections && !primaryLiquid && !compilingProbes{minimum=shadowNear;}
     if runoffPass && waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){minimum=0.00025;}
-    let hit=traceFrom(p,d,lit(88.0),false,minimum);
+    var hit:i64=0;var index:i64=0;var t:i64=0;
+    if saved.travel!=0{
+        let surface=resolveSurface(p,d,minimum,saved);
+        index=surface.index;t=surface.travel;hit=above(t,0.0);
+    }else{hit=traceFrom(p,d,lit(88.0),false,minimum);}
     let end=fresh();let miss=fresh();pathBranch(hit,end,miss);
-    let index=pathIndex();
-    let t=intersectionValue(6018,3);
+    if saved.travel==0{index=pathIndex();t=intersectionValue(6018,3);}
     let origin=sum3(p,times3(d,t));
     let first=atVertex(index);let info=atVertex(integerOp(128,index,44));let mat=unpackRay(info);
     var raw=unpackRay(first);var tex=component(first,3);var mode=component(info,3);
@@ -269,7 +291,7 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
             step=times3(surfaceOffset(origin,n),ext(6,dp(next,n)));
         }
         let point=sum3(origin,step);
-        let continuation=bouncePath(point,next,lamp,plus(seed,lit(1.39)),remaining-1);
+        let continuation=bouncePath(point,next,lamp,plus(seed,lit(1.39)),remaining-1,emptyHit());
         continuationLight=product(base,continuation);
         if prune{continuationLight=pathMerge(continuationLight,gray(lit(0.0)),join,absorb);}
         if !liquidPass || remaining!=3{result=sum3(result,continuationLight);}
@@ -367,7 +389,7 @@ fn transport(position:Ray,n:Ray,geometric:Ray,view:Ray,rough:i64,mode:i64,metal:
         let energy=surfacePaths(position,n,incoming,from,out,glass,eligible,lamp,xi,depth,mode,vault);
         return pathMerge(energy,gray(lit(0.0)),end,miss);
     }
-    var e=bouncePath(from,out,lamp,xi,depth);
+    var e=bouncePath(from,out,lamp,xi,depth,emptyHit());
     if plumeRays{
         let reflective=branchValue(lit(0.0),eligible,glass);
         e=reflectPlumes(from,out,e,above(reflective,0.41));

@@ -88,7 +88,7 @@ fn volumeWall(stage:i64){
         }
         movingEnd=countV;return;
     }
-    if stage>=17 && stage<=21{
+    if (stage>=17 && stage<=21) || (stage>=46 && stage<=48){
         // Red is behind the camera and green is beyond the sheet stack.
         luminous(0.9,0.0,0.0);face(-9.0,114.0,-1.0,18.0,0.0,0.0,0.0,12.0,0.0,1.0);
         luminous(0.0,0.6,0.0);face(-9.0,114.0,4.0,18.0,0.0,0.0,0.0,12.0,0.0,1.0);
@@ -98,6 +98,11 @@ fn volumeWall(stage:i64){
             if stage==20{material(0.87,0.56,0.23,0.026);}
             face(-6.0,116.0,1.3+0.27*(row as f64),12.0,0.0,0.0,0.0,8.0,0.0,1.0);
             row+=1;
+        }
+        if stage>=46 && stage<=48{
+            var gap=0.0007;if stage==47{gap=0.006;}if stage==48{gap=0.00004;}
+            surfaceMode= -3.0;material(1.0,1.0,1.0,0.026);
+            face(-6.0,116.0,1.326+gap,12.0,0.0,0.0,0.0,8.0,0.0,1.0);standardSurface();
         }
         if stage==21{
             luminous(0.0,0.0,0.85);
@@ -253,7 +258,7 @@ fn verifyPaneCamera(stage:i64){
     }
     if !paneOptics{return;}
     let r=(1.48-1.0)/(1.48+1.0);let f=r*r;
-    var layers:i64=1;if stage==18{layers=2;}if stage==19{layers=8;}
+    var layers:i64=1;if stage==18 || stage==47 || (stage==46 && paneContact && contactReflections){layers=2;}if stage==19{layers=8;}
     var channel:i64=0;while channel<3{
         var a=1.0;if stage==20{a=0.87;if channel==1{a=0.56;}if channel==2{a=0.23;}}
         let trans=(1.0-f)*(1.0-f)*a/(1.0-f*f*a*a);
