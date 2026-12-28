@@ -35,6 +35,14 @@ fn volumeWall(stage:i64){
         }
         movingEnd=countV;return;
     }
+    if stage>=39 && stage<=41{
+        material(0.0,1.0,0.0,0.0);face(-7.0,116.0,2.6,14.0,0.0,0.0,0.0,8.0,0.0,1.0);
+        let pixel=4.0/(1.48*(height as f64));material(1.0,0.0,0.0,0.0);
+        if stage==39{face(-0.75,117.0,2.0,6.0,0.0,0.0,1.5,6.0,0.0,1.0);}
+        if stage==40{face(-6.0,120.0,2.0,12.0,0.0,0.0,0.0,pixel,0.0,1.0);}
+        if stage==41{face(-3.0,117.0,2.0,pixel,0.0,0.0,6.0,6.0,0.0,1.0);}
+        movingEnd=countV;return;
+    }
     if stage>=30 && stage<=33{
         var back=2.6;if stage==33{back=2.0;}
         material(0.0,1.0,0.0,0.0);face(-7.0,116.0,back,14.0,0.0,0.0,0.0,8.0,0.0,1.0);
@@ -315,4 +323,42 @@ fn verifyAreaLight(stage:i64){
         if absf((got as f64)-expected)>2.0{finish(234);}
         i+=1;
     }
+}
+
+// Pass 25 isolates direct-light AA before AO, bloom and tone mapping.
+// A sloping edge must still mix colors while aligned lines remain sharp.
+fn verifyAxialEdge(stage:i64){
+    if width!=1280 || height!=720{return;}
+    var row:u32[128];var mixed:i64=0;var peak:i64=0;var redPixels:i64=0;var y:i64=296;
+    var coverageError=0.0;
+    while y<424{
+        memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<u32>>(row[0])) as i64,pixelMap+4*(y*width+576),512);
+        var x:i64=0;while x<128{
+            let rgb=row[..][x] as i64;let r=(rgb>>16)&255;let g=(rgb>>8)&255;
+            if r+g<254 || r+g>256 || (rgb&255)!=0{finish(232);}
+            if r>g{redPixels+=1;}
+            if stage==39{
+                // Pixel boundaries cut this 1:4 slope at multiples of a quarter.
+                let edge=64.0+0.25*(359.5-(y as f64));
+                let covered=sat01((x as f64)+1.0-edge);
+                coverageError+=absf((r as f64)-255.0*covered);
+            }
+            var bleed=r;if g<r{bleed=g;}
+            if bleed>0{mixed+=1;}if bleed>peak{peak=bleed;}
+            x+=1;
+        }
+        y+=1;
+    }
+    logNum("AA stage %ld\0",stage);logNum(" red pixels %ld\0",redPixels);
+    logNum(" mixed %ld\0",mixed);logNum(" peak bleed %ld\n\0",peak);
+    if stage==39{
+        logNum("Red coverage absolute error x100 %ld\n\0",(coverageError*100.0) as i64);
+        if axialAA && settings[7]==3 && coverageError>=4500.0{finish(232);}
+    }
+    if redPixels==0 || redPixels==16384{finish(232);}
+    if stage==41 && axialAA && settings[7]==3 && (peak>31 || redPixels!=128){finish(232);}
+    if (stage==30 || stage==33 || stage==40) && redPixels!=128{finish(232);}
+    if (axialAA && stage!=39 && stage!=41) || settings[7]==0{
+        if mixed!=0{finish(232);}
+    }else if mixed==0 || peak<3{finish(232);}
 }

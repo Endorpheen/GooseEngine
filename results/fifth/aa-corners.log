@@ -1,0 +1,80 @@
+build/fifth/aaCorner-0-30-0.log:AA stage 30 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-0-30-1.log:AA stage 30 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-0-31-0.log:AA stage 31 red pixels 512 mixed 512 peak bleed 14
+build/fifth/aaCorner-0-31-1.log:AA stage 31 red pixels 512 mixed 0 peak bleed 0
+build/fifth/aaCorner-0-32-0.log:AA stage 32 red pixels 4096 mixed 512 peak bleed 14
+build/fifth/aaCorner-0-32-1.log:AA stage 32 red pixels 4096 mixed 0 peak bleed 0
+build/fifth/aaCorner-0-33-0.log:AA stage 33 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-0-33-1.log:AA stage 33 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-0-39-0.log:AA stage 39 red pixels 8192 mixed 320 peak bleed 21
+build/fifth/aaCorner-0-39-0.log:Red coverage absolute error x100 732800
+build/fifth/aaCorner-0-39-1.log:AA stage 39 red pixels 8192 mixed 64 peak bleed 76
+build/fifth/aaCorner-0-39-1.log:Red coverage absolute error x100 326400
+build/fifth/aaCorner-0-40-0.log:AA stage 40 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-0-40-1.log:AA stage 40 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-0-41-0.log:AA stage 41 red pixels 128 mixed 634 peak bleed 31
+build/fifth/aaCorner-0-41-1.log:AA stage 41 red pixels 128 mixed 382 peak bleed 31
+build/fifth/aaCorner-1-30-0.log:AA stage 30 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-1-30-1.log:AA stage 30 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-1-31-0.log:AA stage 31 red pixels 512 mixed 512 peak bleed 14
+build/fifth/aaCorner-1-31-1.log:AA stage 31 red pixels 512 mixed 0 peak bleed 0
+build/fifth/aaCorner-1-32-0.log:AA stage 32 red pixels 4096 mixed 512 peak bleed 14
+build/fifth/aaCorner-1-32-1.log:AA stage 32 red pixels 4096 mixed 0 peak bleed 0
+build/fifth/aaCorner-1-33-0.log:AA stage 33 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-1-33-1.log:AA stage 33 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-1-39-0.log:AA stage 39 red pixels 8192 mixed 320 peak bleed 21
+build/fifth/aaCorner-1-39-0.log:Red coverage absolute error x100 732800
+build/fifth/aaCorner-1-39-1.log:AA stage 39 red pixels 8192 mixed 64 peak bleed 76
+build/fifth/aaCorner-1-39-1.log:Red coverage absolute error x100 326400
+build/fifth/aaCorner-1-40-0.log:AA stage 40 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-1-40-1.log:AA stage 40 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-1-41-0.log:AA stage 41 red pixels 128 mixed 634 peak bleed 31
+build/fifth/aaCorner-1-41-1.log:AA stage 41 red pixels 128 mixed 382 peak bleed 31
+build/fifth/aaCorner-2-30-0.log:AA stage 30 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-2-30-1.log:AA stage 30 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-2-31-0.log:AA stage 31 red pixels 512 mixed 512 peak bleed 14
+build/fifth/aaCorner-2-31-1.log:AA stage 31 red pixels 512 mixed 0 peak bleed 0
+build/fifth/aaCorner-2-32-0.log:AA stage 32 red pixels 4096 mixed 512 peak bleed 14
+build/fifth/aaCorner-2-32-1.log:AA stage 32 red pixels 4096 mixed 0 peak bleed 0
+build/fifth/aaCorner-2-33-0.log:AA stage 33 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-2-33-1.log:AA stage 33 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-2-39-0.log:AA stage 39 red pixels 8192 mixed 320 peak bleed 21
+build/fifth/aaCorner-2-39-0.log:Red coverage absolute error x100 732800
+build/fifth/aaCorner-2-39-1.log:AA stage 39 red pixels 8192 mixed 64 peak bleed 76
+build/fifth/aaCorner-2-39-1.log:Red coverage absolute error x100 326400
+build/fifth/aaCorner-2-40-0.log:AA stage 40 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-2-40-1.log:AA stage 40 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-2-41-0.log:AA stage 41 red pixels 128 mixed 634 peak bleed 31
+build/fifth/aaCorner-2-41-1.log:AA stage 41 red pixels 128 mixed 382 peak bleed 31
+build/fifth/aaCorner-3-30-0.log:AA stage 30 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-3-30-1.log:AA stage 30 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-3-31-0.log:AA stage 31 red pixels 512 mixed 512 peak bleed 14
+build/fifth/aaCorner-3-31-1.log:AA stage 31 red pixels 512 mixed 0 peak bleed 0
+build/fifth/aaCorner-3-32-0.log:AA stage 32 red pixels 4096 mixed 512 peak bleed 14
+build/fifth/aaCorner-3-32-1.log:AA stage 32 red pixels 4096 mixed 0 peak bleed 0
+build/fifth/aaCorner-3-33-0.log:AA stage 33 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-3-33-1.log:AA stage 33 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-3-39-0.log:AA stage 39 red pixels 8192 mixed 320 peak bleed 21
+build/fifth/aaCorner-3-39-0.log:Red coverage absolute error x100 732800
+build/fifth/aaCorner-3-39-1.log:AA stage 39 red pixels 8192 mixed 64 peak bleed 76
+build/fifth/aaCorner-3-39-1.log:Red coverage absolute error x100 326400
+build/fifth/aaCorner-3-40-0.log:AA stage 40 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-3-40-1.log:AA stage 40 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-3-41-0.log:AA stage 41 red pixels 128 mixed 634 peak bleed 31
+build/fifth/aaCorner-3-41-1.log:AA stage 41 red pixels 128 mixed 382 peak bleed 31
+build/fifth/aaCorner-4-30-0.log:AA stage 30 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-4-30-1.log:AA stage 30 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-4-31-0.log:AA stage 31 red pixels 512 mixed 512 peak bleed 14
+build/fifth/aaCorner-4-31-1.log:AA stage 31 red pixels 512 mixed 0 peak bleed 0
+build/fifth/aaCorner-4-32-0.log:AA stage 32 red pixels 4096 mixed 512 peak bleed 14
+build/fifth/aaCorner-4-32-1.log:AA stage 32 red pixels 4096 mixed 0 peak bleed 0
+build/fifth/aaCorner-4-33-0.log:AA stage 33 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-4-33-1.log:AA stage 33 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-4-39-0.log:AA stage 39 red pixels 8192 mixed 320 peak bleed 21
+build/fifth/aaCorner-4-39-0.log:Red coverage absolute error x100 732800
+build/fifth/aaCorner-4-39-1.log:AA stage 39 red pixels 8192 mixed 64 peak bleed 76
+build/fifth/aaCorner-4-39-1.log:Red coverage absolute error x100 326400
+build/fifth/aaCorner-4-40-0.log:AA stage 40 red pixels 128 mixed 384 peak bleed 33
+build/fifth/aaCorner-4-40-1.log:AA stage 40 red pixels 128 mixed 0 peak bleed 0
+build/fifth/aaCorner-4-41-0.log:AA stage 41 red pixels 128 mixed 634 peak bleed 31
+build/fifth/aaCorner-4-41-1.log:AA stage 41 red pixels 128 mixed 382 peak bleed 31

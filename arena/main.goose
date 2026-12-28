@@ -232,6 +232,7 @@ fn main(){
             if volumeProbe>=22 && volumeProbe<=26 && inspectPass==12{verifyShadowContact(volumeProbe);}
             if volumeProbe>=27 && volumeProbe<=29 && inspectPass==13{verifyMirrorContact(volumeProbe);}
             if volumeProbe>=30 && volumeProbe<=33 && (inspectPass==22 || inspectPass==24){verifyDepthStrip(volumeProbe);}
+            if inspectPass==25 && ((volumeProbe>=30 && volumeProbe<=33) || (volumeProbe>=39 && volumeProbe<=41)){verifyAxialEdge(volumeProbe);}
             if volumeProbe>=34 && volumeProbe<=38 && inspectPass==23{verifyAreaLight(volumeProbe);}
             if shot==3{capture("screenshots/warden.bmp\0");}
             if shot==4{capture("screenshots/gallery3.bmp\0");}

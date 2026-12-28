@@ -1054,3 +1054,34 @@ The full 1,657-frame pairs toggle both switches together. Rows follow launch ord
 | [B guarded](../../results/fifth/heatReturn1.log) |57.34|46.87|45.81|21.035|21.930|1076|1.343|16.708|32.25|99.00|724.75|1147.66|
 
 Each replay ended with 12 pelicans killed, zero Warden HP and 45 player HP. The direction of the post time and mean FPS differences changed between pairs. These runs show the edge correction at similar cost without demonstrating a sustained throughput gain or stable 60 FPS.
+
+## Directional anti-aliasing for direct lighting
+
+The [post shader](../../engine/post.goose) compares four axial neighbors to the direct HDR sample. It uses the smaller of the two second differences to keep straight features sharp. A fifth lookup toward the stronger contrast on each axis distinguishes a continuing surface from a one-pixel diagonal. Each RGB difference has a shared gain, with its largest absolute component bounded at one. This limits the influence of a bright emitter. Zero-depth HUD neighbors contribute no correction. The filter uses the current frame at native resolution. GOOSE_AXIAL_AA=0 restores the previous diagonal filter and 1 selects the new default. The off setting bypasses both.
+
+[Warden](../../screenshots/fifth/aa-warden.png) and [Ripper](../../screenshots/fifth/aa-ripper.png) show the previous filter on the left. Use GOOSE_WIDTH=1920 GOOSE_FIXED=1 GOOSE_FRAMES=120 GOOSE_AUDIO=null GOOSE_QUALITY=3 GOOSE_SKY_MS=11900 GOOSE_BATH_TICK=106 GOOSE_PASS=0 GOOSE_RT=3. Crop shot 3 at (827,245) to 260 × 182 and enlarge 2×. Crop shot 55 at (1010,397) to 206 × 148 and enlarge 3×. Shot 3 with quality 0 matched byte for byte between both settings.
+
+### Coverage checks
+
+[Pass 25](../../tests/floor.goose) isolates direct-light filtering before tone mapping, indirect light and bloom. Use shot 2 at 1280 × 720, quality 3, 120 fixed frames, null audio, GOOSE_PASS=25 and GOOSE_VOLUME_CHECK set to each stage below. Repeat with GOOSE_RT from 0 to 4 and GOOSE_AXIAL_AA off and on. The [70 measurements](../../results/fifth/aa-corners.log) agree across modes. The [CPU regression suite](../../results/fifth/aa-tests.log) also passed.
+
+| Stage | Feature | Mixed pixels before / after | Peak minority channel before / after |
+|---|---|---:|---:|
+| 30, 33 | Vertical 1 px, depth step or coplanar |384 / 0|33 / 0|
+| 31, 32 | Vertical 4 or 32 px |512 / 0|14 / 0|
+| 40 | Horizontal 1 px |384 / 0|33 / 0|
+| 39 | Edge with slope 1:4 |320 / 64|21 / 76|
+| 41 | Diagonal 1 px |634 / 382|31 / 31|
+
+On the [sloped control](../../screenshots/fifth/aa-slope.png) stronger mixing at individual corners is intentional. The integral of horizontal red coverage in each pixel equals coverage at the row center for this particular slope and alignment. The sum of absolute 8-bit red errors over the central 128 × 128 region fell from 7,328 to 3,264. This result is specific to the test geometry. Some stair steps remain on curved silhouettes and these stills do not quantify temporal aliasing.
+
+### Combat timing
+
+Run the [combat replay](#static-material-specialization) at native 3840 × 2160 Ultra Path X3 on RTX 4070 under Xvfb. Toggle only GOOSE_AXIAL_AA. Both runs ended with 12 kills, zero Warden HP and 45 player HP. An interrupted pilot on an earlier shader was excluded.
+
+| Run in order | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | Post ms | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Directional](../../results/fifth/aaFinal1.log) |55.69|44.54|43.19|22.075|23.224|1168|1.501|17.063|31.92|99.00|752.50|1147.66|
+| [Previous](../../results/fifth/aaFinal0.log) |55.81|44.19|42.94|22.185|23.521|1217|1.494|17.035|32.19|99.00|725.01|1147.66|
+
+Post time increased by 0.007 ms in this pair. Neither run met the sustained 60 FPS target.

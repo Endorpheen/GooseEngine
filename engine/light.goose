@@ -70,7 +70,7 @@ fn shade()->i64{
     let x=component(23,0);let y=component(23,1);let z=component(23,2);
     let eye=Ray{x:subf(component(param,0),x),y:subf(component(param,1),y),z:subf(component(param,2),z)};
     let view=norm(eye);let distance=ext(31,dp(eye,eye));
-    if inspectPass==24{
+    if inspectPass==24 || inspectPass==25{
         if rayMode>=2{save4(3100,vector(lit(0.0),lit(0.0),lit(0.0),lit(-16.0)));}
         return vector(component(21,0),component(21,1),component(21,2),distance);
     }

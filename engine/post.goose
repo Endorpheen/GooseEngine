@@ -63,6 +63,7 @@ fn preparePost(){
     heatOptics=option("GOOSE_HEAT\0",1)!=0;
     heatFootprint=option("GOOSE_HEAT_FOOTPRINT\0",1)!=0;
     reuseColdPixel=option("GOOSE_COLD_REUSE\0",1)!=0;
+    axialAA=option("GOOSE_AXIAL_AA\0",1)!=0;
     post=false;shadowTarget();targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
     hdrLayout=layoutHandle;hdrPipeline=pipeline;
@@ -279,6 +280,35 @@ fn displacedColor(orig:i64,u:i64,v:i64)->i64{
     op(2,248);word(cold);op(2,249);word(done);op(2,248);word(done);
     return mergeRGB(sample,orig,moved,cold);
 }
+var axialAA:bool=true;
+fn peakDelta(d:Ray)->i64{
+    return ext2(40,ext(4,d.x),ext2(40,ext(4,d.y),ext(4,d.z)));
+}
+// Preserve the hue of a contrast step. Bound the influence of a single
+// HDR outlier and ignore taps belonging to the zero-depth overlay.
+fn neighborDelta(base:Ray,x:i64,y:i64)->Ray{
+    let tap=fetch(x,y);
+    let d=diff3(unpackRay(tap),base);
+    let gain=divf(lit(1.0),ext2(40,lit(1.0),peakDelta(d)));
+    return times3(d,branchValue(gain,lit(0.0),above(ext(4,component(tap,3)),0.0001)));
+}
+fn resolveAxial(base:Ray,u:i64,v:i64,px:i64,py:i64)->Ray{
+    let left=neighborDelta(base,subf(u,px),v);let right=neighborDelta(base,plus(u,px),v);
+    let up=neighborDelta(base,u,subf(v,py));let down=neighborDelta(base,u,plus(v,py));
+    let x=sum3(left,right);let y=sum3(up,down);
+    // A straight horizontal or vertical feature has zero curvature along
+    // its tangent. At staircase corners both second differences contribute.
+    let bend=ext2(37,peakDelta(x),peakDelta(y));
+    // At an edge corner, the diagonal between the two contrasting
+    // neighbours continues the opposite surface. A thin line ends sooner.
+    let dx=subf(peakDelta(right),peakDelta(left));let dy=subf(peakDelta(down),peakDelta(up));
+    let sx=plus(u,mulf(ext(6,dx),px));let sy=plus(v,mulf(ext(6,dy),py));
+    let across=peakDelta(neighborDelta(base,sx,sy));
+    let corner=sat(ext2(37,across,ext2(37,ext(4,dx),ext(4,dy))));
+    let rate=plus(lit(0.25*(0.18-0.02*(settings[7] as f64))),scale(corner,0.12));
+    let k=mulf(sat(scale(bend,2.4)),rate);
+    return sum3(base,times3(sum3(x,y),k));
+}
 fn postColor()->i64{
     op(4,61);word(53);word(56);word(55);
     var u=component(22,0);var v=component(22,1);
@@ -340,7 +370,10 @@ fn postColor()->i64{
     }
     let ao=inv(scale(occlusion,0.74/(taps as f64)));
     let vignette=inv(scale(plus(sq(subf(u,lit(0.5))),sq(subf(v,lit(0.5)))),1.02));
-    if settings[7]>0{
+    let direct=chooseRay(inside,unpackRay(warped),unpackRay(orig));
+    var resolved=direct;
+    if settings[7]>0 && axialAA{resolved=resolveAxial(direct,u,v,px,py);}
+    if settings[7]>0 && !axialAA{
         i=0;
         while i<4{
             let a=(i as f64)*1.570796327+0.7854;
@@ -355,11 +388,12 @@ fn postColor()->i64{
     let immersed=above(scale(component(pushRow(7),3),-1.0),0.5);
     c=0;
     while c<3{
-        let base=branchValue(component(warped,c),component(orig,c),inside);var light=base;
-        if settings[7]>0{
+        let base=rayChannel(direct,c);var light=rayChannel(resolved,c);
+        if settings[7]>0 && !axialAA{
             let contrast=sat(scale(ext(4,subf(light,smooth[c])),2.4));
             light=blend(light,smooth[c],scale(contrast,0.28-0.032*(settings[7] as f64)));
         }
+        if inspectPass==25{smooth[c]=light;c+=1;continue;}
         if settings[5]>0 && rayMode<2 && inspectPass!=7{light=plus(light,scale(mulf(component(reflection,c),component(reflection,3)),0.19));}
         if rayMode>=2{var bounce=denoised.x;if c==1{bounce=denoised.y;}if c==2{bounce=denoised.z;}light=plus(light,bounce);if inspectPass==14{light=bounce;}}
         let inWater=medium(gray(light),depth);var wet=inWater.x;if c==1{wet=inWater.y;}if c==2{wet=inWater.z;}
