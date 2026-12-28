@@ -465,3 +465,24 @@ The 1657-frame native 4K Ultra Path X3 combat replay used the RTX 4070 protocol 
 | [Retry prototype](../../results/fifth/paneRetryCost-3-1.log) |55.95|45.47|43.54|21.615|23.425|1194|13.652|36.54|99.17|774.75|1177.04|
 
 The single traversal added 0.616 ms in HDR and rays versus binary visibility. These single runs do not establish an advantage between the two transmission implementations. All missed the sustained frame target.
+
+## Hardware occlusion for opaque dynamic ranges
+
+The [skinning pass](../../engine/skinning.goose) checks bind meshes for possible glass at bake time, including the packed scale and coat tags. Each submitted glass-capable job extends a conservative interval in the current vertex slot. The [mesh writer](../../engine/mesh.goose) also marks direct glass vertices. The [acceleration builder](../../engine/acceleration.goose) sets the Vulkan force-opaque instance flag only for dynamic triangle ranges disjoint from this interval. Intervening opaque geometry can still take the slower path. The static scene retains material checks. Procedural fire records clear the instance flags when reusing the suffix slot.
+
+The [visibility shader](../../engine/paths.goose) respects instance opacity, multiplies transmission for glass candidates and checks for a committed blocker after traversal. This covers opaque hits accepted by hardware without a candidate callback. New geometry producers that bypass both the mesh writer and skin queue must mark any potentially transmitting ranges. Set GOOSE_OPAQUE_RANGES=0 for the previous traversal. Keep GOOSE_GLASS_SHADOWS enabled.
+
+The discarded 1024-triangle static partition classified 121,856 triangles as opaque and 3,962 as mixed. Combat HDR and rays took [13.637 ms with partitioning](../../results/fifth/opaqueFight-3-1.log) and [13.591 ms without](../../results/fifth/opaqueFight-3-0.log). [Seven of 13 color comparisons](../../results/fifth/page-errors.log) differed. The final implementation keeps the original static primitive layout.
+
+Use native 4K Ultra Path X3 on RTX 4070, GOOSE_GPU_WINDOWS=1 and the preceding 1657-frame replay or the [420-frame 32-hare blizzard](FOREST.md). Run the control first for the forest and last for combat. These are single pairs under Xvfb with ALSA null.
+
+| Scene | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Blizzard off](../../results/fifth/solidStorm0-32-3.log) |37.86|29.07|27.55|32.465|36.291|420|18.089|46.23|100|992.97|1568.85|
+| [Blizzard on](../../results/fifth/solidStorm1-32-3.log) |38.86|30.91|28.65|31.065|34.891|419|17.855|46.35|100|1029.63|1569.35|
+| [Combat off](../../results/fifth/solidCombat-3-0.log) |56.30|45.75|44.35|21.445|22.615|1152|13.575|37.51|99.18|724.65|1177.04|
+| [Combat on](../../results/fifth/solidCombat-3-1.log) |56.69|45.69|43.49|21.285|23.068|1106|13.561|38.01|99.17|724.39|1177.35|
+
+The forest submitted 815,198,145 triangle instances through the opaque route, compared with 1,181,440 in combat, including warmup. These are cumulative submissions, not ray counts. Combat lows and worst time regressed slightly. The small timing differences do not establish stable 60 FPS or a general speedup.
+
+[91 checks passed](../../results/fifth/solidRange-tests.log) at the standard 8192 KiB stack limit. [Capture hashes](../../results/fifth/solidRange-images.log) matched within 48 pairs. These include the two 4K endpoints, 20 pane tests from the previous section, 13 color frames and 13 visibility maps. For the latter views set width 1920, quality 3, 120 fixed frames, sky 11900 ms and bath tick 106. Use shots 3 and 44 in modes 1–4, plus 18, 26, 34, 48 and 51 in mode 3. Pass 10 compares 1a43bdc with the revised build. Pass 12 compares the unpartitioned control from the static experiment with the revised build. These checks cover selected samples only.

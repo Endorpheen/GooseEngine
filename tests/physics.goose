@@ -231,6 +231,15 @@ fn testThaw(){
     puts(cs("PASS thaw, retained meltwater, freezing, sliding and water-equivalent conservation\0"));
 }
 fn testRefit(){
+    var sample:f32[12];sample[0]=0.0;sample[2]=0.0;sample[10]=0.1;sample[11]=0.0;
+    if transmittingMesh(sample[..],1){finish(244);}
+    sample[11]= -3.07;if !transmittingMesh(sample[..],1){finish(244);}
+    sample[11]= -1.0;sample[10]= -0.96;sample[0]= -12.0;
+    if !transmittingMesh(sample[..],1){finish(244);}
+    paneFirst= -1;paneEnd=0;includePane(312,6);includePane(306,3);
+    if !solidRange(300,306) || solidRange(306,318) || !solidRange(318,420){finish(244);}
+    paneFirst= -1;paneEnd=0;
+    puts(cs("PASS shadow opacity bounds, packed tags, overlapping groups and adjacent suffixes\0"));
     testSlotReuse();
     refitPeriod=4;previousJobs=0;jobCount=1;poseBreak=false;
     skinJobs[0]=SkinJob{first:15,count:30,output:300,palette:0};

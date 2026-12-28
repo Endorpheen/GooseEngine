@@ -258,6 +258,8 @@ fn main(){
         logNum("Marchers %ld\n\0",marching);
         if rayMode!=0{
             logNum("Dynamic BLAS builds %ld\n\0",rebuilds);logNum("Dynamic BLAS refits %ld\n\0",refits);
+            logNum("Opaque dynamic submissions %ld\n\0",opaqueSubmissions);
+            logNum("Opaque dynamic triangles %ld\n\0",opaqueTriangles);
             logNum("Variable suffix builds %ld\n\0",suffixBuilds);
             logNum("Early pose rebuilds %ld\n\0",poseRebuilds);
         }

@@ -46,6 +46,7 @@ fn flushMesh(){
     if vertexMap==0{buffered=0;return;}
     if (pendingDraw && countV-staticCount>slotVertices) || countV+dynamicBase>sceneVertices {finish(11);}
     if bindingMesh{
+        if opaqueRanges && !mayTransmit[..][batchModel]{mayTransmit[batchModel]=transmittingMesh(data[..],buffered);}
         if plainPipe!=0{classifyBatch();}
         if countV>bindLimit{finish(181);}
         if clipSkin!=0{collectBoxes();}
@@ -95,6 +96,7 @@ fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
     if silhouette && red<2.6{data[i+4]=0.039;data[i+5]=0.027;data[i+6]=0.052;}
     data[i+8]=(u*density) as f32;data[i+9]=(v*density) as f32;data[i+10]=grain as f32;
     data[i+11]=surfaceMode as f32;
+    if surfaceMode< -2.5 && !bindingMesh{includePane(countV+dynamicBase,1);}
     if portalStyle>=0 && (surfaceMode==0.0 || surfaceMode==0.17){
         data[i+8]=(x+0.317*z) as f32;data[i+9]=(y+0.619*z) as f32;
         data[i+11]=(0.061+0.01*(portalStyle as f64)) as f32;

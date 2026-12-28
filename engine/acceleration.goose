@@ -29,6 +29,24 @@ var buildingAS:u64=0;
 var supportedRT:bool=false;
 // Keep a small, variable suffix out of the refittable triangle range.
 const suffixLimit:i64=65536;
+// Track a conservative interval of possible panes in the current slot.
+// Ranges outside it can commit opaque hits without a shader candidate.
+var opaqueRanges:bool=false;var paneFirst:i64= -1;var paneEnd:i64=0;
+var opaqueSubmissions:i64=0;var opaqueTriangles:i64=0;
+fn includePane(first:i64,n:i64){
+    if paneFirst<0 || first<paneFirst{paneFirst=first;}
+    if first+n>paneEnd{paneEnd=first+n;}
+}
+fn solidRange(first:i64,stop:i64)->bool{
+    return paneFirst<0 || first>=paneEnd || stop<=paneFirst;
+}
+fn instanceOpacity(row:i64,first:i64,stop:i64){
+    var flags:i64=0;
+    if opaqueRanges && solidRange(first,stop){
+        flags=4;opaqueSubmissions+=1;opaqueTriangles+=(stop-first)/3;
+    }
+    put(row+52,flags<<24);
+}
 // Equal vertex counts do not guarantee stable primitive identity. A producer
 // that reorders triangles marks its first vertex before emitting any of them.
 var volatileFirst:i64= -1;
@@ -94,6 +112,8 @@ fn rtProc(name:const u8[:])->u64{
 }
 fn rayFeatures(dc:i64,physical:i64,version:i64){
     glassShadows=option("GOOSE_GLASS_SHADOWS\0",1)!=0;
+    opaqueRanges=glassShadows && option("GOOSE_OPAQUE_RANGES\0",1)!=0;
+    opaqueSubmissions=0;opaqueTriangles=0;
     reverseLight=option("GOOSE_REVERSE_LIGHT\0",1)!=0;
     stopDarkPaths=option("GOOSE_ZERO_PATHS\0",1)!=0;
     rayMode=option("GOOSE_RT\0",settings[14]);
@@ -159,7 +179,7 @@ fn makeStructure(index:i64,start:i64,primitives:i64){
         put(geo+16,1);put(geo+24,1000150003);wide(geo+40,gpuPointer(read64(plumeBuffer)));
         wide(geo+48,64);put(geo+88,2);
     }else{
-        if glassShadows{put(geo+88,3);}
+        if glassShadows{put(geo+88,3);if opaqueRanges{put(geo+88,2);}}
         put(geo+24,1000150005);put(geo+40,106);wide(geo+48,leafInput+start*48);
         wide(geo+56,48);put(geo+64,primitives*3-1);put(geo+68,1000165000);
     }
@@ -292,16 +312,19 @@ fn rebuildAcceleration(){
     // The instance custom index is the absolute first triangle in either slot.
     if end/3>=16777216{finish(181);}
     put(instanceRows+112,16777216+start/3);
+    instanceOpacity(instanceRows+64,start,split);
     var instances:i64=2;
     if split<end{
         instances=3;suffixBuilds+=1;
         wide(geometries[3]+48,leafInput+split*48);put(buildRanges[3],(end-split)/3);
         put(instanceRows+176,16777216+split/3);wide(instanceRows+184,accelerationAddresses[3]);
+        instanceOpacity(instanceRows+128,split,end);
     }
     if plumeRays{
         uploadPlumes();
         if reflectedCount>0{
             let row=instanceRows+64*instances;
+            put(row+52,0);
             put(row+48,33554432);wide(row+56,accelerationAddresses[4]);instances+=1;
             put(buildRanges[4],reflectedCount);
             build(commands,1,addr(buildInfos[4]),addr(buildRanges[4]+16));

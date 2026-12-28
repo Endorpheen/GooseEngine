@@ -49,8 +49,9 @@ var glassShadows:bool=false;
 // accepting the first opaque blocker and accumulating thin-pane throughput.
 fn paneVisibility(origin:Ray,dir:Ray,limit:i64)->Ray{
     let o=rayVector(origin);let d=rayVector(dir);
-    // Constant 49 is NoOpaque | TerminateOnFirstHit.
-    op(9,4473);word(63);word(3010);word(49);word(3005);word(o);word(lit(shadowNear));word(d);word(limit);
+    // TerminateOnFirstHit, with NoOpaque only for the reference path.
+    var flags:i64=49;if opaqueRanges{flags=47;}
+    op(9,4473);word(63);word(3010);word(flags);word(3005);word(o);word(lit(shadowNear));word(d);word(limit);
     let entry=fresh();let head=fresh();let body=fresh();let tail=fresh();let done=fresh();
     let white=packRay(gray(lit(1.0)));let attenuation=fresh();let next=fresh();let more=fresh();
     op(2,249);word(entry);op(2,248);word(entry);op(2,249);word(head);op(2,248);word(head);
@@ -85,6 +86,11 @@ fn paneVisibility(origin:Ray,dir:Ray,limit:i64)->Ray{
     op(2,248);word(merge);let carried=mergeRGB(light,black,through,blocked);
     op(2,249);word(tail);op(2,248);word(tail);op(4,83);word(4);word(next);word(carried);
     op(2,249);word(head);op(2,248);word(done);
+    if opaqueRanges{
+        let kind=intersectionValue(4479,42);
+        let hit=fresh();op(5,170);word(17);word(hit);word(kind);word(44);
+        return chooseRay(hit,gray(lit(0.0)),unpackRay(attenuation));
+    }
     return unpackRay(attenuation);
 }
 const shadowNear:f64=0.005;
