@@ -67,6 +67,7 @@ fn main(){
     testPortals();
     testWoodland();
     testLeafGrowth();
+    checkStem();
     checkCoat();
     testThaw();
     testCampaign();
@@ -344,6 +345,23 @@ fn rootPlaneError(root:Joint,vertices:i64)->f64{
         if plane<0.0{furthest=maxf(furthest,-distance);}else{furthest=maxf(furthest,distance);}
     }
     return absf(furthest);
+}
+fn checkStem(){
+    let saved=countV;let oldBuffer=buffered;buffered=0;
+    var i:i64=0;while i<432{
+        let a=6.283185307*((i%36) as f64)/36.0;
+        let h=0.07+1.98*((i/72) as f64);let pine=(i/36)%2==1;
+        stemVertex(h,a,pine);
+        let k=i*12;
+        let n=joint(data[..][k+8] as f64,data[..][k+9] as f64,data[..][k+7] as f64);
+        let p=coatPos(i);
+        let axis=vectorTo(stemSurface(h-0.01,a,pine),stemSurface(h+0.01,a,pine));
+        if absf(jlength(n)-1.0)>0.0001 || jdot(n,vectorTo(axisAt(h,pine),p))<=0.0 || absf(jdot(n,unitJoint(axis)))>0.008{finish(238);}
+        if jlength(vectorTo(p,stemSurface(h,a+6.283185307,pine)))>0.00001{finish(238);}
+        i+=1;
+    }
+    countV=saved;buffered=oldBuffer;
+    puts(cs("PASS closed stem rings with outward normals following taper and root flares\0"));
 }
 fn checkCoat(){
     var stream:f32[36];stream[10]=0.134;stream[22]= -0.61;stream[34]= -0.746;

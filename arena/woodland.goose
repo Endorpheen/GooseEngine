@@ -93,12 +93,20 @@ fn axisAt(h:f64,pine:bool)->Joint{
     var curve=0.36;if pine{curve=0.135;}
     return joint(curve*sin(h*0.68),h,curve*0.58*sin(h*0.96));
 }
-fn stemVertex(h:f64,a:f64,pine:bool){
+fn stemSurface(h:f64,a:f64,pine:bool)->Joint{
     let p=axisAt(h,pine);let base=1.0/(1.0+2.7*h*h);
-    let rib=sin(a*7.0+0.35*sin(h))+0.41*sin(a*13.0-h*0.46);
-    let r=(0.51-0.041*h)*(1.0+rib*0.062)+base*(0.283+0.117*rib);
-    let c=cos(a);let s=sin(a);
-    curved(p.x+r*c,h,p.z+r*s,c,0.043+base*0.38,s);
+    let spiral=a+0.041*sin(h*1.17)+0.029*h;
+    let rib=sin(spiral*7.0)+0.41*sin(a*13.0-h*0.46);
+    let lobe=0.5+0.5*cos(5.0*spiral+0.71*sin(a*3.0));
+    let r=(0.51-0.041*h)*(1.0+rib*0.062)+base*(0.153+0.354*lobe*lobe+0.074*rib);
+    return joint(p.x+r*cos(a),h,p.z+r*sin(a));
+}
+fn stemVertex(h:f64,a:f64,pine:bool){
+    let p=stemSurface(h,a,pine);
+    let up=vectorTo(stemSurface(h-0.035,a,pine),stemSurface(h+0.035,a,pine));
+    let around=vectorTo(stemSurface(h,a-0.087,pine),stemSurface(h,a+0.087,pine));
+    let n=unitJoint(jcross(up,around));
+    curved(p.x,p.y,p.z,n.x,n.y,n.z);
 }
 fn stem(pine:bool,near:bool){
     var sides:i64=9;var rings:i64=6;if near{sides=36;rings=23;}

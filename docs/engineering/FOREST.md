@@ -316,3 +316,18 @@ For a paired run, set GOOSE_REVERSE_LIGHT=0 for forward traversal or 1 for the d
 Each row is one run. The two forest pairs saved 2.664 and 2.633 ms in the HDR and ray stage. In combat that stage changed by only 0.048 ms, too little to attribute the full FPS difference to traversal order. Both combat runs finished with 12 kills, zero Warden HP and 45 player HP. The default still missed 802 frame deadlines in combat and 419 in each forest test.
 
 [Capture hashes](../../results/fifth/longRay-images.log) matched for all three 4K endpoint pairs. For the other captures use GOOSE_WIDTH=1920, GOOSE_RT=3, GOOSE_QUALITY=3, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_SKY_MS=11900 and GOOSE_BATH_TICK=106. Repeat shots 3, 48, 46 and 51 with passes 12 and 10. All four visibility pairs matched. On pass 10 only shot 46 differed, by one channel value (125 vs 124 at byte 5,375,625). The last line of the hash log is cmp -l output in octal. The [rejected prototype comparison](../../results/fifth/longRay-prototype.log) uses shot and pass headers followed by the same byte comparison. Endpoint agreement does not imply identical results throughout motion.
+
+## Root flares and bark
+
+The stem surface now has five asymmetric lobes at the collar. Central differences along the stem and around each ring produce smooth outward normals at bake time. The bark material evaluates warped grain in both horizontal axes, with a second layer of cracks filtered by the projected pixel footprint. The pattern is world-space and can slide on bending branches.
+
+[Before and after](../../screenshots/forest/bole.png) shows a 356 × 575 crop at (836, 378) from shot 48 at width 1920, fixed step, tick 292, sky 11900, season 30000, pass 10, RT 3 and quality 3. The [78 checks](../../results/fifth/bole-tests.log) include 432 ring samples across pine and broadleaf profiles.
+
+The 32-hare blizzard used the 420-interval protocol above. Both runs had 30 centers in view and 31 landings.
+
+| Native 4K Ultra Path X3 | FPS | 1% low | 0.1% low | P99 ms | Worst ms | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Before](../../results/fifth/boleBase-32-3.log) |36.59|26.59|26.04|37.075|38.392|26.144|43.48|99.81|992.61|1554.29|
+| [After](../../results/fifth/boleNew-32-3.log) |36.72|26.50|26.18|37.305|38.196|25.949|43.53|100|1031.57|1554.29|
+
+Both missed 419 deadlines. A single pair cannot establish a speedup or explain the RSS difference.

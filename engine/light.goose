@@ -25,6 +25,25 @@ fn outdoorExtinction(y:i64,observerY:i64)->i64{
 fn airThroughput(distance:i64,densityAir:i64,snow:i64,rain:i64)->i64{
     return ext(27,mulf(distance,subf(scale(densityAir,-1.0),plus(scale(snow,0.016),scale(rain,0.004)))));
 }
+// Bend two scales of longitudinal grain around the full cross-section.
+// Evaluate the footprint before the material branch, including at silhouettes.
+fn woodRelief(x:i64,y:i64,z:i64,wear:i64,active:i64)->Ray{
+    let span=plus(plus(ext(4,deriv(x,207)),ext(4,deriv(z,207))),plus(ext(4,deriv(x,208)),ext(4,deriv(z,208))));
+    let neutral=gray(lit(0.0));let end=fresh();let skip=fresh();pathBranch(active,end,skip);
+    let warp=field(plus(scale(x,4.7),scale(z,3.8)),scale(y,1.64));
+    let a=plus(scale(x,9.3),plus(scale(warp,0.86),scale(y,0.49)));
+    let b=plus(scale(z,9.3),subf(scale(y,0.62),scale(warp,0.74)));
+    let plates=field(a,b);
+    let fine=field(plus(scale(a,3.48),scale(y,1.6)),subf(scale(b,3.48),scale(y,1.3)));
+    let resolved=falloff(sq(scale(span,54.0)));
+    let fibers=blend(lit(0.5),fine,resolved);
+    let seam=falloff(scale(sq(subf(plus(plates,scale(fibers,0.19)),lit(0.58))),238.0));
+    let split=mulf(resolved,falloff(scale(sq(subf(fine,lit(0.54))),572.0)));
+    let ridge=subf(plus(scale(plates,0.63),scale(fibers,0.37)),plus(scale(seam,0.71),scale(split,0.26)));
+    let height=plus(scale(ridge,0.014),scale(wear,0.0024));
+    let tint=plus(lit(0.58),plus(scale(ridge,0.64),scale(wear,0.31)));
+    return pathMerge(Ray{x:height,y:tint,z:warp},neutral,end,skip);
+}
 fn shade()->i64{
     let param=pushRow(4);let lamp=pushRow(5);let bolt=pushRow(6);
     let t=component(param,3);
@@ -72,11 +91,8 @@ fn shade()->i64{
     let wrinkle=falloff(scale(sq(ext(13,plus(scale(v,322.0),scale(tex,8.0)))),29.0));
     let skinRelief=subf(scale(grainA,0.00029),scale(wrinkle,0.00018));
     let scales=plates(u,v,tex);
-    let radial=plus(scale(x,18.3),scale(z,14.7));
-    let ridged=field(plus(radial,scale(tex,1.34)),scale(y,2.1));
-    let seamWood=falloff(scale(sq(subf(ridged,lit(0.46))),324.0));
-    let fibers=subf(plus(ridged,scale(ridges,0.48)),seamWood);
-    let barkHeight=plus(scale(fibers,0.0112),scale(wear,0.0028));
+    let cambium=woodRelief(x,y,z,wear,bark);
+    let barkHeight=cambium.x;
     let dermis=branchValue(plus(scale(scales,0.0031),skinRelief),branchValue(scale(fibersFine,0.00087),skinRelief,underfur),scutes);
     let terrainTag=above(inv(scale(ext(4,subf(mode,lit(0.245))),92.0)),0.5);
     let bedTint=forestBed(x,z,terrainTag);
@@ -141,7 +157,7 @@ fn shade()->i64{
     let pigmentBase=branchValue(pigment,branchValue(plus(lit(0.82),scale(wear,0.19)),tinted,leaf),scutes);
     let carving=mulf(pigmentBase,plus(inv(scale(fissure,0.46)),branchValue(scale(fluting,0.071),lit(0.0),carved)));
     let coating=branchValue(plus(plus(lit(0.843),scale(tex,0.183)),scale(fibersFine,0.271)),branchValue(carving,pigmentBase,localCoordinates),underfur);
-    let barkTint=plus(lit(0.49),plus(scale(fibers,0.39),scale(wear,0.43)));
+    let barkTint=cambium.y;
     let albedo=branchValue(barkTint,coating,bark);
     let l=Ray{x:subf(component(lamp,0),x),y:subf(component(lamp,1),y),z:subf(component(lamp,2),z)};
     let s=Ray{x:subf(component(bolt,0),x),y:subf(component(bolt,1),y),z:subf(component(bolt,2),z)};
