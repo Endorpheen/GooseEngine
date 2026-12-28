@@ -29,6 +29,7 @@ var setPool:i64=0;
 var desc:i64=0;
 var pageDepth:i64=0;
 var depthOnly:bool=false;var earlyPipe:i64=0;var earlyLayout:i64=0;
+var gasEnd:i64=0;var beamEnd:i64=0;
 var firePass:bool=false;var firePipeline:i64=0;var fireLayout:i64=0;var fireStart:i64=0;
 var volumeSetLayout:i64=0;var volumePool:i64=0;var volumeSet:i64=0;
 var heatOptics:bool=false;var heatImage:i64=0;
@@ -206,7 +207,16 @@ fn renderWorld(){
     vkCmdBindPipeline(commands,0,firePipeline);
     vkCmdBindDescriptorSets(commands,0,fireLayout,depthSetIndex(),1,addr(volumeSet),0,0);
     if shadowed(){vkCmdBindDescriptorSets(commands,0,fireLayout,0,1,addr(lightSet),0,0);}
-    if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 && inspectPass!=21 && inspectPass!=22 && inspectPass!=23 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
+    let visible=inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 && inspectPass!=21 && inspectPass!=22 && inspectPass!=23;
+    if effectBase!=0{
+        stageMark(effectBase);
+        if visible && gasEnd>fireStart{vkCmdDraw(commands,gasEnd-fireStart,1,fireStart+dynamicBase,0);}
+        stageMark(effectBase+1);
+        if visible && beamEnd>gasEnd{vkCmdDraw(commands,beamEnd-gasEnd,1,gasEnd+dynamicBase,0);}
+        stageMark(effectBase+2);
+        if visible && countV>beamEnd{vkCmdDraw(commands,countV-beamEnd,1,beamEnd+dynamicBase,0);}
+        stageMark(effectBase+3);
+    }else if visible{vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
     vkCmdEndRenderPass(commands);
 }
 fn fetch(u:i64,v:i64)->i64{return levelAt(u,v,0);}

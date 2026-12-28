@@ -26,6 +26,23 @@ fn testPacing(){
     if slowGpuIndex!=60 || slowGpu[..][3]!=1000.0 || slowGpu[..][5]!=1600.0{finish(254);}
     if v[0]!=18000000.0 || v[6]!=1.0 || v[7]!=v[0] || v[8]!=v[0] || v[15]!=v[0]{finish(254);}
     if v[1]!=1000.0 || v[2]!=2000.0 || v[3]!=1000.0 || v[4]!=400.0 || v[5]!=1600.0{finish(255);}
+    effectBase=12;
+    while effectBase<=18{
+        let slot=queryStorage+effectBase*8;
+        wide(slot,3250);wide(slot+8,3350);wide(slot+16,3500);wide(slot+24,3700);
+        wide(queryStorage+56,9000000+effectBase);
+        let frame=(effectBase/6)*60;accumulateWindow(frame);accumulateWindow(frame+1);accumulateWindow(7680);
+        if slowGpuIndex!=frame+1{finish(254);}
+        var k:i64=0;var sum:f64=0.0;while k<5{
+            let value=peakEffects[..][k];sum+=value;
+            if effectWindows[..][frame/60*5+k]!=2.0*value{finish(254);}
+            if k<4 && value!=((k+1)*100) as f64{finish(254);}
+            k+=1;
+        }
+        if sum!=slowGpu[..][5] || sum!=1600.0{finish(254);}
+        effectBase+=6;
+    }
+    effectBase=0;puts(cs("PASS effects subpass timings partition the peak and windows with and without preparation stamps\0"));
     wide(queryStorage,0);wide(queryStorage+8,2800);i=0;
     while i<6{wide(queryStorage+96+8*i,50*(i+1)*(i+2));i+=1;}
     recordPrep(true);recordPrep(false);recordPrep(false);i=0;

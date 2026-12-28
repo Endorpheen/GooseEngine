@@ -911,3 +911,22 @@ GOOSE_CONFIG=build/fifth/bench.cfg GOOSE_SAVE=build/fifth/bench.sav GOOSE_AUDIO=
 | [B control](../../results/fifth/opaqueBack0.log) |56.85|45.63|44.03|21.435|22.834|1105|8.002|16.893|38.53|99.08|720.50|1143.16|
 
 Static time and P99 improved in both pairs, but deadline misses increased by 17 and 39. The default enables specialization for the measured reduction in GPU work and long frames. These runs do not establish stable 60 FPS. All four final captures matched byte for byte with 12 pelicans defeated, zero Warden HP and 45 player HP. The comparison covers the last frame and selected stills, not every replay frame.
+
+## GPU timing inside the effects subpass
+
+Set GOOSE_GPU_EFFECTS=1 to enable the [window profiler](../../engine/metrics.goose) with four extra bottom-of-pipe timestamps. The [renderer](../../engine/post.goose) divides the existing draw at two triangle boundaries, preserving order. The default retains the single draw. The five intervals cover the subpass transition and bindings, flame and smoke volumes, projector beams, precipitation and render pass completion. Empty intervals still include timestamp overhead. Pipeline overlap, attachment traffic and waits can shift work across boundaries. These timings do not isolate shader ALU costs. Reflections, surface lighting and atmospheric shading in the preceding draws remain outside these intervals.
+
+[112 checks](../../results/fifth/effect-pacing.log) include synthetic timestamp partitions for both 16 and 22 queries. Use the combat command above with GOOSE_RIGID_STATIC=1 and repeat with GOOSE_GPU_EFFECTS=1 and 0. For the other two scenes remove GOOSE_REPLAY, set GOOSE_FRAMES=120 and GOOSE_GPU_PREP=1, and add either GOOSE_RING=1 GOOSE_LIGHTS=256 or GOOSE_FOREST=2 GOOSE_HERD=32 GOOSE_STORM=1 GOOSE_SEASON_MS=90000 GOOSE_SKY_MS=11900.
+
+Native 3840 × 2160 Ultra Path X3 on RTX 4070. Times below are GPU milliseconds averaged over 60 samples or taken from the single slowest GPU frame. Each column truncates independently to microseconds.
+
+| Scene and GPU samples | GPU total | All effects | Transition | Gas | Beams | Precipitation | End |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| [Combat 661–720](../../results/fifth/effectParts1.log) |19.780|2.328|0.505|1.515|0|0|0.305|
+| Combat 707 |22.110|2.639|1.032|1.356|0|0.001|0.249|
+| [256 projectors 1–60](../../results/fifth/effectRing1.log) |24.308|3.054|0.587|0.001|1.950|0|0.514|
+| [32 hares in snow 1–60](../../results/fifth/effectSnow1.log) |24.348|0.612|0.595|0.001|0|0.006|0.008|
+
+The slowest combat frame spent 8.664 ms in static draws and 5.259 ms in dynamic draws. In the first snow window, dynamic draws alone took 15.566 ms. The combined effects interval would substantially overstate the cost of the snow sprites. In the circus the beams exclude illumination of opaque surfaces.
+
+Each final BMP matched its control byte for byte. Average FPS with instrumentation off and on was 57.16 and 57.04 in [combat](../../results/fifth/effectParts0.log), 38.06 and 38.37 in the [circus](../../results/fifth/effectRing0.log), and 37.64 and 38.37 in the [blizzard](../../results/fifth/effectSnow0.log). These single pairs measure profiler behaviour and do not establish an improvement in throughput.

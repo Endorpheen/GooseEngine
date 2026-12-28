@@ -314,13 +314,13 @@ fn rebuildAcceleration(){
         var stages:i64=4|128;if skinSupported{stages=stages|2048;}if rayMode!=0{stages=stages|33554432;}
         vkCmdPipelineBarrier(commands,4096,stages,0,1,addr(transferBarrier),0,0,0,0);
     }
-    if stampCount==18{stageMark(12);}
+    if stampCount>=18{stageMark(12);}
     dispatchSkin();
     if rayMode==0{firstBuild=false;return;}
-    if stampCount==18{stageMark(13);}
+    if stampCount>=18{stageMark(13);}
     let build=unsafe_c_fnptr<BuildAS>(unsafe_c_ptr<c_ptr<void>>(buildingAS));
     updateHitCache();
-    if stampCount==18{stageMark(14);}
+    if stampCount>=18{stageMark(14);}
     let start=staticCount+dynamicBase;
     let end=movingEnd+dynamicBase;
     let split=refitBoundary(start,end);
@@ -359,13 +359,13 @@ fn rebuildAcceleration(){
     packLampRadius();
     var i:i64=1;if firstBuild{i=0;firstBuild=false;}
     while i<3{
-        if stampCount==18 && i==1{stageMark(15);}
-        if stampCount==18 && i==2{stageMark(16);}
+        if stampCount>=18 && i==1{stageMark(15);}
+        if stampCount>=18 && i==2{stageMark(16);}
         if i==2 && split<end{
             build(commands,1,addr(buildInfos[3]),addr(buildRanges[3]+16));
             vkCmdPipelineBarrier(commands,33554432,33556608,0,1,addr(asBarrier),0,0,0,0);
         }
-        if stampCount==18 && i==2{stageMark(17);}
+        if stampCount>=18 && i==2{stageMark(17);}
         build(commands,1,addr(buildInfos[i]),addr(buildRanges[i]+16));
         vkCmdPipelineBarrier(commands,33554432,33556608,0,1,addr(asBarrier),0,0,0,0);
         i+=1;

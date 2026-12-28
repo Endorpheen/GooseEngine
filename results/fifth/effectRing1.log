@@ -1,0 +1,158 @@
+ALSA stereo 48000
+Parallel catchment worker
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Hit table bytes 43599552
+Dynamic BLAS build flags 5
+Device-local detail pages
+Virtual geometry pages 108
+Large shader words before constant packing 67158
+Large shader words before constant packing 68611
+Large shader words before constant packing 63719
+GPU draw packets 1966
+Static material runs 12
+Rigid static packets 1927
+Compact hit records 32 bytes
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 815106
+Vulkan host import / MIT-SHM
+Dedicated transfer queue / two full-resolution targets
+Warmup vertices 726249
+Final drain us 28292
+Motion events 1
+Fixed simulation 60 Hz
+Quality 3
+Hares drawn 0
+Hare centers in frustum 0
+Regional water litres 6154280
+Window rebuilds 0
+Water steps 9
+Flood peak mm 0
+Wet cells 0
+Lightning events 0
+Temperature milli C 5294
+Liquid x1000 0
+Ice x1000 0
+Snow coverage x1000 0
+Hare bind vertices 118803
+Forest trees 0
+Heavy landings 0
+Peak projectors 256
+Fluid impacts 908
+Marchers 0
+Dynamic BLAS builds 38
+Dynamic BLAS refits 112
+Opaque dynamic submissions 300
+Opaque dynamic triangles 16749214
+Static pane bounds 65
+Positive lamp clearance frames 150
+Mean lamp clearance mm 41865
+Variable suffix builds 150
+Early pose rebuilds 0
+Static solar vertices skipped 0
+Solar vertices skipped 0
+Camera vertices skipped 30049200
+Tangent plume caps 0
+Vane batch vertices 0
+Coat-free batch vertices 0
+Reused pose vertices 0
+Reused hit records 0
+Skin dispatches 13500
+Skin dispatches merged 0
+Max skin rows 1
+Peak GPU skeletons 90
+Skinned vertices 269478
+Final vertices 727095
+Drawn detail pages 0
+Fine detail pages 0
+Page uploads 108
+Width 3840
+Height 2160
+Frames 120
+Elapsed us 3126635
+FPS x100 3837
+Frame us 26055
+Shots fired 0
+Active weapon 1
+Armor absorbed 0
+Warden HP 60
+Exploration active
+Pelicans killed 0
+Pelican bites 0
+Wave 0
+Boss attacks 0
+Damage events 0
+Player health 100
+Phase 1
+Hits 0
+Max feet mm 0
+End X mm 64000
+End Z mm -29400
+Yaw mrad 3141
+Simulation us 328
+Mixer us 4
+Boss mesh us 259
+Other mesh us 10596
+Submit and wait us 14553
+Display us 44
+CPU pct x100 5494
+GPU device pct x100 9900
+NVML samples 11
+GPU command us 24281
+Timestamp pairs 120
+p50 us 26065
+p95 us 27735
+p99 us 28055
+Worst us 28112
+Stddev us 1771
+Over 16.67 ms 119
+Minor faults 7
+Major faults 0
+1pct low FPS x100 3561
+0.1pct low FPS x100 3557
+Over 50 ms 0
+Worst frame 4
+Navigation builds 0
+Navigation max us 0
+Max frame navigation us 0
+Max frame simulation us 327
+Max frame geometry us 10710
+Max frame submit us 17054
+Max frame display us 10
+Present avg us 0
+Present peak us 0
+GPU wait avg us 13126
+GPU wait max us 15637
+Acquire and display wait avg us 62
+Async copy us 1439
+Async copies 120
+GPU build and RT data us 1007
+GPU probes and cull us 132
+GPU rebuild samples 30 prep mean us 1446 max us 1832
+GPU refit samples 90 prep mean us 860 max us 1000
+GPU shadow map us 691
+GPU HDR and rays us 20968
+GPU pyramid us 110
+GPU post us 1370
+GPU transfer us 0
+GPU HDR and rays max us 22225
+GPU build breakdown samples 30 mean us upload 272 skin 45 hits 19 plume and static 50 dynamic 562 suffix 463 top 33
+GPU refit breakdown samples 90 mean us upload 262 skin 46 hits 18 plume and static 51 dynamic 113 suffix 335 top 33
+Peak GPU sample 3 total us 26518 depth 134 dynamic 4047 static 13743 liquid 0 effects 4154
+Peak effects us at 3 transition 1062 gas 0 beams 2083 precipitation 1 end 1006
+GPU samples 1-60 mean us 24308 max 26518 depth 137 dynamic 4010 static 13834 liquid 0 effects 3054 late 60
+Effects us from 1 transition 587 gas 1 beams 1950 precipitation 0 end 514
+GPU samples 61-120 mean us 24255 max 25924 depth 140 dynamic 4012 static 13839 liquid 0 effects 2907 late 60
+Effects us from 61 transition 620 gas 1 beams 1871 precipitation 0 end 413
+Visible packets 196
+Peak RSS KiB 735848
+NVML graphics bytes 1198690304
+ALSA frames 120000
+Dropped frames 0
+Narrated cues 0

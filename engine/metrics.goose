@@ -22,6 +22,7 @@ var gpuLoad:i64=0;
 var gpuSamples:i64=0;
 var queryPool:i64=0;
 var stampCount:i64=8;var gpuWindows:f64[1024];var windowSize:i64=60;
+var effectBase:i64=0;var effectWindows:f64[640];var peakEffects:f64[5];
 var slowGpu:f64[6];var slowGpuIndex:i64=0;
 var queryStorage:i64=0;
 var stampScale:f64=0.0;
@@ -39,6 +40,11 @@ fn initStamps(props:i64){
     stampScale=ns as f64;
     stampCount=8;if option("GOOSE_GPU_WINDOWS\0",0)!=0{stampCount=12;}
     if rayMode!=0 && option("GOOSE_GPU_PREP\0",0)!=0{stampCount=18;}
+    effectBase=0;
+    if option("GOOSE_GPU_EFFECTS\0",0)!=0{
+        if stampCount<12{stampCount=12;}
+        effectBase=stampCount;stampCount+=4;
+    }
     let info=record(11);put(info+20,2);put(info+24,stampCount);
     queryStorage=record(0);
     if vkCreateQueryPool(device,addr(info),0,addr(queryStorage))==0{queryPool=read64(queryStorage);}
@@ -55,7 +61,7 @@ fn readStamps(){
         if stampCount>8{accumulateWindow(gpuCount-1);}
         if rayMode!=0{
             let prep=stampSpan(0,1);
-            if stampCount==18{recordPrep(refitAge==0);}
+            if stampCount>=18{recordPrep(refitAge==0);}
             if refitAge==0{
                 buildSamples+=1;buildTotal+=prep;buildPeak=maxf(buildPeak,prep);
             }else{
@@ -165,8 +171,9 @@ fn beginProfile(){
 }
 fn startProfile(){
     buildSamples=0;updateSamples=0;buildTotal=0.0;updateTotal=0.0;buildPeak=0.0;updatePeak=0.0;
-    if stampCount==18{var j:i64=0;while j<14{prepStages[j]=0.0;j+=1;}}
+    if stampCount>=18{var j:i64=0;while j<14{prepStages[j]=0.0;j+=1;}}
     slowGpu[0]=0.0;slowGpuIndex=0;
+    if effectBase!=0{var e:i64=0;while e<effectWindows.len{effectWindows[e]=0.0;e+=1;}}
     if stampCount>8{var k:i64=0;while k<1024{gpuWindows[k]=0.0;k+=1;}}
     transferTime=0.0;transfers=0;
     var i:i64=0;while i<8{buckets[i]=0.0;phasePeak[i]=0.0;i+=1;}
@@ -240,7 +247,7 @@ fn reportProfile(){
         logNum("GPU shadow map us %ld\n\0",gpuStage(3));logNum("GPU HDR and rays us %ld\n\0",gpuStage(4));
         logNum("GPU pyramid us %ld\n\0",gpuStage(5));logNum("GPU post us %ld\n\0",gpuStage(6));
         logNum("GPU transfer us %ld\n\0",gpuStage(7));logNum("GPU HDR and rays max us %ld\n\0",(phasePeak[4]/1000.0) as i64);
-        if stampCount==18{reportPrep(0,buildSamples);reportPrep(7,updateSamples);}
+        if stampCount>=18{reportPrep(0,buildSamples);reportPrep(7,updateSamples);}
         if stampCount>8{reportWindows();}
     }
 }
@@ -254,6 +261,16 @@ fn stampSpan(start:i64,end:i64)->f64{
 fn accumulateWindow(frame:i64){
     let p=(frame/windowSize)*8;if p>=1024{return;}
     let v=gpuWindows[..];let duration=stampSpan(0,7);
+    if effectBase!=0{
+        let at=(frame/windowSize)*5;var start:i64=11;var j:i64=0;
+        while j<5{
+            var stop=effectBase+j;if j==4{stop=4;}
+            let elapsed=stampSpan(start,stop);
+            effectWindows[at+j]=effectWindows[..][at+j]+elapsed;
+            if duration>slowGpu[..][0]{peakEffects[j]=elapsed;}
+            start=stop;j+=1;
+        }
+    }
     if duration>slowGpu[..][0]{
         slowGpuIndex=frame+1;slowGpu[0]=duration;slowGpu[1]=stampSpan(3,8);slowGpu[2]=stampSpan(8,9);
         slowGpu[3]=stampSpan(9,10);slowGpu[4]=stampSpan(10,11);slowGpu[5]=stampSpan(11,4);
@@ -267,11 +284,17 @@ fn accumulateWindow(frame:i64){
     if duration>1000000000.0/60.0{gpuWindows[p+6]=v[p+6]+1.0;}
     gpuWindows[p+7]=maxf(v[p+7],duration);
 }
+fn reportEffects(v:const f64[:],divisor:f64){
+    logNum(" transition %ld\0",(v[0]/divisor) as i64);logNum(" gas %ld\0",(v[1]/divisor) as i64);
+    logNum(" beams %ld\0",(v[2]/divisor) as i64);logNum(" precipitation %ld\0",(v[3]/divisor) as i64);
+    logNum(" end %ld\n\0",(v[4]/divisor) as i64);
+}
 fn reportWindows(){
     let peak=slowGpu[..];logNum("Peak GPU sample %ld\0",slowGpuIndex);
     logNum(" total us %ld\0",(peak[0]/1000.0) as i64);logNum(" depth %ld\0",(peak[1]/1000.0) as i64);
     logNum(" dynamic %ld\0",(peak[2]/1000.0) as i64);logNum(" static %ld\0",(peak[3]/1000.0) as i64);
     logNum(" liquid %ld\0",(peak[4]/1000.0) as i64);logNum(" effects %ld\n\0",(peak[5]/1000.0) as i64);
+    if effectBase!=0{logNum("Peak effects us at %ld\0",slowGpuIndex);reportEffects(peakEffects[..],1000.0);}
     var first:i64=0;
     while first<gpuCount{
         let p=(first/windowSize)*8;
@@ -283,6 +306,10 @@ fn reportWindows(){
         logNum(" depth %ld\0",(v[p+1]/divisor) as i64);logNum(" dynamic %ld\0",(v[p+2]/divisor) as i64);
         logNum(" static %ld\0",(v[p+3]/divisor) as i64);logNum(" liquid %ld\0",(v[p+4]/divisor) as i64);
         logNum(" effects %ld\0",(v[p+5]/divisor) as i64);logNum(" late %ld\n\0",v[p+6] as i64);
+        if effectBase!=0{
+            let at=(first/windowSize)*5;logNum("Effects us from %ld\0",first+1);
+            reportEffects(effectWindows[at..at+5],divisor);
+        }
         first+=count;
     }
 }
