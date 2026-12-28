@@ -126,3 +126,13 @@ Three exploratory changes were removed after matched tests. Each row is a single
 | [Opaque query loop](../../results/fifth/pathLoop.log) vs [single proceed](../../results/fifth/pathSingle.log) |59.70|59.38|19.975 / 20.055|
 | [General shader](../../results/fifth/indoor-0.log) vs [local lighting variant](../../results/fifth/indoor-1.log) |60.60|60.10|19.595 / 19.875|
 | [Fast build](../../results/fifth/traceHint-0.log) vs [fast trace](../../results/fifth/traceHint-1.log) for dynamic BLAS |60.90|58.93|19.665 / 19.935|
+
+## Apartment panels and deformation
+
+The [surface generator](../../engine/surfaces.goose) subdivides all six faces of a panel with matching edges. [Scene deformation](../../engine/mesh.goose) now transforms smooth normals by the inverse transpose of the local displacement Jacobian. The desk light follows the same displacement as its lamp. The new linear emission material carries low-level radiance for displays, diffusers and sky gradients into the camera shader and triangle-hit shading.
+
+The [apartment](../../arena/apartment.goose) uses these primitives for the desk, drawer fronts, laptop, mattress and headboard. The clock digits lie on the display. The outer skyline adds a second layer of towers and aerials. The shade is pleated geometry with an approximate emissive gradient.
+
+Compare 73ba222 on the left with the new geometry on the right in [the opening](../../screenshots/fifth/room-2700.png), [the distortion](../../screenshots/fifth/room-14300.png) and [the return](../../screenshots/fifth/room-8000.png). Use GOOSE_SHOT=15, GOOSE_WIDTH=1920, GOOSE_RT=3, GOOSE_QUALITY=3, GOOSE_FIXED=1 and GOOSE_FRAMES=120. Select film 1 at 2700 and 14300 ms or film 2 at 8000 ms using GOOSE_FILM and GOOSE_CUE. Previews are reduced to 800 pixels per view.
+
+The [77 checks](../../results/fifth/city-tests.log) include panel corners, displaced emitter coordinates and normal tangency. With the [full narration protocol](../game/VOICE.md), [opening](../../results/fifth/city-1.log), [escape](../../results/fifth/city-2.log) and [captivity](../../results/fifth/city-3.log) PCM [matched the prior build](../../results/fifth/city-audio.log). In the opening the CPU geometry stage rose from 4.670 to 6.853 ms, P99 rose from 15.675 to 18.675 ms and 381 intervals exceeded 16.67 ms. Mean GPU time changed from 11.325 to 11.037 ms.

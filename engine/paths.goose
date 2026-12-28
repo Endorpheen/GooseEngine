@@ -144,7 +144,10 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
         let bed=times3(forestBed(origin.x,origin.z,ground),branchValue(lit(0.74),lit(1.0),ground));
         base=product(base,product(bed,bed));
     }
-    let emission=chooseRay(above(ext2(40,mat.x,mat.z),1.43),times3(product(mat,mat),lit(1.6)),gray(lit(0.0)));
+    let panel=radianceSurface(mode);
+    base=chooseRay(panel,gray(lit(0.0)),base);
+    let thermal=chooseRay(above(ext2(40,mat.x,mat.z),1.43),times3(product(mat,mat),lit(1.6)),gray(lit(0.0)));
+    let emission=chooseRay(panel,mat,thermal);
     let l=diff3(lamp,origin);
     var visibility=lit(1.0);
     if rayMode>=3 || compilingProbes {visibility=localVisibility(origin,n,l,true);}
@@ -233,7 +236,7 @@ fn transport(position:Ray,n:Ray,geometric:Ray,view:Ray,rough:i64,mode:i64,metal:
     if inspectPass!=13{
         let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
         let keep=branchValue(lit(1.0),lit(0.0),flag);
-        flag=above(branchValue(lit(0.0),keep,hot),0.5);
+        flag=above(branchValue(lit(0.0),branchValue(lit(0.0),keep,hot),radianceSurface(mode)),0.5);
     }
     let sky=above(scale(mode,-1.0),3.29);
     flag=above(branchValue(lit(0.0),branchValue(lit(1.0),lit(0.0),flag),sky),0.5);

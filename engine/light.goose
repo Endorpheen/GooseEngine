@@ -190,6 +190,7 @@ fn shade()->i64{
     let densityAir=branchValue(outdoorExtinction(y,component(param,1)),lit(0.026),above(component(param,2),59.7));
     let fog=inv(airThroughput(distance,densityAir,snow,rain));
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
+    let litPanel=radianceSurface(mode);
     let ui=above(mode,9.5);let river=above(mode,1.5);
     let canopy=branchValue(lit(1.0),mulf(sat(scale(subf(x,lit(39.0)),0.18)),sat(scale(subf(z,lit(17.0)),0.21))),above(z,60.0));
     let glassRoof=above(scale(mode,-1.0),3.12);
@@ -242,7 +243,7 @@ fn shade()->i64{
             let filtered=mulf(delta,inv(fog));
             reflected[i]=branchValue(lit(0.0),branchValue(lit(0.0),filtered,hot),river);
             lighting=branchValue(blend(mulf(src,radiance),lighting,reflectedEnergy),lighting,transmitted);
-            reflected[i]=branchValue(lit(0.0),reflected[i],transmitted);
+            reflected[i]=branchValue(lit(0.0),branchValue(lit(0.0),reflected[i],transmitted),litPanel);
         }
         let stencilMask=sat(subf(lit(1.0),scale(ext(4,plus(mode,lit(0.5))),16.0)));
         let patina=plus(lit(0.08),scale(sat(scale(subf(wear,lit(0.18)),2.68)),0.91));
@@ -288,7 +289,7 @@ fn shade()->i64{
         lighting=plus(lighting,featherLight);
         let litColor=branchValue(mulf(scale(sq(src),2.5),blend(lit(1.0),patina,stencilMask)),lighting,hot);
         let lavaColor=scale(molten,fire);
-        let world=branchValue(lavaColor,litColor,river);
+        let world=branchValue(src,branchValue(lavaColor,litColor,river),litPanel);
         let airBase=plus(lit(sky),mulf(haze,plus(lit(cold),scale(lava,fire*2.7))));
         let air=branchValue(mulf(airBase,plus(lit(0.078),scale(solarDay,0.88))),airBase,underSky);
         let distant=plus(lit(0.167+0.29*cold),scale(haze,0.16));

@@ -85,3 +85,28 @@ fn forgedLoop(x:f64,y:f64,z:f64,angle:f64,w:f64,h:f64,r:f64,steps:i64,sides:i64)
         i+=1;
     }
 }
+
+// A closed panel with matched subdivisions along every shared edge.
+// Subdivide before applying the world deformation in point().
+fn dividedFace(p:Joint,u:Joint,v:Joint,cols:i64,rows:i64,l:f64){
+    var j:i64=0;while j<rows{
+        let start=offsetJoint(p,v,j as f64);
+        var i:i64=0;while i<cols{
+            let q=offsetJoint(start,u,i as f64);
+            face(q.x,q.y,q.z,u.x,u.y,u.z,v.x,v.y,v.z,l);i+=1;
+        }
+        j+=1;
+    }
+}
+fn panelBlock(x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,spacing:f64){
+    let nx=1+((w/spacing) as i64);let ny=1+((h/spacing) as i64);let nz=1+((d/spacing) as i64);
+    let p=joint(x-w*0.5,y-h*0.5,z-d*0.5);
+    let u=joint(w/(nx as f64),0.0,0.0);let v=joint(0.0,h/(ny as f64),0.0);let t=joint(0.0,0.0,d/(nz as f64));
+    dividedFace(p,u,v,nx,ny,0.83);dividedFace(offsetJoint(p,t,nz as f64),u,v,nx,ny,0.66);
+    dividedFace(p,v,t,ny,nz,0.57);dividedFace(offsetJoint(p,u,nx as f64),v,t,ny,nz,0.72);
+    dividedFace(p,u,t,nx,nz,0.38);dividedFace(offsetJoint(p,v,ny as f64),u,t,nx,nz,1.0);
+}
+// Linear radiance for illuminated panels and diffusers, independent of the
+// high-intensity threshold used by existing incandescent materials.
+fn luminous(r:f64,g:f64,b:f64){surfaceMode= -0.25;material(r,g,b,0.0);}
+fn radianceSurface(mode:i64)->i64{return above(inv(scale(ext(4,plus(mode,lit(0.25))),100.0)),0.5);}

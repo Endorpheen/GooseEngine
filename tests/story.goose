@@ -1,4 +1,5 @@
 fn testStory(){
+    testWarp();
     bench=1;bossOnly=false;beginFilm(1);filmPreview=true;
     filmTime=3.0;filmCamera();if eyeY<24.0 || nightmare!=0.0{finish(123);}
     filmTime=14.0;filmCamera();if nightmare<0.5{finish(124);}
@@ -40,4 +41,23 @@ fn testJourney(){
     storeFlock();clearFlock();restoreFlock();
     if waveNo!=1 || spawned!=1 || survivors()!=1{finish(204);}
     puts(cs("PASS crossing the marked final gate starts exactly one encounter and restores wave state\0"));
+}
+fn testWarp(){
+    let oldCount=countV;let oldBuffer=buffered;
+    sceneTime=14.3;sceneBend=0.72;
+    let x= -1.42;let y=31.495;let z=1.115;
+    let p=scenePosition(x,y,z);
+    if absf(p.x-x-0.72*(0.62*sin(y*1.9+z+14.3*1.5)+0.088*z))>0.000001{finish(234);}
+    if absf(p.y-y-0.72*0.52*sin(x*1.2+z*0.7+14.3*1.9))>0.000001{finish(235);}
+    let n=sceneNormal(x,y,z,1.0,0.0,0.0);
+    let u=unitJoint(vectorTo(scenePosition(x,y-0.001,z),scenePosition(x,y+0.001,z)));
+    let v=unitJoint(vectorTo(scenePosition(x,y,z-0.001),scenePosition(x,y,z+0.001)));
+    if !(absf(jdot(u,n))<0.00001 && absf(jdot(v,n))<0.00001 && absf(jlength(n)-1.0)<0.00001){finish(236);}
+    countV=0;buffered=0;
+    panelBlock(1.0,30.0,0.0,2.0,0.5,1.0,0.75);
+    if buffered!=132{finish(237);}
+    let edge=coatPos(0);let side=coatPos(36);let floorEdge=coatPos(60);
+    if jlength(vectorTo(edge,side))>0.000001 || jlength(vectorTo(edge,floorEdge))>0.000001{finish(238);}
+    sceneBend=0.0;sceneTime=0.0;countV=oldCount;buffered=oldBuffer;
+    puts(cs("PASS deformed panel corners, emitter coordinates and surface normal tangency\0"));
 }

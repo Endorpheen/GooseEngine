@@ -12,9 +12,9 @@ fn quiltPoint(x:f64,z:f64,t:f64){
     curved(2.87+x,h,z,u,0.024,v);
 }
 fn bedding(t:f64){
-    timber();box(2.87,30.23,-0.41,2.13,0.46,3.54);
-    box(2.87,30.78,1.395,2.18,1.56,0.133);
-    textile(0.91,0.86,0.78);box(2.87,30.65,-0.41,2.06,0.398,3.43);
+    timber();panelBlock(2.87,30.23,-0.41,2.13,0.46,3.54,0.26);
+    panelBlock(2.87,30.78,1.395,2.18,1.56,0.133,0.18);
+    textile(0.91,0.86,0.78);panelBlock(2.87,30.65,-0.41,2.06,0.398,3.43,0.17);
     oval(2.39,30.976,0.96,0.46,0.164,0.32,0.024,0.0,21);
     oval(3.31,30.994,0.88,0.48,0.17,0.38,0.013,0.0,21);
     var i:i64=0;while i<36{
@@ -34,14 +34,14 @@ fn bedding(t:f64){
 }
 fn deskLight(){
     let x= -1.42;let z=1.19;
-    bronze();revolve(x,30.868,z,0.241,0.198,0.052,32);
+    bronze();revolve(x,30.858,z,0.241,0.198,0.062,32);
     iron();revolve(x,30.92,z,0.195,0.045,0.06,32);
     bronze();revolve(x,30.98,z,0.032,0.02,0.996,24);
-    material(0.231,0.28,0.21,0.42);revolve(x,31.623,z,0.427,0.308,0.313,48);
-    bronze();revolve(x,31.608,z,0.435,0.43,0.021,48);
-    revolve(x,31.936,z,0.309,0.129,0.04,48);
+    pleatedShade();
+    bronze();revolve(x,31.608,z,0.44,0.436,0.021,48);
+    revolve(x,31.936,z,0.32,0.129,0.04,48);
     iron();revolve(x,31.976,z,0.129,0.065,0.053,24);
-    material(2.82,1.57,0.69,0.015);oval(x,31.605,z,0.246,0.078,0.246,0.0,0.0,20);
+    material(2.82,1.57,0.69,0.015);oval(x,31.605,z,0.139,0.067,0.139,0.0,0.0,20);
     var i:i64=0;while i<14{
         let a=(i as f64)*0.046;
         let x0=x+0.18*sin(a*7.0);let x1=x+0.18*sin((a+0.046)*7.0);
@@ -50,7 +50,7 @@ fn deskLight(){
 }
 fn coffee(){
     let x=0.849;let z=0.93;
-    material(0.8,0.72,0.63,0.113);
+    material(0.8,0.72,0.63,0.113);revolve(x,30.858,z,0.085,0.093,0.027,32);
     revolve(x,30.885,z,0.093,0.116,0.255,32);
     revolve(x,31.14,z,0.117,0.101,0.007,32);
     material(0.094,0.044,0.015,0.12);revolve(x,31.127,z,0.104,0.0,0.001,32);
@@ -66,11 +66,10 @@ fn coffee(){
     bronze();box(1.33,30.928,1.371,0.018,0.017,0.421);
 }
 fn laptop(t:f64){
-    iron();box(-0.34,31.318,1.71,1.341,0.864,0.052);
-    let flicker=nightmare*0.78*(1.0+sin(11.2*t));
-    material(0.066+flicker,0.237,0.364+nightmare*1.08,0.04);panelGrid(-0.968,30.942,1.678,1.256,0.755,14,9);
-    steel();box(-0.34,30.883,1.29,1.339,0.04,0.842);
-    iron();box(-0.34,30.904,1.435,1.201,0.009,0.431);
+    iron();panelBlock(-0.34,31.318,1.71,1.341,0.864,0.052,0.054);
+    bedsideClock(t);
+    steel();panelBlock(-0.34,30.883,1.29,1.339,0.04,0.842,0.072);
+    iron();panelBlock(-0.34,30.904,1.435,1.201,0.009,0.431,0.072);
     var row:i64=0;while row<5{
         var col:i64=0;while col<14{
             let x= -0.886+0.082*(col as f64)+0.006*(row as f64);let z=1.269+0.08*(row as f64);
@@ -80,12 +79,10 @@ fn laptop(t:f64){
         row+=1;
     }
     material(0.15,0.17,0.19,0.29);box(-0.34,30.908,1.05,0.436,0.006,0.237);
-    if film==2{stencil("03.18",-0.34,31.326,1.592,0.0,-1.0,0.02,1);}
-    else{stencil("03.17",-0.34,31.326,1.592,0.0,-1.0,0.02,1);}
     material(0.39,0.93,1.63,0.01);box(-0.341,31.721,1.677,0.012,0.012,0.002);
     iron();box(0.37,30.917,0.806,0.214,0.046,0.409);
-    if film==2{material(0.128,1.043,1.87,0.0);}else{material(0.059,0.171,0.31,0.069);}
-    box(0.37,30.944,0.806,0.193,0.012,0.343);
+    if film==2{luminous(0.064,0.45,0.96);}else{material(0.059,0.171,0.31,0.069);}
+    box(0.37,30.944,0.806,0.193,0.012,0.343);standardSurface();
     if film==2{
         var k:i64=0;while k<3{material(0.17,0.34,0.38,0.05);box(0.37,30.952,0.789+0.03*(k as f64),0.114,0.001,0.009);k+=1;}
     }
@@ -114,13 +111,7 @@ fn bookcase(){
 }
 fn outside(t:f64){
     let dawn=film==2;
-    var row:i64=0;
-    while row<22{
-        let k=(row as f64)/21.0;
-        if dawn{material(1.77,1.14-0.42*k,0.72-0.16*k,0.0);}
-        else{material(0.198+nightmare*2.02,0.368-0.298*k,0.642-0.365*k,0.071);}
-        face(-22.0,26.0+0.43*(row as f64),18.0,44.0,0.0,0.0,0.0,0.431,0.0,1.0);row+=1;
-    }
+    skyWindow(dawn);
     var i:i64= -10;
     while i<11{
         let a=i as f64;let b=noise(a,6.0);let h=1.88+b*4.33;let z=9.0+3.17*noise(a,2.0);
@@ -128,7 +119,7 @@ fn outside(t:f64){
         var j:i64=0;while j<8{
             var k:i64= -1;while k<=1{
                 if noise(a*41.0+(j as f64),k as f64)>0.42 && (j as f64)*0.46<h-0.32{
-                    material(1.96,0.85+0.34*b,0.46+0.31*b,0.0);box(a*1.21+(k as f64)*0.31,27.703+(j as f64)*0.46,z-0.537,0.165,0.219,0.026);
+                    luminous(0.52+1.01*b,0.29+0.41*b,0.13+0.29*b);box(a*1.21+(k as f64)*0.31,27.703+(j as f64)*0.46,z-0.537,0.165,0.219,0.026);standardSurface();
                 }
                 k+=1;
             }
@@ -176,12 +167,11 @@ fn cityRoom(t:f64){
     panelGrid(-4.3,30.0,3.61,8.6,0.727,28,5);panelGrid(-4.3,33.14,3.61,8.6,0.73,28,4);
     panelGrid(-4.3,30.727,3.61,2.16,2.413,9,13);panelGrid(2.14,30.727,3.61,2.16,2.413,9,13);
     outside(t);bookcase();bedding(t);
-    timber();box(-0.2,30.79,1.25,3.76,0.14,1.54);
-    box(-1.83,30.4,1.23,0.21,0.81,1.27);box(1.49,30.4,1.23,0.21,0.81,1.27);
+    desk();
     standardSurface();deskLight();coffee();laptop(t);
     rugAndPrints(t);
-    sceneBend=0.0;
-    setEmitter(-1.34,31.494,1.01,1.95+0.63*nightmare*sin(t*5.0));
+    let lamp=scenePosition(-1.42,31.495,1.115);sceneBend=0.0;
+    setEmitter(lamp.x,lamp.y,lamp.z,1.95+0.63*nightmare*sin(t*5.0));
     if film==2{setEmitter(0.17,32.73,2.39,3.81);}
     if nightmare>0.38{
         i=0;while i<3{
@@ -224,5 +214,110 @@ fn rugAndPrints(t:f64){
         let z=1.07+0.536*cos(f*0.553+t*0.2);
         let r=0.0026+0.0016*sin(f*7.9);
         material(0.946,0.67,0.324,0.0);meshTriangle(x,y,z,x+r,y,z,x,y+r,z+r);k+=1;
+    }
+}
+
+fn shadePoint(a:f64,u:f64,tone:f64){
+    let flute=0.009*cos(a*48.0);
+    let r=0.427-0.119*u+flute;
+    let glow=tone*(1.0-0.64*u);
+    luminous(0.69*glow,0.327*glow,0.092*glow);
+    point(-1.42+r*cos(a),31.623+u*0.313,1.19+r*sin(a),a,u,1.0);
+}
+fn pleatedShade(){
+    var i:i64=0;while i<96{
+        let a=6.283185307*(i as f64)/96.0;let b=a+6.283185307/96.0;
+        var tone=0.72;if i%2==0{tone=1.0;}
+        shadePoint(a,0.0,tone);shadePoint(a,1.0,tone);shadePoint(b,0.0,tone);
+        shadePoint(b,0.0,tone);shadePoint(a,1.0,tone);shadePoint(b,1.0,tone);i+=1;
+    }
+    standardSurface();
+}
+fn desk(){
+    timber();panelBlock(-0.2,30.79,1.25,3.76,0.14,1.54,0.124);
+    material(0.39,0.194,0.082,0.139);panelBlock(-0.2,30.794,0.475,3.74,0.066,0.028,0.105);
+    var s:f64= -1.0;while s<=1.0{
+        let x= -0.2+s*1.536;
+        timber();panelBlock(x,30.389,1.304,0.59,0.682,1.246,0.171);
+        var i:i64=0;while i<3{
+            let y=30.177+(i as f64)*0.212;
+            timber();material(0.51-0.023*(i as f64),0.283,0.139,0.146);
+            panelBlock(x,y,0.669,0.556,0.195,0.048,0.118);
+            standardSurface();bronze();tube(x-0.091,y,0.612,x+0.091,y,0.612,0.012,8);
+            tube(x-0.078,y,0.646,x-0.078,y,0.61,0.013,8);
+            tube(x+0.078,y,0.646,x+0.078,y,0.61,0.013,8);i+=1;
+        }
+        s+=2.0;
+    }
+    standardSurface();
+}
+fn displayDigit(x:f64,segments:i64){
+    var i:i64=0;while i<7{
+        if (segments&(1<<i))!=0{
+            if i==0 || i==3 || i==6{
+                var y=31.325;if i==0{y+=0.132;}if i==3{y-=0.132;}
+                panelGrid(x-0.052,y-0.008,1.669,0.104,0.016,3,1);
+            }else{
+                var u=x+0.061;if i==4 || i==5{u=x-0.061;}
+                var v=31.336;if i==2 || i==4{v-=0.132;}
+                panelGrid(u-0.008,v,1.669,0.016,0.11,1,3);
+            }
+        }
+        i+=1;
+    }
+}
+fn bedsideClock(t:f64){
+    var j:i64=0;while j<18{
+        let y=30.942+(j as f64)*0.0419;let v=(j as f64)/18.0;
+        let pulse=nightmare*(0.78+0.44*sin(9.3*t+v*6.28));
+        luminous(0.004+0.196*pulse,0.012+0.023*v,0.049+0.28*pulse+0.038*v);
+        panelGrid(-0.968,y,1.677,1.256,0.0419,24,1);j+=1;
+    }
+    luminous(0.236+nightmare,0.814,1.429);
+    displayDigit(-0.64,63);displayDigit(-0.46,79);displayDigit(-0.22,6);
+    if film==2{displayDigit(-0.04,127);}else{displayDigit(-0.04,7);}
+    panelGrid(-0.353,31.25,1.669,0.026,0.026,1,1);
+    panelGrid(-0.353,31.373,1.669,0.026,0.026,1,1);
+    luminous(0.036,0.212,0.447);
+    panelGrid(-0.817,31.049,1.669,0.954,0.005,20,1);
+    standardSurface();
+}
+fn skylinePoint(x:f64,y:f64,dawn:bool){
+    let u=sat01((y-30.0)/9.0);
+    let halo=1.0/(1.0+0.042*(x+2.6)*(x+2.6)+0.39*(y-31.0)*(y-31.0));
+    if dawn{
+        luminous(0.093+(1.0-u)*0.39+halo*1.17,0.158+(1.0-u)*0.106+0.47*halo,0.254+u*0.104+0.06*halo);
+    }else{
+        luminous(0.013+0.048*halo+nightmare*0.74,0.027+0.049*halo,0.076+0.056*halo+nightmare*0.13);
+    }
+    point(x,y,18.0,0.0,0.0,1.0);
+}
+fn skyWindow(dawn:bool){
+    var i:i64= -15;while i<15{
+        let x=i as f64;var j:i64=0;while j<18{
+            let y=25.0+(j as f64);
+            skylinePoint(x,y,dawn);skylinePoint(x+1.0,y,dawn);skylinePoint(x,y+1.0,dawn);
+            skylinePoint(x,y+1.0,dawn);skylinePoint(x+1.0,y,dawn);skylinePoint(x+1.0,y+1.0,dawn);
+            j+=1;
+        }
+        i+=1;
+    }
+    standardSurface();
+    i= -12;while i<=12{
+        let a=i as f64;let x=a*0.93;let z=14.32+0.94*noise(a,7.61);
+        let roof=31.18+2.52*noise(a,0.924);
+        if dawn{luminous(0.131,0.102,0.144);}else{luminous(0.019,0.028,0.054);}
+        box(x,roof-2.0,z,0.9,4.0,0.82);box(x-0.09,roof+0.096,z,0.53,0.194,0.381);
+        standardSurface();
+        if i%3==0{
+            iron();tube(x,roof,z,x,roof+0.97,z,0.019,6);
+            luminous(0.94,0.037,0.008);box(x,roof+0.973,z,0.053,0.051,0.051);standardSurface();
+        }
+        var k:i64=0;while k<5{
+            let y=roof-0.24-(k as f64)*0.46;
+            if noise(a,y)>0.42{luminous(0.368,0.218,0.128);face(x-0.28,y,z-0.416,0.37,0.0,0.0,0.0,0.128,0.0,1.0);standardSurface();}
+            k+=1;
+        }
+        i+=1;
     }
 }

@@ -77,8 +77,8 @@ fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
     if bindingMesh{weightVertex(buffered*4,x,y,z,v);}
     data[i]=x as f32;data[i+1]=y as f32;data[i+2]=z as f32;data[i+3]=1.0;
     if sceneBend>0.0{
-        data[i]=(x+sceneBend*(0.62*sin(y*1.9+z+sceneTime*1.5)+0.088*z)) as f32;
-        data[i+1]=(y+sceneBend*0.52*sin(x*1.2+z*0.7+sceneTime*1.9)) as f32;
+        let warped=scenePosition(x,y,z);
+        data[i]=warped.x as f32;data[i+1]=warped.y as f32;
     }
     if exhibit{data[i]=(exX+(x*exC-(z-0.67)*exS)*1.48) as f32;data[i+1]=(exY+y*1.48) as f32;data[i+2]=(exZ+(x*exS+(z-0.67)*exC)*1.48) as f32;}
     if modelOn{data[i]=modelX(x,z) as f32;data[i+2]=modelZ(x,z) as f32;}
@@ -130,6 +130,10 @@ fn curved(x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
     let i=buffered*12;let inv=1.0/sqrt(nx*nx+ny*ny+nz*nz+0.000000001);
     point(x,y,z,0.0,0.0,0.86);
     data[i+7]=(nz*inv) as f32;data[i+8]=(nx*inv) as f32;data[i+9]=(ny*inv) as f32;data[i+11]= -1.0;
+    if sceneBend>0.0{
+        let n=sceneNormal(x,y,z,nx,ny,nz);
+        data[i+7]=n.z as f32;data[i+8]=n.x as f32;data[i+9]=n.y as f32;
+    }
     if modelOn{data[i+8]=((nx*rotC-nz*rotS)*inv) as f32;data[i+7]=((nx*rotS+nz*rotC)*inv) as f32;}
     if portalCPU{let u=unitJoint(rotateBy(transforms[..][bindingA],joint(nx,ny,nz)));data[i+8]=u.x as f32;data[i+9]=u.y as f32;data[i+7]=u.z as f32;}
 }
@@ -181,4 +185,18 @@ fn setEmitter(x:f64,y:f64,z:f64,power:f64){
 fn uploadVertices(destination:i64,source:const f32[:]){
     if source.len==0{return;}
     memcpy(destination,unsafe_c_bits(unsafe_c_slice_data<c_ptr<const f32>>(source)) as i64,source.len*4);
+}
+fn scenePosition(x:f64,y:f64,z:f64)->Joint{
+    let dx=sceneBend*(0.62*sin(y*1.9+z+sceneTime*1.5)+0.088*z);
+    let dy=sceneBend*0.52*sin(x*1.2+z*0.7+sceneTime*1.9);
+    return joint(x+dx,y+dy,z);
+}
+// Inverse transpose of the displacement Jacobian. The normal stays
+// perpendicular to both warped tangent directions.
+fn sceneNormal(x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64)->Joint{
+    let p=sceneBend*0.62*cos(y*1.9+z+sceneTime*1.5);
+    let q=sceneBend*0.52*cos(x*1.2+z*0.7+sceneTime*1.9);
+    let a=1.9*p;let b=p+0.088*sceneBend;let c=1.2*q;let d=0.7*q;
+    let det=1.0-a*c;
+    return unitJoint(joint(nx-c*ny,ny-a*nx,nz*det-b*(nx-c*ny)-d*(ny-a*nx)));
 }
