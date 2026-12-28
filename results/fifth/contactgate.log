@@ -1,0 +1,20 @@
+ALSA stereo 48000
+Parallel catchment worker
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 2
+Virtual geometry pages 108
+GPU draw packets 1966
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 724143
+Readback memory flags 14
+Anchored vertex samples 20713
+Prior model above soil by over 5 cm 1404
+Prior model max error um 545610
+Rendered plane max error um 1
+ALSA frames 800
+Dropped frames 0
+Narrated cues 0

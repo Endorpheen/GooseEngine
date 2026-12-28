@@ -184,6 +184,9 @@ fn testPortals(){
     puts(cs("PASS six portal drives, swept clearance, projectile occlusion, hold and return\0"));
 }
 fn testWoodland(){
+    let origin=joint(-1.0,-3.0,0.0);let east=joint(0.0,-2.0,0.0);let south=joint(-1.0,0.0,1.0);let end=joint(0.0,4.0,1.0);
+    if absf(planeSample(origin,east,south,-0.75,0.25)+2.0)>0.000001 || absf(planeSample(south,east,end,-0.25,0.75)-1.5)>0.000001{finish(191);}
+    puts(cs("PASS independent terrain planes on both sides of the mesh diagonal\0"));
     eyeX=64.0;eyeZ=53.83;feet=0.0;vy=0.0;eyeY=1.72;pitch=0.0;yaw=0.0;doorSounds=false;
     var j:i64=0;while j<410{movePlayer(0.008,1.0,0.0,false);j+=1;}
     if eyeZ<71.5 || absf(groundHeight(eyeX,eyeZ)-feet)>0.073{finish(219);}

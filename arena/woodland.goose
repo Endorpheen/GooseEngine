@@ -25,6 +25,8 @@ fn forestWorld(t:f64){
     visibleTrees=0;if !outdoorsVisible() || !skinReady{return;}
     let tileX=floor(eyeX/32.0) as i64;let tileZ=floor((eyeZ-60.0)/32.0) as i64;
     natureKind=1;
+    var firstRow=tileZ-3;if firstRow<0{firstRow=0;}
+    beginTerrain(((tileX-3) as f64)*32.0,60.0+(firstRow as f64)*32.0,7,tileZ+4-firstRow,24,32.0);
     var j=tileZ-3;while j<=tileZ+3{
         var i=tileX-3;while i<=tileX+3{
             if j>=0{
@@ -34,6 +36,7 @@ fn forestWorld(t:f64){
         }
         j+=1;
     }
+    endTerrain();
     let cx=floor(eyeX/9.0) as i64;let cz=floor(eyeZ/9.0) as i64;
     j=cz-9;while j<=cz+9{
         var i=cx-9;while i<=cx+9{
@@ -57,9 +60,9 @@ fn forestWorld(t:f64){
             }
             queueSkin(model,7,0.0);visibleTrees+=1;
             if r<676.0{
-                let x=p.x+2.69*cos(a);let z=p.z+2.69*sin(a);natureKind=2;
-                worldRoot(x,groundHeight(x,z),z,cos(a),sin(a));
-                bendJoint(1,0,joint(0.0,0.0,0.0),gust*0.16,0.0,gust*0.32);queueSkin(22,2,0.0);
+                let x=p.x+2.69*cos(a);let z=p.z+2.69*sin(a);natureKind=5;
+                worldRoot(x,0.0,z,cos(a),sin(a));
+                bendJoint(1,0,joint(0.0,0.0,0.0),gust*0.16,0.0,gust*0.32);queueSkin(22,2,1.0);
             }
         }
         j+=1;
@@ -119,7 +122,7 @@ fn meadowPatch(){
     var i:i64=0;while i<79{
         let f=i as f64;let a=f*2.399963;let x=4.0*noise(f,12.0)-2.0;let z=4.0*noise(f,8.0)-2.0;
         let h=0.11+0.29*noise(z,x);
-        bindPair(0,17,4);surfaceMode=0.81;
+        bindPair(0,1,4);surfaceMode=0.81;
         var j:i64=0;while j<9{
             let u=a+2.4*(j as f64);let c=cos(u);let s=sin(u);
             let d=0.033+noise(u,x)*0.103;let w=0.012+0.014*noise(x,u);
@@ -133,7 +136,7 @@ fn meadowPatch(){
         leaflet(x,0.026,z,a,0.172,0.047,0.022);
         i+=1;
     }
-    bindPair(0,17,4);surfaceMode=0.81;i=0;while i<7{
+    bindPair(0,1,4);surfaceMode=0.81;i=0;while i<7{
         let a=2.4*(i as f64);let c=cos(a);let s=sin(a);
         material(0.171,0.419+0.085*c,0.091,0.096);
         var j:i64=0;while j<11{
@@ -162,8 +165,8 @@ fn meadowWorld(t:f64){
             if z<62.0 || dx*dx+dz*dz>246.0{continue;}
             let a=noise(x,z)*6.283185307;let gust=gustAt(x,z,t);
             worldRoot(x,0.0,z,cos(a),sin(a));
-            packTracks(x,z);poseJoint(17,0,joint(0.0,0.0,0.0),joint(gust*0.077,0.0,gust*0.049),0.0,0.0,0.0,1.0,0.61+noise(z,x)*0.57);
-            queueSkin(23,18,0.0);
+            poseJoint(1,0,joint(0.0,0.0,0.0),joint(gust*0.077,0.0,gust*0.049),0.0,0.0,0.0,1.0,0.61+noise(z,x)*0.57);
+            queueSkin(23,2,0.0);
         }
         j+=1;
     }

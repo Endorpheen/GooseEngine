@@ -31,6 +31,7 @@ fn main(){
     if bench<0{finish(19);}
     forcedRain=option("GOOSE_RAIN\0",0)!=0;
     let shot=option("GOOSE_SHOT\0",0);
+    auditGround=shot>=45 && shot<=51 && option("GOOSE_GROUND_AUDIT\0",0)!=0;
     let sequence=(option("GOOSE_FIXED\0",0)!=0 && bench>0) || shot==9;
     if sequence && shot==0{reentryMode=option("GOOSE_REENTRY\0",0);}
     let replay=sequence && option("GOOSE_REPLAY\0",0)!=0;
@@ -229,6 +230,7 @@ fn main(){
     }
     drainFrames();
     let timedEnd=now();
+    if auditGround{verifyRootHeights();}
     if option("GOOSE_CAPTURE_LAST\0",0)!=0 && !direct{
         let saved=pixelMap;if overlap{pixelMap+=(1-slot)*pixelStride;}capture("build/last.bmp\0");pixelMap=saved;
     }

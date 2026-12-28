@@ -75,16 +75,18 @@ fn beginSkinFrame(){
         awaitDraw();if inFlight{check(vkQueueWaitIdle(queue));}
         dynamicBase=0;
     }
-    poseBreak=false;jobCount=0;skinnedVertices=0;paletteOffset=paletteBase+slot*paletteStride;
+    terrainEnd=0;poseBreak=false;jobCount=0;skinnedVertices=0;paletteOffset=paletteBase+slot*paletteStride;
 }
 fn queueSkin(id:i64,bones:i64,flash:f64){
-    let n=restCount[..][id];let size=bones*12+4;
+    let n=restCount[..][id];var size=bones*12+4;
+    if natureKind==5{if bones!=2{finish(181);}size+=8;packTerrain();}
     if countV-staticCount+n>slotVertices{logNum("Skin range requested %ld\n\0",countV-staticCount+n);finish(11);}
     if jobCount>=768 || bones>224 || paletteOffset+size/4>paletteBase+(slot+1)*paletteStride{finish(181);}
     flushMesh();if countV+dynamicBase+n>sceneVertices || countV-staticCount+n>slotVertices{finish(11);}
     rows[0]=flash as f32;rows[1]=0.0;if silhouette{rows[1]=1.0;}rows[2]=individualPigment as f32;rows[3]=0.0;
     if natureKind>0{rows[0]=autumn as f32;rows[1]=snowDepth as f32;rows[2]=wetness as f32;rows[3]=natureKind as f32;}
-    if natureKind==1 || natureKind==5{rows[0]=climate.water as f32;rows[1]=groundPack as f32;rows[2]=climate.ice as f32;}
+    if natureKind==1{rows[0]=climate.water as f32;rows[1]=groundPack as f32;rows[2]=climate.ice as f32;}
+    if natureKind==5{rows[0]=(autumn*flash) as f32;rows[1]=groundPack as f32;}
     if natureKind==2 || natureKind==3{rows[1]=branchPack as f32;}
     if natureKind==2{rows[2]=leafMass as f32;}
     if natureKind==4{rows[1]=coatPack as f32;rows[2]=furDrift as f32;}
@@ -140,11 +142,11 @@ fn skinKernel(params:i64){
     let fieldKind=component(tint,3);
     let terrain=above(inv(ext(4,subf(fieldKind,lit(1.0)))),0.5);
     let groundCover=above(inv(ext(4,subf(fieldKind,lit(5.0)))),0.5);
-    let follows=above(branchValue(lit(1.0),branchValue(lit(1.0),lit(0.0),terrain),groundCover),0.5);
-    let depression=compactSoil(palette,xyz[0],xyz[2],follows);
-    let surface=soilPhase(xyz[0],xyz[2],terrainGraph(xyz[0],xyz[2]),tint,follows);
+    let sample=renderedGround(palette,xyz[0],xyz[2],groundCover);
+    let depression=branchValue(sample.y,compactSoil(palette,xyz[0],xyz[2],terrain),groundCover);
+    let surface=soilPhase(xyz[0],xyz[2],terrainGraph(xyz[0],xyz[2]),tint,terrain);
     let soil=subf(surface.x,depression);
-    xyz[1]=branchValue(plus(soil,xyz[1]),branchValue(soil,xyz[1],terrain),groundCover);
+    xyz[1]=branchValue(plus(sample.x,xyz[1]),branchValue(soil,xyz[1],terrain),groundCover);
     let length=sat(scale(subf(scale(component(uv,2),-1.0),lit(0.774)),23.80952));
     let tuft=above(inv(ext(4,subf(fieldKind,lit(4.0)))),0.5);
     let flex=mulf(sq(length),component(tint,2));
@@ -152,14 +154,14 @@ fn skinKernel(params:i64){
     xyz[1]=branchValue(subf(xyz[1],scale(mulf(flex,flex),0.012)),xyz[1],tuft);
     save4(probePtr(dest),vector(xyz[0],xyz[1],xyz[2],lit(1.0)));
     let foliage=above(inv(scale(ext(4,subf(mode,lit(0.81))),33.0)),0.5);
-    let deciduous=above(inv(ext(4,subf(fieldKind,lit(2.0)))),0.5);
+    let deciduous=above(branchValue(lit(1.0),inv(ext(4,subf(fieldKind,lit(2.0)))),groundCover),0.5);
     let turning=branchValue(branchValue(component(tint,0),lit(0.0),deciduous),lit(0.0),foliage);
     let cover=branchValue(lit(1.0),branchValue(lit(0.68),sat(plus(scale(n.y,1.42),lit(-0.33))),foliage),terrain);
     let winter=branchValue(mulf(mulf(component(tint,1),cover),inv(sat(scale(depression,2.4)))),lit(0.0),wild);
     colors[0]=blend(plus(colors[0],scale(turning,0.62)),lit(0.872),winter);
     colors[1]=blend(mulf(colors[1],inv(scale(turning,0.57))),lit(0.924),winter);
     colors[2]=blend(mulf(colors[2],inv(scale(turning,0.71))),lit(0.992),winter);
-    save4(probePtr(integerOp(128,dest,44)),vector(colors[0],colors[1],colors[2],branchValue(component(rgb,3),n.z,flat)));
+    save4(probePtr(integerOp(128,dest,44)),vector(colors[0],colors[1],colors[2],branchValue(depression,branchValue(component(rgb,3),n.z,flat),terrain)));
     // Encode bind-space surface coordinates in the two scalar material lanes.
     let scaled=above(scale(component(uv,2),-1.0),0.84);
     let pigment=component(tint,2);
@@ -220,6 +222,7 @@ fn dispatchSkin(){
         floatAt(skinArgs+8,(job.output/3) as f64);floatAt(skinArgs+12,job.palette as f64);
         vkCmdPushConstants(commands,skinLayout,32,0,16,addr(skinArgs));
         vkCmdDispatch(commands,(job.count+63)/64,1,1);
+        if i==terrainEnd{vkCmdPipelineBarrier(commands,2048,2048|4,0,1,addr(skinSync),0,0,0,0);}
     }
     var consumers:i64=4|2048|128;if rayMode!=0{consumers=consumers|33554432;}
     vkCmdPipelineBarrier(commands,2048,consumers,0,1,addr(skinSync),0,0,0,0);

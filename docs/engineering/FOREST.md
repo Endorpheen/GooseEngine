@@ -197,3 +197,20 @@ Repeat the 420-frame command above. Each run drew 162 trees. At 32 hares the add
 | [Path X3, 32](../../results/fifth/bough-32-3.log) |5,657,715|36.98|27.82|26.98|35.145|37.063|43.44|100|1014.50|1550.29|
 | [Path X3, 48](../../results/fifth/bough-48-3.log) |7,558,563|33.18|25.27|24.99|39.205|40.011|40.54|100|1166.88|1811.41|
 | [Hybrid, 32](../../results/fifth/bough-32-2.log) |5,657,715|72.92|45.90|45.02|21.425|22.209|81.66|98.13|987.28|1410.91|
+
+## Ground contact on deformed terrain
+
+The [terrain sampler](../../engine/terrain_follow.goose) reads the three actual GPU positions under each ground-cover vertex after terrain deformation. The terrain pass stores snow depression in the unused fourth color lane. A compute barrier makes both attributes available before the vegetation dispatch. The same geometry then feeds rasterization, shadows and ray queries. Grass no longer evaluates a separate set of snow tracks. Shrubs no longer use a single height for an entire patch.
+
+For the [capture audit](../../tests/terrain_follow.goose), use the fixed 1920-wide Ultra captures above with GOOSE_GROUND_AUDIT=1, GOOSE_PASS=10 and GOOSE_SKY_MS=11900. The audit reads completed Vulkan buffers and solves the triangle plane independently using the three world positions. It checks zero-weight foliage vertices against that plane after subtracting their authored vertical offset. Samples include repeated triangle corners. The previous-model column reconstructs the earlier placement rule on the CPU at the same positions. It is an estimate, not a readback from the earlier executable.
+
+| Shot | Mode | Season ms | Tick | Samples | Previous model max mm | GPU max µm |
+|---|---|---:|---:|---:|---:|---:|
+| [48, ridge](../../results/fifth/contactridge.log) |Path X3|30000|66|92212|1182.291|22|
+| [49, snow imprint](../../results/fifth/contactsnow.log) |Path X3|90000|6|85408|1186.273|8|
+| [49, bare ground](../../results/fifth/contactsoil.log) |Path X3|30000|6|85408|1186.273|8|
+| [47, entrance](../../results/fifth/contactgate.log) |Hybrid|14500|15|20713|545.610|1|
+
+The audit fails above 0.25 mm or with no samples. [Frame hashes](../../results/fifth/contact-images.log) matched with and without readback. The [66 checks](../../results/fifth/contact-tests.log) include independent plane reconstruction on both sides of the diagonal.
+
+Readback is disabled for play and timing. In the 420-frame 32-hare Path X3 blizzard, [ad681da](../../results/fifth/contactOld-32-3.log) recorded 37.39 FPS and P99 33.375 ms. The [terrain sampler](../../results/fifth/contactNew-32-3.log) recorded 37.09 FPS and P99 34.415 ms. Both reached 5,657,715 vertices and 1550.29 MiB VRAM.
