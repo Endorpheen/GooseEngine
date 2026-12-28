@@ -252,3 +252,24 @@ Use the preceding native 4K Ultra Path X3 replay protocol with GOOSE_GPU_WINDOWS
 | [On](../../results/fifth/airCombat-3-1.log) |59.11|48.81|47.52|20.235|21.151|926|1.561|16.089|35.36|99.25|753.18|1178.66|
 
 Post time increased by 0.141 ms and reported graphics memory by 15.94 MiB. The effects interval for samples 661–720 rose from 2.704 to 2.838 ms. This single pair falls short of sustained 60 FPS.
+
+## Exact zero-throughput termination
+
+The [path generator](../../engine/paths.goose) checks the maximum of the three nonnegative reflectance channels at a committed hit after material decoding. A zero multiplier skips the local emitter occlusion query and any continuation below that hit. The hit still returns its emission and participates in medium attenuation, scattering and stage lighting. A hot surface with nonzero reflectance still bounces light. The test uses no positive cutoff. It applies to Path X3 and the RT Probes update kernel. GOOSE_ZERO_PATHS=0 restores unconditional continuation.
+
+The RTX 4070 runs use 3840 × 2160 Ultra, GOOSE_RT=3, GOOSE_FIXED=1, GOOSE_CAPTURE_LAST=1 and ALSA null under Xvfb. The combat replay uses GOOSE_GPU_WINDOWS=1, GOOSE_REPLAY=1 and 1657 measured frames. The films use seven threads, GOOSE_RECORD for PCM capture, GOOSE_FILM=1 with 2491 measured frames or GOOSE_FILM=2 with 751. The enabled run came first for combat and the intro, second for the return.
+
+| Sequence | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Combat off](../../results/fifth/zeroFight-3-0.log) |59.43|48.45|46.44|20.225|21.634|899|12.814|36.91|99.33|723.86|1178.66|
+| [Combat on](../../results/fifth/zeroFight-3-1.log) |59.67|49.43|46.82|19.845|21.431|897|12.760|36.83|99.50|723.22|1178.66|
+| [Return off](../../results/fifth/zeroReturn0-2.log) |100.09|65.00|64.40|15.245|15.527|0|6.522|61.14|98.34|768.07|1178.66|
+| [Return on](../../results/fifth/zeroReturn1-2.log) |100.95|65.93|64.59|14.735|15.480|0|6.436|62.01|98.75|767.94|1178.66|
+| [Intro off](../../results/fifth/zeroIntro0-1.log) |84.68|65.13|63.06|15.115|15.965|0|8.293|50.18|98.89|728.34|1178.66|
+| [Intro on](../../results/fifth/zeroIntro1-1.log) |84.80|64.85|63.13|15.145|15.919|0|8.245|50.70|98.67|728.14|1178.66|
+| [Blizzard off](../../results/fifth/zeroSnow0-32-3.log) |40.44|30.25|27.19|31.505|36.774|419|16.186|48.46|99.58|992.11|1570.47|
+| [Blizzard on](../../results/fifth/zeroSnow1-32-3.log) |41.37|31.99|31.48|30.875|31.761|419|16.147|46.76|99.18|993.31|1570.47|
+
+The 32-hare [blizzard](FOREST.md) used the 420-frame protocol with GOOSE_GPU_WINDOWS=1 and the control first. The HDR and ray stage decreased by 0.039 to 0.086 ms across these single pairs. This is too little to claim a reliable speedup. Combat still missed 897 deadlines. Both combat runs finished with 12 kills, zero Warden HP and 45 player HP.
+
+[83 checks passed](../../results/fifth/zero-tests.log). [Image and audio comparisons](../../results/fifth/zero-images.log) include the previous build (efefa54) and default variant at width 1920, fixed step, quality 3 and 120 frames. For shot 15 use modes 3 and 4, film 1 at 2700, 9500 and 14300 ms and film 2 at 8000 ms. For shots 3, 18, 34 and 51 use mode 3, pass 10, sky 11900 ms and bath tick 106. All 12 pairs matched. The paired 4K combat, return and forest endpoints and both film PCM files also matched. Four bytes in the last intro frame differed by one step each. The log lists their positions and octal values. The cause of these small differences was not isolated.

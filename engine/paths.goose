@@ -43,6 +43,7 @@ fn traceFrom(origin:Ray,dir:Ray,limit:i64,anyHit:bool,minimum:f64)->i64{
     let hit=fresh();op(5,170);word(17);word(hit);word(kind);word(44);return hit;
 }
 var reverseLight:bool=false;
+var stopDarkPaths:bool=true;
 const shadowNear:f64=0.005;
 fn localVisibility(position:Ray,normal:Ray,toLight:Ray,secondary:bool,demand:i64)->i64{
     let end=fresh();let back=fresh();
@@ -146,17 +147,28 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     }
     let panel=radianceSurface(mode);
     base=chooseRay(panel,gray(lit(0.0)),base);
+    // Test the actual RGB multiplier after material decoding. Hot reflective
+    // surfaces still transport light. Do not threshold small contributions.
+    let prune=stopDarkPaths && (rayMode==3 || compilingProbes);
+    var canScatter:i64=0;
+    if prune{canScatter=above(ext2(40,base.x,ext2(40,base.y,base.z)),0.0);}
     let thermal=chooseRay(above(ext2(40,mat.x,mat.z),1.43),times3(product(mat,mat),lit(1.6)),gray(lit(0.0)));
     let emission=chooseRay(panel,mat,thermal);
     let l=diff3(lamp,origin);
     var visibility=lit(1.0);
-    if rayMode>=3 || compilingProbes {visibility=localVisibility(origin,n,l,true,dp(n,l));}
+    if rayMode>=3 || compilingProbes {
+        var demand=dp(n,l);
+        if prune{demand=branchValue(demand,lit(0.0),canScatter);}
+        visibility=localVisibility(origin,n,l,true,demand);
+    }
     let power=mulf(component(pushRow(5),3),mulf(visibility,mulf(sat(dp(n,norm(l))),falloff(scale(dp(l,l),0.34)))));
     let source=Ray{x:scale(power,1.9),y:scale(power,0.39),z:scale(power,0.058)};
     let env=Ray{x:lit(0.135),y:lit(0.18),z:lit(0.267)};
     var result=sum3(emission,product(base,sum3(source,times3(env,plus(lit(0.38),scale(sat(n.y),0.62))))));
     var continuationLight=gray(lit(0.0));
     if remaining>1{
+        let join=fresh();let absorb=fresh();
+        if prune{pathBranch(canScatter,join,absorb);}
         let xi=hash2(plus(origin.x,seed),origin.z);
         let rand=hash2(origin.y,plus(origin.z,scale(seed,0.57)));
         let rough=subf(lit(0.93),scale(tex,1.07));
@@ -164,6 +176,7 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
         let point=sum3(origin,times3(next,lit(0.012)));
         let continuation=bouncePath(point,next,lamp,plus(seed,lit(1.39)),remaining-1);
         continuationLight=product(base,continuation);
+        if prune{continuationLight=pathMerge(continuationLight,gray(lit(0.0)),join,absorb);}
         if !liquidPass || remaining!=3{result=sum3(result,continuationLight);}
     }
     if !liquidPass && !compilingProbes && shadowed() && (remaining==3 || (remaining==1 && rayMode==2)){

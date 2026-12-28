@@ -1,0 +1,175 @@
+PASS wall
+PASS step
+PASS jump and landing
+PASS projectile blocked by wall
+PASS rotated listener and stereo energy
+PASS distance attenuation
+PASS isolated music, effects and master mute
+PASS 32 voices and reverb delay feedback
+Gallery X mm 25670
+PASS bridge, east doorway, 15 steps, gallery
+PASS lower hall beneath upper deck
+PASS west stairs and opposite bridge
+PASS exhaust cathedral ascent to six metres
+PASS lower coolant works bypass
+Collider count 727
+PASS both bath entrances and continuous navigation to the eclipse gallery
+PASS local wave impulse and decay
+PASS dive, flotation and powered exit onto the pool deck
+PASS limb lengths, reachable target, collapsed and extended IK poses
+Largest shadow endpoint difference um 134
+PASS reversed finite shadow segments preserve both biased endpoints within 0.5 mm
+PASS area-weighted flame light centroid and non-emitting smoke
+PASS plume inertia, relative wind, teleport and time reset
+PASS single volume entry outside, inside and across a clipped face
+PASS pool to canopy and back through the same collision world
+PASS fabric pin constraints, bounded displacement and independent edges
+PASS rainfall and conservative film exchange without drainage
+Projectors 32 candidates across 972 cells 416 covered samples 3060
+Projectors 64 candidates across 972 cells 862 covered samples 6324
+Projectors 128 candidates across 972 cells 1749 covered samples 12852
+Projectors 256 candidates across 972 cells 3511 covered samples 25908
+PASS projector grid support at height transitions and atlas borders
+PASS continuous walk to ring and 32, 64, 128 and 256 active projectors
+PASS flash opt-in, opt-out and stage light count control
+PASS parent transforms, joint pivot and blended neck indices
+PASS large BLAS cadence, explicit override and early pose invalidation
+PASS volatile particle range before later skin jobs and oversized fallback
+PASS BLAS slot movement, rebuild cadence, layout changes and pose discontinuity
+PASS pose bounds, opposing joint transforms, clip boundaries and displaced fallback
+PASS navigation to upper gallery around obstacles
+PASS acquired target, twin beam damage and lateral dodge
+PASS solid blocks detection, both beams and melee
+PASS melee and three phases
+PASS physical pursuit
+PASS health and ammunition pickups with cooldown
+Menu 6
+Menu 7
+PASS defeat, restart and victory
+PASS checkpoint preserves boss, supplies and reserve
+Menu 6
+PASS stationary player defeated by live attacks
+Menu 7
+Fight hits 60
+Fight health 100
+Fight attacks 6
+PASS live victory with dodges and reload through all phases
+Spawn base ms 540
+Time to boss ms 13648
+Peak simultaneous 4
+Pelicans killed 12
+Bites 2
+Health 89
+Spawn base ms 1270
+Time to boss ms 18592
+Peak simultaneous 2
+Pelicans killed 12
+Bites 0
+Health 100
+Spawn base ms 860
+Time to boss ms 14632
+Peak simultaneous 3
+Pelicans killed 12
+Bites 0
+Health 100
+Spawn base ms 680
+Time to boss ms 13840
+Peak simultaneous 3
+Pelicans killed 12
+Bites 0
+Health 100
+PASS bounded waves and gated arrival
+Idle bites 10
+PASS hostile flock, damage and wave cap
+PASS lift carries player to upper deck and permits exit
+PASS moving platform ascent and descent
+PASS armor pickup, absorption and depletion
+PASS locked slots and four world weapon pickups
+PASS magazine isolation, fire modes, switching and launch identity
+PASS restored inventory, armor and ammunition
+PASS splash damage, cover and no duplicate kills
+PASS deformed panel corners, emitter coordinates and surface normal tangency
+Story sequence 1
+Story elapsed ms 42010
+Story sequence 2
+Story elapsed ms 9000
+Menu 7
+Story sequence 3
+Story elapsed ms 12000
+Menu 6
+Story sequence 1
+Story elapsed ms 0
+PASS timed prologue, both outcomes and three skip keys
+PASS peaceful bath, garden and circus with exploration checkpoint
+PASS crossing the marked final gate starts exactly one encounter and restores wave state
+PASS six portal drives, swept clearance, projectile occlusion, hold and return
+PASS independent terrain planes on both sides of the mesh diagonal
+PASS walk through the north portal onto terrain and back
+PASS height-field stamp packing and three independent deposition rates
+Launch phase us 0
+Jump starts 34
+Peak turn per 8 ms microradians 35484
+Peak turn step 881
+Peak turn animal 27
+Airborne samples 4710
+Peak height above chord mm 2066
+PASS bounded prelaunch turns, aligned takeoff and ballistic flight
+Winter herd landings 31
+PASS snow compaction and 32 independent jump trajectories
+PASS leaf anchor, shared branch influence and independent wood weights
+PASS feather triangle area, shared shaft, tip placement and vertex budgets
+PASS closed stem rings with outward normals following taper and root flares
+PASS leaf, feather, skin and cross-page material selection
+PASS material classification keeps mixed and encoded meshes on the full shader
+PASS spatial neck blend independent of surface UVs
+Inward tufts 0
+Degenerate ribbons 0
+Out of range 0
+Total vertices 3804
+Largest tuft root gap nm 54
+PASS outward coat growth and finite tuft spans on a unit sphere
+PASS thaw, retained meltwater, freezing, sliding and water-equivalent conservation
+Menu 7
+Campaign frames 1687
+Campaign pelicans 12
+Campaign hits 60
+Campaign health 45
+Campaign shots 97
+PASS full encounter from first spawn through Warden defeat
+PASS slowest 1 percent and 0.1 percent frame averages
+PASS long profile crosses the exact sample window and uses histogram lows
+PASS GPU time partition, scale, frame deadline and window boundaries
+Story sequence 1
+Story sequence 2
+Story sequence 3
+PASS 15 voice cues on the three subtitle timelines
+Story sequence 1
+Story elapsed ms 80
+PASS isolated dialogue volume and immediate skip silence
+Parallel audio worker
+PASS all 15 dialogue blocks match the serial and threaded storage paths
+Parallel audio worker
+Dialogue transitions tested 12
+Partition-dependent samples 0
+PASS all dialogue clips fit and 12 internal boundaries are sample accurate
+Worker boundary blocks matched 12
+Story sequence 1
+Story elapsed ms 8600
+PASS post-stall PCM alignment, echo reset and skip queue flush
+PASS full water coverage requires all four cell corners above the bank transition
+Parallel catchment worker
+PASS downhill neighbor transfer and closed water balance
+Hydrology steps per route 120
+Away simulation seconds 29
+Input litres 45088768
+Removed litres 6153615
+Reference stored litres 38935152
+Returned stored litres 38935152
+Mass residual millilitres 384
+Regional max difference nm 0
+First frame max difference nm 0
+Repeated frame max difference nm 0
+Return CPU us 2707
+PASS paired weather routes, return continuity, no replay and temperature-dependent thunder delay
+PASS water surface triangles, diagonal, wrapped columns and window bounds
+PASS flood immersion, frozen exclusion and buoyant recovery
