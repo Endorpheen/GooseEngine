@@ -267,7 +267,30 @@ fn shade()->i64{
     let keyDenom=plus(mulf(sq(sat(dp(normal,keyHalf))),subf(a2,lit(1.0))),lit(1.0));
     let keySpec=mulf(smithVisibility(nv,key,a2),divf(a2,plus(lit(0.00005),scale(sq(keyDenom),3.14159))));
     let keyEdge=ext2(26,inv(sat(dp(view,keyHalf))),lit(5.0));
-    let visibility=visibilityAt(x,y,z,sat(ext(4,dp(faceN,sun))),indoor,receiveLight);
+    var keyDemand=receiveLight;
+    if pruneKey && shadowed() && prunePaneLight && inspectPass!=11{
+        // Direct and ambient key terms vanish together on back faces.
+        // The indoor window uses raw visibility even on hand geometry.
+        let none=lit(0.0);
+        let front=branchValue(receiveLight,none,above(key,0.0));
+        keyDemand=branchValue(front,branchValue(none,front,hand),indoor);
+        // Tile and ordinary skin replace the key term completely. Restore
+        // materials with two-sided transmission, wrapped light or fiber sheen.
+        keyDemand=branchValue(none,keyDemand,tile);
+        keyDemand=branchValue(none,keyDemand,skin);
+        keyDemand=branchValue(receiveLight,keyDemand,underfur);
+        keyDemand=branchValue(receiveLight,keyDemand,scutes);
+        keyDemand=branchValue(receiveLight,keyDemand,feather);
+        keyDemand=branchValue(receiveLight,keyDemand,leaf);
+    }
+    if inspectPass==21{
+        // Red is the newly skipped set, green still needs PCF.
+        if rayMode>=2{save4(3100,vector(lit(0.0),lit(0.0),lit(0.0),lit(-16.0)));}
+        if !shadowed(){return packRay(gray(lit(0.0)));}
+        if !prunePaneLight{return vector(lit(0.0),lit(1.0),lit(0.0),lit(1.0));}
+        return vector(subf(receiveLight,keyDemand),keyDemand,lit(0.0),lit(1.0));
+    }
+    let visibility=visibilityAt(x,y,z,sat(ext(4,dp(faceN,sun))),indoor,keyDemand);
     let shadow=branchValue(lit(1.0),plus(lit(0.20),scale(visibility,0.80)),hand);
     if probeGI {indirect=lattice(position,normal);}
     if rayMode>=2 && !earlyTransport{indirect=transport(position,normal,faceN,view,rough,mode,metal,unpackRay(lamp),vault);}

@@ -721,3 +721,20 @@ The complete 1,657-frame comparison ran the control first. The revised path emit
 | [Both](../../results/fifth/plumeDepth1.log) |55.95|46.03|45.18|21.425|22.219|1182|17.137|36.98|99.14|748.14|1183.35|
 
 In this full pair the effects interval rose from 2.228 to 2.407 ms over samples 601–660 and fell from 2.881 to 2.181 ms over 661–720. The runs do not establish an independent speedup from early tests. Five more host intervals exceeded 16.67 ms with both changes enabled. The 60 FPS target remains open.
+
+## Directional shadow demand
+
+The [surface shader](../../engine/light.goose) skips the directional shadow filter when both diffuse and specular terms have a zero key cosine. Ordinary skin and tile replace those terms. The outdoor first-person material uses its own shadow constant. The indoor window path still needs visibility on front-facing hand geometry. Two-sided leaves, wrapped scale lighting, fur and feather sheen retain the original demand. Local lamp queries, projector maps and sky illumination are independent. Pass 11 continues to show unpruned visibility. GOOSE_KEY_DEMAND=0 restores the previous behavior. The optimization requires the existing GOOSE_PANE_PRUNE setting.
+
+[Pass 21](../../screenshots/fifth/key-demand.png) shows newly excluded pixels in red, retained receivers in green and other pixels in black. The image shows the battle above and circus below. Blended effects are omitted in the diagnostic. [RGB histograms](../../results/fifth/key-counts.log) from Netpbm ppmhist count final pixel classifications. In shot 2 the red set contains 734,273 of 1,932,984 former receivers (38.0%). In shot 34 it contains 1,170,138 of 1,888,486 (62.0%). At Ultra the filter contains seven blocker samples and eight filtered comparisons. These counts describe the shader branch, not hardware texture transactions or a proportional speedup.
+
+[101 checks](../../results/fifth/keyDemand-tests.log) passed with an 8192 KiB stack. [Final color BMPs](../../results/fifth/key-images.log) matched byte for byte within 16 still pairs and the combat endpoint pair. Use width 1920, quality 3, 120 fixed frames, sky 11900 ms and bath tick 106. Files encode pass, RT mode, shot and GOOSE_KEY_DEMAND. Both shots 2 and 26 ran in modes 0–4. Mode 3 also covered 3, 15 (film 1 at 2700 ms), 18, 34, 48 and 51. Compare pass 0 for final color and pass 21 for the classification in mode 3.
+
+The native 4K Ultra Path X3 replay used GPU windows, ALSA null and Xvfb on RTX 4070, with 30 warmup and 1,657 measured frames. The control ran first. Both runs defeated all 12 pelicans and the Warden with 45 HP remaining.
+
+| Variant | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Original](../../results/fifth/keyFight0.log) |55.32|44.34|42.76|22.095|23.572|1158|13.880|37.61|99.22|718.73|1183.35|
+| [Pruned](../../results/fifth/keyFight1.log) |55.57|45.25|44.48|21.865|22.644|1166|13.881|37.96|99.10|758.54|1183.35|
+
+The HDR and ray interval was essentially unchanged. Eight more intervals missed 16.67 ms. This pair does not establish a sustained speedup. An earlier experiment starting all secondary shadow rays at the lamp with swapped exclusions was removed. It changed 67 endpoint bytes and averaged [54.83 FPS](../../results/fifth/originFight1.log) versus [55.57 FPS](../../results/fifth/originFight0.log) with the original 24 m threshold.

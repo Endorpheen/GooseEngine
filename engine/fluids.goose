@@ -156,6 +156,7 @@ fn causticFlux(x:i64,z:i64,t:i64,depth:i64)->i64{
     return ext(32,plus(sq(jac),lit(0.0289)));
 }
 fn liquidColor()->i64{
+    if inspectPass==21{indirectWater=gray(lit(0.0));waterAlpha=lit(1.0);return packRay(indirectWater);}
     if runoffPass && shadowed(){loadShadowMaps();}
     waterAlpha=lit(3.0);
     let param=pushRow(4);let t=component(param,3);

@@ -17,6 +17,7 @@ var hdrPipeline:i64=0;
 var vanePipe:i64=0;var vaneLayout:i64=0;var vaneMaterials:bool=false;var vaneVertices:i64=0;
 var plainPipe:i64=0;var plainLayout:i64=0;var plainMaterials:bool=false;
 var prunePaneLight:bool=false;
+var pruneKey:bool=true;
 var plainVertices:i64=0;
 var hdrInfo:i64=0;
 var sampler:i64=0;
@@ -50,6 +51,7 @@ fn preparePost(){
     pageDepth=0;if prepass{pageDepth=option("GOOSE_PAGE_DEPTH\0",2);}
     paneOptics=rayMode>=2 && option("GOOSE_PANE_OPTICS\0",1)!=0;
     prunePaneLight=option("GOOSE_PANE_PRUNE\0",1)!=0;
+    pruneKey=option("GOOSE_KEY_DEMAND\0",1)!=0;
     earlyTransport=rayMode>=2 && option("GOOSE_EARLY_PATH\0",1)!=0;
     receiverFilter=option("GOOSE_RECEIVER_FILTER\0",1)!=0;
     heatOptics=option("GOOSE_HEAT\0",1)!=0;
@@ -170,7 +172,7 @@ fn renderWorld(){
     vkCmdBindPipeline(commands,0,firePipeline);
     vkCmdBindDescriptorSets(commands,0,fireLayout,depthSetIndex(),1,addr(volumeSet),0,0);
     if shadowed(){vkCmdBindDescriptorSets(commands,0,fireLayout,0,1,addr(lightSet),0,0);}
-    if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
+    if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 && inspectPass!=21 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
     vkCmdEndRenderPass(commands);
 }
 fn fetch(u:i64,v:i64)->i64{return levelAt(u,v,0);}
@@ -211,6 +213,7 @@ fn heatOffset(u:i64,v:i64,depth:i64)->Ray{
 fn postColor()->i64{
     op(4,61);word(53);word(56);word(55);
     var u=component(22,0);var v=component(22,1);
+    if inspectPass==21{return packRay(unpackRay(fetch(u,v)));}
     if inspectPass==20 && rayMode>=2{
         // Inspect the same RGB attachment for both opaque and liquid hits.
         op(4,61);word(53);word(3102);word(3101);

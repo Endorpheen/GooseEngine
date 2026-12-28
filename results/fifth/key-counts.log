@@ -1,0 +1,121 @@
+Directional shadow classification
+Mode 3 shot 2 key demand 0
+ Summary: 2 colors: 1 black, 0 white, 0 gray, 1 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0   255     0	  150	1932984
+     0     0     0	    0	 140616
+Mode 3 shot 2 key demand 1
+ Summary: 3 colors: 1 black, 0 white, 0 gray, 2 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0   255     0	  150	1198711
+   255     0     0	   76	 734273
+     0     0     0	    0	 140616
+Mode 3 shot 3 key demand 0
+ Summary: 2 colors: 1 black, 0 white, 0 gray, 1 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0   255     0	  150	1924402
+     0     0     0	    0	 149198
+Mode 3 shot 3 key demand 1
+ Summary: 3 colors: 1 black, 0 white, 0 gray, 2 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0   255     0	  150	1226374
+   255     0     0	   76	 698028
+     0     0     0	    0	 149198
+Mode 3 shot 15 key demand 0
+ Summary: 2 colors: 1 black, 0 white, 0 gray, 1 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0   255     0	  150	1532977
+     0     0     0	    0	 540623
+Mode 3 shot 15 key demand 1
+ Summary: 3 colors: 1 black, 0 white, 0 gray, 2 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+   255     0     0	   76	 767522
+     0   255     0	  150	 765455
+     0     0     0	    0	 540623
+Mode 3 shot 18 key demand 0
+ Summary: 2 colors: 1 black, 0 white, 0 gray, 1 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0     0     0	    0	1075314
+     0   255     0	  150	 998286
+Mode 3 shot 18 key demand 1
+ Summary: 3 colors: 1 black, 0 white, 0 gray, 2 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0     0     0	    0	1075314
+   255     0     0	   76	 998228
+     0   255     0	  150	     58
+Mode 3 shot 26 key demand 0
+ Summary: 2 colors: 1 black, 0 white, 0 gray, 1 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0   255     0	  150	1471449
+     0     0     0	    0	 602151
+Mode 3 shot 26 key demand 1
+ Summary: 3 colors: 1 black, 0 white, 0 gray, 2 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0   255     0	  150	1192967
+     0     0     0	    0	 602151
+   255     0     0	   76	 278482
+Mode 3 shot 34 key demand 0
+ Summary: 2 colors: 1 black, 0 white, 0 gray, 1 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0   255     0	  150	1888486
+     0     0     0	    0	 185114
+Mode 3 shot 34 key demand 1
+ Summary: 3 colors: 1 black, 0 white, 0 gray, 2 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+   255     0     0	   76	1170138
+     0   255     0	  150	 718348
+     0     0     0	    0	 185114
+Mode 3 shot 48 key demand 0
+ Summary: 2 colors: 1 black, 0 white, 0 gray, 1 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0   255     0	  150	1681644
+     0     0     0	    0	 391956
+Mode 3 shot 48 key demand 1
+ Summary: 3 colors: 1 black, 0 white, 0 gray, 2 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0   255     0	  150	1376724
+     0     0     0	    0	 391956
+   255     0     0	   76	 304920
+Mode 3 shot 51 key demand 0
+ Summary: 2 colors: 1 black, 0 white, 0 gray, 1 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0   255     0	  150	1141658
+     0     0     0	    0	 931942
+Mode 3 shot 51 key demand 1
+ Summary: 3 colors: 1 black, 0 white, 0 gray, 2 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0     0     0	    0	 931942
+     0   255     0	  150	 881089
+   255     0     0	   76	 260569
