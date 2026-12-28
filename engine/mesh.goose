@@ -64,6 +64,7 @@ var surfaceMode:f64=0.0;
 var grain:f64=0.0;
 var density:f64=18.0;
 fn material(r:f64,g:f64,b:f64,texture:f64){red=r;green=g;blue=b;grain=texture;}
+var machinedProp:bool=false;
 var exhibit:bool=false;var exX:f64=0.0;var exY:f64=0.0;var exZ:f64=0.0;var exC:f64=1.0;var exS:f64=0.0;
 var silhouette:bool=false;
 var sceneBend:f64=0.0;var sceneTime:f64=0.0;
@@ -107,6 +108,7 @@ fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
         data[i+11]=(0.061+0.01*(portalStyle as f64)) as f32;
         if surfaceMode==0.17{data[i+11]=0.171;}
     }
+    if machinedProp{data[i+8]=(x+0.317*z) as f32;data[i+9]=(y+0.619*z) as f32;data[i+11]=0.086;}
     if localMesh{data[i+11]= -2.0;data[i+8]=(x+z*0.52) as f32;data[i+9]=(y+z*0.87) as f32;}
     buffered+=1;countV+=1;
 }
@@ -142,6 +144,7 @@ fn curved(x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
         let n=sceneNormal(x,y,z,nx,ny,nz);
         data[i+7]=n.z as f32;data[i+8]=n.x as f32;data[i+9]=n.y as f32;
     }
+    if exhibit{data[i+8]=((nx*exC-nz*exS)*inv) as f32;data[i+7]=((nx*exS+nz*exC)*inv) as f32;}
     if modelOn{data[i+8]=((nx*rotC-nz*rotS)*inv) as f32;data[i+7]=((nx*rotS+nz*rotC)*inv) as f32;}
     if portalCPU{let u=unitJoint(rotateBy(transforms[..][bindingA],joint(nx,ny,nz)));data[i+8]=u.x as f32;data[i+9]=u.y as f32;data[i+7]=u.z as f32;}
 }
@@ -177,6 +180,13 @@ fn rigOval(poseData:f32[:],id:i64,x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,t
 // Turned view-space parts retain local texture coordinates. Interpolate
 // unwrapped azimuth and cone slope separately from the flat end faces.
 fn turnedPoint(x:f64,y:f64,z:f64,a:f64,slope:f64,arc:f64){
+    if machinedProp{
+        curved(x,y,z,cos(a),sin(a),slope);
+        if smoothVanes{
+            let index=(buffered-1)*12;data[index+3]=loftUV(z-0.67,arc-0.59) as f32;data[index+11]=0.086;
+        }
+        return;
+    }
     point(x,y,z,0.0,0.0,0.91);
     let k=(buffered-1)*12;
     data[k+7]=slope as f32;
@@ -185,8 +195,8 @@ fn turnedPoint(x:f64,y:f64,z:f64,a:f64,slope:f64,arc:f64){
 }
 fn sleeve(x:f64,y:f64,z:f64,r:f64,endRadius:f64,length:f64,n:i64){
     var steps=n;
-    if localMesh && n>=12 && n<32{steps=32;}
-    let turned=localMesh && n>=12 && length>0.0;
+    if (localMesh || machinedProp) && n>=12 && n<32{steps=32;}
+    let turned=(localMesh || machinedProp) && n>=12 && length>0.0;
     var slope:f64=0.0;if turned{slope=(r-endRadius)/length;}
     var i:i64=0;
     while i<steps{
@@ -210,8 +220,8 @@ fn sleeve(x:f64,y:f64,z:f64,r:f64,endRadius:f64,length:f64,n:i64){
                 turnedPoint(x+endRadius*v,y+endRadius*u,z+length,b,slope,right);
             }
         }else{
-            if !localMesh || r>0.0{meshTriangle(x+r*c,y+r*s,z,x+endRadius*c,y+endRadius*s,z+length,x+r*v,y+r*u,z);}
-            if !localMesh || endRadius>0.0{meshTriangle(x+r*v,y+r*u,z,x+endRadius*c,y+endRadius*s,z+length,x+endRadius*v,y+endRadius*u,z+length);}
+            if (!localMesh && !machinedProp) || r>0.0{meshTriangle(x+r*c,y+r*s,z,x+endRadius*c,y+endRadius*s,z+length,x+r*v,y+r*u,z);}
+            if (!localMesh && !machinedProp) || endRadius>0.0{meshTriangle(x+r*v,y+r*u,z,x+endRadius*c,y+endRadius*s,z+length,x+endRadius*v,y+endRadius*u,z+length);}
         }
         i+=1;
     }

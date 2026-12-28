@@ -981,3 +981,26 @@ All paired final captures matched byte for byte. The combat runs each grouped 13
 [118 regression checks](../../results/fifth/stride-tests.log) cover grouping, overlap, alignment, cached rows and barriers. The [GPU audit](../../tests/terrain_follow.goose) reads back vertices only in dedicated captures. Use the armor shot above with GOOSE_DIRECT_VERTICES=0 and compare modes 0 and 3. With GOOSE_ARMOR_AUDIT=1 and tick 35 the [single](../../results/fifth/strideEight10-3-53-0.log) and [grouped](../../results/fifth/strideEight10-3-53-3.log) runs checked positions and RGB for 53,952 vertices and positions for 576 pedestal vertices. With GOOSE_ARMOR_AUDIT=2 and tick 96, the normal pickup handler removed the fourth suit before capture. The [single](../../results/fifth/strideSeven10-3-53-0.log) and [grouped](../../results/fifth/strideSeven10-3-53-3.log) checks covered 47,208 remaining vertices and 504 pedestal positions. Maximum position error was 1.975 micrometres. Both image pairs matched byte for byte.
 
 Shot 48 with GOOSE_GROUND_AUDIT=1, GOOSE_SEASON_MS=30000 and tick 292 also matched. Both [single](../../results/fifth/strideSoil10-3-48-0.log) and [grouped](../../results/fifth/strideSoil10-3-48-3.log) runs checked 693,174 ground and cover vertices with a maximum root placement error of 23 micrometres.
+
+## GPU weapon racks
+
+[Four pickup models](../../arena/guns.goose) share 46,248 bind vertices across eight stations. The GPU transforms each receiver about the original display pivot. Six translated barrel joints preserve the Ripper feed blocks' upright orientation. A separate joint scales the Singularity core about its center. The other two weapons use rigid transforms. Pickup state still controls which instances enter the frame. The first-person view keeps its existing recoil and hand-space projection.
+
+The [machined surfaces](../../engine/mesh.goose) use 32-sector sleeves, recessed bores, collar shoulders, scope optics, local scratch coordinates, mounting rails, sockets and a profiled grip. The four additional rig slots reserve 49,152 more vertices, increasing each fixed skin buffer by 3 MiB. All comparison runs used the same reservation.
+
+[Matched crops, previous models at left and revised models at right](../../screenshots/fifth/rack-comparison.png). Use GOOSE_SHOT=54 through 57, GOOSE_WIDTH=1920 GOOSE_FIXED=1 GOOSE_FRAMES=120 GOOSE_AUDIO=null GOOSE_QUALITY=3 GOOSE_SKY_MS=11900 GOOSE_BATH_TICK=32 GOOSE_PASS=10 GOOSE_RT=3. Toggle GOOSE_RACK_DETAIL and GOOSE_RACK_GPU together from 0 to 1. Each crop is 1316 × 750 at (302, 260) scaled to 550 pixels wide.
+
+With detail enabled and tick 103, CPU and GPU poses gave full-frame luma PSNR of 53.40, 50.53, 55.14 and 54.10 dB in shot order. They are visually close but not byte-identical. Additional shots 55 and 57 at tick 55 rendered in modes 0, 1, 2 and 4. The [119 checks](../../results/fifth/rack-tests.log) include the transforms of 256 poses, weapon pickup, switching, ammunition and save restoration.
+
+### Native 4K Ultra Path X3 replay
+
+Repeat the [combat replay](#static-material-specialization) on RTX 4070 under Xvfb with GOOSE_BATCH_SKIN=0. A toggles both rack switches. B keeps GOOSE_RACK_DETAIL=1 and toggles only GOOSE_RACK_GPU. Both switches default to 1. Other mesh is the full CPU interval outside the boss mesh step. Each run ended with 12 pelicans killed, zero Warden HP and 45 player HP. The final victory screen hides racks, so use the active shots above for visual comparison.
+
+| Run in order | Other mesh ms | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [A original CPU](../../results/fifth/rackFight0.log) |4.377|55.42|43.74|43.31|22.545|23.112|1249|17.178|37.24|99.03|751.92|1146.66|
+| [A detailed GPU](../../results/fifth/rackFight1.log) |3.146|54.75|43.12|42.22|22.855|23.768|1304|17.381|30.35|99.09|724.70|1146.66|
+| [B detailed GPU](../../results/fifth/rackMatched1.log) |3.253|56.14|44.62|43.23|21.955|23.169|1199|17.038|31.61|99.00|723.38|1146.66|
+| [B detailed CPU](../../results/fifth/rackMatched0.log) |15.677|54.82|43.65|42.26|22.215|23.775|1307|16.979|97.91|98.19|723.63|1146.66|
+
+Pair B submitted 748,014 warmup vertices in both runs. The GPU path avoided rebuilding the detailed geometry every frame. Pair A increased warmup geometry by 79,536 vertices and reduced average FPS. The two GPU runs also show run variance. No stable 60 FPS claim follows from these results.

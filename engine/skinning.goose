@@ -1,4 +1,4 @@
-const bindLimit:i64=827392;
+const bindLimit:i64=876544;
 const paletteBase:i64=bindLimit*4;
 const paletteStride:i64=49152;
 const sourceBytes:i64=(paletteBase+2*paletteStride)*16;
@@ -56,7 +56,7 @@ fn beginGrowth(x:f64,z:f64){
     growthPivot=countV+1;pivotWeight=clamp((sqrt(x*x+z*z)-0.37)*0.37,0.0,1.0);
 }
 fn endGrowth(){growthPivot=0;}
-var restStart:i64[33];var restCount:i64[33];var restUsed:i64=0;
+var restStart:i64[37];var restCount:i64[37];var restUsed:i64=0;
 var skinnedVertices:i64=0;var peakSkinJobs:i64=0;
 fn rotateBy(m:Transform,d:Joint)->Joint{
     return offsetJoint(offsetJoint(joint(m.u.x*d.x,m.u.y*d.x,m.u.z*d.x),m.v,d.y),m.w,d.z);
@@ -102,8 +102,8 @@ fn weightVertex(i:i64,x:f64,y:f64,z:f64,v:f64){
     bindWeights[i]=((a*3+1) as f32);bindWeights[i+1]=((b*3+1) as f32);
     bindWeights[i+2]=(weight*weight*(3.0-2.0*weight)) as f32;bindWeights[i+3]=growthPivot as f32;
 }
-var restPlain:bool[33];var jobPlain:bool[768];var batchModel:i64=0;
-var mayTransmit:bool[33];
+var restPlain:bool[37];var jobPlain:bool[768];var batchModel:i64=0;
+var mayTransmit:bool[37];
 fn transmittingMesh(stream:const f32[:],count:i64)->bool{
     var i:i64=0;while i<count{
         let k=i*12;
@@ -132,7 +132,7 @@ fn plainSurface(stream:const f32[:],count:i64,first:i64,previous:f64)->bool{
     }
     return true;
 }
-var restVane:bool[33];var jobVane:bool[768];
+var restVane:bool[37];var jobVane:bool[768];
 fn vaneSurface(stream:const f32[:],count:i64,first:i64,previous:f64)->bool{
     var last=previous;var i:i64=0;while i<count{
         let tag=stream[i*12+11] as f64;

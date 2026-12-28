@@ -22,6 +22,7 @@ fn memoryReport(){
 }
 fn main(){
     forgedArmor=option("GOOSE_FORGED_ARMOR\0",1)!=0;
+    gpuRacks=option("GOOSE_RACK_GPU\0",1)!=0;rackDetail=option("GOOSE_RACK_DETAIL\0",1)!=0;
     armorLuminance=option("GOOSE_ARMOR_POWER\0",0);
     smoothVanes=option("GOOSE_SMOOTH_VANES\0",1)!=0;
     barkCoordinates=option("GOOSE_BARK_UV\0",1)!=0;
@@ -69,6 +70,10 @@ fn main(){
     if shot==3{eyeX= -0.94;eyeZ= -3.27;yaw=0.165;pitch=0.235;}
     if auditArmor && option("GOOSE_ARMOR_AUDIT\0",0)==2{collectTestArmor();}
     if shot==53{eyeX=0.0;eyeY=1.05;eyeZ= -11.38;yaw=0.0;pitch= -0.206;}
+    if shot>=54 && shot<=57{
+        let station=shot-54;yaw=0.91;pitch= -0.174;eyeY=rackY(station)+1.27;
+        eyeX=rackX(station)-1.48*sin(yaw);eyeZ=rackZ(station)-1.48*cos(yaw);
+    }
     if shot==4{eyeX=27.32;eyeZ= -13.1;eyeY=5.32;yaw= -1.02;pitch= -0.238;}
     if shot==5{eyeX= -0.4;eyeZ= -21.4;eyeY=5.32;yaw=0.0;pitch= -0.27;}
     if shot==6{eyeX=17.6;eyeZ= -5.42;eyeY=3.85;yaw=0.18;pitch=0.0;}
@@ -144,7 +149,7 @@ fn main(){
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
     let emptyBath=shot>=17 && shot<=38 && option("GOOSE_EMPTY_BATH\0",0)!=0;
-    if shot>=17 && shot<=53{
+    if shot>=17 && shot<=57{
         if shot==49{updateWeather(0.0);pressGround(64.0,103.0,1.0);}
         if shot==47{doorSounds=false;var open:i64=0;while open<224{driveDoors(0.008);open+=1;}doorSounds=true;}
         if shot>=34 && shot<=37{
@@ -217,7 +222,7 @@ fn main(){
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if (shot!=0 && shot!=9 && n==poseFrame) || (shot==9 && n==88){
             running=false;
-            if shot>=17 && shot<=53{capture("screenshots/baths.bmp\0");}
+            if shot>=17 && shot<=57{capture("screenshots/baths.bmp\0");}
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
             if volumeProbe==10 && inspectPass==19{verifyReceiverStrip();}

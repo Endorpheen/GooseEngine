@@ -1,5 +1,6 @@
 fn testArsenal(){
     checkTurnedParts();
+    checkRackJoints();
     bossOnly=true;bench=1;startGame(false);
     selectWeapon(4);if equipped!=0{finish(111);}
     var i:i64=0;
@@ -72,4 +73,31 @@ fn checkTurnedParts(){
     localMesh=prior;countV=oldCount;buffered=oldBuffer;
     rollC=rx;rollS=ry;viewRoll=angle;cpitch=cp;spitch=sp;cyaw=cy;syaw=sy;
     puts(cs("PASS rolled barrel normals, arc coordinates, sector continuity and full-area end caps\0"));
+}
+
+fn checkRackJoints(){
+    var i:i64=0;while i<256{
+        let t=0.07*(i as f64);let station=i%8;let id=1+station%4;
+        let p=joint(rackX(station),rackY(station)+0.93+0.12*sin(2.4*t),rackZ(station));
+        let angle=t*0.91+(station as f64);let c=cos(angle);let s=sin(angle);
+        let count=rackJoints(id,p,angle,t);
+        var j:i64=0;while j<count{
+            var rest=joint(0.13,0.1,0.53);var target=rest;
+            if id==2 && j>0{
+                let a=((j-1) as f64)*1.04719755;let b=a+t*1.26;
+                rest=joint(0.113*cos(a)+0.044,0.113*sin(a),0.514);
+                target=joint(0.113*cos(b)+0.044,0.113*sin(b),0.514);
+            }
+            if id==4 && j==1{
+                rest=joint(0.0,0.055,0.858);
+                target=joint(0.0,0.055,0.858+0.012*sin(t*9.0));
+            }
+            let expected=joint(p.x+1.48*(target.x*c-(target.z-0.67)*s),p.y+target.y*1.48,p.z+1.48*(target.x*s+(target.z-0.67)*c));
+            if jlength(vectorTo(expected,transformed(transforms[..][j],rest)))>0.000001{finish(117);}
+            j+=1;
+        }
+        if (id==2 && count!=7) || (id==4 && count!=2) || ((id==1 || id==3) && count!=1){finish(117);}
+        i+=1;
+    }
+    puts(cs("PASS 256 rack poses, six independent barrel orbits and centered core expansion\0"));
 }
