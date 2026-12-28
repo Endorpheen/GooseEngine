@@ -241,6 +241,15 @@ fn testRefit(){
     worldRoot(0.0,0.0,0.0,0.0,1.0);trackRoot(0,transforms[..][0]);
     if refitAllowed(11,900){finish(249);}
     jobCount=0;refitPeriod=0;previousJobs=0;poseBreak=false;
+    refitPeriod=4;jobCount=2;volatileFirst=930;
+    skinJobs[1]=SkinJob{first:87,count:12,output:942,palette:0};
+    if refitBoundary(900,954)!=930 || refitAllowed(10,900){finish(244);}
+    skinJobs[1].output=951;
+    if refitBoundary(900,963)!=930 || !refitAllowed(10,900){finish(245);}
+    let tooLarge=933+3*suffixLimit;
+    if refitBoundary(900,tooLarge)!=tooLarge || refitAllowed((tooLarge-900)/3,900) || refitAllowed(10,900){finish(246);}
+    volatileFirst= -1;jobCount=0;previousJobs=0;refitPeriod=0;
+    puts(cs("PASS volatile particle range before later skin jobs and oversized fallback\0"));
     puts(cs("PASS BLAS slot movement, rebuild cadence, layout changes and pose discontinuity\0"));
 }
 fn testPoseBounds(){

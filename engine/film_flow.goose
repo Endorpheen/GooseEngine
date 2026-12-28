@@ -42,6 +42,7 @@ fn filmMesh(x:f64,y:f64,z:f64){
     }
 }
 fn rainSamples(x:f64,y:f64,z:f64,t:f64,dt:f64,drawDrops:bool){
+    if drawDrops{changingTopology();}
     var i:i64=0;while i<720{
         let k=i as f64;i+=1;let a=k*2.399963;let radius=5.21*sqrt(noise(k,1.0));
         let u=cos(a)*radius;let v=sin(a)*radius;

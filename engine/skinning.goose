@@ -92,6 +92,7 @@ fn endRest(id:i64){
     restCount[id]=countV-restStart[id];restUsed=countV;bindingMesh=false;
 }
 fn beginSkinFrame(){
+    volatileFirst= -1;
     if singleScene{
         awaitDraw();if inFlight{check(vkQueueWaitIdle(queue));}
         dynamicBase=0;

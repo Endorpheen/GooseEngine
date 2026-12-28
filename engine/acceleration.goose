@@ -28,6 +28,19 @@ var buildingAS:u64=0;
 var supportedRT:bool=false;
 // Keep a small, variable suffix out of the refittable triangle range.
 const suffixLimit:i64=65536;
+// Equal vertex counts do not guarantee stable primitive identity. A producer
+// that reorders triangles marks its first vertex before emitting any of them.
+var volatileFirst:i64= -1;
+fn changingTopology(){
+    if volatileFirst<0{volatileFirst=countV+dynamicBase;}
+}
+fn refitBoundary(first:i64,end:i64)->i64{
+    if refitPeriod<=1 || jobCount==0{return end;}
+    let last=skinJobs[..][jobCount-1];var stop=last.output+last.count;
+    if volatileFirst>=0 && volatileFirst<stop{stop=volatileFirst;}
+    if stop>first && stop<end && end-stop<=suffixLimit*3{return stop;}
+    return end;
+}
 var instanceRows:i64=0;var refitPeriod:i64=0;var refitAge:i64=0;
 var refits:i64=0;var rebuilds:i64=0;var suffixBuilds:i64=0;
 var previousJobs:i64=0;var previousTriangles:i64=0;
@@ -46,15 +59,23 @@ fn trackRoot(i:i64,m:Transform){
 }
 fn refitAllowed(triangles:i64,first:i64)->bool{
     if refitPeriod<=1{return false;}
-    var same=previousTriangles==triangles && previousJobs==jobCount;
+    let end=first+triangles*3;
+    if volatileFirst>=0 && volatileFirst<end{
+        // The volatile suffix exceeds capacity or fills the whole range.
+        // Rebuild this frame and invalidate the next refit candidate.
+        previousJobs=0;previousTriangles=0;refitAge=0;return false;
+    }
+    var same=previousTriangles==triangles;
     var i:i64=0;while i<jobCount{
         let job=skinJobs[..][i];
+        if job.output>=end{break;}
         let key=(job.first<<32)+(job.output-first);
         if previousLayout[..][i]!=key{same=false;}
         previousLayout[i]=key;i+=1;
     }
-    previousJobs=jobCount;previousTriangles=triangles;
-    if same && jobCount>0 && refitAge+1<refitPeriod{
+    if previousJobs!=i{same=false;}
+    previousJobs=i;previousTriangles=triangles;
+    if same && i>0 && refitAge+1<refitPeriod{
         if poseBreak{poseRebuilds+=1;refitAge=0;return false;}
         refitAge+=1;return true;
     }
@@ -225,11 +246,7 @@ fn rebuildAcceleration(){
     updateHitCache();
     let start=staticCount+dynamicBase;
     let end=movingEnd+dynamicBase;
-    var split=end;
-    if jobCount>0 && refitPeriod>1{
-        let last=skinJobs[..][jobCount-1];let stop=last.output+last.count;
-        if stop>start && stop<end && end-stop<=suffixLimit*3{split=stop;}
-    }
+    let split=refitBoundary(start,end);
     let triangles=(split-start)/3;
     wide(geometries[1]+48,leafInput+start*48);put(buildRanges[1],triangles);
     let update=refitAllowed(triangles,start);

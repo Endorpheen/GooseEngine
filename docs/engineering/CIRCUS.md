@@ -51,3 +51,25 @@ The [proxy builder](../../engine/volume.goose) emits entry faces only when the c
 [Wall check](../../screenshots/fifth/volume-wall.png) shows the wall alone, a hidden plume, a partially visible plume and the camera inside a plume. Set GOOSE_SHOT=2, GOOSE_WIDTH=1280, GOOSE_QUALITY=3, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_PASS=1 and GOOSE_VOLUME_CHECK=1 through 4. In both Raster and Path X3 the [full BMP hashes](../../results/fifth/volume-wall.log) for stages 1 and 2 matched. Stages 3 and 4 differed. The [72 checks](../../results/fifth/volume-tests.log) include rays crossing one entry face, a clipped side and the near section. The 0.0465 m section includes a small allowance beyond the 0.0462 m scene near plane.
 
 With GOOSE_GPU_WINDOWS=1 the profiler reports the subintervals of the longest GPU command sample within the detailed sample window. Using the 256-light command above, [08b44c4](../../results/fifth/hullBase.log) reached 37.84 FPS and P99 66.455 ms. [Depth-limited volumes](../../results/fifth/depthProbe3.log) reached 38.40 FPS and P99 67.385 ms. The latter run still had 15 intervals above 50 ms. The peak GPU sample spent 46.730 ms in static shading and 2.993 ms in effects. The [full rebuild control](../../results/fifth/hullBuild.log) eliminated those long intervals. Short 65-frame compatibility checks also ran in [Raster](../../results/fifth/depthProbe0.log), [RT Shadows](../../results/fifth/depthProbe1.log), [Hybrid](../../results/fifth/depthProbe2.log) and [RT Probes](../../results/fifth/depthProbe4.log).
+
+## Variable particle topology and ray traversal
+
+[Rain emission](../../engine/film_flow.goose) alternates between falling drops and a varying number of splash triangles. A later portal skin job previously kept those particles in the refittable prefix. Matching triangle counts and skin offsets across two frames did not imply the same spatial ordering. When unrelated triangles reuse the same primitive indices, refitting an existing hierarchy can produce expensive overlap during traversal.
+
+The [acceleration builder](../../engine/acceleration.goose) now lets a procedural producer mark the first vertex where identity can change. That range and all subsequent jobs are rebuilt in a separate BLAS. The prefix keeps its own layout checks and update cadence. If the suffix exceeds its capacity the engine rebuilds the full dynamic range and invalidates refit history. No geometry is dropped. The [73 checks](../../results/fifth/volatile-tests.log) cover later skin jobs and the fallback.
+
+On the 240-frame 256-light run, [84585fe](../../results/fifth/depthProbe3.log) had 15 refits, 15 intervals above 50 ms, P99 67.385 ms and a 1% low of 14.76 FPS. Rebuilding the entire range with [GOOSE_REFIT=0](../../results/fifth/hullBuild.log) removed the long intervals. With the new split the main BLAS received 69 builds and 201 refits including warmup. The suffix was built 270 times. The worst GPU sample fell from 66.493 to 23.324 ms. These measurements support the traversal diagnosis but do not count individual node visits.
+
+Use the 4K command above with GOOSE_GPU_WINDOWS=1, GOOSE_CAPTURE_LAST=1, GOOSE_RT=3 and the indicated light count. All runs used the RTX 4070, native resolution, Ultra, Xvfb and ALSA null. Each row represents one run.
+
+| Lights and frames | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Over 50 ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [32 × 240](../../results/fifth/volatile32.log) |48.46|44.46|44.00|22.365|22.726|0|40.42|99.00|720.74|1158.47|
+| [64 × 240](../../results/fifth/volatile64.log) |47.83|44.05|43.95|22.615|22.752|0|41.52|99.00|720.20|1158.47|
+| [128 × 240](../../results/fifth/volatile128.log) |47.32|41.94|41.58|23.665|24.049|0|43.75|99.21|720.92|1158.47|
+| [256 × 240](../../results/fifth/volatile256.log) |44.06|40.08|39.74|24.585|25.157|0|46.91|99.45|719.68|1158.47|
+| [256 × 900](../../results/fifth/volLong.log) |43.14|38.62|37.47|25.615|26.683|0|44.82|99.25|720.70|1158.47|
+
+The 900-frame run used 695 refits and 235 full builds for the main range. It still missed 899 deadlines at 16.67 ms. The longest GPU sample spent 12.637 ms on static shading and 4.408 ms on effects.
+
+[Image hashes](../../results/fifth/volatile-images.log) matched for the original, forced rebuild and split versions at sample 240. A second pair stopped at sample 56, where the [old build](../../results/fifth/volPeakOld.log) reproduced a 66.981 ms GPU spike. The [new build](../../results/fifth/volPeakNew.log) peaked at 22.340 ms over those 56 samples. Both sample-56 images matched byte for byte with 716,955 vertices. This comparison checks the acceleration change only, after the volume clipping correction.
