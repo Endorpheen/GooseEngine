@@ -15,6 +15,7 @@ var hdrFrame:i64=0;
 var hdrLayout:i64=0;
 var hdrPipeline:i64=0;
 var plainPipe:i64=0;var plainLayout:i64=0;var plainMaterials:bool=false;
+var prunePaneLight:bool=false;
 var plainVertices:i64=0;
 var hdrInfo:i64=0;
 var sampler:i64=0;
@@ -44,6 +45,7 @@ fn prepareVolumeDepth(){
 }
 fn preparePost(){
     paneOptics=rayMode>=2 && option("GOOSE_PANE_OPTICS\0",1)!=0;
+    prunePaneLight=option("GOOSE_PANE_PRUNE\0",1)!=0;
     earlyTransport=rayMode>=2 && option("GOOSE_EARLY_PATH\0",1)!=0;
     receiverFilter=option("GOOSE_RECEIVER_FILTER\0",1)!=0;
     heatOptics=option("GOOSE_HEAT\0",1)!=0;

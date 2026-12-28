@@ -523,3 +523,22 @@ Use GOOSE_GPU_WINDOWS=1, GOOSE_WIDTH=3840, GOOSE_FIXED=1, GOOSE_CAPTURE_LAST=1 a
 | [Combat on](../../results/fifth/paneFinalCost-3-1.log) |56.11|46.26|44.65|21.295|22.487|1213|13.787|36.19|99.16|723.81|1177.35|
 
 The garden HDR and ray stage grew by 3.534 ms. Combat changed by only 0.008 ms in this stage. Both replays ended with 12 kills, zero Warden HP and 45 player HP. These single pairs do not establish an overall speedup or sustained 60 FPS.
+
+## Direct lighting demand at glass surfaces
+
+With camera slab optics enabled, the [surface shader](../../engine/light.goose) replaces direct surface lighting with reflected and transmitted radiance at a pane. The generator now excludes that discarded local visibility query and directional shadow filtering. Emission-only surfaces, sky and lava also skip directional work that cannot affect their output. Leaves retain directional visibility. Atmospheric attenuation, actual transport, shading at ray hits and shadow casting remain active. The visibility diagnostics still evaluate the full local and directional shadow paths. Set GOOSE_PANE_PRUNE=0 to restore the previous work.
+
+Use the preceding combat and conservatory protocol with GOOSE_PANE_OPTICS=1. The RTX 4070 runs used native 4K Ultra Path X3 under Xvfb with ALSA null. Run the conservatory control first and combat control last.
+
+| Scene | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Garden off](../../results/fifth/pruneGarden-3-0.log) |34.23|30.87|30.73|32.235|32.534|179|22.773|39.83|100|768.51|1177.35|
+| [Garden on](../../results/fifth/pruneGarden-3-1.log) |34.79|31.13|30.81|31.795|32.451|179|22.363|39.47|100|770.80|1177.35|
+| [Combat off](../../results/fifth/pruneFight-3-0.log) |54.99|44.28|43.76|22.305|22.917|1264|13.868|37.75|99.30|724.87|1177.35|
+| [Combat on](../../results/fifth/pruneFight-3-1.log) |56.22|46.76|45.74|21.105|21.925|1234|13.733|36.26|99.27|724.34|1177.35|
+
+HDR and ray time decreased by 0.410 ms in the conservatory and 0.135 ms in combat. These are single pairs. Both combat runs finished with 12 kills, zero Warden HP and 45 player HP. Neither scene sustained 60 FPS.
+
+A preliminary experiment tested a separate shader for opaque articulated models. Garden HDR and ray times were [22.791 ms baseline](../../results/fifth/sheetTrial-3-00.log), [22.785 ms with the additional shader](../../results/fifth/sheetTrial-3-01.log), [22.270 ms skipping the discarded local and solar terms](../../results/fifth/sheetTrial-3-10.log) and [22.095 ms combining them](../../results/fifth/sheetTrial-3-11.log). The extra shader changed 109 bytes of the final 4K image and averaged [55.26 FPS in combat](../../results/fifth/sheetFight-3-1.log) against [56.11 without it](../../results/fifth/sheetFight-3-0.log). It was removed.
+
+[All 30 final capture pairs](../../results/fifth/prune-images.log) matched byte for byte. Besides the two 4K endpoints, use width 1920, fixed step, quality 3, 120 frames, sky 11900 ms and bath tick 106. Capture shots 3, 26, 32 and 44 in pass 10 for modes 0–4. Repeat shots 32 and 44 with passes 11 and 12 in modes 2 and 3. This compares specific samples only. [92 regression checks](../../results/fifth/prune-tests.log) passed with an 8192 KiB stack.

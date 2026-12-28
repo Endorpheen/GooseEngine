@@ -110,9 +110,12 @@ fn loadShadowMaps(){
     op(4,61);word(53);word(56);word(55);
     op(4,61);word(53);word(3163);word(3161);op(4,61);word(53);word(3164);word(3162);
 }
-fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64,indoor:i64)->i64{
+fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64,indoor:i64,demand:i64)->i64{
     if !shadowed(){return lit(1.0);}
     if !earlyTransport{loadShadowMaps();}
+    let prune=prunePaneLight && inspectPass!=11;
+    let end=fresh();let skip=fresh();
+    if prune{pathBranch(above(demand,0.5),end,skip);}
     let shifted=above(component(pushRow(4),0),34.0);
     let localX=subf(x,branchValue(lit(64.0),lit(0.0),shifted));
     let localZ=subf(z,branchValue(lit(23.0),lit(0.0),shifted));
@@ -144,5 +147,7 @@ fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64,indoor:i64)->i64{
         let a=plus(u,scale(radius,r*cos(angle)));let b=plus(v,scale(radius,r*sin(angle)));
         amount=plus(amount,shadowTap(a,b,ref));i+=1;
     }
-    return scale(amount,1.0/(taps as f64));
+    let result=scale(amount,1.0/(taps as f64));
+    if prune{return pathMerge(gray(result),gray(lit(1.0)),end,skip).x;}
+    return result;
 }

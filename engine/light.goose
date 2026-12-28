@@ -219,15 +219,19 @@ fn shade()->i64{
     let litPanel=radianceSurface(mode);
     let ui=above(mode,9.5);let river=above(mode,1.5);
     let skyPixel=above(scale(mode,-1.0),3.29);
+    let transmitted=above(scale(mode,-1.0),2.5);
+    // Exclude only materials whose final RGB entirely replaces the lit
+    // surface. Foliage still consumes the directional visibility term.
+    var receiveLight=branchValue(lit(0.0),lit(1.0),skyPixel);
+    receiveLight=branchValue(lit(0.0),receiveLight,hot);
+    receiveLight=branchValue(lit(0.0),receiveLight,river);
+    receiveLight=branchValue(lit(0.0),receiveLight,litPanel);
+    if paneOptics && prunePaneLight{receiveLight=branchValue(lit(0.0),receiveLight,transmitted);}
     var rtVisibility=gray(lit(1.0));
     if rayMode!=0{
         // These final material selections replace the entire local lamp term.
         // Keep the visibility diagnostic independent of the material response.
-        var demand=branchValue(lit(0.0),nl,leaf);
-        demand=branchValue(lit(0.0),demand,skyPixel);
-        demand=branchValue(lit(0.0),demand,hot);
-        demand=branchValue(lit(0.0),demand,river);
-        demand=branchValue(lit(0.0),demand,litPanel);
+        let demand=branchValue(lit(0.0),mulf(nl,receiveLight),leaf);
         rtVisibility=localVisibility(position,normal,l,false,demand);
     }
     let lampDistance=ext2(40,lit(0.75),dp(l,l));
@@ -242,11 +246,10 @@ fn shade()->i64{
     let keyDenom=plus(mulf(sq(sat(dp(normal,keyHalf))),subf(a2,lit(1.0))),lit(1.0));
     let keySpec=mulf(smithVisibility(nv,key,a2),divf(a2,plus(lit(0.00005),scale(sq(keyDenom),3.14159))));
     let keyEdge=ext2(26,inv(sat(dp(view,keyHalf))),lit(5.0));
-    let visibility=visibilityAt(x,y,z,sat(ext(4,dp(faceN,sun))),indoor);
+    let visibility=visibilityAt(x,y,z,sat(ext(4,dp(faceN,sun))),indoor,receiveLight);
     let shadow=branchValue(lit(1.0),plus(lit(0.20),scale(visibility,0.80)),hand);
     if probeGI {indirect=lattice(position,normal);}
     if rayMode>=2 && !earlyTransport{indirect=transport(position,normal,faceN,view,rough,mode,metal,unpackRay(lamp),vault);}
-    let transmitted=above(scale(mode,-1.0),2.5);
     let reflectedEnergy=plus(lit(0.042),scale(ext2(26,inv(nv),lit(5.0)),0.958));
     let phase=scale(t,0.33);
     let axialSheen=coatSheen(shaftDir,view,sun,nv);
@@ -272,7 +275,13 @@ fn shade()->i64{
     let underSky=skyRegion(unpackRay(param));
     var stage=gray(lit(0.0));var inShow=above(lit(0.0),0.5);
     if shadowed(){inShow=above(component(lightRow(43),0),0.5);stage=stageLighting(position,normal,view,rough,inShow);}
-    let solar=evaluateSky(position,normal,view,rough,eye,t,leaf,underSky,hairAxis,underfur);
+    // The pane transport below replaces direct surface lighting. Keep
+    // the sky region itself for atmospheric attenuation and diagnostics.
+    var receiveSun=underSky;
+    if prunePaneLight{
+        receiveSun=above(branchValue(receiveLight,lit(0.0),underSky),0.5);
+    }
+    let solar=evaluateSky(position,normal,view,rough,eye,t,leaf,receiveSun,hairAxis,underfur);
     let solarDay=sat(scale(orbitalDay(t),3.0));
     let underTile=above(branchValue(scale(y,-1.0),lit(0.0),tile),0.15);
     let causticEnd=fresh();let dry=fresh();pathBranch(underTile,causticEnd,dry);
