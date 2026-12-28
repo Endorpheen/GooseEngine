@@ -318,7 +318,15 @@ fn testSlotReuse(){
     beginReuse(600);p[2]=0.00001;if sameRig(0,13,900,0,p[..]){finish(244);}
     beginReuse(0);p[2]=0.0;if sameRig(0,13,303,0,p[..]){finish(244);}savedCount[0]=1;
     beginReuse(0);if sameRig(0,12,303,0,p[..]){finish(244);}savedCount[0]=1;
-    beginReuse(0);if sameRig(0,12,303,5,p[..]) || sameRig(32,12,303,0,p[..]){finish(244);}
+    beginReuse(0);if sameRig(0,12,303,5,p[..]) || sameRig(reuseLimit,12,303,0,p[..]){finish(244);}
+    let last=reuseLimit-1;
+    beginReuse(0);if sameRig(last,32,1200,0,p[..]){finish(244);}savedCount[0]=reuseLimit;
+    beginReuse(600);if sameRig(last,32,1800,0,p[..]){finish(244);}savedCount[1]=reuseLimit;
+    beginReuse(0);if !sameRig(last,32,1200,0,p[..]){finish(244);}savedCount[0]=reuseLimit;
+    beginReuse(600);p[3]= -1.1;if sameRig(last,32,1800,0,p[..]){finish(244);}
+    beginReuse(0);if sameRig(last,32,1200,0,p[..]){finish(244);}
+    savedCount[0]=0;savedCount[1]=0;
+    puts(cs("PASS final pose cache entry, independent outputs and emission invalidation\0"));
     puts(cs("PASS pose slot isolation, missed submission, motion, offset, mesh and terrain rejection\0"));
 }
 fn testPoseBounds(){
@@ -782,7 +790,7 @@ fn testSkinRows(){
     }
     if skinRows(0)!=48 || skinRows(47)!=1{finish(241);}
     terrainEnd=17;if skinRows(0)!=17 || skinRows(17)!=31{finish(241);}
-    reuseSkin=true;i=0;while i<28{reuseJob[i]=false;i+=1;}
+    reuseSkin=true;i=0;while i<reuseLimit{reuseJob[i]=false;i+=1;}
     reuseJob[5]=true;if skinRows(0)!=5 || skinRows(6)!=11{finish(241);}
     reuseJob[5]=false;skinJobs[7].palette+=1;if skinRows(0)!=7{finish(241);}
     skinJobs[7].palette-=1;skinJobs[11].first+=3;if skinRows(0)!=11{finish(241);}

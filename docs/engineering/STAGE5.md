@@ -949,3 +949,14 @@ Use the [static material replay](#static-material-specialization) at 3840 × 216
 | [Cuirass](../../results/fifth/armorFight1.log) |56.65|44.65|43.52|21.855|23.066|1094|16.941|38.86|99.07|721.41|1143.66|
 
 Mean GPU time was close, while both lows declined. Reused pose vertices fell from 258,243,660 to 211,578,480 and GPU preparation rose from 1.205 to 1.280 ms. These single runs cannot establish a frame rate gain.
+
+### Pose cache capacity with eight pickups
+
+The combat replay peaked at 34 GPU rigs. The [pose cache](../../engine/skinning.goose) and [hit table tracking](../../engine/hit_cache.goose) now cover the first 40 jobs in fixed Goose arrays. Both output slots are invalidated on a change to any palette lane, including emission. The [117 checks](../../results/fifth/armor-cache-tests.log) exercise the last entry and both outputs. Repeat the same native 4K run with forged armor enabled and GOOSE_REUSE_LIMIT=40 (default, tested first) or 28.
+
+| Limit | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [28](../../results/fifth/armorCache28.log) |56.70|45.66|44.50|21.265|22.503|1090|16.954|38.08|99.00|720.88|1143.66|
+| [40](../../results/fifth/armorCache40.log) |56.59|46.37|44.07|21.305|22.877|1174|16.977|39.51|99.00|721.85|1143.66|
+
+The larger cache restored reuse to 258,243,660 pose vertices and 73,622,340 hit records. Skin dispatches fell from 31,063 to 26,029. Both final BMPs matched byte for byte. Preparation averaged 1.253 versus 1.265 ms. The reduced dispatch count did not improve overall mean FPS or deadline misses in this pair.

@@ -4,13 +4,13 @@ var cacheHits:bool=false;
 // Scene vertices rotate between host frame slots. The GPU finishes reading
 // the hit table before the next submission writes it, so its dynamic rows
 // can use logical vertex addresses shared by both slots.
-var compactHits:bool=false;var lastHitOutput:i64[28];
+var compactHits:bool=false;var lastHitOutput:i64[40];
 fn hitTriangle(vertex:i64,slotOffset:i64)->i64{
     if compactHits{return (vertex-slotOffset)/3;}
     return vertex/3;
 }
 fn rememberHitLayout(){
-    var i:i64=0;while i<28{
+    var i:i64=0;while i<reuseLimit{
         lastHitOutput[i]= -1;
         if i<jobCount{
             let job=skinJobs[..][i];let logical=job.output-dynamicBase;

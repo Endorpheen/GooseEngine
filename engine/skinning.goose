@@ -12,9 +12,10 @@ struct SkinJob {first:i64,count:i64,output:i64,palette:i64}
 var skinJobs:SkinJob[768];var jobCount:i64=0;var paletteOffset:i64=0;
 // Keep exact palette snapshots for small, self-contained rigs. The slot
 // is identified by its physical vertex range, including single-scene mode.
-var reuseSkin:bool=false;var savedRows:f32[2800];var savedRig:i64[28];var savedOutput:i64[56];
+var reuseSkin:bool=false;var savedRows:f32[4000];var savedRig:i64[40];var savedOutput:i64[80];
 var savedCount:i64[2];var savedWorldEnd:i64[2];var savedSlot:i64=0;
-var previousCount:i64=0;var reuseJob:bool[28];var reusedVertices:i64=0;
+var reuseLimit:i64=40;
+var previousCount:i64=0;var reuseJob:bool[40];var reusedVertices:i64=0;
 var hitSkipStart:i64=0;var hitSkipEnd:i64=0;var reusedHits:i64=0;
 fn beginReuse(base:i64){
     savedSlot=0;if base!=0{savedSlot=1;}
@@ -23,8 +24,8 @@ fn beginReuse(base:i64){
     savedCount[savedSlot]=0;hitSkipStart=0;hitSkipEnd=0;
 }
 fn sameRig(index:i64,id:i64,output:i64,kind:i64,values:const f32[:])->bool{
-    if index>=28{return false;}
-    let k=28*savedSlot+index;
+    if index>=reuseLimit{return false;}
+    let k=savedRig.len*savedSlot+index;
     if kind!=0 || values.len>100{
         savedRig[index]= -1;return false;
     }
@@ -38,7 +39,7 @@ fn sameRig(index:i64,id:i64,output:i64,kind:i64,values:const f32[:])->bool{
     }
     // Both outputs refer to the same palette. Invalidate the other slot
     // immediately on any edit, even if the current submission is skipped.
-    if !same{lastHitOutput[index]= -1;savedOutput[index]= -1;savedOutput[28+index]= -1;}
+    if !same{lastHitOutput[index]= -1;savedOutput[index]= -1;savedOutput[savedRig.len+index]= -1;}
     let valid=same && index<previousCount && savedOutput[..][k]==output;
     savedOutput[k]=output;
     return valid;
@@ -198,7 +199,7 @@ fn queueLitSkin(id:i64,bones:i64,flash:f64,emission:f64){
         tileDepression=trackDepthLimit();deepestTrack=maxf(deepestTrack,tileDepression);
     }
     if clipSkin!=0{poseBox(id,bones,jobCount);}
-    if reuseSkin && jobCount<28{
+    if reuseSkin && jobCount<reuseLimit{
         reuseJob[jobCount]=sameRig(jobCount,id,countV+dynamicBase,natureKind,rows[..size]);
     }
     uploadVertices(skinMap+paletteOffset*16,rows[..size]);
@@ -310,7 +311,7 @@ fn skinRows(start:i64)->i64{
     let base=skinJobs[..][start];var count:i64=1;var stride:i64=0;
     while start+count<jobCount{
         let i=start+count;
-        if i==terrainEnd || (reuseSkin && i<28 && reuseJob[..][i]){break;}
+        if i==terrainEnd || (reuseSkin && i<reuseLimit && reuseJob[..][i]){break;}
         let next=skinJobs[..][i];
         if next.first!=base.first || next.count!=base.count || next.output!=base.output+count*base.count{break;}
         if count==1{stride=next.palette-base.palette;}
@@ -323,6 +324,8 @@ fn prepareSkin(){
     let schedule=option("GOOSE_BATCH_SKIN\0",0);batchSkin=schedule==1 || schedule==2;interleaveSkin=schedule==2;
     skinCalls=0;groupedJobs=0;peakRows=0;
     reuseSkin=skinSupported && option("GOOSE_REUSE_SKIN\0",1)!=0;
+    reuseLimit=option("GOOSE_REUSE_LIMIT\0",savedRig.len);
+    if reuseLimit<0 || reuseLimit>savedRig.len{reuseLimit=savedRig.len;}
     savedCount[0]=0;savedCount[1]=0;reusedVertices=0;reusedHits=0;
     hitSkipStart=0;hitSkipEnd=0;
     skinReady=false;if !skinSupported{return;}
@@ -368,7 +371,7 @@ fn dispatchSkin(){
     var run:i64=0;var stop:i64=0;
     var i:i64=0;while i<jobCount{
         let job=skinJobs[..][i];i+=1;
-        if reuseSkin && i<=28 && reuseJob[..][i-1]{
+        if reuseSkin && i<=reuseLimit && reuseJob[..][i-1]{
             reusedVertices+=job.count;
             // Shared rows must also match the immediately preceding submission.
             let resident=!compactHits || lastHitOutput[..][i-1]==job.output-dynamicBase;
