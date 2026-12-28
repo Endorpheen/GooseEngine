@@ -110,8 +110,10 @@ fn weaponRacks(t:f64){
     while i<8{
         if racks[..][i]<=0.0{
             let x=rackX(i);let z=rackZ(i);let y=rackY(i);let id=1+i%4;
-            iron();box(x,y+0.11,z,1.52,0.22,0.92);
-            weaponLight(id);box(x,y+0.24,z,1.39,0.056,0.84);
+            if dockPanels{dockSignal(joint(x,y,z),1.52,0.92,0.249,id);}else{
+                iron();box(x,y+0.11,z,1.52,0.22,0.92);
+                weaponLight(id);box(x,y+0.24,z,1.39,0.056,0.84);
+            }
             let h=y+0.93+0.12*sin(2.4*t);let angle=t*0.91+(i as f64);
             if gpuRacks && skinReady{poseRack(id,joint(x,h,z),angle,t);}
             else{
@@ -134,16 +136,17 @@ fn gunHUD(){
     }
 }
 // Hex socket with a recessed floor and a bright sloping rim.
-fn socketHead(x:f64,y:f64,z:f64){
+fn socketHead(x:f64,y:f64,z:f64){hexSocket(x,y,z,1.0);}
+fn hexSocket(x:f64,y:f64,z:f64,size:f64){
     var i:i64=0;while i<6{
         let a=(i as f64)*1.047197551;let b=a+1.047197551;
         let c=cos(a);let s=sin(a);let d=cos(b);let e=sin(b);
-        let r=0.0058;let h=0.0031;
+        let r=0.0058*size;let h=0.0031*size;
         material(0.55,0.546,0.521,0.41);
-        meshTriangle(x+r*c,y,z+r*s,x+h*c,y+0.0016,z+h*s,x+r*d,y,z+r*e);
-        meshTriangle(x+r*d,y,z+r*e,x+h*c,y+0.0016,z+h*s,x+h*d,y+0.0016,z+h*e);
-        iron();face(x+h*c,y,z+h*s,h*(d-c),0.0,h*(e-s),0.0,0.0016,0.0,0.68);
-        meshTriangle(x,y+0.00015,z,x+h*c,y+0.00015,z+h*s,x+h*d,y+0.00015,z+h*e);
+        meshTriangle(x+r*c,y,z+r*s,x+h*c,y+0.0016*size,z+h*s,x+r*d,y,z+r*e);
+        meshTriangle(x+r*d,y,z+r*e,x+h*c,y+0.0016*size,z+h*s,x+h*d,y+0.0016*size,z+h*e);
+        iron();face(x+h*c,y,z+h*s,h*(d-c),0.0,h*(e-s),0.0,0.0016*size,0.0,0.68);
+        meshTriangle(x,y+0.00015*size,z,x+h*c,y+0.00015*size,z+h*s,x+h*d,y+0.00015*size,z+h*e);
         i+=1;
     }
 }

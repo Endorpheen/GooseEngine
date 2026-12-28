@@ -1004,3 +1004,24 @@ Repeat the [combat replay](#static-material-specialization) on RTX 4070 under Xv
 | [B detailed CPU](../../results/fifth/rackMatched0.log) |15.677|54.82|43.65|42.26|22.215|23.775|1307|16.979|97.91|98.19|723.63|1146.66|
 
 Pair B submitted 748,014 warmup vertices in both runs. The GPU path avoided rebuilding the detailed geometry every frame. Pair A increased warmup geometry by 79,536 vertices and reduced average FPS. The two GPU runs also show run variance. No stable 60 FPS claim follows from these results.
+
+## Recessed pickup lighting
+
+The previous pickup base applied the weapon's incandescent material to an entire box. For the shotgun the red channel reached 2.72 on the top face, or about 18.5 after the direct incandescent response. The new [docks](../../arena/utilities.goose) use the existing linear panel material for twelve inset diffusers. The [clipped rectangular profile](../../engine/surfaces.goose) keeps strip width constant through the corners. The chassis, grille, bevels and recessed hex fasteners remain in static geometry when an item is collected. Only the colored strips follow availability. They occupy the same 72 dynamic vertices as the two previous boxes. Pickup bounds, cooldowns and collision geometry are unchanged.
+
+[Previous and revised stands](../../screenshots/fifth/dock-panels.png) use shots 53 and 55. Set GOOSE_DOCK_PANELS=0 for the previous geometry and 1 for the default. Use GOOSE_WIDTH=1920 GOOSE_FIXED=1 GOOSE_FRAMES=120 GOOSE_AUDIO=null GOOSE_QUALITY=3 GOOSE_SKY_MS=11900 GOOSE_PASS=10 GOOSE_RT=3 GOOSE_BATH_TICK=32. Crop 1326 × 740 at (297, 340) and scale each crop to 624 pixels wide. In the original 680 × 330 region at (620, 748) of shot 53, 116,130 of 224,400 pixels reached 255 in the blue channel. The revised region peaked at 248. This is an 8-bit output histogram for one view.
+
+[120 checks](../../results/fifth/dock-tests.log) cover all seven signal colors, diffuser winding, nondegenerate triangles, bounds and material reset. The [GPU check](../../tests/terrain_follow.goose) now validates the inset distances, height, radiance tag and blue component of each armor light vertex. Repeat the preceding shot 53 armor audits with the dock option on. The [eight](../../results/fifth/dockEight10-3-53-3.log) and [seven](../../results/fifth/dockSeven10-3-53-3.log) pickup captures matched their respective single-dispatch controls byte for byte.
+
+### Native 4K Ultra Path X3
+
+Repeat the [combat replay](#static-material-specialization) with GOOSE_DOCK_PANELS toggled, RTX 4070 under Xvfb. The revision adds 35,280 static vertices and increases the static draw packet count from 1,966 to 2,150. Rows follow launch order.
+
+| Run | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [A original](../../results/fifth/dockFight0.log) |55.36|44.69|43.00|21.805|23.356|1280|17.201|31.13|99.00|723.44|1146.66|
+| [A recessed](../../results/fifth/dockFight1.log) |57.53|46.96|45.90|21.015|21.969|1036|16.686|30.78|99.00|723.90|1147.66|
+| [B recessed](../../results/fifth/dockReverse1.log) |56.91|43.67|42.95|22.525|23.411|1115|16.800|30.77|99.00|724.00|1147.66|
+| [B original](../../results/fifth/dockReverse0.log) |56.26|45.06|43.21|21.715|23.161|1135|17.045|30.58|99.00|725.09|1146.66|
+
+Both pairs showed higher average FPS and fewer missed deadlines with the revised stands. P99 and both lows improved in A and regressed in B. Neither pair achieved stable 60 FPS. All runs ended with 12 pelicans killed, the Warden defeated and 45 player HP.

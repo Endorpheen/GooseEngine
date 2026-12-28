@@ -57,8 +57,10 @@ fn machines(t:f64){
     while i<8{
         if armorTimer[..][i]<=0.0{
             let x=armorX(i);let z=armorZ(i);let y=armorY(i)+0.71+0.09*sin(t*2.7);
-            iron();box(x,armorY(i)+0.042,z,1.0,0.084,1.0);
-            material(1.34,0.37,2.5,0.0);box(x,armorY(i)+0.101,z,0.76,0.035,0.76);
+            if dockPanels{dockSignal(joint(x,armorY(i),z),1.0,1.0,0.113,5);}else{
+                iron();box(x,armorY(i)+0.042,z,1.0,0.084,1.0);
+                material(1.34,0.37,2.5,0.0);box(x,armorY(i)+0.101,z,0.76,0.035,0.76);
+            }
             originX=x;originZ=z;modelOn=true;rotC=cos(t*1.57);rotS=sin(t*1.57);
             if forgedArmor{
                 let pulse=armorPower(i,t);
@@ -168,4 +170,59 @@ fn armorHardware(o:Joint){
         }
         side+=2.0;
     }
+}
+
+// The chassis stays in the static scene. The twelve light segments follow
+// the pickup's availability and use linear radiance for camera and ray hits.
+var dockPanels:bool=true;
+fn dockShape(width:f64,depth:f64)->DeckProfile{
+    return DeckProfile{w:width*0.5,d:depth*0.5,cut:0.146};
+}
+fn dockBody(o:Joint,width:f64,depth:f64,h:f64){
+    let p=dockShape(width,depth);
+    iron();deckBevel(o,p,0.018,-0.014,0.0,h*0.27);
+    bronze();deckBevel(o,p,0.0,h*0.27,0.0,h*0.40);
+    steel();deckBevel(o,p,0.0,h*0.40,0.0,h-0.034);
+    coldSteel();deckBevel(o,p,0.0,h-0.034,0.032,h);
+    steel();deckBevel(o,p,0.032,h,0.064,h);
+    iron();deckBevel(o,p,0.064,h,0.071,h-0.009);
+    deckBevel(o,p,0.071,h-0.009,0.115,h-0.009);
+    bronze();deckBevel(o,p,0.115,h-0.009,0.124,h);
+    material(0.32,0.36,0.43,0.42);deckBevel(o,p,0.124,h,0.146,h);
+    iron();deckBevel(o,p,0.146,h,0.157,h-0.016);deckLid(o,p,0.157,h-0.016);
+    var i:i64= -3;while i<=3{
+        let length=width-0.442-0.018*absf(i as f64);
+        material(0.392,0.421,0.458,0.41);
+        box(o.x,o.y+h-0.012,o.z+0.057*(i as f64),length,0.016,0.032);
+        i+=1;
+    }
+    var side:f64= -1.0;while side<=1.0{
+        var end:f64= -1.0;while end<=1.0{
+            let x=o.x+side*(p.w-0.174);let z=o.z+end*(p.d-0.048);
+            iron();revolve(x,o.y+h-0.002,z,0.016,0.012,0.008,6);
+            hexSocket(x,o.y+h+0.006,z,0.012/0.0058);
+            end+=2.0;
+        }
+        side+=2.0;
+    }
+}
+fn installDocks(){
+    standardSurface();var i:i64=0;while i<12{
+        if i<8{
+            dockBody(joint(rackX(i),rackY(i),rackZ(i)),1.52,0.92,0.249);
+            dockBody(joint(armorX(i),armorY(i),armorZ(i)),1.0,1.0,0.113);
+        }
+        dockBody(joint(supplyX(i),supplyY(i),supplyZ(i)),0.89,0.89,0.101);i+=1;
+    }
+}
+fn dockSignal(o:Joint,w:f64,d:f64,h:f64,id:i64){
+    if id==1{luminous(2.58,0.84,0.041);}
+    else if id==2{luminous(0.067,1.84,1.57);}
+    else if id==3{luminous(2.73,0.105,0.026);}
+    else if id==4{luminous(1.48,0.14,2.77);}
+    else if id==5{luminous(1.18,0.19,2.73);}
+    else if id==6{luminous(0.042,2.24,1.11);}
+    else{luminous(2.57,1.38,0.091);}
+    deckLights(o,dockShape(w,d),0.075,0.111,h-0.006);
+    standardSurface();
 }

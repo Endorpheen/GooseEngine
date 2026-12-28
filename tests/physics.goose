@@ -71,6 +71,7 @@ fn main(){
     checkVanes();
     checkStem();
     checkLoft();
+    checkDocks();
     checkCoat();
     testThaw();
     checkOracles();
@@ -945,4 +946,33 @@ fn checkLoft(){
     puts(cs("PASS shoulder hardware triangles and emissive classification through the pulse cycle\0"));
     smoothVanes=old;modelOn=attached;buffered=before;countV=saved;
     puts(cs("PASS loft seam closure, triangle area, normals, packed coordinates and GPU surface selection\0"));
+}
+
+fn checkDocks(){
+    let saved=countV;let oldBuffer=buffered;let origin=joint(0.0,0.0,0.0);
+    var id:i64=1;while id<=7{
+        var w=1.52;var d=0.92;var h=0.249;
+        if id==5{w=1.0;d=1.0;h=0.113;}
+        if id>=6{w=0.89;d=0.89;h=0.101;}
+        countV=0;buffered=0;dockBody(origin,w,d,h);
+        let chassis=buffered;dockSignal(origin,w,d,h,id);
+        if buffered-chassis!=72 || buffered!=countV || surfaceMode!=0.0{finish(238);}
+        var j:i64=0;while j<buffered{
+            let p=coatPos(j);let q=coatPos(j+1);let r=coatPos(j+2);
+            let area=jcross(vectorTo(p,q),vectorTo(p,r));
+            if !(jlength(area)>0.00000001){finish(238);}
+            var k=j;while k<j+3{
+                let v=coatPos(k);let mode=data[..][k*12+11];
+                if absf(v.x)>w*0.5+0.00001 || absf(v.z)>d*0.5+0.00001{finish(238);}
+                if j>=chassis{
+                    if mode!= -0.25 || !(area.y>0.0) || absf(v.y-h+0.006)>0.000001{finish(238);}
+                }else if mode== -0.25{finish(238);}
+                k+=1;
+            }
+            j+=3;
+        }
+        id+=1;
+    }
+    countV=saved;buffered=oldBuffer;
+    puts(cs("PASS seven pickup lights, chassis bounds, triangle areas, upward diffuser winding and material reset\0"));
 }

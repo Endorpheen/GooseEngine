@@ -126,7 +126,13 @@ fn verifyArmor(t:f64){
         let y=floorY+0.71+0.09*sin(t*2.7);let power=armorPower(i,t);
         var j:i64= -72;while j<job.count{
             let p=mappedPosition(job.output+j);
-            if j<0{
+            if j<0 && dockPanels{
+                let a=vertexMap+(job.output+j)*48;
+                let dx=absf(p.x-x);let dz=absf(p.z-z);
+                let edge=maxf(maxf(dx,dz),(dx+dz-0.854)/sqrt(2.0)+0.5);
+                if !(absf(p.y-floorY-0.107)<0.00001 && absf(absf(edge-0.407)-0.018)<0.00001){finish(191);}
+                if mappedScalar(a+44)!= -0.25 || absf(mappedScalar(a+24)-2.73)>0.00001{finish(191);}
+            }else if j<0{
                 var width=0.5;var h=0.042;var base=0.042;
                 if j>= -36{width=0.38;h=0.0175;base=0.101;}
                 if !(absf(absf(p.x-x)-width)<0.00001 && absf(absf(p.z-z)-width)<0.00001 && absf(absf(p.y-floorY-base)-h)<0.00001){finish(191);}

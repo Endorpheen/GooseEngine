@@ -155,3 +155,53 @@ fn finishedBand(o:Joint,a:LoftRing,b:LoftRing,sides:i64,wear:f64)->LoftRing{
 fn loftUV(u:f64,v:f64)->f64{
     return -(2.0*(8.0+floor((u+1.0)*2048.0+0.5))+v+1.0);
 }
+
+// A clipped rectangular profile with a constant-width inset along every
+// side, including the 45-degree corners. Coordinates are local to the deck.
+struct DeckProfile {w:f64,d:f64,cut:f64}
+fn deckCorner(p:DeckProfile,j:i64,inset:f64,y:f64)->Joint{
+    let w=p.w-inset;let d=p.d-inset;
+    let cut=p.cut-(2.0-sqrt(2.0))*inset;
+    var x=w;var z=d;
+    if j%4==0 || j%4==1{x-=cut;}else{z-=cut;}
+    if j==0 || j>=5{x= -x;}
+    if j<=2 || j==7{z= -z;}
+    return joint(x,y,z);
+}
+fn deckPoint(o:Joint,p:Joint){
+    point(o.x+p.x,o.y+p.y,o.z+p.z,p.x,p.z,1.0);
+}
+fn deckStrip(o:Joint,a:Joint,b:Joint,c:Joint,d:Joint){
+    deckPoint(o,a);deckPoint(o,c);deckPoint(o,b);
+    deckPoint(o,b);deckPoint(o,c);deckPoint(o,d);
+}
+fn deckBevel(o:Joint,p:DeckProfile,outer:f64,low:f64,inner:f64,high:f64){
+    var j:i64=0;while j<8{
+        let k=(j+1)%8;
+        deckStrip(o,deckCorner(p,j,outer,low),deckCorner(p,k,outer,low),
+            deckCorner(p,j,inner,high),deckCorner(p,k,inner,high));
+        j+=1;
+    }
+}
+fn deckLid(o:Joint,p:DeckProfile,inset:f64,y:f64){
+    var j:i64=0;while j<8{
+        deckPoint(o,joint(0.0,y,0.0));
+        deckPoint(o,deckCorner(p,(j+1)%8,inset,y));deckPoint(o,deckCorner(p,j,inset,y));
+        j+=1;
+    }
+}
+// Split straight diffusers at the centre, leaving dark expansion joints.
+fn deckLights(o:Joint,p:DeckProfile,outer:f64,inner:f64,y:f64){
+    var j:i64=0;while j<8{
+        let k=(j+1)%8;let a=deckCorner(p,j,outer,y);let c=deckCorner(p,j,inner,y);
+        let u=vectorTo(a,deckCorner(p,k,outer,y));let v=vectorTo(c,deckCorner(p,k,inner,y));
+        let gap=0.009/jlength(v);
+        var parts:i64=1;if j%2==0{parts=2;}
+        var i:i64=0;while i<parts{
+            let lo=(i as f64)/(parts as f64)+gap;let hi=((i+1) as f64)/(parts as f64)-gap;
+            deckStrip(o,offsetJoint(a,u,lo),offsetJoint(a,u,hi),offsetJoint(c,v,lo),offsetJoint(c,v,hi));
+            i+=1;
+        }
+        j+=1;
+    }
+}

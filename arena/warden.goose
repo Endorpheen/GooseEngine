@@ -162,9 +162,12 @@ fn supplies(t:f64){
     while i<12{
         if pickupTimer[i]<=0.0{
             let x=supplyX(i);let z=supplyZ(i);let floorY=supplyY(i);let y=floorY+0.59+0.11*sin(t*3.4+(i as f64));
-            iron();box(x,floorY+0.04,z,0.89,0.08,0.89);
+            if dockPanels{
+                var signal:i64=7;if isHealth(i){signal=6;}
+                dockSignal(joint(x,floorY,z),0.89,0.89,0.101,signal);
+            }else{iron();box(x,floorY+0.04,z,0.89,0.08,0.89);}
             if isHealth(i){material(0.13,2.1,1.58,0.01);}else{gold();}
-            box(x,floorY+0.09,z,0.71,0.026,0.71);
+            if !dockPanels{box(x,floorY+0.09,z,0.71,0.026,0.71);}
             if isHealth(i){
                 box(x,y,z,0.52,0.15,0.15);box(x,y,z,0.15,0.52,0.15);box(x,y,z,0.15,0.15,0.52);
             }else{
