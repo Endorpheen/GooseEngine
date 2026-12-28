@@ -4,6 +4,15 @@ fn barrel(x:f64,y:f64,z:f64,r:f64,length:f64,id:i64){
     weaponLight(id);sleeve(x,y,z+length-0.07,r*0.91,r*1.08,0.022,12);
     bronze();sleeve(x,y,z+length-0.048,r*1.08,r*1.08,0.046,12);
     iron();sleeve(x,y,z+length-0.002,r*1.08,r*0.72,0.002,12);
+    if localMesh{
+        // A turned retaining collar follows the barrel taper. Both
+        // shoulders terminate inside the tube to avoid coplanar faces.
+        let at=z+0.015+(length-0.085)*0.43;
+        let lip=r*1.025;
+        iron();sleeve(x,y,at,r*0.947,lip,0.006,16);
+        material(0.45,0.49,0.54,0.418);sleeve(x,y,at+0.006,lip,lip,0.012,16);
+        iron();sleeve(x,y,at+0.018,lip,r*0.936,0.006,16);
+    }
 }
 fn drawGun(id:i64,t:f64,kick:f64){
     if id==0{receiver();return;}
@@ -40,7 +49,17 @@ fn drawGun(id:i64,t:f64,kick:f64){
         }
         iron();box(-0.141,0.116,0.658,0.087,0.12,0.35);
         barrel(-0.141,0.18,0.456-kick*0.062,0.058,0.36,3);
-        weaponLight(3);sleeve(-0.141,0.18,0.444-kick*0.062,0.0,0.047,0.01,12);
+        let scope=0.444-kick*0.062;
+        if localMesh{
+            // Seat the exit pupil inside a bevel and a stepped eyecup.
+            iron();sleeve(-0.141,0.18,scope,0.041,0.057,0.003,16);
+            steel();sleeve(-0.141,0.18,scope+0.003,0.057,0.061,0.004,16);
+            iron();sleeve(-0.141,0.18,scope+0.007,0.061,0.061,0.024,16);
+            bronze();sleeve(-0.141,0.18,scope+0.031,0.061,0.057,0.004,16);
+            material(0.36,0.063,0.036,0.25);
+            sleeve(-0.141,0.18,scope,0.041,0.023,0.009,16);
+            weaponLight(3);sleeve(-0.141,0.18,scope+0.005,0.0,0.023,0.004,16);
+        }else{weaponLight(3);sleeve(-0.141,0.18,scope,0.0,0.047,0.01,12);}
     }else{
         bronze();sleeve(0.0,0.0,0.297,0.063,0.171,0.106,16);
         var i:i64=0;
@@ -102,6 +121,20 @@ fn gunHUD(){
         i+=1;
     }
 }
+// Hex socket with a recessed floor and a bright sloping rim.
+fn socketHead(x:f64,y:f64,z:f64){
+    var i:i64=0;while i<6{
+        let a=(i as f64)*1.047197551;let b=a+1.047197551;
+        let c=cos(a);let s=sin(a);let d=cos(b);let e=sin(b);
+        let r=0.0058;let h=0.0031;
+        material(0.55,0.546,0.521,0.41);
+        meshTriangle(x+r*c,y,z+r*s,x+h*c,y+0.0016,z+h*s,x+r*d,y,z+r*e);
+        meshTriangle(x+r*d,y,z+r*e,x+h*c,y+0.0016,z+h*s,x+h*d,y+0.0016,z+h*e);
+        iron();face(x+h*c,y,z+h*s,h*(d-c),0.0,h*(e-s),0.0,0.0016,0.0,0.68);
+        meshTriangle(x,y+0.00015,z,x+h*c,y+0.00015,z+h*s,x+h*d,y+0.00015,z+h*e);
+        i+=1;
+    }
+}
 fn gunFurniture(id:i64,t:f64,kick:f64){
     let slide=0.052*kick*kick;var side:f64= -1.0;
     while side<=1.0{
@@ -111,7 +144,11 @@ fn gunFurniture(id:i64,t:f64,kick:f64){
         var j:i64=0;
         while j<6{
             let z=0.283+0.034*(j as f64)-slide;
-            material(0.42,0.443,0.486,0.36);box(x,0.166,z,0.049,0.011,0.019);
+            material(0.42,0.443,0.486,0.36);billet(x,0.166,z,0.049,0.011,0.019,0.004);
+            if j==0 || j==5{socketHead(x,0.1715,z);}
+            else{
+                iron();billet(x,0.1717,z,0.026,0.001,0.0032,0.0004);
+            }
             j+=1;
         }
         bronze();sleeve(x,0.11,0.226-slide,0.021,0.021,0.017,6);

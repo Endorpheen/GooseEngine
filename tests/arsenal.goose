@@ -1,4 +1,5 @@
 fn testArsenal(){
+    checkTurnedParts();
     bossOnly=true;bench=1;startGame(false);
     selectWeapon(4);if equipped!=0{finish(111);}
     var i:i64=0;
@@ -38,4 +39,37 @@ fn testArsenal(){
     total=prior;splash(0.0,1.6,-0.36,-1,4);
     if killed!=2{finish(122);}
     puts(cs("PASS splash damage, cover and no duplicate kills\0"));
+}
+fn checkTurnedParts(){
+    let oldCount=countV;let oldBuffer=buffered;let prior=localMesh;
+    let rx=rollC;let ry=rollS;let angle=viewRoll;
+    let cp=cpitch;let sp=spitch;let cy=cyaw;let sy=syaw;
+    localMesh=true;buffered=0;countV=0;
+    cyaw=1.0;syaw=0.0;cpitch=1.0;spitch=0.0;
+    viewRoll=0.48;rollC=cos(viewRoll);rollS=sin(viewRoll);
+    sleeve(0.0,0.0,0.3,0.1,0.07,0.2,12);
+    if buffered!=192{finish(117);}
+    var i:i64=0;while i<192{
+        let k=i*12;
+        let a=(-(data[..][k+11] as f64)-2.12)/0.032;
+        let x=cos(a);let y=sin(a);
+        let n=joint(x,y,(data[..][k+7] as f64)+0.16*x-0.074*y);
+        let tangent=vectorTo(coatPos(i),coatPos(i+1));
+        if absf(jdot(n,tangent))>0.00002{finish(117);}
+        let along=(data[..][k+20]-data[..][k+8]) as f64;
+        let around=(data[..][k+33]-data[..][k+9]) as f64;
+        if absf(along-0.2)>0.00001 || absf(around-0.17*3.141592654/32.0)>0.00001{finish(117);}
+        if i<186 && absf((data[..][k+35]-data[..][k+83]) as f64)>0.00001{finish(117);}
+        i+=6;
+    }
+    buffered=0;sleeve(0.0,0.0,0.3,0.0,0.1,0.01,12);
+    if buffered!=96{finish(117);}
+    i=0;while i<buffered{
+        let p=coatPos(i);
+        if jlength(jcross(vectorTo(p,coatPos(i+1)),vectorTo(p,coatPos(i+2))))<0.0001{finish(117);}
+        i+=3;
+    }
+    localMesh=prior;countV=oldCount;buffered=oldBuffer;
+    rollC=rx;rollS=ry;viewRoll=angle;cpitch=cp;spitch=sp;cyaw=cy;syaw=sy;
+    puts(cs("PASS rolled barrel normals, arc coordinates, sector continuity and full-area end caps\0"));
 }

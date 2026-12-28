@@ -65,6 +65,7 @@ var exhibit:bool=false;var exX:f64=0.0;var exY:f64=0.0;var exZ:f64=0.0;var exC:f
 var silhouette:bool=false;
 var sceneBend:f64=0.0;var sceneTime:f64=0.0;
 var rollC:f64=1.0;var rollS:f64=0.0;
+var viewRoll:f64=0.0;
 var localMesh:bool=false;
 var localX:f64=0.0;var localY:f64=0.0;var localZ:f64=0.0;
 var syaw:f64=0.0;var cyaw:f64=1.0;var cpitch:f64=1.0;var spitch:f64=0.0;
@@ -166,14 +167,45 @@ fn rigOval(poseData:f32[:],id:i64,x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,t
     }
 }
 // Ring extrusion along the local forward axis.
+// Turned view-space parts retain local texture coordinates. Interpolate
+// unwrapped azimuth and cone slope separately from the flat end faces.
+fn turnedPoint(x:f64,y:f64,z:f64,a:f64,slope:f64,arc:f64){
+    point(x,y,z,0.0,0.0,0.91);
+    let k=(buffered-1)*12;
+    data[k+7]=slope as f32;
+    data[k+8]=z as f32;data[k+9]=arc as f32;
+    data[k+11]=(-2.12-0.032*(a+viewRoll)) as f32;
+}
 fn sleeve(x:f64,y:f64,z:f64,r:f64,endRadius:f64,length:f64,n:i64){
+    var steps=n;
+    if localMesh && n>=12 && n<32{steps=32;}
+    let turned=localMesh && n>=12 && length>0.0;
+    var slope:f64=0.0;if turned{slope=(r-endRadius)/length;}
     var i:i64=0;
-    while i<n{
-        let a=((i as f64)+0.5)*6.283185307/(n as f64);
-        let b=a+6.283185307/(n as f64);
+    while i<steps{
+        let a=((i as f64)+0.5)*6.283185307/(steps as f64);
+        let b=a+6.283185307/(steps as f64);
         let s=sin(a);let c=cos(a);let u=sin(b);let v=cos(b);
-        meshTriangle(x+r*c,y+r*s,z,x+endRadius*c,y+endRadius*s,z+length,x+r*v,y+r*u,z);
-        meshTriangle(x+r*v,y+r*u,z,x+endRadius*c,y+endRadius*s,z+length,x+endRadius*v,y+endRadius*u,z+length);
+        if turned{
+            // Unwrap by arc length with the texture cut under the barrel.
+            // Keep the last triangle on the same side of the cut.
+            let sector=(i+steps/4)%steps;
+            let stride=(r+endRadius)*3.141592654/(steps as f64);
+            let left=(sector as f64)*stride;let right=left+stride;
+            if r>0.0{
+                turnedPoint(x+r*c,y+r*s,z,a,slope,left);
+                turnedPoint(x+endRadius*c,y+endRadius*s,z+length,a,slope,left);
+                turnedPoint(x+r*v,y+r*u,z,b,slope,right);
+            }
+            if endRadius>0.0{
+                turnedPoint(x+r*v,y+r*u,z,b,slope,right);
+                turnedPoint(x+endRadius*c,y+endRadius*s,z+length,a,slope,left);
+                turnedPoint(x+endRadius*v,y+endRadius*u,z+length,b,slope,right);
+            }
+        }else{
+            if !localMesh || r>0.0{meshTriangle(x+r*c,y+r*s,z,x+endRadius*c,y+endRadius*s,z+length,x+r*v,y+r*u,z);}
+            if !localMesh || endRadius>0.0{meshTriangle(x+r*v,y+r*u,z,x+endRadius*c,y+endRadius*s,z+length,x+endRadius*v,y+endRadius*u,z+length);}
+        }
         i+=1;
     }
 }

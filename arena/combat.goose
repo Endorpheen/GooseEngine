@@ -42,7 +42,7 @@ fn weapon(t:f64){
     let kick=clamp(cooldown/intervalFor(equipped),0.0,1.0);
     let load=sin(clamp(reloadTime/1.1,0.0,1.0)*3.14159265);
     localMesh=true;
-    let roll=0.51*load-0.094*kick*kick+0.012*sin(t*2.42);rollC=cos(roll);rollS=sin(roll);
+    viewRoll=0.51*load-0.094*kick*kick+0.012*sin(t*2.42);rollC=cos(viewRoll);rollS=sin(viewRoll);
     syaw=sin(yaw);cyaw=cos(yaw);spitch=sin(pitch);cpitch=cos(pitch);
     localX=0.357+load*0.047+0.006*sin(t*2.7);localY= -0.361+0.006*sin(t*3.2)-0.25*load+kick*kick*0.032;
     localZ=0.074-(0.061+0.022*(equipped as f64))*kick*kick+load*0.042;

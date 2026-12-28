@@ -399,3 +399,20 @@ The 1,657-frame RTX 4070 native 4K Ultra replay used the preceding protocol with
 | [Path X3 on](../../results/fifth/edgeCost-3-1.log) |56.64|44.78|42.96|21.725|23.282|1100|1.545|36.99|99.14|770.81|1178.72|
 
 Post time changed by at most 0.003 ms in these pairs. The demonstrated benefit is edge isolation. Neither mode showed higher mean throughput.
+
+## Turned first-person weapon parts
+
+The [mesh generator](../../engine/mesh.goose) uses at least 32 sectors for first-person sleeves authored with 12 or more sectors. It stores unwrapped azimuth with roll and the longitudinal taper separately from texture coordinates. The [fragment shader](../../engine/light.goose) reconstructs the radial normal in camera space, applies the inverse transpose of the local Z shear and rotates it into world space. Texture coordinates measure axial distance and arc length at the mean radius. The cut runs along the underside. Flat ends retain hard edges. A ring of zero radius generates one triangle per sector. The octagonal plasma receiver retains its flats.
+
+The [weapons](../../arena/guns.goose) use stepped collars, chamfered rail teeth, hex sockets and a recessed launcher eyepiece. Rack models retain their original mesh budget. The first-person mesh remains outside the world ray-query range. The optic is an illuminated insert without magnification.
+
+[Five weapon comparisons](../../screenshots/fifth/weapon-machining.png) and [launcher color and shotgun normals](../../screenshots/fifth/weapon-normals.png) show 70e4bc1 on the left. Set GOOSE_SHOT=2, GOOSE_WIDTH=1920, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_QUALITY=3, GOOSE_RT=3 and GOOSE_WEAPON=1 through 5. Use GOOSE_PASS=0 for color and 9 for normals. The overview uses a 990 × 500 crop at (930, 580) resized to width 462. The second comparison uses 442 × 346 at (942, 606). [Hashes](../../results/fifth/gun-images.log) include the 194 × 182 launcher normal crop at (1020, 610) in modes 0–4. All five PPM crops matched. [90 checks](../../results/fifth/gunFinal-tests.log) include rolled normal orthogonality, sector continuity, UV span and cap area.
+
+The native 4K Ultra Path X3 replay used the 1657-frame protocol with GOOSE_GPU_WINDOWS=1 on RTX 4070, baseline first.
+
+| Build | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Before](../../results/fifth/gunCost-3-0.log) |56.49|45.38|43.67|21.675|22.969|1096|13.396|37.46|99.16|777.30|1178.72|
+| [After](../../results/fifth/gunCost-3-1.log) |56.20|44.38|43.23|22.165|23.165|1173|13.440|37.40|99.27|756.72|1178.72|
+
+Both runs ended with 12 kills, zero boss HP and 45 player HP. The revision missed 77 more deadlines in this single comparison. Neither build sustained 60 FPS.

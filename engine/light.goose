@@ -44,6 +44,18 @@ fn woodRelief(x:i64,y:i64,z:i64,wear:i64,active:i64)->Ray{
     let tint=plus(lit(0.58),plus(scale(ridge,0.64),scale(wear,0.31)));
     return pathMerge(Ray{x:height,y:tint,z:warp},neutral,end,skip);
 }
+fn turnedNormal(mode:i64,fallback:Ray)->Ray{
+    let active=above(inv(scale(ext(4,plus(mode,lit(2.225))),7.0)),0.0);
+    let end=fresh();let skip=fresh();pathBranch(active,end,skip);
+    let angle=scale(plus(mode,lit(2.12)),-31.25);
+    let x=ext(14,angle);let y=ext(13,angle);
+    // Apply the inverse transpose of the local Z shear in point().
+    let z=plus(component(21,3),subf(scale(x,0.16),scale(y,0.074)));
+    let right=norm(unpackRay(pushRow(0)));let down=norm(unpackRay(pushRow(1)));
+    let forward=unpackRay(pushRow(3));
+    let value=norm(sum3(diff3(times3(right,x),times3(down,y)),times3(forward,z)));
+    return pathMerge(value,fallback,end,skip);
+}
 fn shade()->i64{
     let param=pushRow(4);let lamp=pushRow(5);let bolt=pushRow(6);
     let t=component(param,3);
@@ -87,7 +99,8 @@ fn shade()->i64{
     let dy=Ray{x:deriv(x,208),y:deriv(y,208),z:deriv(z,208)};
     let faceN=norm(cross3(dx,dy));
     let curvedFace=above(ext(4,plus(mode,lit(1.0))),0.4);
-    let n=norm(Ray{x:branchValue(faceN.x,component(22,0),curvedFace),y:branchValue(faceN.y,component(22,1),curvedFace),z:branchValue(faceN.z,component(21,3),curvedFace)});
+    var n=norm(Ray{x:branchValue(faceN.x,component(22,0),curvedFace),y:branchValue(faceN.y,component(22,1),curvedFace),z:branchValue(faceN.z,component(21,3),curvedFace)});
+    if !plainMaterials{n=turnedNormal(mode,n);}
     let sign=ext(6,dp(n,view));
     let bump=branchValue(lit(0.158),branchValue(plus(lit(0.039),scale(scratch,0.043)),scale(amount,0.41),hand),bark);
     // Recover a tangent-plane height gradient in world units. Limit slopes at silhouettes.
