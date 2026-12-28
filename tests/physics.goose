@@ -154,8 +154,10 @@ fn testShow(){
         stageLimit=count;prepareShow(0.47);var enabled:i64=0;i=0;
         while i<258{if projectValue(i,3)>0.0{enabled+=1;}i+=1;}
         if enabled!=count || lightCount!=count{finish(194);}
+        testProjectorGrid(count);
         count*=2;
     }
+    puts(cs("PASS projector grid support at height transitions and atlas borders\0"));
     stageLimit=0;lightCount=0;
     puts(cs("PASS continuous walk to ring and 32, 64, 128 and 256 active projectors\0"));
     let oldSelection=selection;let oldBench=bench;bench=1;selection=17;settings[25]=0;
@@ -427,4 +429,49 @@ fn testVolumeHull(){
     if volumeHits(joint(-0.3,0.15,1.0))!=1 || volumeHits(joint(-0.04,-0.1,1.0))!=1 || volumeHits(joint(0.1,0.1,1.0))!=0{finish(238);}
     countV=oldCount;buffered=oldBuffered;eyeX=oldX;eyeY=oldY;eyeZ=oldZ;
     puts(cs("PASS single volume entry outside, inside and across a clipped face\0"));
+}
+fn testProjectorGrid(count:i64){
+    buildLightGrid();
+    var slots:i64=0;var samples:i64=0;var i:i64=0;
+    while i<972{
+        let mask=lightRecords[..][3100+i] as i64;
+        if mask<0 || mask>511{finish(244);}
+        var k:i64=0;while k<9{
+            if (mask&(1<<k))!=0{
+                let x=i%18-2+k%3;let z=(i/18)%18-2+k/3;
+                if x<0 || x>=16 || z<0 || z>=16 || projectValue(x+16*z,3)<=0.0{finish(245);}
+                slots+=1;
+            }
+            k+=1;
+        }
+        i+=1;
+    }
+    i=0;while i<256{
+        let id=i;i+=1;
+        if projectValue(id,3)<=0.0{continue;}
+        let x=projectValue(id,0);let z=projectValue(id,2);
+        let dx=projectValue(id,4);let dz=projectValue(id,5);let radius=projectValue(id,6);
+        var j:i64=0;while j<6{
+            var y=0.0;
+            if j==1{y=0.0001;}if j==2{y=2.9999;}if j==3{y=3.0;}
+            if j==4{y=3.0001;}if j==5{y=7.0;}
+            var layer:i64=0;if y>0.0{layer=1;}if y>3.0{layer=2;}
+            let h=projectValue(id,1)-y;
+            var k:i64=0;while k<17{
+                let angle=0.3926990817*(k as f64);
+                var extent=radius*0.99999;if k==16{extent=0.0;}
+                let px=x+h*(dx+extent*cos(angle));let pz=z+h*(dz+extent*sin(angle));
+                let col=floor((px-44.0)/2.5) as i64;let row=floor((pz+61.0)/2.5) as i64;
+                let u=id%16-col+1;let v=id/16-row+1;
+                if u<0 || v<0 || u>2 || v>2{finish(246);}
+                let mask=lightRecords[..][3100+324*layer+18*(row+1)+col+1] as i64;
+                if (mask&(1<<(3*v+u)))==0{finish(247);}
+                samples+=1;k+=1;
+            }
+            j+=1;
+        }
+    }
+    if slots<=0 || samples!=(count-2)*102{finish(248);}
+    logNum("Projectors %ld\0",count);logNum(" candidates across 972 cells %ld\0",slots);
+    logNum(" covered samples %ld\n\0",samples);
 }

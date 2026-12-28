@@ -88,3 +88,26 @@ Use the 240-frame 4K Path X3 setup above. Each row is a single run. [Final frame
 | [256, early rejection](../../results/fifth/coneTest256.log) |44.35|39.75|25.075|17.856|
 
 The smaller light count showed no clear improvement. The 256-light run saved 0.505 ms in HDR and ray queries.
+
+## Height-dependent projector lists
+
+The [projector grid](../../engine/projectors.goose) uses the local shadow atlas layout. Its 16 × 16 fixture array has a one-cell border for queries near the edges. Each of three height layers stores a nine-bit candidate mask per cell. The CPU projects the two extreme cone slopes onto each layer and pads the bounds by 1 mm. Heights at or below zero retain every powered local neighbor. The other layers cover (0, 3] and (3, ∞) metres. Both broad projectors remain independent. Masks occupy 3,888 bytes in the existing lighting uniform, bringing its total size to 16,288 bytes.
+
+The fragment shader walks set bits in ascending order to preserve the original accumulation order. This optimization assumes the existing 2.5 m pitch and bounded local throw. Changing the fixture layout or increasing the maximum beam spread may require a larger neighborhood. Shadow resolution, light count, volumetric samples and path depth remain unchanged.
+
+The [74 checks](../../results/fifth/grid-tests.log) exercise 48,144 projected points across the four light counts, at the beam centre and just inside the rim. They also check candidate IDs and inactive fixtures. The 256-light test stored 3,511 local candidates across 972 cells at one show time. This is a grid population count, not the number of shader invocations.
+
+Repeat the preceding 240-frame setup with GOOSE_LIGHT_GRID=0 for all nine local candidates and GOOSE_LIGHT_GRID=1 for the default mask. At 32 and 128 lights the control ran first. At 64 and 256 lights the default ran first. Both versions use the same bit iteration. Each result is one run.
+
+| Lights | Mask | FPS | 1% low | P99 ms | Worst ms | HDR and rays ms | CPU % | GPU % |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| [32](../../results/fifth/grid32-0.log) | Off |49.64|45.01|22.115|22.292|15.422|41.52|99.00|
+| [32](../../results/fifth/grid32-1.log) | On |50.08|46.58|21.435|21.491|15.214|41.55|99.00|
+| [64](../../results/fifth/grid64-0.log) | Off |48.27|44.10|22.435|22.846|15.931|41.60|99.26|
+| [64](../../results/fifth/grid64-1.log) | On |49.24|44.47|22.375|22.584|15.606|42.83|99.00|
+| [128](../../results/fifth/grid128-0.log) | Off |46.28|42.71|23.215|23.575|16.693|44.00|99.21|
+| [128](../../results/fifth/grid128-1.log) | On |46.57|42.34|23.425|23.915|16.604|43.54|99.42|
+| [256](../../results/fifth/grid256-0.log) | Off |44.15|40.22|24.655|25.176|17.823|46.53|99.90|
+| [256](../../results/fifth/grid256-1.log) | On |45.37|40.31|24.345|25.638|17.181|48.08|99.00|
+
+Peak VRAM was 1158.47 MiB in every test. No interval exceeded 50 ms, but none of the runs maintained 60 FPS. The 128-light case had a slightly worse P99 and 1% low. [Hashes](../../results/fifth/grid-images.log) matched for all four pairs of 4K endpoints and six additional 1920 × 1080 pairs. Those use shots 34, 35 and 37 at ticks 17 and 155 with 256 lights, pass 10, fixed simulation, Ultra and Path X3.

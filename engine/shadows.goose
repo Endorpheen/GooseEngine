@@ -19,6 +19,7 @@ var movingEnd:i64=0;
 var activeShadows:i64=0;
 fn shadowed()->bool{return activeShadows>0;}
 fn shadowTarget(){
+    lightGrid=option("GOOSE_LIGHT_GRID\0",1)!=0;
     activeShadows=settings[4];
     if !shadowed(){return;}
     let currentW=width;let currentH=height;
@@ -51,7 +52,7 @@ fn shadowTarget(){
     check(vkCreateSampler(device,addr(s),0,addr(out)));lightSampler=read64(out);
     let sl=record(32);put(sl+20,4);linkAt(sl+24,sl+32);put(sl+36,1);put(sl+40,1);put(sl+44,16);
     k=1;while k<3{let offset=sl+32+k*24;copyRecord(offset,sl+32,24);put(offset,k);k+=1;}
-    stageViewport=record(0);lightingBuffer=buffer(12400,16);lightingMap=bindResource(read64(lightingBuffer),false);
+    stageViewport=record(0);lightingBuffer=buffer(lightWords*4,16);lightingMap=bindResource(read64(lightingBuffer),false);
     put(sl+104,3);put(sl+108,6);put(sl+112,1);put(sl+116,16);
     check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));lightSetLayout=read64(out);
     let dp=record(33);put(dp+20,1);put(dp+24,2);linkAt(dp+32,dp+40);put(dp+40,1);put(dp+44,3);put(dp+48,6);put(dp+52,1);
@@ -63,7 +64,7 @@ fn shadowTarget(){
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
     sunMap[0]=lightDepth;sunFrame[0]=lightFrame;skyInitialized=false;
     k=1;while k<3{put(wr+24,k);wide(wr+72,read64(sunMap[k]));vkUpdateDescriptorSets(device,1,addr(wr),0,0);k+=1;}
-    put(wr+24,3);put(wr+36,6);wide(wr+40,0);linkAt(wr+48,wr+88);wide(wr+88,read64(lightingBuffer));wide(wr+104,12400);
+    put(wr+24,3);put(wr+36,6);wide(wr+40,0);linkAt(wr+48,wr+88);wide(wr+88,read64(lightingBuffer));wide(wr+104,lightWords*4);
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
 }
 fn renderShadow(){

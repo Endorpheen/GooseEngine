@@ -3,7 +3,8 @@
 // depth atlas. Optical slopes and projected patterns use the same coordinates.
 extern fn vkCmdSetViewport(cmd:i64,first:i32,count:i32,vp:i64);
 extern fn vkCmdSetScissor(cmd:i64,first:i32,count:i32,rect:i64);
-var lightCount:i64=0;var lightRecords:f32[3100];
+const lightWords:i64=4072;
+var lightCount:i64=0;var lightRecords:f32[4072];var lightGrid:bool=false;
 var lightingBuffer:i64=0;var lightingMap:i64=0;var stageViewport:i64=0;
 var lastShow:bool=false;
 fn placeProjector(i:i64,p:Joint,d:Joint,c:Joint,width:f64,power:f64,kind:i64,angle:f64){
@@ -59,7 +60,7 @@ fn renderProjectors()->bool{
     lightRecords[0]=lightCount as f32;
     lightRecords[1]=0.0;lightRecords[2]=0.0;lightRecords[3]=0.0;
     if eyeZ>60.0{lightRecords[1]=(storm*snowDepth) as f32;lightRecords[2]=maxf(rainRate*0.76,soilMoisture) as f32;lightRecords[3]=lightning as f32;}
-    var size:i64=8;if lightCount>0{size=3100;}else{lightRecords[4]=impactTime as f32;lightRecords[5]=rainRate as f32;}
+    var size:i64=8;if lightCount>0{size=3100;if lightGrid{buildLightGrid();size=lightWords;}}else{lightRecords[4]=impactTime as f32;lightRecords[5]=rainRate as f32;}
     uploadVertices(lightingMap,lightRecords[..size]);
     if lightCount==0{
         if lastShow{
@@ -99,7 +100,7 @@ fn projectorDecoration(){
     op(4,71);word(3174);word(34);word(0);op(4,71);word(3174);word(33);word(3);
 }
 fn projectorTypes(){
-    op(4,43);word(42);word(3170);word(775);
+    op(4,43);word(42);word(3170);word(lightWords/4);
     op(4,28);word(3171);word(4);word(3170);
     op(3,30);word(3172);word(3171);
     op(4,32);word(3173);word(2);word(3172);
@@ -159,13 +160,16 @@ fn stageLighting(p:Ray,n:Ray,view:Ray,rough:i64,enabled:i64)->Ray{
     let src=unpackRay(21);let base=product(src,src);
     let wide=sum3(oneProjector(0,lit(256.0),p,n,view,rough,base),oneProjector(1,lit(257.0),p,n,view,rough,base));
     let originX=ext(8,scale(subf(p.x,lit(44.0)),0.4));let originZ=ext(8,scale(plus(p.z,lit(61.0)),0.4));
+    let candidates=projectorCandidates(originX,originZ,p.y);
     let first=packRay(wide);let start=fresh();let head=fresh();let body=fresh();let tail=fresh();let done=fresh();
-    let value=fresh();let index=fresh();let nextValue=fresh();let nextIndex=fresh();
+    let value=fresh();let mask=fresh();let nextValue=fresh();let nextMask=fresh();
     op(2,249);word(start);op(2,248);word(start);op(2,249);word(head);op(2,248);word(head);
     op(7,245);word(4);word(value);word(first);word(start);word(nextValue);word(tail);
-    op(7,245);word(3);word(index);word(lit(0.0));word(start);word(nextIndex);word(tail);
-    let more=above(subf(lit(9.0),index),0.0);
+    op(7,245);word(42);word(mask);word(candidates);word(start);word(nextMask);word(tail);
+    let more=fresh();op(5,171);word(17);word(more);word(mask);word(43);
     op(4,246);word(done);word(tail);word(2);op(4,250);word(more);word(body);word(done);op(2,248);word(body);
+    let bit=fresh();op(6,12);word(42);word(bit);word(9);word(73);word(mask);
+    let index=asFloat(bit);
     let row=ext(8,scale(index,0.33333334));
     let x=subf(plus(originX,subf(index,scale(row,3.0))),lit(1.0));let z=subf(plus(originZ,row),lit(1.0));
     let bound=ext2(40,ext(4,subf(x,lit(7.5))),ext(4,subf(z,lit(7.5))));
@@ -174,7 +178,7 @@ fn stageLighting(p:Ray,n:Ray,view:Ray,rough:i64,enabled:i64)->Ray{
     let sum=packRay(sum3(unpackRay(value),chooseRay(above(bound,7.5),gray(lit(0.0)),light)));
     op(2,249);word(tail);op(2,248);word(tail);
     op(4,83);word(4);word(nextValue);word(sum);
-    op(5,129);word(3);word(nextIndex);word(index);word(lit(1.0));
+    let rest=integerOp(130,mask,44);op(5,199);word(42);word(nextMask);word(mask);word(rest);
     op(2,249);word(head);op(2,248);word(done);
     return pathMerge(unpackRay(value),gray(lit(0.0)),end,skip);
 }
@@ -245,4 +249,62 @@ fn beamBranch(extra:i64){
     op(2,248);word(active);save4(13,beamColor());
     if extra==1{save4(3100,vector(lit(0.0),lit(0.0),lit(0.0),lit(0.0)));}
     op(1,253);op(2,248);word(next);
+}
+
+// Append three 18 by 18 layers of nine-bit masks to the light uniform.
+// Each row has a one-cell border to retain light across the atlas edge.
+fn markLightCells(id:i64,layer:i64,x0:f64,x1:f64,z0:f64,z1:f64){
+    let cx=id%16;let cz=id/16;
+    var z=cz-1;while z<=cz+1{
+        let bottom= -61.0+2.5*(z as f64);
+        if bottom<=z1 && bottom+2.5>=z0{
+            var x=cx-1;while x<=cx+1{
+                let left=44.0+2.5*(x as f64);
+                if left<=x1 && left+2.5>=x0{
+                    let bit=(cz-z+1)*3+cx-x+1;
+                    let p=3100+324*layer+18*(z+1)+x+1;
+                    lightRecords[p]=((lightRecords[..][p] as i64)|(1<<bit)) as f32;
+                }
+                x+=1;
+            }
+        }
+        z+=1;
+    }
+}
+fn projectSlab(id:i64,layer:i64,near:f64,far:f64){
+    if far<near{return;}
+    let x=projectValue(id,0);let z=projectValue(id,2);
+    let dx=projectValue(id,4);let dz=projectValue(id,5);let radius=projectValue(id,6);
+    // Axis offset and cone radius are linear in throw. Include a 1 mm
+    // tolerance on all sides for float32 projection at cell boundaries.
+    let x0=x+minf(near*(dx-radius),far*(dx-radius))-0.001;
+    let x1=x+maxf(near*(dx+radius),far*(dx+radius))+0.001;
+    let z0=z+minf(near*(dz-radius),far*(dz-radius))-0.001;
+    let z1=z+maxf(near*(dz+radius),far*(dz+radius))+0.001;
+    markLightCells(id,layer,x0,x1,z0,z1);
+}
+fn buildLightGrid(){
+    var i:i64=3100;while i<lightWords{lightRecords[i]=0.0;i+=1;}
+    i=0;while i<256{
+        if projectValue(i,3)>0.0{
+            let y=projectValue(i,1);
+            // No lower height bound below the stage, retain every active neighbor.
+            markLightCells(i,0,-1000000.0,1000000.0,-1000000.0,1000000.0);
+            projectSlab(i,1,maxf(0.31,y-3.0),y);
+            projectSlab(i,2,0.31,y-3.0);
+        }
+        i+=1;
+    }
+}
+fn projectorCandidates(x:i64,z:i64,y:i64)->i64{
+    if !lightGrid{return asIndex(lit(511.0));}
+    let layer=branchValue(branchValue(lit(2.0),lit(1.0),above(y,3.0)),lit(0.0),above(y,0.0));
+    let cell=plus(plus(x,lit(1.0)),scale(plus(z,lit(1.0)),18.0));
+    let bound=ext2(40,ext(4,subf(x,lit(7.5))),ext(4,subf(z,lit(7.5))));
+    let offset=branchValue(lit(0.0),plus(cell,scale(layer,324.0)),above(bound,8.5));
+    let quarter=scale(offset,0.25);
+    let row=lightRow(asIndex(plus(lit(775.0),ext(8,quarter))));
+    let slot=asIndex(scale(ext(10,quarter),4.0));
+    let mask=fresh();op(5,77);word(3);word(mask);word(row);word(slot);
+    return asIndex(branchValue(lit(0.0),mask,above(bound,8.5)));
 }
