@@ -489,3 +489,28 @@ Use the 420-frame native 4K Ultra Path X3 blizzard protocol above. Run 32 hares 
 | [48 culled](../../results/fifth/groundStorm48-1.log) |34.84|26.84|26.08|36.265|38.338|419|27.120|43.83|99.93|1167.21|1744.16|
 
 Mean GPU time fell by about 0.22 ms in each pair. The 1% lows declined and the worst frame took longer in both pairs. These single runs confirm reduced submission counts but do not establish improved frame stability.
+
+## Bark in stem coordinates
+
+Both stem mesh resolutions encode circumference and rest height in two existing smooth vertex channels. The [material](../../engine/organic.goose) wraps the noise lattice at the seam. Warped plates, cracks and fibres contribute to relief and colour. Projected sample spacing attenuates fine detail. Lichen changes dry roughness and pigment, with snow suppressing the tint. The [tests](../../results/fifth/bark-tests.log) check 432 coordinate samples, seam endpoints and triangle classification across mesh pages.
+
+[Matched crops, previous projection on the left and cylindrical mapping on the right](../../screenshots/forest/bark-detail.png). Set GOOSE_BARK_UV to 0 for the control or 1 for the default. Crop 456 × 546 at (786, 146) from screenshots/baths.bmp after each run.
+
+```sh
+GOOSE_CONFIG=build/fifth/bench.cfg GOOSE_AUDIO=null GOOSE_WIDTH=1920 GOOSE_SHOT=52 GOOSE_QUALITY=3 GOOSE_FIXED=1 GOOSE_FRAMES=120 GOOSE_PASS=10 GOOSE_SKY_MS=11900 GOOSE_SEASON_MS=30000 GOOSE_BATH_TICK=292 GOOSE_RT=3 GOOSE_BARK_UV=1 ./FriedGooseArena
+```
+
+The pattern moves with the stem vertices. Instances still share a pattern and branches retain their old projection. Relief changes shading only. The coarse mesh still has a different silhouette.
+
+### Native 3840 × 2160 Ultra Path X3
+
+RTX 4070, Xvfb, null audio, one run per setting. Use the same config with GOOSE_WIDTH=3840 GOOSE_FIXED=1 GOOSE_QUALITY=3 GOOSE_RT=3 GOOSE_GPU_WINDOWS=1 GOOSE_CAPTURE_LAST=1 and toggle GOOSE_BARK_UV. Omit the screenshot options. For the blizzard add GOOSE_FOREST=2 GOOSE_HERD=32 GOOSE_STORM=1 GOOSE_SEASON_MS=90000 GOOSE_SKY_MS=11900 GOOSE_FRAMES=420. For combat use GOOSE_REPLAY=1 GOOSE_FRAMES=1657 instead.
+
+| Scene | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Blizzard control](../../results/fifth/barkHerd0.log) |37.71|28.96|27.76|32.715|36.020|420|24.846|46.83|99.71|1032.45|1503.79|
+| [Blizzard cylindrical](../../results/fifth/barkHerd1.log) |38.63|30.75|29.72|31.375|33.643|420|24.344|47.13|99.56|1034.13|1503.79|
+| [Combat control](../../results/fifth/barkFight0.log) |56.57|45.02|43.53|21.635|23.070|1192|16.940|39.11|99.14|719.80|1143.16|
+| [Combat cylindrical](../../results/fifth/barkFight1.log) |55.39|43.99|43.16|22.325|23.174|1239|17.211|38.73|99.06|720.82|1143.16|
+
+Both combat runs ended with 12 kills, zero Warden HP, 45 player HP and byte-identical final captures. The shared shader variant coincided with 0.271 ms higher average GPU command time in combat and 0.502 ms lower in the blizzard. Single runs cannot isolate shader cost from run variance. Both workloads missed the 60 FPS target.

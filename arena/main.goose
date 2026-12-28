@@ -22,6 +22,7 @@ fn memoryReport(){
 }
 fn main(){
     smoothVanes=option("GOOSE_SMOOTH_VANES\0",1)!=0;
+    barkCoordinates=option("GOOSE_BARK_UV\0",1)!=0;
     fiberBundles=option("GOOSE_FIBER_BUNDLES\0",1)!=0;
     tightPlumes=option("GOOSE_PLUME_CAPS\0",1)!=0;earlyVolumes=option("GOOSE_EARLY_VOLUMES\0",1)!=0;
     oracleRules();
@@ -99,11 +100,12 @@ fn main(){
     }
     if shot==32{eyeX=64.0;eyeZ=37.0;eyeY=1.77;yaw=0.0;pitch=1.445;}
     if shot==33{eyeX=64.0;eyeZ=25.96;eyeY=1.77;yaw=0.0;pitch=0.636;}
-    if shot>=45 && shot<=51 || forestCamera!=0{
+    if shot>=45 && shot<=52 || forestCamera!=0{
         eyeX=64.0;eyeZ=91.0;yaw=0.0;pitch=0.029;
         if shot==46{eyeX=65.7;eyeZ=100.1;yaw= -0.158;pitch=0.174;}
         if shot==47{eyeZ=53.92;pitch=0.24;}
         if shot==48{eyeX=23.18;eyeZ=286.7;pitch=0.035;}
+        if shot==52{let trunk=plantPosition(2,32);eyeX=trunk.x;eyeZ=trunk.z-1.83;yaw=0.07;pitch=0.154;}
         if shot==49{eyeX=64.0;eyeZ=99.0;yaw=0.0;pitch= -0.36;}
         feet=groundHeight(eyeX,eyeZ);eyeY=feet+1.72;
     }
@@ -137,7 +139,7 @@ fn main(){
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
     let emptyBath=shot>=17 && shot<=38 && option("GOOSE_EMPTY_BATH\0",0)!=0;
-    if shot>=17 && shot<=51{
+    if shot>=17 && shot<=52{
         if shot==49{updateWeather(0.0);pressGround(64.0,103.0,1.0);}
         if shot==47{doorSounds=false;var open:i64=0;while open<224{driveDoors(0.008);open+=1;}doorSounds=true;}
         if shot>=34 && shot<=37{
@@ -210,7 +212,7 @@ fn main(){
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if (shot!=0 && shot!=9 && n==poseFrame) || (shot==9 && n==88){
             running=false;
-            if shot>=17 && shot<=51{capture("screenshots/baths.bmp\0");}
+            if shot>=17 && shot<=52{capture("screenshots/baths.bmp\0");}
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
             if volumeProbe==10 && inspectPass==19{verifyReceiverStrip();}

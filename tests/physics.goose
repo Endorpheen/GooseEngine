@@ -470,11 +470,15 @@ fn checkVanes(){
     puts(cs("PASS 504 ribbon vertices preserve positions, pigment and UV with shared unit normals\0"));
 }
 fn checkStem(){
+    let prior=barkCoordinates;barkCoordinates=true;
     let saved=countV;let oldBuffer=buffered;buffered=0;
     var i:i64=0;while i<432{
         let a=6.283185307*((i%36) as f64)/36.0;
         let h=0.07+1.98*((i/72) as f64);let pine=(i/36)%2==1;
         stemVertex(h,a,pine);
+        let tag=data[..][i*12+11] as f64;let grain=data[..][i*12+10] as f64;
+        let angle=(tag-barkTagMin)/(barkTagMax-barkTagMin);
+        if !cylindricalTag(tag) || absf(angle-a/6.283185307)>0.000001 || absf((grain-barkHeightBase)*384.0-h)>0.00001{finish(238);}
         let k=i*12;
         let n=joint(data[..][k+8] as f64,data[..][k+9] as f64,data[..][k+7] as f64);
         let p=coatPos(i);
@@ -483,6 +487,14 @@ fn checkStem(){
         if jlength(vectorTo(p,stemSurface(h,a+6.283185307,pine)))>0.00001{finish(238);}
         i+=1;
     }
+    buffered=0;countV=0;
+    stemVertex(-0.47,0.0,true);stemVertex(10.84,0.0,true);stemVertex(10.84,6.283185307,true);
+    if data[..][11]!=barkTagMin || data[..][35]!=barkTagMax || data[..][22]!=data[..][34]{finish(238);}
+    if !plainSurface(data[..],3,0,0.0) || !plainSurface(data[..],3,4096,barkTagMax){finish(238);}
+    if plainSurface(data[..],3,4096,-1.0) || transmittingMesh(data[..],3){finish(238);}
+    if jlength(vectorTo(coatPos(1),coatPos(2)))>0.00001{finish(238);}
+    barkCoordinates=prior;
+    puts(cs("PASS cylindrical bark coordinates, seam closure and cross-page surface classes\0"));
     countV=saved;buffered=oldBuffer;
     puts(cs("PASS closed stem rings with outward normals following taper and root flares\0"));
 }

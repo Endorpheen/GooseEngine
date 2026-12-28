@@ -124,7 +124,7 @@ fn plainSurface(stream:const f32[:],count:i64,first:i64,previous:f64)->bool{
         let tag=stream[i*12+11] as f64;
         // Foliage and lava replace the feather pigment in the full shader.
         if !(tag<=0.49 || absf(tag-0.81)<0.001 || tag>=1.51){return false;}
-        if (first+i)%3!=0 && tag!=last{return false;}
+        if (first+i)%3!=0 && tag!=last && !(cylindricalTag(last) && cylindricalTag(tag)){return false;}
         last=tag;
         i+=1;
     }

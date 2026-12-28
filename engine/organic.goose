@@ -45,3 +45,53 @@ fn prismInlay(a:i64,b:i64,t:i64)->i64{
     }
     return glow;
 }
+
+// Cylindrical pattern coordinates in two reserved smooth bark lanes.
+// Both endpoints of the angular seam are represented exactly in float32.
+var barkCoordinates:bool=true;
+const barkTagMin:f64= -1.25;
+const barkTagMax:f64= -1.0625;
+const barkHeightBase:f64= -0.296875;
+fn cylindricalTag(tag:f64)->bool{return tag>=barkTagMin && tag<=barkTagMax;}
+fn barkVertex(p:Joint,n:Joint,turn:f64,h:f64){
+    curved(p.x,p.y,p.z,n.x,n.y,n.z);
+    if !barkCoordinates{return;}
+    let k=(buffered-1)*12;
+    data[k+10]=(barkHeightBase+h/384.0) as f32;
+    data[k+11]=(barkTagMin+turn*(barkTagMax-barkTagMin)) as f32;
+}
+// Periodic across the circumference, continuous along the growth axis.
+// Wrap lattice indices before hashing, including the cell across the seam.
+fn ringField(turn:i64,h:i64,cells:f64)->i64{
+    let x=scale(ext(10,turn),cells);
+    let i=ext(8,x);let j=ext(8,h);let u=ease(ext(10,x));let v=ease(ext(10,h));
+    let right=scale(ext(10,scale(plus(i,lit(1.0)),1.0/cells)),cells);
+    let top=plus(j,lit(1.0));
+    return blend(blend(hash2(i,j),hash2(right,j),u),blend(hash2(i,top),hash2(right,top),u),v);
+}
+fn barkLayers(turn:i64,h:i64,span:i64)->Ray{
+    let drift=ringField(turn,scale(h,0.87),8.0);
+    let fluting=ringField(turn,scale(h,3.8),32.0);
+    let path=plus(turn,plus(scale(drift,0.041),scale(fluting,0.009)));
+    let shelves=ringField(path,scale(h,3.8),64.0);
+    let strips=ringField(plus(path,scale(shelves,0.006)),scale(h,11.3),256.0);
+    let grain=ringField(path,scale(h,84.0),1024.0);
+    let fine=falloff(sq(scale(span,167.0)));
+    let mid=falloff(sq(scale(span,45.0)));
+    let micro=mulf(fine,subf(grain,lit(0.5)));
+    let fibers=mulf(mid,subf(strips,lit(0.5)));
+    // Fractures follow irregular plate boundaries. Their surface slopes
+    // and albedo share the same coordinates throughout skeletal motion.
+    let crack=subf(plus(shelves,scale(fibers,0.31)),lit(0.49));
+    let groove=falloff(scale(sq(crack),233.0));
+    let split=mulf(mid,falloff(scale(sq(subf(strips,lit(0.32))),693.0)));
+    let relief=plus(scale(shelves,0.009),plus(scale(fibers,0.0045),scale(micro,0.00042)));
+    let height=subf(relief,plus(scale(groove,0.009),scale(split,0.003)));
+    let tint=plus(lit(0.93),plus(scale(fibers,0.72),plus(scale(micro,0.73),scale(drift,0.47))));
+    let colony=ringField(plus(turn,scale(fluting,0.021)),scale(h,5.3),16.0);
+    let islands=plus(colony,plus(scale(fibers,0.19),scale(micro,0.34)));
+    let threshold=plus(lit(0.64),scale(sat(scale(h,0.49)),0.14));
+    let lichen=mulf(mid,ease(sat(scale(subf(islands,threshold),8.0))));
+    let flake=plus(scale(micro,0.00042),scale(lichen,0.0013));
+    return Ray{x:plus(height,flake),y:subf(tint,plus(scale(groove,0.54),scale(split,0.21))),z:lichen};
+}

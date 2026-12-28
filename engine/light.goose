@@ -94,8 +94,16 @@ fn shade()->i64{
     let anchored=above(inv(scale(ext(4,subf(mode,lit(0.086))),33.0)),0.0);
     let carved=above(inv(scale(ext(4,subf(mode,lit(0.171))),3500.0)),0.0);
     let localCoordinates=above(branchValue(lit(1.0),branchValue(lit(1.0),lit(0.0),anchored),carved),0.5);
-    let worldU=branchValue(component(22,0),branchValue(component(22,0),plus(x,scale(z,0.719)),hand),localCoordinates);
-    let worldV=branchValue(component(22,1),branchValue(component(22,1),plus(y,scale(z,0.933)),hand),localCoordinates);
+    var worldU=branchValue(component(22,0),branchValue(component(22,0),plus(x,scale(z,0.719)),hand),localCoordinates);
+    var worldV=branchValue(component(22,1),branchValue(component(22,1),plus(y,scale(z,0.933)),hand),localCoordinates);
+    var stemMask=above(lit(0.0),0.5);var turn=lit(0.0);var axial=lit(0.0);
+    if barkCoordinates && !vaneMaterials{
+        stemMask=above(branchValue(scale(tag,-1.0),lit(0.0),bark),1.04);
+        turn=scale(subf(tag,lit(barkTagMin)),1.0/(barkTagMax-barkTagMin));
+        axial=scale(subf(grainID,lit(barkHeightBase)),384.0);
+        worldU=branchValue(ext(13,scale(turn,6.283185307)),worldU,stemMask);
+        worldV=branchValue(axial,worldV,stemMask);
+    }
     var underfur=above(lit(0.0),0.5);
     if !plainMaterials{underfur=above(inv(scale(ext(4,plus(grainID,lit(0.748))),12.7)),0.0);}
     let u=branchValue(scale(plus(mode,lit(1.0)),15.384615),branchValue(bindU,worldU,scutes),underfur);
@@ -127,8 +135,17 @@ fn shade()->i64{
     let wrinkle=falloff(scale(sq(ext(13,plus(scale(v,322.0),scale(tex,8.0)))),29.0));
     let skinRelief=subf(scale(grainA,0.00029),scale(wrinkle,0.00018));
     var scales=lit(0.0);if !plainMaterials{scales=plates(u,v,tex);}
-    let cambium=woodRelief(x,y,z,wear,bark);
+    let plainBark=above(branchValue(lit(0.0),branchValue(lit(1.0),lit(0.0),bark),stemMask),0.5);
+    var cambium=woodRelief(x,y,z,wear,plainBark);
+    if barkCoordinates && !vaneMaterials{
+        let across=plus(ext(4,deriv(turn,207)),ext(4,deriv(turn,208)));
+        let along=plus(ext(4,deriv(axial,207)),ext(4,deriv(axial,208)));
+        let pitchSize=plus(scale(across,3.2),scale(along,0.21));
+        let end=fresh();let pass=fresh();pathBranch(stemMask,end,pass);
+        cambium=pathMerge(barkLayers(turn,axial,pitchSize),cambium,end,pass);
+    }
     let barkHeight=cambium.x;
+    let lichenMask=branchValue(cambium.z,lit(0.0),stemMask);
     let dermis=branchValue(plus(scale(scales,0.0031),skinRelief),branchValue(scale(fibersFine,0.00087),skinRelief,underfur),scutes);
     let terrainTag=above(inv(scale(ext(4,subf(mode,lit(0.245))),92.0)),0.5);
     let bedTint=forestBed(x,z,terrainTag);
@@ -195,7 +212,9 @@ fn shade()->i64{
     let roughSurface=branchValue(plus(lit(0.135),scale(wear,0.12)),branchValue(vaneRough,roughDry,feather),tile);
     let dryRough=branchValue(lit(0.102),branchValue(plus(lit(0.54),scale(scales,-0.23)),roughSurface,scutes),wetFilm);
     var moisture=lit(0.0);if shadowed(){moisture=component(lightRow(43),2);}
-    let wetRough=ext2(40,lit(0.12),subf(dryRough,scale(moisture,0.19)));
+    let barkRough=plus(lit(0.744),plus(scale(wear,0.121),scale(lichenMask,0.063)));
+    let dryFilm=branchValue(barkRough,dryRough,stemMask);
+    let wetRough=ext2(40,lit(0.12),subf(dryFilm,scale(moisture,0.19)));
     let rough=blend(wetRough,plus(lit(0.081),scale(mulf(frozen,wear),0.156)),wetAmount);
     let cellU=scale(texU,2.0);let cellV=scale(texV,2.0);
     let seam=ext2(37,ext(10,cellU),ext(10,cellV));
@@ -352,7 +371,9 @@ fn shade()->i64{
         var fire:f64=1.0;var cold:f64=0.49;var sky:f64=0.059;var ice:f64=0.14;
         if i==1{fire=0.194;cold=0.71;sky=0.073;ice=0.75;}
         if i==2{fire=0.029;cold=1.0;sky=0.108;ice=1.0;}
-        let src=mulf(component(21,i),blend(rayChannel(bedTint,i),lit(1.0),sat(scale(snow,1.45))));
+        let pigmentIn=mulf(component(21,i),blend(rayChannel(bedTint,i),lit(1.0),sat(scale(snow,1.45))));
+        var moss:f64=0.483;if i==1{moss=0.491;}if i==2{moss=0.364;}
+        let src=blend(pigmentIn,lit(moss),mulf(scale(lichenMask,0.81),inv(sat(scale(snow,1.45)))));
         let stain=scale(mulf(oxide,metal),fire*0.115-0.037);
         let base=mulf(inv(scale(moisture,0.24)),sat(plus(sq(mulf(src,albedo)),plus(stain,scale(mulf(scratch,metal),0.029)))));
         let f0=blend(lit(0.042),base,metal);

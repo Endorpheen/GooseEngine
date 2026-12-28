@@ -106,7 +106,7 @@ fn stemVertex(h:f64,a:f64,pine:bool){
     let up=vectorTo(stemSurface(h-0.035,a,pine),stemSurface(h+0.035,a,pine));
     let around=vectorTo(stemSurface(h,a-0.087,pine),stemSurface(h,a+0.087,pine));
     let n=unitJoint(jcross(up,around));
-    curved(p.x,p.y,p.z,n.x,n.y,n.z);
+    barkVertex(p,n,a/6.283185307,h);
 }
 fn stem(pine:bool,near:bool){
     var sides:i64=9;var rings:i64=6;if near{sides=36;rings=23;}
