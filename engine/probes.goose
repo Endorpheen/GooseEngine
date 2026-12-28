@@ -35,7 +35,7 @@ fn probeShader()->i64{
     op(4,32);word(39);word(9);word(38);op(4,32);word(40);word(9);word(4);op(4,59);word(39);word(41);word(9);
     i=0;while i<8{op(4,43);word(42);word(43+i);word(i);i+=1;}
     pathTypes();
-    let body=words;words+=4096;
+    let body=words;
     op(5,54);word(1);word(10);word(0);word(2);op(2,248);word(30);
     op(4,59);word(62);word(63);word(7);op(4,61);word(58);word(3010);word(60);
     op(4,61);word(11);word(15);word(14);op(5,81);word(42);word(16);word(15);word(0);

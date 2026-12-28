@@ -77,7 +77,7 @@ fn casterShader()->i64{
     op(4,32);word(39);word(9);word(38);op(4,32);word(40);word(9);word(4);
     op(4,59);word(39);word(41);word(9);op(4,21);word(42);word(32);word(0);
     i=0;while i<4{op(4,43);word(42);word(43+i);word(i);i+=1;}
-    let body=words;words+=4096;op(5,54);word(1);word(10);word(0);word(2);
+    let body=words;op(5,54);word(1);word(10);word(0);word(2);
     op(2,248);word(30);load4(21,11);var clip:i64[4];i=0;
     while i<4{clip[i]=dot4row(pushRow(i),21);i+=1;}
     save4(14,vector(clip[0],clip[1],clip[2],clip[3]));op(1,253);op(1,56);
@@ -187,7 +187,7 @@ fn shader(vertex:bool)->i64 {
     if heatOut{variable(3191,3);}
     if heatIn{op(4,59);word(54);word(3192);word(0);}
     if rayMode>=2 && post && !vertex{op(4,59);word(54);word(3101);word(0);}
-    let body=words;words+=4096;
+    let body=words;
     op(5,54);word(1);word(10);word(0);word(2);
     op(2,248);word(30);
     if rt{op(4,59);word(62);word(63);word(7);op(4,61);word(58);word(3010);word(60);}
@@ -244,14 +244,24 @@ fn shader(vertex:bool)->i64 {
     op(1,253);op(1,56);
     return finishModule(body);
 }
+// Reserve space for the actual literal table only. Move the body back
+// to front because its source and destination normally overlap.
+fn shaderFits(end:i64,count:i64)->bool{
+    return end>=0 && end<=shaderWords && count>=0 && count<=literals.len && count<=(shaderWords-end)/4;
+}
+fn packConstants(body:i64){
+    let end=words;let count=literalCount;let shift=4*count;
+    if body<0 || body>end || !shaderFits(end,count){finish(71);}
+    if shift==0{return;}
+    let first=codeBase/4;var k=end;
+    while k>body{k-=1;mem[first+k+shift]=mem[..][first+k];}
+    words=body;var j:i64=0;
+    while j<count{op(4,43);word(3);word(4096+j);word(literals[..][j] as i64);j+=1;}
+    words=end+shift;
+}
 fn finishModule(body:i64)->i64{
-    var j:i64=0;
-    let end=words;
-    if end>shaderWords {finish(71);}
-    if end>63000{logNum("Large shader words before constant packing %ld\n\0",end);}
-    words=body;j=0;
-    while j<literalCount{op(4,43);word(3);word(4096+j);word(literals[..][j] as i64);j+=1;}
-    j=body+4096;while j<end {word(get(codeBase+j*4));j+=1;}
+    packConstants(body);
+    if words>60000{logNum("Packed shader words %ld\0",words);logNum(" free %ld\n\0",shaderWords-words);}
     let info=record(16);wide(info+24,words*4);linkAt(info+32,codeBase);
     let out=record(0);
     check(vkCreateShaderModule(device,addr(info),0,addr(out)));

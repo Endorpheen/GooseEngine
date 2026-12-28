@@ -1319,3 +1319,11 @@ Repeat the [bath measurements](#bath-measurements) and [combat replay](#static-m
 | [Combat previous](../../results/fifth/irisCombat0.log) |57.29|46.04|43.80|21.335|23.182|1084|16.652|32.75|99.00|723.21|1148.22|
 
 The 50% blink frame matched byte for byte with GOOSE_THREADS=1 and 7. Both combat replays ended with 12 kills, zero Warden HP, 45 player HP and the same final BMP. Combat had more deadline misses despite improved lows. The bath result applies only to the measured view and duration.
+
+## Exact SPIR-V constant storage
+
+The [assembler](../../engine/shaders.goose) formerly reserved 4,096 words before every function for up to 1,024 float literals. The new packer checks the size including the actual number of unique literals, shifts the function body backward from its end to avoid overwriting unread instructions and writes the constants into the gap. It retains the same literal IDs and instruction order. Graphics, indirect drawing, probe updates, skeletal animation and the ray hit cache share this path. The buffer remains 73,728 words. The 1,024-literal limit and the separate ID limit still apply.
+
+The [largest tested uncached module](../../results/fifth/pack-uncached.log) used 72,260 words, leaving 1,468 words of working capacity instead of 192 under the previous reservation. This changes temporary space during generation, not the size of the SPIR-V passed to Vulkan. [129 checks](../../results/fifth/pack-tests.log) include exact capacity, duplicate constants, overlapping copies, a guard word and overflow rejection.
+
+[Six paired BMP hashes](../../results/fifth/pack-images.log) matched 45b2e1b. Use the continuous eye shot 19 protocol with blink 0 at width 1920 and GOOSE_HIT_CACHE=0 in modes 0–4, then blink 50 at width 3840 in mode 3 with caching enabled. These samples do not cover every combination of diagnostic switches.

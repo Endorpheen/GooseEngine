@@ -1,0 +1,27 @@
+ALSA stereo 48000
+Parallel catchment worker
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Dynamic BLAS build flags 9
+AS scratch bytes 5833984
+Device-local detail pages
+Virtual geometry pages 108
+Packed shader words 70596 free 3132
+Packed shader words 72260 free 1468
+Packed shader words 63863 free 9865
+Packed shader words 62971 free 10757
+Packed shader words 65527 free 8201
+Packed shader words 64635 free 9093
+GPU draw packets 2150
+Static material runs 12
+Rigid static packets 2111
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 875946
+Readback memory flags 14
+ALSA frames 800
+Dropped frames 0
+Narrated cues 0

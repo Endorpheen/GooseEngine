@@ -49,6 +49,7 @@ fn main(){
     puts(cs("PASS lower coolant works bypass\0"));
     logNum("Collider count %ld\n\0",total);
     testBathRoute();
+    testModulePacking();
     testRig();
     testCranium();
     testPoseCorners();
@@ -1100,4 +1101,31 @@ fn testEyePatch(){
     }
     poseCounts[8]=oldCount;poseFrames[0]=tr;poseColors[0]=color;rigWorkers=oldWorkers;reuseCorners=prior;
     puts(cs("PASS eye patch blink ordering, lid closure, iris bounds, analytic normals and shared corners\0"));
+}
+
+fn testModulePacking(){
+    if !shaderFits(shaderWords,0) || shaderFits(shaderWords,1) || shaderFits(shaderWords+1,0){finish(71);}
+    if !shaderFits(shaderWords-4096,1024) || shaderFits(shaderWords-4095,1024) || shaderFits(0,1025){finish(71);}
+    let oldBase=codeBase;let oldCursor=cursor;let oldWords=words;let oldCount=literalCount;
+    codeBase=record(0);cursor+=4*shaderWords;if cursor>recordCapacity{finish(90);}
+    var count:i64=0;while count<=1024{
+        words=0;literalCount=0;word(0x07230203);word(0x00010000);
+        var i:i64=0;while i<count{
+            if lit(i as f64)!=4096+i || lit(i as f64)!=4096+i{finish(71);}i+=1;
+        }
+        let length=shaderWords-4*count-2;
+        i=0;while i<length{word(37*i+8192);i+=1;}
+        put(codeBase+4*shaderWords,0x55aa55aa);packConstants(2);
+        if words!=shaderWords || get(codeBase)!=0x07230203 || get(codeBase+4)!=0x00010000 || get(codeBase+4*words)!=0x55aa55aa{finish(71);}
+        i=0;while i<count{
+            let at=codeBase+8+16*i;
+            if get(at)!=262187 || get(at+4)!=3 || get(at+8)!=4096+i || get(at+12)!=(literals[..][i] as i64){finish(71);}
+            i+=1;
+        }
+        i=0;while i<length{if get(codeBase+4*(2+count*4+i))!=37*i+8192{finish(71);}i+=1;}
+        if count==0{count=1;}else{count*=2;}
+    }
+    clearRecord(oldCursor,cursor-oldCursor);
+    cursor=oldCursor;codeBase=oldBase;words=oldWords;literalCount=oldCount;
+    puts(cs("PASS exact-fit SPIR-V packing, duplicate constants, overlapping body, guard and overflow checks\0"));
 }

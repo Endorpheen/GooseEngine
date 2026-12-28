@@ -125,7 +125,7 @@ fn packetShader()->i64{
         op(4,59);word(id+2);word(id+3);word(12);i+=1;
     }
     op(4,32);word(33);word(12);word(4);op(4,32);word(34);word(12);word(42);
-    let body=words;words+=4096;
+    let body=words;
     op(5,54);word(1);word(10);word(0);word(2);op(2,248);word(35);
     op(4,61);word(11);word(36);word(14);
     op(5,81);word(42);word(37);word(36);word(0);

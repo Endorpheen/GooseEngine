@@ -52,7 +52,7 @@ fn buildRecordShader(skinning:bool)->i64{
     op(4,32);word(3002);word(12);word(3001);op(4,59);word(3002);word(3003);word(12);
     op(4,59);word(3002);word(3103);word(12);
     op(4,32);word(3004);word(12);word(4);
-    let body=words;words+=4096;
+    let body=words;
     op(5,54);word(1);word(10);word(0);word(2);op(2,248);word(30);
     op(4,61);word(11);word(15);word(14);op(5,81);word(42);word(16);word(15);word(0);
     let params=pushRow(0);
