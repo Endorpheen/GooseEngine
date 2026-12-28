@@ -151,6 +151,7 @@ fn endRest(id:i64){
 }
 fn beginSkinFrame(){
     paneFirst= -1;paneEnd=0;
+    beginPaneBounds(fixedBounds);
     volatileFirst= -1;
     if singleScene{
         awaitDraw();if inFlight{check(vkQueueWaitIdle(queue));}
@@ -188,7 +189,10 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
     if rayMode!=0 && refitPeriod>1{trackRoot(jobCount,transforms[..][0]);}
     skinBounds[jobCount]=joint(root.x,reach,root.z);
     jobPlain[jobCount]=restPlain[..][id];
-    if mayTransmit[..][id]{includePane(countV+dynamicBase,n);}
+    if mayTransmit[..][id]{
+        includePane(countV+dynamicBase,n);
+        if clearanceMode{panePose(jobCount);}
+    }
     skinJobs[jobCount]=SkinJob{first:restStart[..][id],count:n,output:countV+dynamicBase,palette:paletteOffset};
     jobCount+=1;paletteOffset+=size/4;countV+=n;skinnedVertices+=n;
     if jobCount>peakSkinJobs{peakSkinJobs=jobCount;}

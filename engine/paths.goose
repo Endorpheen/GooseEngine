@@ -51,6 +51,10 @@ fn paneVisibility(origin:Ray,dir:Ray,limit:i64)->Ray{
     let o=rayVector(origin);let d=rayVector(dir);
     // TerminateOnFirstHit, with NoOpaque only for the reference path.
     var flags:i64=49;if opaqueRanges{flags=47;}
+    if clearanceMode{
+        let safe=above(subf(ext(4,component(pushRow(7),2)),limit),1.0);
+        flags=fresh();op(6,169);word(42);word(flags);word(safe);word(48);word(47);
+    }
     op(9,4473);word(63);word(3010);word(flags);word(3005);word(o);word(lit(segmentNear()));word(d);word(limit);
     let entry=fresh();let head=fresh();let body=fresh();let tail=fresh();let done=fresh();
     let white=packRay(gray(lit(1.0)));let attenuation=fresh();let next=fresh();let more=fresh();

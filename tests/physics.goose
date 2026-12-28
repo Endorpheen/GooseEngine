@@ -476,6 +476,25 @@ fn checkCoat(){
     countV=0;buffered=0;
 }
 fn testShadowSegment(){
+    beginPaneBounds(0);
+    let lamp=joint(0.0,0.0,0.0);
+    paneVertex(3,joint(-5.0,-2.0,3.0));
+    if lampClearance(lamp)!=0.0{finish(228);}
+    paneVertex(4,joint(5.0,-2.0,3.0));paneVertex(5,joint(0.0,2.0,3.0));
+    if absf(lampClearance(lamp)-2.995)>0.000001{finish(228);}
+    let previous=clipSkin;clipSkin=3;
+    posedBoxes[0]=1.0;posedBoxes[1]=0.0;posedBoxes[2]=0.0;
+    posedBoxes[3]=0.25;posedBoxes[4]=0.25;posedBoxes[5]=0.25;
+    panePose(0);
+    if absf(lampClearance(lamp)-0.745)>0.000001 || lampClearance(joint(1.0,0.0,0.0))!=0.0{finish(228);}
+    beginPaneBounds(1);
+    if absf(lampClearance(lamp)-2.995)>0.000001{finish(228);}
+    posedBoxes[3]= -1.0;panePose(0);
+    if lampClearance(lamp)!=0.0{finish(228);}
+    beginPaneBounds(128);paneVertex(0,lamp);
+    if lampClearance(lamp)!=0.0{finish(228);}
+    beginPaneBounds(0);clipSkin=previous;
+    puts(cs("PASS lamp clearance, partial triangles, moving panes, reset and overflow fallback\0"));
     // Near the far edge of the forest the projection along a wall normal
     // must not depend on translation parallel to that wall.
     let delta=contactBias(2.0);

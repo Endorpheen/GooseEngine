@@ -569,3 +569,18 @@ The 1657-frame native 4K Ultra Path X3 replay used the RTX 4070 protocol above, 
 | [After](../../results/fifth/nearFight-3-1.log) |54.58|44.13|42.10|22.195|23.840|1328|14.143|37.04|99.16|760.39|1177.35|
 
 HDR and ray time rose by 0.315 ms in this pair. Both runs missed the sustained 60 FPS target.
+
+## Lamp clearance
+
+[Pane bounds](../../engine/lamp_clearance.goose) enclose consecutive static triangles, CPU geometry and the complete poses of transmitting rigs. A 5 mm margin is subtracted from the minimum lamp-to-box distance. Incomplete runs, unavailable pose bounds and capacity overflow disable the shortcut. The absolute value of push row seven's third component encodes one plus the radius. Its sign still selects the presence of flames. Shorter lamp segments may force opaque traversal without changing their endpoints. GOOSE_LAMP_CLEARANCE=0 disables this optimization.
+
+Use the 1657-frame native 4K Ultra replay protocol above. Path X3 ran enabled first, Hybrid disabled first. Both modes reported a positive radius on 1630 frames including warmup, with a mean radius of 5.471 m. These single pairs do not establish an overall speedup.
+
+| Mode | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Path X3 off](../../results/fifth/lampBattle-3-0.log) |53.83|43.60|42.05|22.495|23.849|1327|17.695|35.37|99.21|724.19|1177.35|
+| [Path X3 on](../../results/fifth/lampBattle-3-1.log) |54.91|43.94|42.72|22.285|23.523|1267|17.425|36.23|99.16|724.58|1177.35|
+| [Hybrid off](../../results/fifth/lampBattle-2-0.log) |120.12|73.87|69.24|12.815|14.446|0|7.636|72.81|98.85|753.98|1097.54|
+| [Hybrid on](../../results/fifth/lampBattle-2-1.log) |118.55|73.74|68.35|12.945|14.876|0|7.791|72.85|99.14|760.85|1097.54|
+
+[94 checks](../../results/fifth/clearance-tests.log) and [40 lamp cases](../../results/fifth/lamp-checks.log) passed. Both replay endpoint pairs matched, as did shot 44 in passes 10 and 12 at gate times 0, 496 and 1800 ms at width 1920, fixed 120 frames, quality 3, RT 3, sky 11900 and bath tick 106. In a 190-frame pilot, [flag selection](../../results/fifth/clearPilot-3-1.log) averaged 59.56 FPS versus [58.45 control](../../results/fifth/clearPilot-3-0.log) and [56.43 for a discarded two-branch implementation](../../results/fifth/clearPilot-3-2.log).

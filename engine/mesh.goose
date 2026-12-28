@@ -96,7 +96,10 @@ fn point(x:f64,y:f64,z:f64,u:f64,v:f64,light:f64){
     if silhouette && red<2.6{data[i+4]=0.039;data[i+5]=0.027;data[i+6]=0.052;}
     data[i+8]=(u*density) as f32;data[i+9]=(v*density) as f32;data[i+10]=grain as f32;
     data[i+11]=surfaceMode as f32;
-    if surfaceMode< -2.5 && !bindingMesh{includePane(countV+dynamicBase,1);}
+    if surfaceMode< -2.5 && !bindingMesh{
+        includePane(countV+dynamicBase,1);
+        if clearanceMode{paneVertex(countV,joint(data[..][i] as f64,data[..][i+1] as f64,data[..][i+2] as f64));}
+    }
     if portalStyle>=0 && (surfaceMode==0.0 || surfaceMode==0.17){
         data[i+8]=(x+0.317*z) as f32;data[i+9]=(y+0.619*z) as f32;
         data[i+11]=(0.061+0.01*(portalStyle as f64)) as f32;
@@ -212,6 +215,7 @@ fn sleeve(x:f64,y:f64,z:f64,r:f64,endRadius:f64,length:f64,n:i64){
     }
 }
 fn setEmitter(x:f64,y:f64,z:f64,power:f64){
+    lampCenter=joint(x,y,z);
     floatAt(matrix+80,x);floatAt(matrix+84,y);floatAt(matrix+88,z);floatAt(matrix+92,power);
 }
 // The source stays in Goose storage. Only the mapped Vulkan destination

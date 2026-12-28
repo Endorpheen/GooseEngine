@@ -146,8 +146,10 @@ fn beginGraphics(){
         if !preferWSI {width=displayW;height=displayH;}
     }
     initRenderer();matrix=record(0);
+    beginPaneBounds(0);
 }
 fn endGraphicsSetup(capturePointer:bool){
+    fixedBounds=boundCount;if boundRun%3!=0{fixedBounds= -1;}
     prepareScene();
     if display!=0 && !direct && !shared{
         puts(cs("XPutImage fallback\0"));

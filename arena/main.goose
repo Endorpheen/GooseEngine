@@ -262,6 +262,11 @@ fn main(){
             logNum("Dynamic BLAS builds %ld\n\0",rebuilds);logNum("Dynamic BLAS refits %ld\n\0",refits);
             logNum("Opaque dynamic submissions %ld\n\0",opaqueSubmissions);
             logNum("Opaque dynamic triangles %ld\n\0",opaqueTriangles);
+            if lampTests>0{
+                logNum("Static pane bounds %ld\n\0",fixedBounds);
+                logNum("Positive lamp clearance frames %ld\n\0",clearFrames);
+                logNum("Mean lamp clearance mm %ld\n\0",(1000.0*clearTotal/(lampTests as f64)) as i64);
+            }
             logNum("Variable suffix builds %ld\n\0",suffixBuilds);
             logNum("Early pose rebuilds %ld\n\0",poseRebuilds);
         }

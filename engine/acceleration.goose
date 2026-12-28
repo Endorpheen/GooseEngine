@@ -114,6 +114,8 @@ fn rayFeatures(dc:i64,physical:i64,version:i64){
     contactSegments=option("GOOSE_CONTACT_SEGMENTS\0",1)!=0;
     glassShadows=option("GOOSE_GLASS_SHADOWS\0",1)!=0;
     opaqueRanges=glassShadows && option("GOOSE_OPAQUE_RANGES\0",1)!=0;
+    clearanceMode=false;lampTests=0;clearFrames=0;clearTotal=0.0;
+    if contactSegments && opaqueRanges{clearanceMode=option("GOOSE_LAMP_CLEARANCE\0",1)!=0;}
     opaqueSubmissions=0;opaqueTriangles=0;
     reverseLight=option("GOOSE_REVERSE_LIGHT\0",1)!=0;
     stopDarkPaths=option("GOOSE_ZERO_PATHS\0",1)!=0;
@@ -334,7 +336,7 @@ fn rebuildAcceleration(){
     }
     put(buildRanges[2],instances);
     memcpy(read64(instanceBuffer+16),addr(instanceRows),instances*64);
-    floatAt(matrix+120,reflectedCount as f64);
+    packLampRadius();
     var i:i64=1;if firstBuild{i=0;firstBuild=false;}
     while i<3{
         if i==2 && split<end{
