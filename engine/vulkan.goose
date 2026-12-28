@@ -301,7 +301,7 @@ fn draw(){
     }
     flushMesh();
     check(vkBeginCommandBuffer(commands,addr(beginInfo)));
-    if queryPool!=0{vkCmdResetQueryPool(commands,queryPool,0,8);vkCmdWriteTimestamp(commands,1,queryPool,0);}
+    if queryPool!=0{vkCmdResetQueryPool(commands,queryPool,0,stampCount);vkCmdWriteTimestamp(commands,1,queryPool,0);}
     rebuildAcceleration();
     stageMark(1);
     updateProbes();

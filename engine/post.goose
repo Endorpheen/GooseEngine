@@ -81,14 +81,17 @@ fn renderWorld(){
         drawPosed(staticCount,waterStart,false);
         staticDraw();
     }
+    if stampCount>8{stageMark(8);}
     vkCmdBindPipeline(commands,0,hdrPipeline);
     if shadowed(){vkCmdBindDescriptorSets(commands,0,hdrLayout,0,1,addr(lightSet),0,0);}
     if rayMode!=0{vkCmdBindDescriptorSets(commands,0,hdrLayout,traceSetIndex(),1,addr(raySet),0,0);}
     vkCmdPushConstants(commands,hdrLayout,17,0,128,addr(matrix));
     bindSceneVertices();
     drawPosed(staticCount,waterStart,false);
+    if stampCount>8{stageMark(9);}
     staticDraw();
     renderPages();
+    if stampCount>8{stageMark(10);}
     if fireStart>waterStart{
         vkCmdBindPipeline(commands,0,waterPipe);
         if surfaceCount>0{
@@ -108,6 +111,7 @@ fn renderWorld(){
             vkCmdDraw(commands,fireStart-runoffEnd,1,runoffEnd+dynamicBase,0);
         }
     }
+    if stampCount>8{stageMark(11);}
     vkCmdBindPipeline(commands,0,firePipeline);
     if shadowed(){vkCmdBindDescriptorSets(commands,0,fireLayout,0,1,addr(lightSet),0,0);}
     if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}

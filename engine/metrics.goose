@@ -21,6 +21,7 @@ var nextLoad:f64=0.0;
 var gpuLoad:i64=0;
 var gpuSamples:i64=0;
 var queryPool:i64=0;
+var stampCount:i64=8;var gpuWindows:f64[1024];var windowSize:i64=60;
 var queryStorage:i64=0;
 var stampScale:f64=0.0;
 var gpuTime:f64=0.0;
@@ -35,14 +36,16 @@ fn initStamps(props:i64){
     var ns:f32=0.0;
     memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(ns)) as i64,addr(props+720),4);
     stampScale=ns as f64;
-    let info=record(11);put(info+20,2);put(info+24,8);
+    stampCount=8;if option("GOOSE_GPU_WINDOWS\0",0)!=0{stampCount=12;}
+    let info=record(11);put(info+20,2);put(info+24,stampCount);
     queryStorage=record(0);
     if vkCreateQueryPool(device,addr(info),0,addr(queryStorage))==0{queryPool=read64(queryStorage);}
 }
 fn readStamps(){
     if queryPool==0{return;}
-    if vkGetQueryPoolResults(device,queryPool,0,8,64,addr(queryStorage),8,1)==0{
+    if vkGetQueryPoolResults(device,queryPool,0,stampCount,stampCount*8,addr(queryStorage),8,1)==0{
         gpuTime+=(read64(queryStorage+56)-read64(queryStorage)) as f64*stampScale;gpuCount+=1;
+        if stampCount>8{accumulateWindow(gpuCount-1);}
         var i:i64=1;while i<8{
             let ns=((read64(queryStorage+i*8)-read64(queryStorage+i*8-8)) as f64)*stampScale;
             buckets[i]+=ns;phasePeak[i]=maxf(phasePeak[i],ns);i+=1;
@@ -131,6 +134,7 @@ fn beginProfile(){
     profileTrace=option("GOOSE_TRACE\0",0)!=0;
 }
 fn startProfile(){
+    if stampCount>8{var k:i64=0;while k<1024{gpuWindows[k]=0.0;k+=1;}}
     transferTime=0.0;transfers=0;
     var i:i64=0;while i<8{buckets[i]=0.0;phasePeak[i]=0.0;i+=1;}
     i=0;while i<12{hostPeak[i]=0.0;latest[i]=0.0;i+=1;}
@@ -207,6 +211,40 @@ fn reportProfile(){
         logNum("GPU shadow map us %ld\n\0",gpuStage(3));logNum("GPU HDR and rays us %ld\n\0",gpuStage(4));
         logNum("GPU pyramid us %ld\n\0",gpuStage(5));logNum("GPU post us %ld\n\0",gpuStage(6));
         logNum("GPU transfer us %ld\n\0",gpuStage(7));logNum("GPU HDR and rays max us %ld\n\0",(phasePeak[4]/1000.0) as i64);
+        if stampCount>8{reportWindows();}
     }
 }
 fn gpuStage(i:i64)->i64{return (buckets[i]/(1000.0*(gpuCount as f64))) as i64;}
+
+// The four optional markers subdivide the HDR interval [3,4]. Report
+// completed GPU samples only, independent of host/display queue latency.
+fn stampSpan(start:i64,end:i64)->f64{
+    return ((read64(queryStorage+end*8)-read64(queryStorage+start*8)) as f64)*stampScale;
+}
+fn accumulateWindow(frame:i64){
+    let p=(frame/windowSize)*8;if p>=1024{return;}
+    let v=gpuWindows[..];let duration=stampSpan(0,7);
+    gpuWindows[p]=v[p]+duration;
+    gpuWindows[p+1]=v[p+1]+stampSpan(3,8);
+    gpuWindows[p+2]=v[p+2]+stampSpan(8,9);
+    gpuWindows[p+3]=v[p+3]+stampSpan(9,10);
+    gpuWindows[p+4]=v[p+4]+stampSpan(10,11);
+    gpuWindows[p+5]=v[p+5]+stampSpan(11,4);
+    if duration>1000000000.0/60.0{gpuWindows[p+6]=v[p+6]+1.0;}
+    gpuWindows[p+7]=maxf(v[p+7],duration);
+}
+fn reportWindows(){
+    var first:i64=0;
+    while first<gpuCount{
+        let p=(first/windowSize)*8;
+        if p>=1024{logNum("GPU samples outside windows %ld\n\0",gpuCount-first);return;}
+        var count=gpuCount-first;if count>windowSize{count=windowSize;}
+        let divisor=1000.0*(count as f64);let v=gpuWindows[..];
+        logNum("GPU samples %ld-\0",first+1);logNum("%ld\0",first+count);
+        logNum(" mean us %ld\0",(v[p]/divisor) as i64);logNum(" max %ld\0",(v[p+7]/1000.0) as i64);
+        logNum(" depth %ld\0",(v[p+1]/divisor) as i64);logNum(" dynamic %ld\0",(v[p+2]/divisor) as i64);
+        logNum(" static %ld\0",(v[p+3]/divisor) as i64);logNum(" liquid %ld\0",(v[p+4]/divisor) as i64);
+        logNum(" effects %ld\0",(v[p+5]/divisor) as i64);logNum(" late %ld\n\0",v[p+6] as i64);
+        first+=count;
+    }
+}

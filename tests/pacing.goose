@@ -13,4 +13,12 @@ fn testPacing(){
     histogram[1000]=0;histogram[2000]=0;
     puts(cs("PASS long profile crosses the exact sample window and uses histogram lows\0"));
     timedFrames=0;
+    queryStorage=record(0);stampScale=2.0;
+    wide(queryStorage+24,1000);wide(queryStorage+64,1500);wide(queryStorage+72,2500);
+    wide(queryStorage+80,3000);wide(queryStorage+88,3200);wide(queryStorage+32,4000);wide(queryStorage+56,9000000);
+    accumulateWindow(59);accumulateWindow(60);accumulateWindow(7680);
+    let v=gpuWindows[..];
+    if v[0]!=18000000.0 || v[6]!=1.0 || v[7]!=v[0] || v[8]!=v[0] || v[15]!=v[0]{finish(254);}
+    if v[1]!=1000.0 || v[2]!=2000.0 || v[3]!=1000.0 || v[4]!=400.0 || v[5]!=1600.0{finish(255);}
+    puts(cs("PASS GPU time partition, scale, frame deadline and window boundaries\0"));
 }

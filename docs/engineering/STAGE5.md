@@ -110,3 +110,19 @@ The same combat replay now exits fragment helper invocations after the last mate
 | [RT Probes](../../results/fifth/local-probes.log) |142.24|99.16|93.66|9.785|10.734|0|
 
 The extended map was not present yet. Path X3 still missed 92 of 1,657 deadlines. Long sessions now stop writing exact samples after frame 16,384 and continue measuring the histogram.
+
+## GPU timing windows
+
+Set `GOOSE_GPU_WINDOWS=1` for four extra Vulkan timestamps inside the HDR render pass. The [profiler](../../engine/metrics.goose) reports groups of 60 completed GPU samples after timing finishes, including a partial final group. The first 7,680 samples have detailed coverage. Aggregate timing continues beyond this limit. The regular path keeps eight timestamps. Additional markers can change GPU scheduling.
+
+The first two columns after each sample range are mean and maximum GPU command time in microseconds. The five following means partition HDR time into depth, dynamic geometry including the HUD, static geometry including detail pages, liquids and blended effects including pass completion. A boundary measures elapsed GPU time between markers and cannot isolate a single shader instruction. The late column counts GPU command intervals above 1/60 s. Host frame intervals also include submission and presentation effects.
+
+Use the 1657-frame combat replay above with GOOSE_RT=3 and GOOSE_CAPTURE_LAST=1. The [instrumented run](../../results/fifth/gpuWindows-1.log) and [control](../../results/fifth/gpuWindows-0.log) produced [identical final BMPs](../../results/fifth/gpuWindows-images.log). In samples 61–120 the static pass averaged 10.006 ms and the dynamic pass 1.281 ms. In samples 1081–1140 the corresponding times were 4.547 ms and 8.414 ms. The latter interval missed 42 of 60 GPU deadlines. These measurements include the 4K scene at Ultra settings on the RTX 4070. The [64 checks](../../results/fifth/gpuWindows-tests.log) include timestamp scale, partition boundaries and overflow handling.
+
+Three exploratory changes were removed after matched tests. Each row is a single pair of runs. Differences this small do not establish an improvement.
+
+| Experiment | Control FPS | Trial FPS | Control / trial P99 ms |
+|---|---:|---:|---:|
+| [Opaque query loop](../../results/fifth/pathLoop.log) vs [single proceed](../../results/fifth/pathSingle.log) |59.70|59.38|19.975 / 20.055|
+| [General shader](../../results/fifth/indoor-0.log) vs [local lighting variant](../../results/fifth/indoor-1.log) |60.60|60.10|19.595 / 19.875|
+| [Fast build](../../results/fifth/traceHint-0.log) vs [fast trace](../../results/fifth/traceHint-1.log) for dynamic BLAS |60.90|58.93|19.665 / 19.935|
