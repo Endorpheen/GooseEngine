@@ -222,10 +222,17 @@ fn growAttached(vertex:i64,anchor:i64,mass:i64)->i64{
     let p=pathMerge(tip,original,done,skip);
     return vector(p.x,p.y,p.z,lit(1.0));
 }
-fn skinKernel(params:i64){
-    let index=integerOp(128,asIndex(component(params,0)),16);
-    let src=integerOp(132,index,46);let dest=integerOp(132,integerOp(128,integerOp(132,asIndex(component(params,2)),46),16),46);
-    let palette=asIndex(component(params,3));let tint=atVertex(palette);
+fn skinKernel(params:i64,lane:i64,row:i64){
+    let index=integerOp(128,asIndex(component(params,0)),lane);
+    let src=integerOp(132,index,46);
+    var vertex=integerOp(128,integerOp(132,asIndex(component(params,2)),46),lane);
+    var palette=asIndex(component(params,3));
+    if batchSkin{
+        let stride=asIndex(component(pushRow(1),0));
+        vertex=integerOp(128,vertex,integerOp(132,row,asIndex(component(params,1))));
+        palette=integerOp(128,palette,integerOp(132,row,stride));
+    }
+    let dest=integerOp(132,vertex,46);let tint=atVertex(palette);
     if warpCache{warpKernel(src,dest,tint);}
     let bind=atVertex(integerOp(128,index,asIndex(lit((3*bindLimit) as f64))));
     let sourcePoint=atVertex(src);let p=growAttached(sourcePoint,component(bind,3),component(tint,2));
@@ -287,7 +294,25 @@ fn skinKernel(params:i64){
     save4(probePtr(integerOp(128,dest,45)),vector(branchValue(surface.y,component(attr,0),terrain),branchValue(surface.z,component(attr,1),terrain),component(attr,2),branchValue(lit(0.245),component(attr,3),terrain)));
 }
 var skinLocal:i64=0;var skinDirty:bool=true;
+// Each dispatch row consumes one independent palette and writes one mesh.
+// Never cross a cached range or the terrain-to-ground-cover dependency.
+var interleaveSkin:bool=false;var batchSkin:bool=true;var skinCalls:i64=0;var groupedJobs:i64=0;var peakRows:i64=0;
+fn skinRows(start:i64)->i64{
+    let base=skinJobs[..][start];var count:i64=1;var stride:i64=0;
+    while start+count<jobCount{
+        let i=start+count;
+        if i==terrainEnd || (reuseSkin && i<28 && reuseJob[..][i]){break;}
+        let next=skinJobs[..][i];
+        if next.first!=base.first || next.count!=base.count || next.output!=base.output+count*base.count{break;}
+        if count==1{stride=next.palette-base.palette;}
+        if stride<=0 || next.palette!=base.palette+stride*count{break;}
+        count+=1;
+    }
+    return count;
+}
 fn prepareSkin(){
+    let schedule=option("GOOSE_BATCH_SKIN\0",0);batchSkin=schedule==1 || schedule==2;interleaveSkin=schedule==2;
+    skinCalls=0;groupedJobs=0;peakRows=0;
     reuseSkin=skinSupported && option("GOOSE_REUSE_SKIN\0",1)!=0;
     savedCount[0]=0;savedCount[1]=0;reusedVertices=0;reusedHits=0;
     hitSkipStart=0;hitSkipEnd=0;
@@ -313,6 +338,7 @@ fn prepareSkin(){
     }
     let layout=record(30);put(layout+20,1);linkAt(layout+24,ds+40);
     put(layout+32,1);linkAt(layout+40,layout+48);put(layout+48,32);put(layout+56,16);
+    if batchSkin{put(layout+56,32);}
     check(vkCreatePipelineLayout(device,addr(layout),0,addr(out)));skinLayout=read64(out);
     let module=buildRecordShader(true);let cp=record(29);put(cp+24,18);put(cp+44,32);
     wide(cp+48,module);wide(cp+56,cs("main\0"));wide(cp+72,skinLayout);
@@ -344,8 +370,17 @@ fn dispatchSkin(){
         }
         floatAt(skinArgs,job.first as f64);floatAt(skinArgs+4,job.count as f64);
         floatAt(skinArgs+8,(job.output/3) as f64);floatAt(skinArgs+12,job.palette as f64);
-        vkCmdPushConstants(commands,skinLayout,32,0,16,addr(skinArgs));
-        vkCmdDispatch(commands,(job.count+63)/64,1,1);
+        var instances:i64=1;var bytes:i64=16;
+        if batchSkin{
+            instances=skinRows(i-1);var stride:i64=0;
+            if instances>1{stride=skinJobs[..][i].palette-job.palette;}
+            floatAt(skinArgs+16,stride as f64);bytes=32;
+            i+=instances-1;groupedJobs+=instances-1;
+        }
+        if instances>peakRows{peakRows=instances;}skinCalls+=1;
+        vkCmdPushConstants(commands,skinLayout,32,0,bytes,addr(skinArgs));
+        if interleaveSkin{vkCmdDispatch(commands,instances,(job.count+63)/64,1);}
+        else{vkCmdDispatch(commands,(job.count+63)/64,instances,1);}
         if i==terrainEnd{vkCmdPipelineBarrier(commands,2048,2048|4,0,1,addr(skinSync),0,0,0,0);}
     }
     if reuseSkin{savedCount[savedSlot]=jobCount;savedWorldEnd[savedSlot]=movingEnd+dynamicBase;}

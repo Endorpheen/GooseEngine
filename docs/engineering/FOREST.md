@@ -403,3 +403,28 @@ Set GOOSE_FRAMES=1260 with the same settings. The 32-hare pair recorded 105 heav
 Mean preparation cost fell by 1.000 and 1.261 ms while HDR and ray time rose by 0.261 and 0.670 ms. Longer refit chains can increase traversal cost. Both automatic runs missed 1,259 of 1,260 deadlines. These results cover a fixed viewpoint and one GPU.
 
 [Image hashes and byte comparisons](../../results/fifth/refitLarge-images.log) list byte offsets followed by octal values. At 420 frames the 32-hare endpoints matched and the 48-hare endpoints differed by one step in two color channels. At 1,260 frames the 32-hare endpoints differed by one step in one channel and the 48-hare endpoints matched. Endpoint checks do not establish equality throughout motion.
+
+## Batched skeletal deformation
+
+The [dispatch scheduler](../../engine/skinning.goose) can combine adjacent jobs with identical source vertices, consecutive destinations and constant spacing between joint palettes. The [compute generator](../../engine/hit_cache.goose) addresses each instance separately. Batches end at cached poses, source changes, gaps, nonuniform palette spacing and the compute dependency between deformed terrain and foliage. Draw order, triangle layout and per-instance joint data stay intact.
+
+GOOSE_BATCH_SKIN=0 is the default single-mesh dispatch. Mode 1 maps one instance to each row. Mode 2 places instances on neighboring workgroups along X and maps Y to blocks of 64 bind vertices. Both modes keep the final partial workgroup bounds check. The second push constant row carries palette stride. The optional modes require no new storage buffer.
+
+Use the 420-frame 4K Ultra Path X3 blizzard protocol above at 32 or 48 hares and the [216-marcher protocol](STAGE5.md#per-instance-scale-pigmentation). Counts include 30 warmup frames. The first implementation paired mode 1 with 0. The next paired mode 2 with 0. These are individual runs, with separate controls. For 32 hares the orders were 0 then 1 and 2 then 0. For 48 the orders were 1 then 0 and 0 then 2. The garden used 2 then 0.
+
+| Scene and mode | Dispatches | FPS | 1% low | 0.1% low | P99 ms | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [32, control A](../../results/fifth/skinStorm0.log) |130506|37.14|29.98|29.50|33.025|25.495|44.60|99.80|1017.49|1571.79|
+| [32, mode 1](../../results/fifth/skinStorm1.log) |64806|37.30|30.59|29.58|31.985|25.488|45.27|100|1017.59|1571.79|
+| [48, control A](../../results/fifth/skinStormLarge0.log) |137706|35.11|27.02|26.49|36.075|27.216|43.26|100|1168.55|1831.97|
+| [48, mode 1](../../results/fifth/skinStormLarge1.log) |64806|34.26|24.65|23.99|38.875|27.838|42.09|100|1167.77|1831.97|
+| [32, control B](../../results/fifth/tileStorm0.log) |130506|38.17|31.67|30.67|30.435|24.879|44.56|100|989.04|1571.79|
+| [32, mode 2](../../results/fifth/tileStorm2.log) |64806|37.29|29.79|27.87|31.035|25.416|43.26|100|987.95|1571.79|
+| [48, control B](../../results/fifth/tileLarge0.log) |137706|34.02|25.67|24.64|38.015|27.986|40.33|99.91|1167.15|1831.97|
+| [48, mode 2](../../results/fifth/tileLarge2.log) |64806|34.06|26.17|25.15|37.295|28.004|39.98|99.91|1195.04|1831.97|
+| [Garden, control](../../results/fifth/tileGarden0.log) |81785|40.75|36.33|35.77|27.235|23.003|55.77|99.63|721.39|1181.35|
+| [Garden, mode 2](../../results/fifth/tileGarden2.log) |25821|40.87|36.73|35.55|27.155|23.061|55.19|100|720.22|1181.35|
+
+[105 checks](../../results/fifth/skinBatch-tests.log) passed with an 8192 KiB stack. [Readback and hashes](../../results/fifth/skin-grid-images.log) match within each endpoint pair. For the stills use width 1920, fixed 120 frames, quality 3, RT 3, pass 10 and sky 11900 ms. Enable the ground audit for shots 47, 48 and 49 with season/tick pairs 14500/15, 30000/66 and 90000/6. Both schedules and controls reported maximum root errors of 0, 23 and 8 µm respectively. Shots 30 and 3 used season 30000 and ticks 106 and 66 without the audit.
+
+The command reduction did not consistently improve GPU time. Both schedules remain opt-in. The [final default run](../../results/fifth/defaultForest0.log) with 32 hares issued 130,506 commands and matched the control image. Its 17.023 ms HDR and rays interval alone exceeded the 16.67 ms frame budget.

@@ -56,6 +56,7 @@ fn main(){
     testShow();
     testSkinHierarchy();
     testRefit();
+    testSkinRows();
     testPoseBounds();
     testEncounter();
     fightSequence();
@@ -733,4 +734,22 @@ fn testProjectorGrid(count:i64){
     if slots<=0 || samples!=(count-2)*102{finish(248);}
     logNum("Projectors %ld\0",count);logNum(" candidates across 972 cells %ld\0",slots);
     logNum(" covered samples %ld\n\0",samples);
+}
+
+fn testSkinRows(){
+    let oldCount=jobCount;let oldEnd=terrainEnd;let oldReuse=reuseSkin;
+    jobCount=48;terrainEnd=0;reuseSkin=false;
+    var i:i64=0;while i<48{
+        skinJobs[i]=SkinJob{first:303,count:118803,output:420000+i*118803,palette:paletteBase+37*i};i+=1;
+    }
+    if skinRows(0)!=48 || skinRows(47)!=1{finish(241);}
+    terrainEnd=17;if skinRows(0)!=17 || skinRows(17)!=31{finish(241);}
+    reuseSkin=true;i=0;while i<28{reuseJob[i]=false;i+=1;}
+    reuseJob[5]=true;if skinRows(0)!=5 || skinRows(6)!=11{finish(241);}
+    reuseJob[5]=false;skinJobs[7].palette+=1;if skinRows(0)!=7{finish(241);}
+    skinJobs[7].palette-=1;skinJobs[11].first+=3;if skinRows(0)!=11{finish(241);}
+    skinJobs[8].output+=3;if skinRows(0)!=8{finish(241);}
+    skinJobs[2].count-=3;if skinRows(0)!=2{finish(241);}
+    jobCount=oldCount;terrainEnd=oldEnd;reuseSkin=oldReuse;
+    puts(cs("PASS independent skin rows, palette stride changes, terrain barrier, reuse and mesh gaps\0"));
 }

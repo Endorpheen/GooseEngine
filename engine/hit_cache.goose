@@ -17,6 +17,7 @@ fn buildRecordShader(skinning:bool)->i64{
     op(4,71);word(14);word(11);word(28);
     op(3,71);word(38);word(2);
     op(5,72);word(38);word(0);word(35);word(0);
+    if skinning && batchSkin{op(5,72);word(38);word(1);word(35);word(16);}
     op(4,71);word(3000);word(6);word(16);
     op(3,71);word(3001);word(2);op(5,72);word(3001);word(0);word(35);word(0);
     op(4,71);word(3003);word(34);word(0);op(4,71);word(3003);word(33);word(1);
@@ -24,7 +25,8 @@ fn buildRecordShader(skinning:bool)->i64{
     op(2,19);word(1);op(3,33);word(2);word(1);op(3,22);word(3);word(32);
     op(4,23);word(4);word(3);word(4);op(2,20);word(17);op(4,21);word(42);word(32);word(0);
     op(4,23);word(11);word(42);word(3);op(4,32);word(13);word(1);word(11);op(4,59);word(13);word(14);word(1);
-    op(3,30);word(38);word(4);op(4,32);word(39);word(9);word(38);
+    if skinning && batchSkin{op(4,30);word(38);word(4);word(4);}else{op(3,30);word(38);word(4);}
+    op(4,32);word(39);word(9);word(38);
     op(4,32);word(40);word(9);word(4);op(4,59);word(39);word(41);word(9);
     var i:i64=0;while i<8{op(4,43);word(42);word(43+i);word(i);i+=1;}
     op(4,43);word(42);word(3006);word(9);
@@ -36,12 +38,22 @@ fn buildRecordShader(skinning:bool)->i64{
     op(5,54);word(1);word(10);word(0);word(2);op(2,248);word(30);
     op(4,61);word(11);word(15);word(14);op(5,81);word(42);word(16);word(15);word(0);
     let params=pushRow(0);
+    var lane:i64=16;var row:i64=43;
+    if skinning && batchSkin{
+        let y=fresh();op(5,81);word(42);word(y);word(15);word(1);row=y;
+        if interleaveSkin{
+            // Adjacent workgroups read the same 64 bind vertices.
+            row=integerOp(194,16,49);
+            let local=integerOp(199,16,asIndex(lit(63.0)));
+            lane=integerOp(128,integerOp(196,y,49),local);
+        }
+    }
     let count=asIndex(component(params,1));
-    let inside=fresh();op(5,176);word(17);word(inside);word(16);word(count);
+    let inside=fresh();op(5,176);word(17);word(inside);word(lane);word(count);
     let done=fresh();let generate=fresh();op(3,247);word(done);word(0);
     op(4,250);word(inside);word(generate);word(done);op(2,248);word(generate);
     if skinning{
-        skinKernel(params);op(2,249);word(done);op(2,248);word(done);op(1,253);op(1,56);
+        skinKernel(params,lane,row);op(2,249);word(done);op(2,248);word(done);op(1,253);op(1,56);
         return finishModule(body);
     }
     let index=integerOp(128,asIndex(component(params,0)),16);

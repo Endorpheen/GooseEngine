@@ -1,0 +1,55 @@
+b724ebbca3d24530ebd8940a92046ea2a021669e03489dd129a0d5297974b753  skinStorm0.bmp
+b724ebbca3d24530ebd8940a92046ea2a021669e03489dd129a0d5297974b753  skinStorm1.bmp
+391fc3c57d212650a95fc49945f0fbe5f72fcacf1914a7ff1a49a4dd83da6c46  skinStormLarge0.bmp
+391fc3c57d212650a95fc49945f0fbe5f72fcacf1914a7ff1a49a4dd83da6c46  skinStormLarge1.bmp
+b724ebbca3d24530ebd8940a92046ea2a021669e03489dd129a0d5297974b753  tileStorm0.bmp
+b724ebbca3d24530ebd8940a92046ea2a021669e03489dd129a0d5297974b753  tileStorm2.bmp
+391fc3c57d212650a95fc49945f0fbe5f72fcacf1914a7ff1a49a4dd83da6c46  tileLarge0.bmp
+391fc3c57d212650a95fc49945f0fbe5f72fcacf1914a7ff1a49a4dd83da6c46  tileLarge2.bmp
+77ed27d0c002397ce778b2489bd4006b0590355c5d3496f080c74ebf77a6a3e8  tileGarden0.bmp
+77ed27d0c002397ce778b2489bd4006b0590355c5d3496f080c74ebf77a6a3e8  tileGarden2.bmp
+9f58ef1b6700e7bc2adc19999a19b26e8874d8d58e5cedfb019db41f6808fc4a  skinAudit-3-0.bmp
+9f58ef1b6700e7bc2adc19999a19b26e8874d8d58e5cedfb019db41f6808fc4a  skinAudit-3-1.bmp
+5ea1d35d9c5d724ca0052492c3131139be3620d2ed86f474461ca5cbdf4eb999  skinAudit-30-0.bmp
+5ea1d35d9c5d724ca0052492c3131139be3620d2ed86f474461ca5cbdf4eb999  skinAudit-30-1.bmp
+3def81633c2c862e98957b08a7fba18a490b77932af3b595a9c017dabe6e2e41  skinAudit-47-0.bmp
+3def81633c2c862e98957b08a7fba18a490b77932af3b595a9c017dabe6e2e41  skinAudit-47-1.bmp
+0b6e75a9210b951b8bddfc2fe9c4c2ee62b0993ecf0fb52fe44617e8fedd71ad  skinAudit-48-0.bmp
+0b6e75a9210b951b8bddfc2fe9c4c2ee62b0993ecf0fb52fe44617e8fedd71ad  skinAudit-48-1.bmp
+1d872a3bd9e7b84139fba6059115577e761da27f9e4941993892c9d6c1eded35  skinAudit-49-0.bmp
+1d872a3bd9e7b84139fba6059115577e761da27f9e4941993892c9d6c1eded35  skinAudit-49-1.bmp
+9f58ef1b6700e7bc2adc19999a19b26e8874d8d58e5cedfb019db41f6808fc4a  skinTile-3-0.bmp
+9f58ef1b6700e7bc2adc19999a19b26e8874d8d58e5cedfb019db41f6808fc4a  skinTile-3-2.bmp
+5ea1d35d9c5d724ca0052492c3131139be3620d2ed86f474461ca5cbdf4eb999  skinTile-30-0.bmp
+5ea1d35d9c5d724ca0052492c3131139be3620d2ed86f474461ca5cbdf4eb999  skinTile-30-2.bmp
+3def81633c2c862e98957b08a7fba18a490b77932af3b595a9c017dabe6e2e41  skinTile-47-0.bmp
+3def81633c2c862e98957b08a7fba18a490b77932af3b595a9c017dabe6e2e41  skinTile-47-2.bmp
+0b6e75a9210b951b8bddfc2fe9c4c2ee62b0993ecf0fb52fe44617e8fedd71ad  skinTile-48-0.bmp
+0b6e75a9210b951b8bddfc2fe9c4c2ee62b0993ecf0fb52fe44617e8fedd71ad  skinTile-48-2.bmp
+1d872a3bd9e7b84139fba6059115577e761da27f9e4941993892c9d6c1eded35  skinTile-49-0.bmp
+1d872a3bd9e7b84139fba6059115577e761da27f9e4941993892c9d6c1eded35  skinTile-49-2.bmp
+skinAudit-47-0.log:Anchored vertex samples 28008
+skinAudit-47-0.log:Rendered plane max error um 0
+skinAudit-47-1.log:Anchored vertex samples 28008
+skinAudit-47-1.log:Rendered plane max error um 0
+skinAudit-48-0.log:Anchored vertex samples 119488
+skinAudit-48-0.log:Rendered plane max error um 23
+skinAudit-48-1.log:Anchored vertex samples 119488
+skinAudit-48-1.log:Rendered plane max error um 23
+skinAudit-49-0.log:Anchored vertex samples 118192
+skinAudit-49-0.log:Rendered plane max error um 8
+skinAudit-49-1.log:Anchored vertex samples 118192
+skinAudit-49-1.log:Rendered plane max error um 8
+skinTile-47-0.log:Anchored vertex samples 28008
+skinTile-47-0.log:Rendered plane max error um 0
+skinTile-47-2.log:Anchored vertex samples 28008
+skinTile-47-2.log:Rendered plane max error um 0
+skinTile-48-0.log:Anchored vertex samples 119488
+skinTile-48-0.log:Rendered plane max error um 23
+skinTile-48-2.log:Anchored vertex samples 119488
+skinTile-48-2.log:Rendered plane max error um 23
+skinTile-49-0.log:Anchored vertex samples 118192
+skinTile-49-0.log:Rendered plane max error um 8
+skinTile-49-2.log:Anchored vertex samples 118192
+skinTile-49-2.log:Rendered plane max error um 8
+b724ebbca3d24530ebd8940a92046ea2a021669e03489dd129a0d5297974b753  defaultForest0.bmp
