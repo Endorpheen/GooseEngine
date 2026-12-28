@@ -838,6 +838,7 @@ fn testDisplacedBounds(){
 }
 
 fn testLampWalls(){
+    testWallIndex();
     var v:f32[72];var j:i64=0;
     while j<6{
         let k=j*12;v[k]= -3.0;v[k+1]= -2.0;v[k+2]=5.0;v[k+11]=0.0;
@@ -860,4 +861,26 @@ fn testLampWalls(){
     wallCount=lampWalls.len;scanLampWalls(v[..],6);if wallCount!=lampWalls.len{finish(228);}
     wallCount=0;
     puts(cs("PASS opaque lamp walls, both axes, partial faces, gaps, glass, edges and capacity\0"));
+}
+
+fn testWallIndex(){
+    let p=joint(0.0,0.0,0.0);
+    wallCount=0;indexWalls();if rankWalls(p,p)!= -1{finish(228);}
+    while wallCount<lampWalls.len{
+        let i=wallCount;let z=((i*71)%113-56) as f64;
+        lampWalls[i]=LampWall{u:((i*3)%37-18) as f64,y:2.0,z:z,w:3.0,h:4.0,swap:i%3==0};
+        wallCount+=1;
+    }
+    indexWalls();var j:i64=0;while j<512{
+        let a=joint(((j*19)%127-63) as f64,1.0,((j*11)%121-60) as f64);
+        let b=joint(((j*23)%131-65) as f64,3.0,((j*7)%89-44) as f64);
+        if rankWalls(a,b)!=scanWallScores(a,b){finish(228);}j+=1;
+    }
+    wallCount=2;
+    lampWalls[0]=LampWall{u:4.0,y:0.0,z:4.0,w:2.0,h:2.0,swap:true};
+    lampWalls[1]=LampWall{u:4.0,y:0.0,z:4.0,w:2.0,h:2.0,swap:false};
+    indexWalls();
+    if rankWalls(p,joint(8.0,0.0,8.0))!=0 || rankWalls(p,joint(4.0,0.0,4.0))!= -1{finish(228);}
+    wallCount=0;if rankWalls(p,joint(8.0,0.0,8.0))!= -1{finish(228);}indexWalls();
+    puts(cs("PASS indexed lamp walls match full selection on 512 segments, empty ranges, ties and endpoints\0"));
 }

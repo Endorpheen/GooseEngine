@@ -121,7 +121,7 @@ fn localVisibility(position:Ray,normal:Ray,toLight:Ray,secondary:bool,demand:i64
     let origin=sum3(position,offset);
     var needed=demand;if inspectPass==12{needed=lit(1.0);}
     if wallTest && pointSource && shadowed() && !compilingProbes{
-        needed=branchValue(lit(0.0),needed,behindLampWall(origin,segment));
+        needed=wallDemand(origin,segment,needed);
     }
     pathBranch(above(needed,0.0),end,back);
     let distance=ext(31,dp(segment,segment));

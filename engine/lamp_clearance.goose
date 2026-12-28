@@ -95,13 +95,57 @@ fn wallScore(b:LampWall,p:Joint,eye:Joint)->f64{
     let du=b.w-absf(u+f*(dest-u)-b.u);let dy=b.h-absf(p.y+f*(eye.y-p.y)-b.y);
     return maxf(0.0,minf(du,dy))/dist;
 }
-fn selectLampWall(){
-    var score=0.0;var best:i64= -1;let eye=joint(eyeX,eyeY,eyeZ);
+// Sort once by normal axis and plane. Keep source indices for exact ties.
+var wallOrder:i64[512];var wallSplit:i64=0;
+var wallCandidates:i64=0;var wallSearches:i64=0;var indexedWalls:bool=true;
+fn indexWalls(){
+    wallSplit=0;wallCandidates=0;wallSearches=0;
     var i:i64=0;while i<wallCount{
-        let s=wallScore(lampWalls[..][i],lampCenter,eye);
+        let b=lampWalls[..][i];if !b.swap{wallSplit+=1;}
+        var j=i;while j>0{
+            let id=wallOrder[..][j-1];let a=lampWalls[..][id];
+            if a.swap==b.swap{if a.z<=b.z{break;}}else if !a.swap{break;}
+            wallOrder[j]=id;j-=1;
+        }
+        wallOrder[j]=i;i+=1;
+    }
+}
+fn rankWalls(p:Joint,eye:Joint)->i64{
+    if wallCount==0{return -1;}
+    var score=0.0;var best:i64= -1;
+    var axis:i64=0;while axis<2{
+        var start:i64=0;var stop=wallSplit;var a=p.z;var b=eye.z;
+        if axis==1{start=wallSplit;stop=wallCount;a=p.x;b=eye.x;}
+        axis+=1;
+        if absf(a-b)<4.0{continue;}
+        let low=minf(a,b);let high=maxf(a,b);
+        var end=stop;while start<end{
+            let mid=(start+end)/2;
+            if lampWalls[..][wallOrder[..][mid]].z<=low{start=mid+1;}else{end=mid;}
+        }
+        while start<stop{
+            let id=wallOrder[..][start];let wall=lampWalls[..][id];
+            if wall.z>=high{break;}
+            start+=1;wallCandidates+=1;
+            let s=wallScore(wall,p,eye);
+            if s>score || (s==score && id<best){score=s;best=id;}
+        }
+    }
+    return best;
+}
+fn scanWallScores(p:Joint,eye:Joint)->i64{
+    var score=0.0;var best:i64= -1;
+    var i:i64=0;while i<wallCount{
+        let s=wallScore(lampWalls[..][i],p,eye);
         if s>score{score=s;best=i;}i+=1;
     }
-    i=8;while i<16{lightRecords[i]=0.0;i+=1;}
+    wallCandidates+=wallCount;return best;
+}
+fn selectLampWall(){
+    let eye=joint(eyeX,eyeY,eyeZ);wallSearches+=1;
+    var best:i64= -1;
+    if indexedWalls{best=rankWalls(lampCenter,eye);}else{best=scanWallScores(lampCenter,eye);}
+    var i:i64=8;while i<16{lightRecords[i]=0.0;i+=1;}
     if best<0{return;}
     let b=lampWalls[..][best];wallFrames+=1;
     lightRecords[8]=b.u as f32;lightRecords[9]=b.y as f32;lightRecords[10]=b.z as f32;
@@ -125,4 +169,19 @@ fn behindLampWall(origin:Ray,segment:Ray)->i64{
     let stable=ext2(37,subf(lit(262144.0),span),subf(scale(sq(dz),400.0),span));
     let enabled=ext2(37,stable,subf(lit(0.5),component(lightRow(43),0)));
     return above(ext2(37,enabled,ext2(37,inside,room)),0.0);
+}
+
+// Both inputs are uniform across the draw. Projectors own the same rows
+// when active. Only evaluate the segment test for a selected rectangle.
+fn wallDemand(origin:Ray,segment:Ray,demand:i64)->i64{
+    if !indexedWalls{return branchValue(lit(0.0),demand,behindLampWall(origin,segment));}
+    let enabled=above(ext2(37,component(lightRow(46),0),subf(lit(0.5),component(lightRow(43),0))),0.0);
+    let yes=fresh();let no=fresh();let done=fresh();
+    op(3,247);word(done);word(2);op(4,250);word(enabled);word(yes);word(no);
+    op(2,248);word(yes);
+    let filtered=branchValue(lit(0.0),demand,behindLampWall(origin,segment));
+    op(2,249);word(done);op(2,248);word(no);op(2,249);word(done);
+    op(2,248);word(done);let result=fresh();
+    op(7,245);word(3);word(result);word(filtered);word(yes);word(demand);word(no);
+    return result;
 }

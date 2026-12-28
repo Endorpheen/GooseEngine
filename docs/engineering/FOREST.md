@@ -545,3 +545,22 @@ Control ran first for 32 hares and last for 48 hares and combat. With the defaul
 All three paired final BMPs matched byte for byte. At 1920 × 1080 direct lamp visibility (GOOSE_PASS=12, GOOSE_RT=3) matched on shots 3, 26, 46 and 48. Use GOOSE_SHOT with the chosen number, GOOSE_SKY_MS=11900 GOOSE_SEASON_MS=30000 GOOSE_BATH_TICK=292 GOOSE_FRAMES=120 and the same quality, fixed step and audio settings, omitting the replay and forest overrides.
 
 Shot 46 also matched at GOOSE_PASS=10 for RT Shadows, Hybrid and RT Probes. These comparisons cover the named captures only.
+
+### Indexed selection
+
+[The wall index](../../engine/lamp_clearance.goose) stores 512 source indices in a fixed Goose array. At setup, it sorts the indices by normal axis and plane position. Each frame, two binary searches locate the start of the open intervals between the eye and lamp. The same scoring function runs only on candidate planes inside those intervals. Equal positive scores select the earliest source index. The generated shader branches on uniform light data to bypass rectangle intersection when no wall is selected or projectors occupy those rows.
+
+Use the preceding replay and blizzard commands with GOOSE_LAMP_WALL=1 throughout. Compare GOOSE_WALL_INDEX=0 (full scan and unconditional test) with 1 (default). Counts include 30 warmup frames. The score counter measures calls to the ranking function, excluding index lookups and GPU ray queries.
+
+| Scene | Scores | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Combat scan](../../results/fifth/indexCombat0.log) |863744|56.69|46.49|45.16|21.195|22.306|1152|16.894|38.75|99.03|720.60|1143.16|
+| [Combat index](../../results/fifth/indexCombat1.log) |3270|56.86|45.85|44.61|21.415|22.454|1105|16.892|38.07|99.16|756.09|1143.16|
+| [32 scan](../../results/fifth/indexStorm0.log) |230400|45.87|34.92|32.30|27.035|30.953|419|20.021|57.49|99.11|989.17|1503.79|
+| [32 index](../../results/fifth/indexStorm1.log) |123750|47.52|37.59|35.92|26.045|27.838|420|19.498|57.96|99.39|988.02|1503.79|
+| [48 scan](../../results/fifth/indexCrowd0.log) |230400|42.22|31.18|30.19|31.165|33.119|420|22.105|51.32|99.89|1167.77|1744.16|
+| [48 index](../../results/fifth/indexCrowd1.log) |123750|42.37|31.85|31.53|31.025|31.712|419|22.074|51.44|99.78|1167.80|1744.16|
+
+The indexed run came first except at 32 hares. Final captures were byte-identical in each pair. A wall qualified in every forest frame and no combat frame. Both combat runs finished with 45 HP and the Warden defeated. Combat GPU time changed by only 2 microseconds and the lows declined. The reduced CPU scoring work is reproducible. These single pairs do not establish an overall frame rate gain.
+
+After the paired runs, an empty-index guard and setup reset were added for graphics reinitialization. The [114 checks](../../results/fifth/index-tests.log) cover an empty list after a populated index, 512 full-scan comparisons, tied scores and endpoints. The [final 32-hare repeat](../../results/fifth/indexFinal1.log) reached 46.39 FPS and matched the control BMP. With GOOSE_INDIRECT=0 and GOOSE_FRAMES=60, both the [scan](../../results/fifth/indexEmpty0.log) and [index](../../results/fifth/indexEmpty1.log) recorded zero candidates and produced the same final BMP.

@@ -147,7 +147,8 @@ fn packetShader()->i64{
     return finishModule(body);
 }
 fn prepareIndirect(){
-    wallCount=0;wallFrames=0;
+    wallCount=0;wallFrames=0;wallSplit=0;
+    wallSearches=0;wallCandidates=0;
     casterGroups=0;culledCasters=0;solarCull=option("GOOSE_SOLAR_CULL\0",1)!=0;
     materialCount=0;
     staticPlain=indirect && plainPipe!=0;
@@ -166,6 +167,7 @@ fn prepareIndirect(){
         put(entry,count);put(entry+4,1);put(entry+8,first);put(entry+12,0);
         memcpy(commandMap+i*16,addr(entry),16);i+=1;
     }
+    if wallTest && indexedWalls{indexWalls();}
     let out=record(0);let sl=record(32);put(sl+20,2);linkAt(sl+24,sl+32);
     i=0;while i<2{let b=sl+32+i*24;put(b,i);put(b+4,7);put(b+8,1);put(b+12,32);i+=1;}
     check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));cullSetLayout=read64(out);
