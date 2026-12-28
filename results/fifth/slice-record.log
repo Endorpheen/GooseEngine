@@ -1,0 +1,8 @@
+tests/slice_record.goose:3: error: native IR assignment requires a writable scalar slice
+    points[index]=p;
+                 ^
+tests/slice_record.goose:3: error: native IR expression representation rejected the checked operands
+    points[index]=p;
+                 ^
+FG_NATIVE_FAILURE|native-machine-functions|0|0|0|missing-target|43|1
+FG_NATIVE_FAILURE|native-machine-fixups|0|0|1|undefined-label|43|0

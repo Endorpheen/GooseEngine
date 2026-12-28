@@ -114,3 +114,13 @@ objdump -d --disassemble=.ir.fn.1.launch build/live_float
 Both time fields should read 1,206,600 µs and the velocity should truncate to 5,918 mm/s. In the reproducer the first field was correct but the second field read zero. The generated code stores xmm3 to the struct at -0x148(%rbp), calls height, then reads the divisor and remaining time from -0x28(%rbp) without a preceding store to that slot. The result is undefined and may vary. The control reads height before computing the duration. Both fields and velocity then match. See the [run log](../../results/fifth/live-float.log).
 
 The original herd launch used a computed duration across a terrain call. The first launch of the 32-animal test had 1,226,413 µs remaining and zero total duration. Counting landings alone did not catch this failure.
+
+## FG-GE-013 · Native assignment of an entire record through a mutable slice
+
+The [reproducer](../../tests/slice_record.goose) on unmodified Fried Goose 0.3.7-preview SnowWing (same kit as FG-GE-012) passes a mutable slice of a fixed array to a function. It assigns an entire three-coordinate record. FG-GE-007 covers the related field assignment case.
+
+```sh
+toolchain/fried-goose --threads 1 --emit-native-obj build/slice_record.o tests/slice_record.goose
+```
+
+The [native backend diagnostic](../../results/fifth/slice-record.log) requires a writable scalar slice, then reports a missing target and undefined label. This is a separate compiler probe outside the passing engine suite. The volume clipper writes the intersection coordinates into a fixed local f64 array through a scalar slice and assembles the records in the owning scope.
