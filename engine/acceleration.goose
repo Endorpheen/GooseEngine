@@ -64,6 +64,7 @@ fn rtProc(name:const u8[:])->u64{
     let p=vkGetDeviceProcAddr(device,cs(name));if p==0{puts(cs(name));finish(85);}return p;
 }
 fn rayFeatures(dc:i64,physical:i64,version:i64){
+    reverseLight=option("GOOSE_REVERSE_LIGHT\0",1)!=0;
     rayMode=option("GOOSE_RT\0",settings[14]);
     probeGI=rayMode==4;if probeGI{rayMode=1;}
     var cacheDefault:i64=0;if rayMode==3{cacheDefault=1;}

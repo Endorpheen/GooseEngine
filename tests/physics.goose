@@ -50,6 +50,7 @@ fn main(){
     logNum("Collider count %ld\n\0",total);
     testBathRoute();
     testRig();
+    testShadowSegment();
     testCanopy();
     testShow();
     testSkinHierarchy();
@@ -363,4 +364,24 @@ fn checkCoat(){
     if inside!=0 || flat!=0 || invalid!=0 || first!=countV{finish(234);}
     puts(cs("PASS outward coat growth and finite tuft spans on a unit sphere\0"));
     countV=0;buffered=0;
+}
+fn testShadowSegment(){
+    // Compare the float32 reversed endpoints against the original segment
+    // computed in double precision, including a distant world coordinate.
+    var worst:f64=0.0;var i:i64=0;
+    while i<512{
+        let angle=(i as f64)*2.399963;
+        let x=(sin(angle)*1088.0) as f32;
+        let d=cos(angle*0.37) as f32;
+        let far=(24.001+(i as f64)*2.6) as f32;let near=shadowNear as f32;
+        let reverse=x+d*(far+near);
+        let hitA=reverse-d*far;let hitB=reverse-d*near;
+        let a=(x as f64)+(d as f64)*(near as f64);
+        let b=(x as f64)+(d as f64)*(far as f64);
+        worst=maxf(worst,maxf(absf((hitA as f64)-a),absf((hitB as f64)-b)));
+        i+=1;
+    }
+    logNum("Largest shadow endpoint difference um %ld\n\0",(worst*1000000.0) as i64);
+    if !(worst<0.0005){finish(228);}
+    puts(cs("PASS reversed finite shadow segments preserve both biased endpoints within 0.5 mm\0"));
 }

@@ -291,3 +291,28 @@ Set GOOSE_MATERIAL_BATCHES=0 for the control or 1 for the default. Keep GOOSE_GP
 | [Combat Path X3](../../results/fifth/materialCombat-1.log) | On |59.38|48.77|20.135|12.746|879|
 
 Each row is a single run. Hybrid and combat differences are small. No workload sustained 60 FPS. Both combat runs finished with 12 kills, zero Warden HP and 45 player HP. The [70 checks](../../results/fifth/material-tests.log) cover mixed material tags. [Image hashes](../../results/fifth/material-images.log) matched within each of the three endpoint pairs and six additional Path X3 pairs. Repeat the six per-view rejection captures above with GOOSE_MATERIAL_BATCHES=0 and 1, using GOOSE_SKIN_CLIP=0 for shot 48 and GOOSE_INDIRECT=0 for shot 51. The captures do not establish equivalence at every frame.
+
+## Secondary shadow traversal
+
+[The ray query generator](../../engine/paths.goose) reverses long binary occlusion tests after a Path X3 surface hit. Both directions test the same closed segment in exact arithmetic. Given origin O, direction D and bounds a and b, the reverse query uses O + (a + b) D and direction −D, keeping both bounds. The endpoint at a maps to b and vice versa. This optimization assumes opaque, two-sided geometry and a visibility-only result. Closest-hit rays keep their direction. The engine still evaluates the same number of bounces and shadow queries.
+
+The goal is to start long occlusion tests near the shared local light, where nearby blockers may terminate traversal early. Timings measure total GPU work, not the number of acceleration nodes visited. The 24 m threshold applies to the upper ray parameter after endpoint bias. It is a heuristic. Camera-visible shadow tests, short segments and the probe kernel keep the original direction.
+
+### Direction and precision checks
+
+Reversing every local visibility test was rejected. With that prototype, the 1920 × 1080 direct visibility pass changed 1, 6 and 15 pixels on shots 3, 48 and 46 respectively. Reversing secondary queries only preserved all three direct visibility captures. Rounding can move a segment across a triangle edge. The [71 checks](../../results/fifth/longRay-tests.log) include 512 scalar endpoint cases comparing float32 reversal against a double-precision reference. The largest observed difference was 134 µm. This is a sampled arithmetic test, not a bound for all rays or a measurement of GPU intersection error.
+
+For a paired run, set GOOSE_REVERSE_LIGHT=0 for forward traversal or 1 for the default. Use GOOSE_GPU_WINDOWS=1 and the full-resolution blizzard command above at 32 or 48 hares. For the [combat replay](STAGE5.md) use GOOSE_REPLAY=1, GOOSE_FRAMES=1657 and GOOSE_CAPTURE_LAST=1 with the same resolution, quality and Path X3, without forest overrides. Test order was on then off for 32 hares and off then on for 48 hares and combat.
+
+| RTX 4070, native 4K Ultra Path X3 | Reverse | FPS | 1% low | 0.1% low | P99 ms | Worst ms | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [32 hares](../../results/fifth/longRay0-32-3.log) | Off |35.62|28.62|28.41|34.595|35.192|18.935|40.55|100|988.14|1550.29|
+| [32 hares](../../results/fifth/longRay1-32-3.log) | On |39.62|29.58|29.13|33.365|34.317|16.271|45.46|99.82|1030.94|1550.29|
+| [48 hares](../../results/fifth/longRay0-48-3.log) | Off |31.93|24.06|23.11|40.595|43.263|20.083|38.08|100|1166.86|1811.41|
+| [48 hares](../../results/fifth/longRay1-48-3.log) | On |35.03|24.77|24.06|39.445|41.556|17.450|42.42|100|1167.41|1811.41|
+| [Combat](../../results/fifth/longCombat-0.log) | Off |58.30|48.74|46.76|20.305|21.725|12.697|36.62|99.24|719.57|1158.47|
+| [Combat](../../results/fifth/longCombat-1.log) | On |60.57|49.58|47.80|19.855|20.965|12.649|35.56|99.55|719.81|1158.47|
+
+Each row is one run. The two forest pairs saved 2.664 and 2.633 ms in the HDR and ray stage. In combat that stage changed by only 0.048 ms, too little to attribute the full FPS difference to traversal order. Both combat runs finished with 12 kills, zero Warden HP and 45 player HP. The default still missed 802 frame deadlines in combat and 419 in each forest test.
+
+[Capture hashes](../../results/fifth/longRay-images.log) matched for all three 4K endpoint pairs. For the other captures use GOOSE_WIDTH=1920, GOOSE_RT=3, GOOSE_QUALITY=3, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_SKY_MS=11900 and GOOSE_BATH_TICK=106. Repeat shots 3, 48, 46 and 51 with passes 12 and 10. All four visibility pairs matched. On pass 10 only shot 46 differed, by one channel value (125 vs 124 at byte 5,375,625). The last line of the hash log is cmp -l output in octal. The [rejected prototype comparison](../../results/fifth/longRay-prototype.log) uses shot and pass headers followed by the same byte comparison. Endpoint agreement does not imply identical results throughout motion.

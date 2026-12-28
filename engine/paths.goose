@@ -28,9 +28,6 @@ fn rayVector(a:Ray)->i64{
     let id=fresh();op(6,80);word(57);word(id);word(a.x);word(a.y);word(a.z);return id;
 }
 fn times3(a:Ray,k:i64)->Ray{return Ray{x:mulf(a.x,k),y:mulf(a.y,k),z:mulf(a.z,k)};}
-fn trace(origin:Ray,dir:Ray,limit:i64,anyHit:bool)->i64{
-    return traceFrom(origin,dir,limit,anyHit,0.005);
-}
 fn traceFrom(origin:Ray,dir:Ray,limit:i64,anyHit:bool,minimum:f64)->i64{
     let o=rayVector(origin);let d=rayVector(dir);
     var flags:i64=44;if anyHit{flags=48;}
@@ -45,12 +42,23 @@ fn traceFrom(origin:Ray,dir:Ray,limit:i64,anyHit:bool,minimum:f64)->i64{
     let kind=fresh();op(5,4479);word(42);word(kind);word(63);word(44);
     let hit=fresh();op(5,170);word(17);word(hit);word(kind);word(44);return hit;
 }
-fn localVisibility(position:Ray,normal:Ray,toLight:Ray)->i64{
+var reverseLight:bool=false;
+const shadowNear:f64=0.005;
+fn localVisibility(position:Ray,normal:Ray,toLight:Ray,secondary:bool)->i64{
     let end=fresh();let back=fresh();
     if inspectPass!=12{pathBranch(above(dp(normal,toLight),0.0),end,back);}
     let origin=sum3(position,times3(normal,lit(0.022)));
     let limit=ext2(40,lit(0.008),subf(ext(31,dp(toLight,toLight)),lit(0.13)));
-    let hit=trace(origin,norm(toLight),limit,true);
+    let direction=norm(toLight);var hit:i64=0;
+    // For binary occlusion only, reversing the segment maps t to tMin+tMax-t.
+    // Keep camera-visible shadows in their original direction for edge precision.
+    if reverseLight && secondary && !compilingProbes{
+        let start=sum3(origin,times3(direction,plus(limit,lit(shadowNear))));
+        let longRay=above(limit,24.0);
+        let source=chooseRay(longRay,start,origin);
+        let travel=chooseRay(longRay,times3(direction,lit(-1.0)),direction);
+        hit=traceFrom(source,travel,limit,true,shadowNear);
+    }else{hit=traceFrom(origin,direction,limit,true,shadowNear);}
     let visible=branchValue(lit(0.0),lit(1.0),hit);
     if inspectPass==12{return visible;}
     return pathMerge(gray(visible),gray(lit(0.0)),end,back).x;
@@ -139,7 +147,7 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     let emission=chooseRay(above(ext2(40,mat.x,mat.z),1.43),times3(product(mat,mat),lit(1.6)),gray(lit(0.0)));
     let l=diff3(lamp,origin);
     var visibility=lit(1.0);
-    if rayMode>=3 || compilingProbes {visibility=localVisibility(origin,n,l);}
+    if rayMode>=3 || compilingProbes {visibility=localVisibility(origin,n,l,true);}
     let power=mulf(visibility,mulf(sat(dp(n,norm(l))),falloff(scale(dp(l,l),0.34))));
     let source=Ray{x:scale(power,1.9),y:scale(power,0.39),z:scale(power,0.058)};
     let env=Ray{x:lit(0.135),y:lit(0.18),z:lit(0.267)};

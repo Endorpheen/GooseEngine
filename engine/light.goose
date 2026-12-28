@@ -153,7 +153,7 @@ fn shade()->i64{
     let fresnel=ext2(26,inv(sat(dp(view,h))),lit(5.0));
     let position=Ray{x:x,y:y,z:z};
     var rtVisibility=lit(1.0);
-    if rayMode!=0{rtVisibility=localVisibility(position,normal,l);}
+    if rayMode!=0{rtVisibility=localVisibility(position,normal,l,false);}
     let lampDistance=ext2(40,lit(0.75),dp(l,l));
     let warm=divf(mulf(rtVisibility,component(lamp,3)),lampDistance);
     let indoor=above(scale(component(bolt,3),-1.0),0.5);let daylight=above(scale(component(bolt,3),-1.0),1.5);
