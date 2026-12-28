@@ -21,6 +21,7 @@ fn memoryReport(){
     }
 }
 fn main(){
+    pinnedDrapes=option("GOOSE_PINNED_DRAPES\0",1)!=0;
     dockPanels=option("GOOSE_DOCK_PANELS\0",1)!=0;
     forgedArmor=option("GOOSE_FORGED_ARMOR\0",1)!=0;
     gpuRacks=option("GOOSE_RACK_GPU\0",1)!=0;rackDetail=option("GOOSE_RACK_DETAIL\0",1)!=0;

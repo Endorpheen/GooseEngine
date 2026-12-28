@@ -22,7 +22,7 @@ fn coverSample(i:i64,j:i64,t:f64,distortion:f64)->Joint{
     return joint(p.x+2.87,p.y,p.z);
 }
 fn bedding(t:f64){
-    var p:Joint[192];var n:Joint[128];
+    var p:Joint[192];var cache:f32[1024];
     var j:i64=0;while j<=60{
         var i:i64=0;
         if j<=59{
@@ -30,12 +30,16 @@ fn bedding(t:f64){
         }
         if j>0{
             let row=j-1;i=0;
-            while i<=60{n[(row%2)*64+i]=patchNormal(p[..],row,i,60,59);i+=1;}
+            let a=((row+1)%2)*64;let b=(row%2)*64;
+            while i<=60{
+                let normal=patchNormal(p[..],row,i,60,59);
+                clothSample(cache[..],b+i,p[..][(row%3)*64+i],normal,1.0,-1.0);i+=1;
+            }
             if row>0{
                 textile(0.42,0.51,0.55);
                 if row>=55{textile(0.62,0.66,0.675);}
                 if row==56 || row==58{textile(0.203,0.284,0.31);}
-                patchBand(p[..],n[..],row,60);
+                i=1;while i<=60{clothCell(cache[..],a+i,b+i);i+=1;}
             }
         }
         j+=1;
@@ -121,6 +125,29 @@ fn bookcase(){
     }
     standardSurface();
 }
+var pinnedDrapes:bool=true;
+fn windowPanel(side:f64)->HangingPanel{
+    return HangingPanel{rail:joint(1.59*side,33.535,3.03),width:side*1.333,drop:3.34,folds:6,depth:0.083,phase:side*1.79};
+}
+fn curtains(t:f64){
+    textile(0.465,0.506,0.562);
+    hangingSheet(windowPanel(-1.0),60,24,t,0.29+0.68*nightmare);
+    hangingSheet(windowPanel(1.0),60,24,t,0.29+0.68*nightmare);standardSurface();
+}
+fn curtainRail(){
+    var s:f64= -1.0;while s<=1.0{
+        let sheet=windowPanel(s);
+        var k:i64=0;while k<=sheet.folds{
+            let x=sheet.rail.x+sheet.width*(k as f64)/(sheet.folds as f64);
+            bronze();forgedLoop(x,33.6,3.03,1.570796327,0.049,0.065,0.008,12,5);
+            steel();box(x,33.522,3.03,0.026,0.037,0.021);k+=1;
+        }
+        s+=2.0;
+    }
+    bronze();var k:i64=0;while k<32{
+        let x= -3.2+0.2*(k as f64);tube(x,33.6,3.03,x+0.2,33.6,3.03,0.024,12);k+=1;
+    }
+}
 fn outside(t:f64){
     let dawn=film==2;
     distantBuildings(dawn);
@@ -139,19 +166,21 @@ fn outside(t:f64){
         }
         i+=1;
     }
-    var side:f64= -1.0;while side<=1.0{
-        textile(0.251,0.288,0.339);
-        var j:i64=0;
-        while j<31{
-            let a=(j as f64)*0.043;let b=a+0.043;
-            let f=0.074*sin(24.0*a+t*0.43);let g=0.074*sin(24.0*b+t*0.43);
-            let u=side*(1.59+a);let v=side*(1.59+b);
-            face(u,30.26+f,3.07+f,v-u,g-f,g-f,0.0,3.332,0.0,0.77+f*2.7);
-            j+=1;
+    if pinnedDrapes{curtains(t);}else{
+        var side:f64= -1.0;while side<=1.0{
+            textile(0.251,0.288,0.339);
+            var j:i64=0;
+            while j<31{
+                let a=(j as f64)*0.043;let b=a+0.043;
+                let f=0.074*sin(24.0*a+t*0.43);let g=0.074*sin(24.0*b+t*0.43);
+                let u=side*(1.59+a);let v=side*(1.59+b);
+                face(u,30.26+f,3.07+f,v-u,g-f,g-f,0.0,3.332,0.0,0.77+f*2.7);
+                j+=1;
+            }
+            standardSurface();side+=2.0;
         }
-        standardSurface();side+=2.0;
+        iron();box(0.0,33.6,3.03,6.4,0.045,0.046);
     }
-    iron();box(0.0,33.6,3.03,6.4,0.045,0.046);
     i= -3;while i<4{steel();box((i as f64)*0.713,31.93,3.5,0.055,2.51,0.094);i+=1;}
     material(0.59,0.55,0.49,0.215);box(0.0,30.723,3.41,4.65,0.144,0.392);
     i=0;while i<8{
@@ -188,6 +217,7 @@ fn roomFloor(){
     standardSurface();material(0.62,0.604,0.557,0.137);
 }
 fn roomWalls(){
+    if pinnedDrapes{curtainRail();}
     standardSurface();material(0.62,0.604,0.557,0.137);
     // Both wall skins cast shadows. Continue the soffit past the interior
     // faces so a biased shadow sample cannot see daylight at the join.

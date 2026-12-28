@@ -1192,3 +1192,26 @@ Use the [combat replay](#static-material-specialization) at native 4K Ultra Path
 | [Serial](../../results/fifth/joinCombat0.log) |55.87|44.48|42.94|21.765|23.525|1168|17.074|31.63|99.00|725.08|1147.66|
 
 Joint submission removed 2,727 command calls including warmup and increased scratch space by 576,512 bytes. Mean GPU preparation time fell from 1.816 to 1.632 ms on 507 builds and from 1.101 to 0.910 ms on 1,150 refits. The slowest GPU frame was a rebuild in the serial run and the first refit in the joint run. Effects consumed 3.534 and 3.835 ms respectively. The [profiler](../../engine/metrics.goose) reports combined bottom-level time for grouped submissions because individual overlapping costs cannot be inferred. Both paired final images matched exactly. All runs ended with 12 kills, zero Warden HP and 45 player HP. These are single pairs and none sustained 60 FPS.
+
+## Suspended fabric in the apartment
+
+The [hanging sheet generator](../../engine/fabric.goose) builds each panel from 60 × 24 cells. Seven fixed pins support each gathered top edge. A traveling lateral displacement increases toward the hem. A projection step limits lateral motion and solves the vertical drop to keep each vertical segment at its rest length before the room warp. The [window hardware](../../arena/apartment.goose) follows the room deformation through the existing GPU cache. The [fabric shader](../../engine/light.goose) uses local material coordinates and attenuates fine threads with projected footprint. An estimate of visible sky across each fold modulates ambient fill. Direct lights keep their own visibility tests. The motion is procedural with vertical length constraints. There is no full cloth collision or horizontal stretch solver.
+
+[Matched crops](../../screenshots/fifth/suspended-panels.png) show the former strips on the left. The top pair uses film 2 at 8,000 ms and the bottom film 1 at 14,300 ms. Set GOOSE_FILM and GOOSE_CUE with GOOSE_SHOT=15 GOOSE_WIDTH=3840 GOOSE_RT=3 GOOSE_QUALITY=3 GOOSE_FRAMES=120 GOOSE_FIXED=1 GOOSE_AUDIO=null GOOSE_SKY_MS=11900 and GOOSE_PINNED_DRAPES=0 or 1 (default). Crop 1230 × 1130 at (2260,235) and scale to 530 pixels wide. Also checked film 1 at 2,700 ms and film 2 at 11,000 ms. The distorted room rendered in all five modes. At width 1920, toggling the entire GOOSE_WARP_CACHE path at 14,300 ms produced 46.83 dB luma PSNR between CPU and GPU deformation.
+
+[123 regression checks](../../results/fifth/fold-tests.log) include 108,336 vertical segments over 37 timestamps, fixed pins, clearance from the window sill and floor, normals and two horizon controls. See [FG-GE-013](COMPILER_ISSUES.md#fg-ge-013-follow-up--suspended-fabric) for the slice assignment limitation.
+
+### Native 4K Ultra Path X3
+
+RTX 4070 under Xvfb, null audio, seven threads. Use GOOSE_CONFIG=build/fifth/bench.cfg GOOSE_AUDIO=null GOOSE_WIDTH=3840 GOOSE_RT=3 GOOSE_QUALITY=3 GOOSE_FIXED=1 GOOSE_THREADS=7 GOOSE_GPU_WINDOWS=1 GOOSE_CAPTURE_LAST=1 GOOSE_RECORD=build/movie.pcm. Set GOOSE_FILM=1 GOOSE_FRAMES=1050 for the apartment excerpt or GOOSE_FILM=2 GOOSE_FRAMES=751 for the victory ending. The first 30 frames are warmup. [PCM hashes](../../results/fifth/fold-audio.log) match across variants, with five and three narrated cues respectively.
+
+| Run | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Initial strips](../../results/fifth/foldIntro0.log) |77.33|61.75|61.25|15.995|16.328|0|12.103|76.00|98.92|770.10|1148.22|
+| [Uncached prototype](../../results/fifth/foldIntro1.log) |56.52|43.25|41.68|22.695|24.328|773|11.838|101.47|75.64|723.55|1148.22|
+| [Opening, panels](../../results/fifth/foldCached1.log) |74.91|59.55|58.49|16.605|17.177|8|12.432|80.28|99.01|722.99|1148.22|
+| [Opening, strips](../../results/fifth/foldCached0.log) |77.75|61.50|60.11|16.045|16.685|1|12.001|54.35|99.00|722.69|1148.22|
+| [Victory, strips](../../results/fifth/foldEscape0.log) |85.75|66.25|64.23|14.795|15.568|0|10.862|42.07|99.00|723.86|1148.22|
+| [Victory, panels](../../results/fifth/foldEscape1.log) |83.58|61.80|60.18|15.555|16.615|0|11.132|62.74|99.00|722.84|1148.22|
+
+The initial prototype repeated transforms for every incident triangle. Two rolling rows now retain transformed positions and normals for the blanket and hanging panels. The CPU geometry interval labeled Boss mesh during the opening fell from 16.980 to 9.654 ms at the same 572,019 warmup vertices. The final control also uses the blanket cache. The revised panels still cost time versus the simple strips. The opening excerpt missed eight deadlines and does not cover the full prologue.

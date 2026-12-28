@@ -45,6 +45,7 @@ fn testJourney(){
 fn testWarp(){
     testAreaLight();
     testDrape();
+    testHangingSheet();
     let oldCount=countV;let oldBuffer=buffered;
     sceneTime=14.3;sceneBend=0.72;
     let x= -1.42;let y=31.495;let z=1.115;
@@ -128,4 +129,46 @@ fn testAreaLight(){
     let d=roomDirection();
     if absf(jlength(d)-1.0)+absf(d.x+roomSlopeX*d.y)+absf(d.z-roomSlopeZ*d.y)>0.000001{finish(245);}
     puts(cs("PASS area light quadrature moments, facing, degeneracy and shadow projection alignment\0"));
+}
+
+fn testHangingSheet(){
+    var flatRow:Joint[3];flatRow[0]=joint(-1.0,0.0,0.0);flatRow[1]=joint(0.0,0.0,0.0);flatRow[2]=joint(1.0,0.0,0.0);
+    if foldAccess(flatRow[..],0,1,2,joint(0.0,0.0,-1.0))!=1.0{finish(242);}
+    flatRow[1]=joint(0.0,0.0,1.0);
+    if absf(foldAccess(flatRow[..],0,1,2,joint(0.0,0.0,1.0))-sqrt(0.5))>0.000001{finish(242);}
+    var p:Joint[192];var tick:i64=0;var segments:i64=0;
+    while tick<=36{
+        let t=0.5*(tick as f64);let wind=0.29+0.68*easeTime(5.1,16.3,t);
+        var side:f64= -1.0;while side<=1.0{
+            let sheet=windowPanel(side);let step=sheet.drop/24.0;
+            var j:i64=0;while j<=24{
+                let base=(j%3)*64;let prev=((j+2)%3)*64;
+                var i:i64=0;while i<=60{
+                    let u=(i as f64)/60.0;var previous=sheet.rail;
+                    if j>0{previous=p[..][prev+i];}
+                    let q=hangingPoint(sheet,u,(j as f64)/24.0,t,wind,previous,step);
+                    if j==0 && i%10==0{
+                        let pin=joint(sheet.rail.x+u*sheet.width,sheet.rail.y,sheet.rail.z);
+                        if jlength(vectorTo(q,pin))>0.000001{finish(242);}
+                    }
+                    if j>0{
+                        if !(absf(jlength(vectorTo(previous,q))-step)<0.000001 && q.y<previous.y){finish(242);}
+                        segments+=1;
+                    }
+                    if !(q.z<3.214 && q.y>30.04){finish(242);}
+                    p[base+i]=q;
+                    if j>1{
+                        let normal=patchNormal(p[..],j-1,i,60,24);
+                        if !(absf(jlength(normal)-1.0)<0.00001){finish(242);}
+                    }
+                    i+=1;
+                }
+                j+=1;
+            }
+            side+=2.0;
+        }
+        tick+=1;
+    }
+    logNum("Hanging segments checked %ld\n\0",segments);
+    puts(cs("PASS suspended fabric pins, vertical rest lengths, smooth normals and sill clearance before warp\0"));
 }

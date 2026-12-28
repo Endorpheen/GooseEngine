@@ -213,14 +213,25 @@ fn shade()->i64{
     let cloth=above(inv(scale(ext(4,subf(mode,lit(0.34))),15.0)),0.5);
     let growth=plus(scale(v,112.0),plus(scale(tex,2.3),scale(ext(13,scale(u,2.7)),3.2)));
     let ring=plus(lit(0.83),plus(scale(ext(13,growth),0.096),scale(ext(13,scale(growth,2.7)),0.039)));
-    let weave=plus(lit(0.87),scale(mulf(ext(13,scale(x,438.0)),ext(13,scale(plus(y,z),397.0))),0.074));
+    var clothFill=lit(1.0);var woven=above(lit(0.0),0.5);
+    var weave=plus(lit(0.87),scale(mulf(ext(13,scale(x,438.0)),ext(13,scale(plus(y,z),397.0))),0.074));
+    if smoothVanes && !plainMaterials{
+        woven=above(branchValue(component(20,3),lit(0.0),cloth),0.5);
+        let cavity=sat(scale(subf(mode,lit(0.34)),1.0/0.018));
+        clothFill=branchValue(inv(scale(cavity,0.87)),clothFill,woven);
+        let warp=scale(component(22,0),604.0);let weft=scale(component(22,1),1380.0);
+        let span=ext2(40,plus(ext(4,deriv(warp,207)),ext(4,deriv(warp,208))),plus(ext(4,deriv(weft,207)),ext(4,deriv(weft,208))));
+        let thread=mulf(ext(13,warp),ext(13,weft));
+        let clothTone=plus(lit(0.87),scale(mulf(thread,inv(sat(scale(span,0.31831)))),0.083));
+        weave=branchValue(clothTone,weave,woven);
+    }
     let ordinary=branchValue(mulf(ring,baseTex),branchValue(weave,branchValue(plume,baseTex,above(tag,0.5)),cloth),wood);
     let tile=above(inv(scale(ext(4,subf(mode,lit(0.46))),41.0)),0.5);
     let roughSurface=branchValue(plus(lit(0.135),scale(wear,0.12)),branchValue(vaneRough,roughDry,feather),tile);
     let dryRough=branchValue(lit(0.102),branchValue(plus(lit(0.54),scale(scales,-0.23)),roughSurface,scutes),wetFilm);
     var moisture=lit(0.0);if shadowed(){moisture=component(lightRow(43),2);}
     let barkRough=plus(lit(0.744),plus(scale(wear,0.121),scale(lichenMask,0.063)));
-    let dryFilm=branchValue(barkRough,dryRough,stemMask);
+    let dryFilm=branchValue(lit(0.87),branchValue(barkRough,dryRough,stemMask),woven);
     let wetRough=ext2(40,lit(0.12),subf(dryFilm,scale(moisture,0.19)));
     let rough=blend(wetRough,plus(lit(0.081),scale(mulf(frozen,wear),0.156)),wetAmount);
     let cellU=scale(texU,2.0);let cellV=scale(texV,2.0);
@@ -401,7 +412,7 @@ fn shade()->i64{
         let keyFresnel=blend(f0,lit(1.0),keyEdge);
         let keyDiffuse=mulf(inv(keyFresnel),inv(metal));
         let skyFill=scale(plus(lit(0.78),scale(normal.y,0.22)),0.24*cold);
-        let ambient=plus(skyFill,scale(mulf(keyDiffuse,mulf(key,shadow)),1.54*cold));
+        let ambient=plus(mulf(skyFill,clothFill),scale(mulf(keyDiffuse,mulf(key,shadow)),1.54*cold));
         let rim=scale(mulf(sq(inv(nv)),sat(scale(y,0.63))),0.13*cold);
         let sheen=scale(vaneSheen,0.46+fire*0.61);
         var lighting=plus(plus(mulf(base,plus(bounce,ambient)),directLight),plus(rim,sheen));
@@ -422,7 +433,7 @@ fn shade()->i64{
         let patina=plus(lit(0.08),scale(sat(scale(subf(wear,lit(0.18)),2.68)),0.91));
         let dusk=plus(lit(0.123*cold),scale(mulf(key,visibility),cold*1.14));
         let morning=plus(lit(0.21*cold+0.105*fire),scale(mulf(key,visibility),cold+3.46*fire));
-        let windowLight=branchValue(morning,dusk,daylight);
+        let windowLight=plus(branchValue(morning,dusk,daylight),mulf(subf(clothFill,lit(1.0)),branchValue(lit(0.21*cold+0.105*fire),lit(0.123*cold),daylight)));
         let pool=mulf(sat(scale(l.y,1.86)),falloff(scale(plus(sq(l.x),sq(l.z)),1.54)));
         let tungsten=0.36+fire*0.52+cold*0.05;
         let lambert=mulf(base,plus(windowLight,scale(mulf(mulf(pool,nl),warm),tungsten*1.66)));

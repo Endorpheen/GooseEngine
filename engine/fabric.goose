@@ -114,3 +114,105 @@ fn cushion(center:Joint,extent:Joint,seed:f64){
         side+=2.0;
     }
 }
+
+// A pleated sheet hangs from a row of equally spaced pins. Width is
+// signed so two panels can open away from the same aperture.
+struct HangingPanel {rail:Joint,width:f64,drop:f64,folds:i64,depth:f64,phase:f64}
+fn hangingPoint(sheet:HangingPanel,u:f64,v:f64,t:f64,wind:f64,abovePoint:Joint,step:f64)->Joint{
+    let angle=6.283185307179586*(sheet.folds as f64)*u;
+    let sag=sin(0.5*angle);
+    let anchor=sheet.rail;
+    let x=anchor.x+u*sheet.width;
+    if v==0.0{return joint(x,anchor.y-0.027*sag*sag,anchor.z+sheet.depth*sin(angle));}
+    let phase=sheet.phase+t*1.83-3.1*v;
+    let air=wind*v*v;
+    let sway=air*(0.62*sin(phase)+0.23*sin(2.07*phase+3.1*u));
+    let gather=v*(0.37*sin(5.13*u+sheet.phase)+0.19*sin(7.31*v+u*9.41));
+    let fold=angle+gather+0.28*sway;
+    let ripple=0.14*v*sin(2.0*fold+phase)+0.09*v*sin(3.0*fold-2.7*v);
+    let desiredX=x+0.081*sway+0.023*v*sin(phase+2.7*u);
+    let desiredZ=anchor.z+sheet.depth*(sin(fold)+ripple)-air*(0.103+0.062*sin(phase+u*1.73));
+    // Project lateral motion onto the admissible disk, then solve the
+    // vertical component to preserve each segment's rest length.
+    let dx=desiredX-abovePoint.x;let dz=desiredZ-abovePoint.z;
+    let ratio=minf(1.0,0.93*step/sqrt(dx*dx+dz*dz+0.000000000001));
+    let dy=sqrt(maxf(0.0,step*step-ratio*ratio*(dx*dx+dz*dz)));
+    return joint(abovePoint.x+dx*ratio,abovePoint.y-dy,abovePoint.z+dz*ratio);
+}
+// Estimate the open fraction of the front hemisphere across the pleats.
+fn foldAccess(p:const Joint[:],base:i64,col:i64,cols:i64,n:Joint)->f64{
+    var faceN=n;if n.z>0.0{faceN=joint(-n.x,-n.y,-n.z);}
+    var side:i64= -1;var open=0.0;
+    while side<=1{
+        var horizon=0.0;var step:i64=1;while step<=7{
+            let index=col+side*step;if index<0 || index>cols{break;}
+            let delta=vectorTo(p[base+col],p[base+index]);
+            horizon=maxf(horizon,jdot(faceN,delta)/maxf(0.000001,jlength(delta)));step+=2;
+        }
+        open+=0.5*sqrt(maxf(0.0,1.0-horizon*horizon));side+=2;
+    }
+    return open;
+}
+fn hangingSheet(sheet:HangingPanel,cols:i64,last:i64,t:f64,wind:f64){
+    if cols<2 || cols>63 || last<2 || sheet.drop<=0.0{finish(242);}
+    var p:Joint[192];var cache:f32[1024];
+    let color=joint(red,green,blue);
+    var j:i64=0;while j<=last+1{
+        if j<=last{
+            let current=(j%3)*64;let prev=((j+2)%3)*64;
+            var col:i64=0;while col<=cols{
+                var prior=sheet.rail;if j>0{prior=p[..][prev+col];}
+                p[current+col]=hangingPoint(sheet,(col as f64)/(cols as f64),(j as f64)/(last as f64),t,wind,prior,sheet.drop/(last as f64));
+                col+=1;
+            }
+        }
+        if j>0{
+            let row=j-1;let bottom=(row%3)*64;
+            let a=((row+1)%2)*64;let b=(row%2)*64;
+            var i:i64=0;while i<=cols{
+                let normal=patchNormal(p[..],row,i,cols,last);
+                var uv=1.0;var tag:f64= -1.0;
+                if smoothVanes{
+                    uv=loftUV((i as f64)/(cols as f64)-0.5,(row as f64)/(last as f64)-0.5);
+                    tag=0.34+0.018*(1.0-foldAccess(p[..],bottom,i,cols,normal));
+                }
+                clothSample(cache[..],b+i,p[..][bottom+i],normal,uv,tag);
+                if row>0 && i>0{
+                    var shade=1.0;
+                    if row==1 || row==last || i==1 || i==cols{shade=0.69;}
+                    textile(color.x*shade,color.y*shade,color.z*shade);
+                    clothCell(cache[..],a+i,b+i);
+                }
+                i+=1;
+            }
+        }
+        j+=1;
+    }
+    textile(color.x,color.y,color.z);
+}
+
+// Cache only two rows of transformed attributes. Resolve the band color
+// on emission so adjacent strips can share a normal across a stitched seam.
+fn clothSample(cache:f32[:],index:i64,p:Joint,n:Joint,uv:f64,tag:f64){
+    var q=p;var normal=n;
+    if sceneBend>0.0{
+        q=scenePosition(p.x,p.y,p.z);normal=sceneNormal(p.x,p.y,p.z,n.x,n.y,n.z);
+    }else{
+        let k=1.0/sqrt(jdot(n,n)+0.000000001);normal=joint(n.x*k,n.y*k,n.z*k);
+    }
+    let i=index*8;
+    cache[i]=q.x as f32;cache[i+1]=q.y as f32;cache[i+2]=q.z as f32;cache[i+3]=uv as f32;
+    cache[i+4]=normal.z as f32;cache[i+5]=normal.x as f32;cache[i+6]=normal.y as f32;cache[i+7]=tag as f32;
+}
+fn clothCopy(cache:const f32[:],index:i64){
+    if buffered==4096{flushMesh();}
+    let k=buffered*12;let i=index*8;
+    data[k]=cache[i];data[k+1]=cache[i+1];data[k+2]=cache[i+2];data[k+3]=cache[i+3];
+    data[k+4]=(red*0.86) as f32;data[k+5]=(green*0.86) as f32;data[k+6]=(blue*0.86) as f32;
+    data[k+7]=cache[i+4];data[k+8]=cache[i+5];data[k+9]=cache[i+6];data[k+10]=grain as f32;data[k+11]=cache[i+7];
+    buffered+=1;countV+=1;
+}
+fn clothCell(cache:const f32[:],a:i64,b:i64){
+    clothCopy(cache,a-1);clothCopy(cache,a);clothCopy(cache,b-1);
+    clothCopy(cache,b-1);clothCopy(cache,a);clothCopy(cache,b);
+}
