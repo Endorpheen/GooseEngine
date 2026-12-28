@@ -24,6 +24,7 @@ fn markerGeometry(){
 // At stage 2 the centre ray misses the visible portion of the ellipsoid.
 fn volumeWall(stage:i64){
     countV=staticCount;plumeCount=0;setEmitter(0.0,121.0,0.5,0.0);
+    if stage==53{vaneTranslationFixture();movingEnd=countV;return;}
     if stage>=34 && stage<=38{
         material(0.65,0.65,0.65,0.0);face(-6.0,116.0,2.0,12.0,0.0,0.0,0.0,8.0,0.0,1.0);
         var sign:f64=1.0;if stage==37{sign= -1.0;}
@@ -427,4 +428,39 @@ fn measureEdgeMotion(stage:i64,frame:i64){
             if 1000.0*edgeSpatial/(17.0*128.0)>bound || 1000.0*sqrt(edgeTemporal/(16.0*16384.0))>rms{finish(232);}
         }
     }
+}
+
+// Two identical UV patches at z=1.665 span 640 pixels each at 1280x720.
+// Translation changes the world coordinates while preserving the texel footprint.
+fn vaneTranslationFixture(){
+    let old=density;density=18.0;surfaceMode=1.0;material(0.62,0.43,0.28,0.137);
+    var i:i64=0;while i<2{
+        let x=2.0*(i as f64)-2.0;
+        point(x,119.0,1.665,0.0,0.0,1.0);point(x+2.0,119.0,1.665,1.0,0.0,1.0);point(x,121.0,1.665,0.0,1.0,1.0);
+        point(x,121.0,1.665,0.0,1.0,1.0);point(x+2.0,119.0,1.665,1.0,0.0,1.0);point(x+2.0,121.0,1.665,1.0,1.0,1.0);
+        i+=1;
+    }
+    standardSurface();density=old;
+}
+fn verifyVaneTranslation(){
+    if width!=1280 || height!=720{return;}
+    var row:u32[1280];var error=0.0;var variation=0.0;var y:i64=72;
+    while y<648{
+        memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<u32>>(row[0])) as i64,pixelMap+4*y*width,5120);
+        var x:i64=32;while x<608{
+            let a=row[..][x] as i64;let b=row[..][x+640] as i64;let c=row[..][x-1] as i64;
+            var shift:i64=0;while shift<24{
+                let p=(a>>shift)&255;
+                error+=absf((p-((b>>shift)&255)) as f64);
+                variation+=absf((p-((c>>shift)&255)) as f64);
+                shift+=8;
+            }
+            x+=1;
+        }
+        y+=1;
+    }
+    let samples=576.0*576.0*3.0;
+    logNum("Translated normal mean delta x1000000 %ld\n\0",(1000000.0*error/samples) as i64);
+    logNum("Adjacent normal mean delta x1000000 %ld\n\0",(1000000.0*variation/samples) as i64);
+    if vaneRelief && (variation<0.01*samples || error>0.1*samples){finish(239);}
 }

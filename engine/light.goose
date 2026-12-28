@@ -159,17 +159,12 @@ fn shade()->i64{
     let otherRelief=branchValue(dermis,branchValue(barkHeight,branchValue(gravel,metalRelief,terrainTag),bark),skin);
     let fissure=mulf(sat(scale(subf(wear,lit(0.42)),4.6)),falloff(scale(sq(subf(plus(tex,scale(grainA,0.072)),lit(0.539))),12341.0)));
     let fluting=ext(13,plus(scale(u,331.0),plus(scale(tex,2.81),scale(ext(13,scale(v,3.76)),1.44))));
-    let relief=branchValue(plus(otherRelief,subf(branchValue(scale(fluting,0.00085),lit(0.0),carved),scale(fissure,0.0026))),otherRelief,localCoordinates);
+    var relief=branchValue(plus(otherRelief,subf(branchValue(scale(fluting,0.00085),lit(0.0),carved),scale(fissure,0.0026))),otherRelief,localCoordinates);
     let tx=cross3(dy,faceN);let ty=cross3(faceN,dx);
     // Project the comb onto the smooth normal to keep highlights continuous
     // across the facets of a skinned coat. The rest field perturbs the lay.
     let comb=Ray{x:scale(subf(tex,lit(0.5)),0.34),y:lit(-1.0),z:lit(0.21)};
     let hairAxis=norm(diff3(comb,times3(n,dp(comb,n))));
-    let slope=sum3(times3(tx,deriv(relief,207)),times3(ty,deriv(relief,208)));
-    let area=ext2(40,lit(0.000000001),dp(dx,tx));
-    let limit=ext(32,plus(sq(area),scale(dp(slope,slope),10.0)));
-    let reliefWeight=mulf(mulf(detailFade,sat(scale(bump,8.0))),limit);
-    let normal=norm(diff3(times3(n,sign),times3(slope,reliefWeight)));
     let soil=terrainTag;
     let wetAmount=branchValue(sat(component(22,0)),lit(0.0),soil);
     let frozen=mulf(wetAmount,sat(component(22,1)));
@@ -180,11 +175,12 @@ fn shade()->i64{
         cornea=above(branchValue(inv(scale(ext(4,plus(tag,lit(1.32))),16.0)),lit(0.0),wetFilm),0.0);
         surfaceRGB=irisPigment(tag,grainID,cornea);
     }
-    let metal=sat(mulf(sat(scale(subf(amount,lit(0.2)),10.0)),subf(plus(lit(0.54),scale(tex,0.47)),scale(oxide,0.36))));
+    var metal=sat(mulf(sat(scale(subf(amount,lit(0.2)),10.0)),subf(plus(lit(0.54),scale(tex,0.47)),scale(oxide,0.36))));
     let roughDry=ext2(40,lit(0.16),subf(plus(lit(0.183),plus(plus(scale(pattern,0.31),scale(mulf(pits,detailFade),0.116)),scale(inv(metal),0.29))),scale(scratch,0.029)));
     let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
     let veins=leafTissue(texU,texV);
     var feather=above(lit(0.0),0.5);var barbs=lit(0.0);var plume=lit(0.0);
+    var reliefGain=sat(scale(bump,8.0));var barbDir=gray(lit(0.0));var spine=lit(0.0);var grooveX=lit(0.0);var grooveY=lit(0.0);
     var shaftDir=gray(lit(0.0));var vaneRough=roughDry;
     if !plainMaterials || vaneMaterials{
         let featherU=ext(4,texU);
@@ -198,8 +194,20 @@ fn shade()->i64{
         let width=plus(radius,scale(footprint,0.44));
         let shaft=mulf(divf(radius,width),falloff(sq(divf(featherU,width))));
         if fiberBundles{
-            let response=barbResponse(texU,texV,amount,shaft,feather);
-            barbs=response.x;plume=response.y;vaneRough=response.z;
+            let sample=barbResponse(texU,texV,amount,shaft,feather);
+            let response=sample.response;barbs=response.x;plume=response.y;vaneRough=response.z;
+            if vaneRelief{
+                // Both height and the sheen direction follow the posed surface.
+                let heightV=scale(shaft,0.0024);
+                relief=branchValue(heightV,relief,feather);
+                reliefGain=branchValue(lit(1.0),reliefGain,feather);
+                metal=branchValue(lit(0.0),metal,feather);
+                let sx=sample.dx;let sy=sample.dy;
+                let across=diff3(times3(dy,sx),times3(dx,sy));
+                let gradient=branchValue(sample.slope,lit(0.0),feather);
+                grooveX=mulf(sx,gradient);grooveY=mulf(sy,gradient);
+                barbDir=norm(times3(across,lit(100000.0)));spine=shaft;
+            }
         }else{
             let sweep=plus(scale(featherU,32.0),plus(scale(texU,4.7),scale(sq(featherU),12.8)));
             let arc=subf(mulf(texV,plus(lit(369.0),scale(amount,379.0))),sweep);
@@ -212,6 +220,15 @@ fn shade()->i64{
             vaneRough=subf(plus(lit(0.76),scale(down,0.042)),scale(shaft,0.18));
         }
     }
+    var heightX=deriv(relief,207);var heightY=deriv(relief,208);
+    if vaneRelief && (!plainMaterials || vaneMaterials){
+        heightX=plus(heightX,grooveX);heightY=plus(heightY,grooveY);
+    }
+    let slope=sum3(times3(tx,heightX),times3(ty,heightY));
+    let area=ext2(40,lit(0.000000001),dp(dx,tx));
+    let limit=ext(32,plus(sq(area),scale(dp(slope,slope),10.0)));
+    let reliefWeight=mulf(mulf(detailFade,reliefGain),limit);
+    let normal=norm(diff3(times3(n,sign),times3(slope,reliefWeight)));
     let featherMask=branchValue(lit(1.0),lit(0.0),feather);
     let baseTex=plus(subf(lit(0.74),scale(mulf(mulf(pits,metal),detailFade),0.122)),mulf(amount,scale(subf(pattern,lit(0.5)),2.75)));
     let wood=above(inv(scale(ext(4,subf(mode,lit(0.17))),15.0)),0.5);
@@ -358,7 +375,10 @@ fn shade()->i64{
     let reflectedEnergy=plus(lit(0.042),scale(ext2(26,inv(nv),lit(5.0)),0.958));
     let ocularEnergy=plus(lit(0.026),scale(ext2(26,inv(nv),lit(5.0)),0.974));
     let phase=scale(t,0.33);
-    let axialSheen=coatSheen(shaftDir,view,sun,nv);
+    var axialSheen=coatSheen(shaftDir,view,sun,nv);
+    if vaneRelief && (!plainMaterials || vaneMaterials){
+        axialSheen=blend(coatSheen(barbDir,view,sun,nv),axialSheen,spine);
+    }
     let vaneSheen=mulf(featherMask,mulf(shadow,mulf(axialSheen,plus(lit(0.74),scale(barbs,0.24)))));
     let tipHeat=sat(scale(subf(plus(mulf(texV,plus(lit(0.37),scale(amount,4.14))),scale(barbs,0.027)),lit(0.723)),3.48));
     let incandescence=mulf(mulf(sq(tipHeat),featherMask),sat(scale(subf(component(21,0),lit(0.064)),4.9)));

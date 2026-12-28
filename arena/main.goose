@@ -36,6 +36,7 @@ fn main(){
     barkCoordinates=option("GOOSE_BARK_UV\0",1)!=0;
     shapedBill=option("GOOSE_SHAPED_BILL\0",1)!=0;
     fiberBundles=option("GOOSE_FIBER_BUNDLES\0",1)!=0;
+    vaneRelief=fiberBundles && option("GOOSE_VANE_RELIEF\0",1)!=0;
     shutterTrails=option("GOOSE_SHUTTER_TRAILS\0",1)!=0;
     tightPlumes=option("GOOSE_PLUME_CAPS\0",1)!=0;earlyVolumes=option("GOOSE_EARLY_VOLUMES\0",1)!=0;
     oracleRules();
@@ -253,6 +254,7 @@ fn main(){
             if shot>=17 && shot<=57{capture("screenshots/baths.bmp\0");}
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
+            if volumeProbe==53 && inspectPass==9{verifyVaneTranslation();}
             if volumeProbe==10 && inspectPass==19{verifyReceiverStrip();}
             if volumeProbe>=11 && volumeProbe<=15 && inspectPass==12{verifyPaneLight(volumeProbe);}
             if ((volumeProbe>=17 && volumeProbe<=21) || (volumeProbe>=46 && volumeProbe<=52)) && inspectPass==13{verifyPaneCamera(volumeProbe);}

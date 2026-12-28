@@ -1436,3 +1436,38 @@ Repeat the [deadline protocol](#gpu-time-by-deadline-and-blas-operation) with au
 | [Off repeat](../../results/fifth/shutterFight0b.log) |57.48|45.06|44.06|21.775|22.779|1002|16.665|32.37|99.00|740948|1148.22|
 
 All four runs ended with 12 kills, zero Warden HP and 45 player HP. Both pairs recorded higher 1% lows and lower P99 with the shutter enabled. CPU utilization increased and the host miss count reversed direction in the second pair. Neither pair establishes stable 60 FPS.
+
+## Feather relief in moving surface coordinates
+
+The old vane used local pigment and roughness but sampled the general scratch height field in world space. The [fiber model](../../engine/fur.goose) now gives the shaft a 2.4 mm peak relief and uses a cosine ridge with a matching analytic slope for the barbs. Local curl varies the angle toward the edge. The first harmonic fades between 0.18 and 0.50 cycles per pixel. A discarded version differentiated the high-frequency pigment directly and produced a visible dotted pattern in close-ups.
+
+The [lighting pass](../../engine/light.goose) reconstructs the barb tangent from the fiber phase and the deformed world-space position derivatives. Sheen follows the barb axis away from the shaft and blends to the shaft axis at its center. Feather surfaces use a dielectric response. The updated shading normal affects direct light and the initial path direction. Geometric bias, intersection normals on secondary hits, mesh silhouettes, vertex counts, resolution and path depth are unchanged.
+
+[Color](../../screenshots/fifth/plumage.png) and [normals](../../screenshots/fifth/plumage-normals.png) show the reference on the left. Set GOOSE_SHOT=3 GOOSE_WIDTH=3840 GOOSE_FRAMES=120 GOOSE_FIXED=1 GOOSE_AUDIO=null GOOSE_QUALITY=3 GOOSE_RT=3 GOOSE_BATH_TICK=106 GOOSE_SKY_MS=11900 and GOOSE_FIBER_BUNDLES=1. Toggle GOOSE_VANE_RELIEF from 0 to 1 (default). Use passes 10 and 9 and crop 528 × 382 at (2650, 865). [Three consecutive frames](../../screenshots/fifth/plumage-motion.png) use pass 10 and GOOSE_POSE_FRAME values 0, 1 and 2, cropped to 364 × 309 at (2660, 860). Some bands and sharp polygon edges remain visible.
+
+### Surface translation check
+
+The [GPU fixture](../../tests/floor.goose) places identical UV patches two world units apart. Use GOOSE_SHOT=2 GOOSE_VOLUME_CHECK=53 GOOSE_WIDTH=1280 GOOSE_PASS=9 with the same quality and fixed clock. At 1280 × 720, compare the two 576 × 576 interior regions, excluding edges. The test also measures horizontally adjacent values to reject a uniform output. Values are mean absolute differences in 8-bit RGB channel units, truncated to six decimals. This tests translation at a fixed footprint. It does not prove temporal stability for arbitrary camera and wing motion.
+
+| GOOSE_RT | Original translated | Revised translated | Revised adjacent |
+|---|---:|---:|---:|
+| 0 | [2.314772](../../results/fifth/vaneTranslation-0-0.log) | [0.000001](../../results/fifth/vaneTranslation-0-1.log) | 0.179538 |
+| 1 | [2.314772](../../results/fifth/vaneTranslation-1-0.log) | [0.000001](../../results/fifth/vaneTranslation-1-1.log) | 0.179538 |
+| 2 | [2.314772](../../results/fifth/vaneTranslation-2-0.log) | [0.000001](../../results/fifth/vaneTranslation-2-1.log) | 0.179538 |
+| 3 | [2.314772](../../results/fifth/vaneTranslation-3-0.log) | [0.000001](../../results/fifth/vaneTranslation-3-1.log) | 0.179538 |
+| 4 | [2.314772](../../results/fifth/vaneTranslation-4-0.log) | [0.000001](../../results/fifth/vaneTranslation-4-1.log) | 0.179538 |
+
+[135 regression checks](../../results/fifth/plumage-tests.log) passed. The [capture hashes](../../results/fifth/plumage-images.log) list mode, relief switch, pass and pose frame for the Warden. The new material also rendered at pose 23 and in modes 0, 1, 2 and 4 at pose 0. For plumageOther the fields are shot and switch. Shot 9 with pelicans changed as expected. Shots 19, 34 and 48 matched byte for byte between switch settings. The revised 4K Path X3 reference at pose 0 matched the [uncached run](../../results/fifth/plumageUncached.log) with GOOSE_HIT_CACHE=0. The largest uncached module retained 990 words of headroom.
+
+### Combat timing with feather relief
+
+Repeat the [deadline protocol](#gpu-time-by-deadline-and-blas-operation) with automatic refit, GOOSE_GPU_PREP=1 and GOOSE_GPU_EFFECTS=1. The table follows launch order on RTX 4070 under Xvfb at native 3840 × 2160 Ultra Path X3. Each run has 1,657 measured frames after 30 warmup frames.
+
+| GOOSE_VANE_RELIEF | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Host misses | GPU command ms | CPU % | GPU % | RSS KiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [0](../../results/fifth/plumageFight0.log) |56.39|44.39|42.44|21.965|23.946|1125|16.924|34.31|99.00|788972|1148.22|
+| [1](../../results/fifth/plumageFight1.log) |57.24|45.96|44.82|21.475|22.602|1147|16.684|35.31|99.00|789172|1148.22|
+| [1 repeat](../../results/fifth/plumageFight1b.log) |57.32|46.75|45.35|21.055|22.214|1109|16.642|34.43|99.00|741692|1148.22|
+| [0 repeat](../../results/fifth/plumageFight0b.log) |57.44|46.15|45.01|21.325|22.257|1079|16.666|34.25|99.00|741160|1148.22|
+
+All four runs ended with 12 kills, zero Warden HP and 45 player HP. Both pairs recorded better lows and lower P99 with the revised material, but more host frame misses. The mean FPS difference changed sign on repeat. These data do not establish a sustained speedup or stable 60 FPS.
