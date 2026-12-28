@@ -21,7 +21,7 @@ fn coverSample(i:i64,j:i64,t:f64,distortion:f64)->Joint{
     let p=drapeOver(joint(x,30.849+loft,z),1.03,-2.125,0.15,flare);
     return joint(p.x+2.87,p.y,p.z);
 }
-fn bedding(t:f64){
+fn bedding(stream:f32[:],paged:bool,t:f64){
     var p:Joint[192];var cache:f32[1024];
     var j:i64=0;while j<=60{
         var i:i64=0;
@@ -36,15 +36,14 @@ fn bedding(t:f64){
                 clothSample(cache[..],b+i,p[..][(row%3)*64+i],normal,1.0,-1.0);i+=1;
             }
             if row>0{
-                textile(0.42,0.51,0.55);
-                if row>=55{textile(0.62,0.66,0.675);}
-                if row==56 || row==58{textile(0.203,0.284,0.31);}
-                i=1;while i<=60{clothCell(cache[..],a+i,b+i);i+=1;}
+                var color=joint(0.42,0.51,0.55);
+                if row>=55{color=joint(0.62,0.66,0.675);}
+                if row==56 || row==58{color=joint(0.203,0.284,0.31);}
+                i=1;while i<=60{clothCell(stream,paged,((row-1)*60+i-1)*6,cache[..],a+i,b+i,color);i+=1;}
             }
         }
         j+=1;
     }
-    standardSurface();
 }
 fn deskLight(){
     let x= -1.42;let z=1.19;
@@ -129,11 +128,6 @@ var pinnedDrapes:bool=true;
 fn windowPanel(side:f64)->HangingPanel{
     return HangingPanel{rail:joint(1.59*side,33.535,3.03),width:side*1.333,drop:3.34,folds:6,depth:0.083,phase:side*1.79};
 }
-fn curtains(t:f64){
-    textile(0.465,0.506,0.562);
-    hangingSheet(windowPanel(-1.0),60,24,t,0.29+0.68*nightmare);
-    hangingSheet(windowPanel(1.0),60,24,t,0.29+0.68*nightmare);standardSurface();
-}
 fn curtainRail(){
     var s:f64= -1.0;while s<=1.0{
         let sheet=windowPanel(s);
@@ -166,7 +160,7 @@ fn outside(t:f64){
         }
         i+=1;
     }
-    if pinnedDrapes{curtains(t);}else{
+    if pinnedDrapes{placeFabric(1);placeFabric(2);}else{
         var side:f64= -1.0;while side<=1.0{
             textile(0.251,0.288,0.339);
             var j:i64=0;
@@ -190,6 +184,7 @@ fn outside(t:f64){
 }
 fn cityRoom(t:f64){
     sceneTime=t;sceneBend=nightmare*0.72;
+    beginFabric();
     interiorPass=true;floatAt(matrix+108,-1.0);if film==2{floatAt(matrix+108,-2.0);}
     if skinReady && warpCache{queueWarp(28);}else{roomFloor();}
     // Keep the luminous sky visible to camera and reflection rays only.
@@ -198,9 +193,10 @@ fn cityRoom(t:f64){
     if skinReady && warpCache{queueWarp(29);}else{roomWalls();}
     outside(t);
     if skinReady && warpCache{queueWarp(30);}else{bookcase();bedFrame();}
-    bedding(t);
+    placeFabric(0);
     if skinReady && warpCache{queueWarp(31);}else{deskObjects();}
     laptop(t);rugAndPrints(t);
+    finishFabric();
     roomLight(t);
 }
 fn roomFloor(){
@@ -410,4 +406,37 @@ fn distantBuildings(dawn:bool){
         }
         i+=1;
     }
+}
+
+// These three jobs share the pose workers with the bath visitors. Their
+// scene parameters remain immutable until the join before roomLight.
+var parallelFabric:bool=true;var fabricLanes:i64=0;var fabricJobs:i64=0;
+fn fabricSize(id:i64)->i64{if id==0{return 59*60*6;}return 24*60*6;}
+fn buildFabric(stream:f32[:],id:i64,paged:bool){
+    if (paged && stream.len!=49152) || (!paged && stream.len!=fabricSize(id)*12){finish(242);}
+    if id==0{bedding(stream,paged,sceneTime);return;}
+    var side:f64= -1.0;if id==2{side=1.0;}
+    hangingSheet(stream,paged,windowPanel(side),60,24,sceneTime,0.29+0.68*nightmare,joint(0.465,0.506,0.562));
+}
+fn beginFabric(){
+    fabricLanes=0;if !parallelFabric || rigPending{return;}
+    fabricLanes=rigWorkers;if !pinnedDrapes && fabricLanes>1{fabricLanes=1;}
+    var i:i64=0;while i<fabricLanes{
+        let lane=rigMail+256*i;
+        poseCounts[i]=fabricSize(i);put(lane+80,2);sem_post(addr(lane));i+=1;
+    }
+    fabricJobs+=fabricLanes;
+}
+fn placeFabric(id:i64){
+    flushMesh();
+    if id<fabricLanes{
+        reservePose(id);sem_post(addr(rigMail+256*id));
+    }else{
+        buildFabric(data[..],id,true);
+        uploadSerialPose(data[..(fabricSize(id)%4096)*12]);
+    }
+}
+fn finishFabric(){
+    var i:i64=0;while i<fabricLanes{waitSignal(rigMail+256*i+32);i+=1;}
+    fabricLanes=0;
 }

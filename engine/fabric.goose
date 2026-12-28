@@ -153,10 +153,9 @@ fn foldAccess(p:const Joint[:],base:i64,col:i64,cols:i64,n:Joint)->f64{
     }
     return open;
 }
-fn hangingSheet(sheet:HangingPanel,cols:i64,last:i64,t:f64,wind:f64){
+fn hangingSheet(stream:f32[:],paged:bool,sheet:HangingPanel,cols:i64,last:i64,t:f64,wind:f64,color:Joint){
     if cols<2 || cols>63 || last<2 || sheet.drop<=0.0{finish(242);}
     var p:Joint[192];var cache:f32[1024];
-    let color=joint(red,green,blue);
     var j:i64=0;while j<=last+1{
         if j<=last{
             let current=(j%3)*64;let prev=((j+2)%3)*64;
@@ -180,15 +179,14 @@ fn hangingSheet(sheet:HangingPanel,cols:i64,last:i64,t:f64,wind:f64){
                 if row>0 && i>0{
                     var shade=1.0;
                     if row==1 || row==last || i==1 || i==cols{shade=0.69;}
-                    textile(color.x*shade,color.y*shade,color.z*shade);
-                    clothCell(cache[..],a+i,b+i);
+                    let tint=joint(color.x*shade,color.y*shade,color.z*shade);
+                    clothCell(stream,paged,((row-1)*cols+i-1)*6,cache[..],a+i,b+i,tint);
                 }
                 i+=1;
             }
         }
         j+=1;
     }
-    textile(color.x,color.y,color.z);
 }
 
 // Cache only two rows of transformed attributes. Resolve the band color
@@ -204,15 +202,18 @@ fn clothSample(cache:f32[:],index:i64,p:Joint,n:Joint,uv:f64,tag:f64){
     cache[i]=q.x as f32;cache[i+1]=q.y as f32;cache[i+2]=q.z as f32;cache[i+3]=uv as f32;
     cache[i+4]=normal.z as f32;cache[i+5]=normal.x as f32;cache[i+6]=normal.y as f32;cache[i+7]=tag as f32;
 }
-fn clothCopy(cache:const f32[:],index:i64){
-    if buffered==4096{flushMesh();}
-    let k=buffered*12;let i=index*8;
-    data[k]=cache[i];data[k+1]=cache[i+1];data[k+2]=cache[i+2];data[k+3]=cache[i+3];
-    data[k+4]=(red*0.86) as f32;data[k+5]=(green*0.86) as f32;data[k+6]=(blue*0.86) as f32;
-    data[k+7]=cache[i+4];data[k+8]=cache[i+5];data[k+9]=cache[i+6];data[k+10]=grain as f32;data[k+11]=cache[i+7];
-    buffered+=1;countV+=1;
+// A worker owns the entire stream. The serial fallback reuses the 4096
+// vertex staging page and uploads it before wrapping to the first vertex.
+fn clothCopy(stream:f32[:],paged:bool,vertex:i64,cache:const f32[:],index:i64,color:Joint){
+    var k=vertex*12;
+    if paged{k=(vertex%4096)*12;}
+    let i=index*8;
+    stream[k]=cache[i];stream[k+1]=cache[i+1];stream[k+2]=cache[i+2];stream[k+3]=cache[i+3];
+    stream[k+4]=(color.x*0.86) as f32;stream[k+5]=(color.y*0.86) as f32;stream[k+6]=(color.z*0.86) as f32;
+    stream[k+7]=cache[i+4];stream[k+8]=cache[i+5];stream[k+9]=cache[i+6];stream[k+10]=0.18;stream[k+11]=cache[i+7];
+    if paged && k+12==49152{uploadSerialPose(stream);}
 }
-fn clothCell(cache:const f32[:],a:i64,b:i64){
-    clothCopy(cache,a-1);clothCopy(cache,a);clothCopy(cache,b-1);
-    clothCopy(cache,b-1);clothCopy(cache,a);clothCopy(cache,b);
+fn clothCell(stream:f32[:],paged:bool,vertex:i64,cache:const f32[:],a:i64,b:i64,color:Joint){
+    clothCopy(stream,paged,vertex,cache,a-1,color);clothCopy(stream,paged,vertex+1,cache,a,color);clothCopy(stream,paged,vertex+2,cache,b-1,color);
+    clothCopy(stream,paged,vertex+3,cache,b-1,color);clothCopy(stream,paged,vertex+4,cache,a,color);clothCopy(stream,paged,vertex+5,cache,b,color);
 }

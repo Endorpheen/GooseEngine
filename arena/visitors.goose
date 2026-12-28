@@ -230,6 +230,10 @@ export fn visitorWorker(ctx:c_ptr<void>)->c_ptr<void>{
     var stream:f32[786432];
     while true{
         waitSignal(lane);if get(lane+80)==0{break;}
+        if get(lane+80)==2{
+            buildFabric(stream[..fabricSize(id)*12],id,false);waitSignal(lane);
+            uploadPose(id,stream[..]);sem_post(addr(lane+32));continue;
+        }
         attendant(stream[..],visitors[..][id],id);sem_post(addr(lane+32));
         waitSignal(lane);
         uploadPose(id,stream[..]);sem_post(addr(lane+32));

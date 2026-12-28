@@ -22,6 +22,7 @@ fn memoryReport(){
 }
 fn main(){
     pinnedDrapes=option("GOOSE_PINNED_DRAPES\0",1)!=0;
+    parallelFabric=option("GOOSE_PARALLEL_FABRIC\0",1)!=0;
     dockPanels=option("GOOSE_DOCK_PANELS\0",1)!=0;
     forgedArmor=option("GOOSE_FORGED_ARMOR\0",1)!=0;
     gpuRacks=option("GOOSE_RACK_GPU\0",1)!=0;rackDetail=option("GOOSE_RACK_DETAIL\0",1)!=0;
@@ -315,6 +316,7 @@ fn main(){
         logNum("Reused hit records %ld\n\0",reusedHits);
         logNum("Skin dispatches %ld\n\0",skinCalls);logNum("Skin dispatches merged %ld\n\0",groupedJobs);logNum("Max skin rows %ld\n\0",peakRows);
         if stridedSkin{logNum("Skin rows with gaps %ld\n\0",spacedRows);}
+        if fabricJobs>0{logNum("Parallel fabric jobs %ld\n\0",fabricJobs);}
         logNum("Peak GPU skeletons %ld\n\0",peakSkinJobs);logNum("Skinned vertices %ld\n\0",skinnedVertices);
         logNum("Final vertices %ld\n\0",countV);
         logNum("Drawn detail pages %ld\n\0",residentCount);logNum("Fine detail pages %ld\n\0",finePages);logNum("Page uploads %ld\n\0",pageUploads);

@@ -46,6 +46,7 @@ fn testWarp(){
     testAreaLight();
     testDrape();
     testHangingSheet();
+    testClothStream();
     let oldCount=countV;let oldBuffer=buffered;
     sceneTime=14.3;sceneBend=0.72;
     let x= -1.42;let y=31.495;let z=1.115;
@@ -171,4 +172,25 @@ fn testHangingSheet(){
     }
     logNum("Hanging segments checked %ld\n\0",segments);
     puts(cs("PASS suspended fabric pins, vertical rest lengths, smooth normals and sill clearance before warp\0"));
+}
+
+fn testClothStream(){
+    var vertices:f32[96];var cache:f32[32];
+    var i:i64=0;while i<96{vertices[i]= -7.0;i+=1;}
+    i=0;while i<32{cache[i]=i as f32;i+=1;}
+    let prior=countV;let oldBuffer=buffered;
+    clothCell(vertices[..],false,1,cache[..],1,3,joint(1.0,0.5,0.25));
+    if countV!=prior || buffered!=oldBuffer{finish(242);}
+    i=0;while i<12{
+        if vertices[..][i]!= -7.0 || vertices[..][84+i]!= -7.0{finish(242);}i+=1;
+    }
+    i=0;while i<6{
+        var sample=i;if i==3{sample=2;}if i==4{sample=1;}if i==5{sample=3;}
+        let k=(i+1)*12;
+        if vertices[..][k]!=(8*sample) as f32 || vertices[..][k+11]!=(8*sample+7) as f32{finish(242);}
+        if absf((vertices[..][k+6] as f64)-0.215)>0.000001{finish(242);}
+        i+=1;
+    }
+    if fabricSize(0)!=21240 || fabricSize(1)!=8640 || fabricSize(2)!=8640{finish(242);}
+    puts(cs("PASS independent fabric output, triangle order, color, sentinels and job capacities\0"));
 }

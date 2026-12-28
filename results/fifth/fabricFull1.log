@@ -1,0 +1,250 @@
+ALSA stereo 48000
+Parallel catchment worker
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Hit table bytes 43975872
+Dynamic BLAS build flags 5
+AS scratch bytes 5833984
+Device-local detail pages
+Virtual geometry pages 108
+Large shader words before constant packing 69062
+Large shader words before constant packing 70515
+Large shader words before constant packing 63851
+Large shader words before constant packing 65304
+Large shader words before constant packing 64440
+GPU draw packets 2150
+Static material runs 12
+Rigid static packets 2111
+Compact hit records 32 bytes
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 875946
+Vulkan host import / MIT-SHM
+Dedicated transfer queue / two full-resolution targets
+Story sequence 1
+Warmup vertices 572019
+Story elapsed ms 42000
+Final drain us 18467
+Motion events 1
+Fixed simulation 60 Hz
+Quality 3
+Hares drawn 0
+Hare centers in frustum 0
+Regional water litres 0
+Window rebuilds 0
+Water steps 0
+Flood peak mm 0
+Wet cells 0
+Lightning events 0
+Temperature milli C 2000
+Liquid x1000 0
+Ice x1000 0
+Snow coverage x1000 0
+Hare bind vertices 118803
+Forest trees 0
+Heavy landings 0
+Peak projectors 0
+Fluid impacts 0
+Marchers 0
+BLAS calls saved 3776
+Dynamic BLAS builds 632
+Dynamic BLAS refits 1889
+Opaque dynamic submissions 4457
+Opaque dynamic triangles 91968434
+Static lamp rectangles 512
+Lamp wall frames 0
+Lamp wall searches 2521
+Lamp wall scores 27888
+Static pane bounds 65
+Positive lamp clearance frames 2521
+Mean lamp clearance mm 23505
+Variable suffix builds 1936
+Early pose rebuilds 0
+Static solar vertices skipped 0
+Solar vertices skipped 0
+Camera vertices skipped 15144144
+Tangent plume caps 106194
+Vane batch vertices 72177066
+Coat-free batch vertices 109274880
+Reused pose vertices 13194636
+Reused hit records 2633358
+Skin dispatches 8228
+Skin dispatches merged 0
+Max skin rows 1
+Parallel fabric jobs 3240
+Peak GPU skeletons 22
+Skinned vertices 321672
+Final vertices 858216
+Drawn detail pages 0
+Fine detail pages 0
+Page uploads 114
+Width 3840
+Height 2160
+Frames 2491
+Elapsed us 31546779
+FPS x100 7896
+Frame us 12664
+Shots fired 0
+Active weapon 1
+Armor absorbed 0
+Warden HP 60
+Exploration active
+Pelicans killed 0
+Pelican bites 0
+Wave 0
+Boss attacks 0
+Damage events 0
+Player health 100
+Phase 1
+Hits 0
+Max feet mm 0
+End X mm 48200
+End Z mm -6730
+Yaw mrad 1134
+Simulation us 7
+Mixer us 2
+Boss mesh us 2280
+Other mesh us 499
+Submit and wait us 8793
+Display us 1069
+CPU pct x100 6053
+GPU device pct x100 9900
+NVML samples 123
+GPU command us 11892
+Timestamp pairs 2491
+p50 us 12635
+p95 us 15255
+p99 us 16225
+Worst us 20176
+Stddev us 1616
+Over 16.67 ms 11
+Minor faults 617
+Major faults 0
+1pct low FPS x100 5979
+0.1pct low FPS x100 5539
+Over 50 ms 0
+Worst frame 2491
+Navigation builds 0
+Navigation max us 0
+Max frame navigation us 0
+Max frame simulation us 4668
+Max frame geometry us 15090
+Max frame submit us 392
+Max frame display us 9
+Present avg us 0
+Present peak us 0
+GPU wait avg us 8473
+GPU wait max us 12455
+Acquire and display wait avg us 50
+Async copy us 1428
+Async copies 2491
+GPU build and RT data us 908
+GPU probes and cull us 155
+GPU rebuild samples 624 prep mean us 1111 max us 2813
+GPU refit samples 1867 prep mean us 840 max us 2247
+GPU shadow map us 346
+GPU HDR and rays us 9197
+GPU pyramid us 116
+GPU post us 1168
+GPU transfer us 0
+GPU HDR and rays max us 12758
+GPU build breakdown samples 624 mean us upload 115 skin 95 hits 64 combined bottom 797 top 38
+GPU refit breakdown samples 1867 mean us upload 118 skin 93 hits 63 combined bottom 504 top 61
+Peak GPU frame BLAS age 0 prep us 1976
+Peak GPU sample 919 total us 16372 depth 221 dynamic 10315 static 1 liquid 0 effects 1330
+Peak effects us at 919 transition 1024 gas 295 beams 1 precipitation 1 end 8
+GPU samples 1-60 mean us 11437 max 13146 depth 222 dynamic 7950 static 10 liquid 0 effects 552 late 0
+Effects us from 1 transition 541 gas 0 beams 0 precipitation 0 end 8
+GPU samples 61-120 mean us 11265 max 13819 depth 223 dynamic 7959 static 10 liquid 0 effects 469 late 0
+Effects us from 61 transition 459 gas 0 beams 0 precipitation 0 end 8
+GPU samples 121-180 mean us 11256 max 12808 depth 225 dynamic 7929 static 27 liquid 0 effects 587 late 0
+Effects us from 121 transition 576 gas 0 beams 0 precipitation 0 end 9
+GPU samples 181-240 mean us 10805 max 12037 depth 221 dynamic 7869 static 9 liquid 0 effects 196 late 0
+Effects us from 181 transition 186 gas 0 beams 0 precipitation 0 end 8
+GPU samples 241-300 mean us 10809 max 12420 depth 220 dynamic 7841 static 9 liquid 0 effects 311 late 0
+Effects us from 241 transition 300 gas 0 beams 0 precipitation 0 end 8
+GPU samples 301-360 mean us 11348 max 12740 depth 229 dynamic 7937 static 12 liquid 0 effects 620 late 0
+Effects us from 301 transition 609 gas 0 beams 0 precipitation 0 end 9
+GPU samples 361-420 mean us 11422 max 12897 depth 231 dynamic 8059 static 7 liquid 0 effects 626 late 0
+Effects us from 361 transition 615 gas 0 beams 0 precipitation 0 end 9
+GPU samples 421-480 mean us 11327 max 13042 depth 217 dynamic 8138 static 5 liquid 0 effects 582 late 0
+Effects us from 421 transition 571 gas 0 beams 0 precipitation 0 end 9
+GPU samples 481-540 mean us 11384 max 12533 depth 211 dynamic 8308 static 5 liquid 0 effects 500 late 0
+Effects us from 481 transition 489 gas 0 beams 0 precipitation 0 end 8
+GPU samples 541-600 mean us 12253 max 14496 depth 226 dynamic 8947 static 7 liquid 0 effects 529 late 0
+Effects us from 541 transition 439 gas 80 beams 0 precipitation 0 end 8
+GPU samples 601-660 mean us 13299 max 14746 depth 249 dynamic 9364 static 3 liquid 0 effects 869 late 0
+Effects us from 601 transition 684 gas 174 beams 0 precipitation 0 end 8
+GPU samples 661-720 mean us 13741 max 15461 depth 222 dynamic 9840 static 1 liquid 0 effects 901 late 0
+Effects us from 661 transition 659 gas 232 beams 0 precipitation 0 end 8
+GPU samples 721-780 mean us 13237 max 14954 depth 235 dynamic 9715 static 9 liquid 0 effects 667 late 0
+Effects us from 721 transition 383 gas 274 beams 0 precipitation 0 end 8
+GPU samples 781-840 mean us 14309 max 16173 depth 267 dynamic 10147 static 4 liquid 0 effects 1022 late 0
+Effects us from 781 transition 743 gas 268 beams 0 precipitation 0 end 9
+GPU samples 841-900 mean us 14462 max 16325 depth 242 dynamic 10523 static 6 liquid 0 effects 806 late 0
+Effects us from 841 transition 468 gas 327 beams 0 precipitation 0 end 9
+GPU samples 901-960 mean us 14398 max 16372 depth 234 dynamic 10259 static 0 liquid 0 effects 1009 late 0
+Effects us from 901 transition 692 gas 306 beams 0 precipitation 0 end 9
+GPU samples 961-1020 mean us 13235 max 14593 depth 252 dynamic 9896 static 2 liquid 0 effects 563 late 0
+Effects us from 961 transition 265 gas 288 beams 0 precipitation 0 end 8
+GPU samples 1021-1080 mean us 11603 max 15178 depth 252 dynamic 5198 static 2888 liquid 0 effects 579 late 0
+Effects us from 1021 transition 428 gas 141 beams 0 precipitation 0 end 8
+GPU samples 1081-1140 mean us 9141 max 10716 depth 243 dynamic 203 static 5772 liquid 0 effects 338 late 0
+Effects us from 1081 transition 313 gas 15 beams 0 precipitation 0 end 8
+GPU samples 1141-1200 mean us 9259 max 11242 depth 256 dynamic 192 static 5872 liquid 0 effects 372 late 0
+Effects us from 1141 transition 344 gas 17 beams 0 precipitation 0 end 8
+GPU samples 1201-1260 mean us 10046 max 11170 depth 299 dynamic 220 static 6225 liquid 0 effects 563 late 0
+Effects us from 1201 transition 534 gas 18 beams 0 precipitation 0 end 8
+GPU samples 1261-1320 mean us 10836 max 13042 depth 356 dynamic 485 static 6691 liquid 0 effects 575 late 0
+Effects us from 1261 transition 543 gas 21 beams 0 precipitation 0 end 8
+GPU samples 1321-1380 mean us 10886 max 12773 depth 362 dynamic 668 static 6493 liquid 0 effects 574 late 0
+Effects us from 1321 transition 537 gas 26 beams 0 precipitation 0 end 9
+GPU samples 1381-1440 mean us 10630 max 12179 depth 348 dynamic 1011 static 6216 liquid 0 effects 400 late 0
+Effects us from 1381 transition 362 gas 28 beams 0 precipitation 0 end 8
+GPU samples 1441-1500 mean us 10703 max 12022 depth 307 dynamic 1784 static 5546 liquid 0 effects 447 late 0
+Effects us from 1441 transition 407 gas 30 beams 0 precipitation 0 end 8
+GPU samples 1501-1560 mean us 11736 max 14797 depth 341 dynamic 2003 static 6076 liquid 0 effects 669 late 0
+Effects us from 1501 transition 489 gas 170 beams 0 precipitation 0 end 8
+GPU samples 1561-1620 mean us 13108 max 15103 depth 402 dynamic 1487 static 7373 liquid 0 effects 965 late 0
+Effects us from 1561 transition 646 gas 295 beams 0 precipitation 0 end 22
+GPU samples 1621-1680 mean us 13179 max 15344 depth 400 dynamic 1572 static 7314 liquid 0 effects 919 late 0
+Effects us from 1621 transition 614 gas 294 beams 0 precipitation 0 end 8
+GPU samples 1681-1740 mean us 12797 max 14191 depth 392 dynamic 1699 static 7269 liquid 0 effects 730 late 0
+Effects us from 1681 transition 407 gas 313 beams 0 precipitation 0 end 8
+GPU samples 1741-1800 mean us 13412 max 14647 depth 391 dynamic 1763 static 7170 liquid 0 effects 1124 late 0
+Effects us from 1741 transition 775 gas 324 beams 0 precipitation 0 end 23
+GPU samples 1801-1860 mean us 12924 max 14488 depth 392 dynamic 1674 static 7304 liquid 0 effects 772 late 0
+Effects us from 1801 transition 428 gas 319 beams 0 precipitation 0 end 22
+GPU samples 1861-1920 mean us 12825 max 14399 depth 392 dynamic 1541 static 7422 liquid 0 effects 677 late 0
+Effects us from 1861 transition 349 gas 317 beams 0 precipitation 0 end 8
+GPU samples 1921-1980 mean us 12661 max 14896 depth 385 dynamic 1497 static 7446 liquid 0 effects 665 late 0
+Effects us from 1921 transition 356 gas 299 beams 0 precipitation 0 end 8
+GPU samples 1981-2040 mean us 12806 max 14420 depth 390 dynamic 1194 static 7276 liquid 0 effects 921 late 0
+Effects us from 1981 transition 639 gas 271 beams 0 precipitation 0 end 8
+GPU samples 2041-2100 mean us 10679 max 12227 depth 366 dynamic 317 static 6896 liquid 0 effects 535 late 0
+Effects us from 2041 transition 319 gas 207 beams 0 precipitation 0 end 8
+GPU samples 2101-2160 mean us 10761 max 11998 depth 370 dynamic 376 static 6764 liquid 0 effects 605 late 0
+Effects us from 2101 transition 376 gas 218 beams 0 precipitation 0 end 8
+GPU samples 2161-2220 mean us 10809 max 12333 depth 359 dynamic 371 static 6771 liquid 0 effects 742 late 0
+Effects us from 2161 transition 500 gas 232 beams 0 precipitation 0 end 8
+GPU samples 2221-2280 mean us 11284 max 12258 depth 370 dynamic 382 static 6729 liquid 0 effects 944 late 0
+Effects us from 2221 transition 696 gas 237 beams 0 precipitation 0 end 8
+GPU samples 2281-2340 mean us 10851 max 12880 depth 363 dynamic 418 static 6862 liquid 0 effects 576 late 0
+Effects us from 2281 transition 350 gas 216 beams 0 precipitation 0 end 8
+GPU samples 2341-2400 mean us 12520 max 14021 depth 367 dynamic 1398 static 7200 liquid 85 effects 771 late 0
+Effects us from 2341 transition 489 gas 272 beams 0 precipitation 0 end 8
+GPU samples 2401-2460 mean us 11875 max 14308 depth 151 dynamic 1710 static 4527 liquid 1688 effects 620 late 0
+Effects us from 2401 transition 609 gas 0 beams 0 precipitation 0 end 9
+GPU samples 2461-2491 mean us 12419 max 14693 depth 154 dynamic 1951 static 5151 liquid 1663 effects 398 late 0
+Effects us from 2461 transition 387 gas 0 beams 0 precipitation 0 end 9
+Visible packets 245
+Peak RSS KiB 743616
+NVML graphics bytes 1203998720
+ALSA frames 2016800
+Dropped frames 0
+Narrated cues 9
