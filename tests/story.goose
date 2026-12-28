@@ -43,6 +43,7 @@ fn testJourney(){
     puts(cs("PASS crossing the marked final gate starts exactly one encounter and restores wave state\0"));
 }
 fn testWarp(){
+    testDrape();
     let oldCount=countV;let oldBuffer=buffered;
     sceneTime=14.3;sceneBend=0.72;
     let x= -1.42;let y=31.495;let z=1.115;
@@ -60,4 +61,53 @@ fn testWarp(){
     if jlength(vectorTo(edge,side))>0.000001 || jlength(vectorTo(edge,floorEdge))>0.000001{finish(238);}
     sceneBend=0.0;sceneTime=0.0;countV=oldCount;buffered=oldBuffer;
     puts(cs("PASS deformed panel corners, emitter coordinates and surface normal tangency\0"));
+}
+
+// A shared separating plane for all four vertices also separates the
+// interiors of both triangles, including diagonal edges near the corner.
+fn testDrape(){
+    var p:Joint[192];var tick:i64=0;var least:f64=1.0;var cells:i64=0;
+    while tick<=36{
+        let t=(tick as f64)*0.5;
+        let amplitude=easeTime(5.1,16.3,t);
+        var j:i64=0;while j<=59{
+            var i:i64=0;while i<=60{
+                let b=(j%3)*64+i;
+                let here=coverSample(i,j,t,amplitude);p[b]=here;
+                if !(here.y>30.04){finish(242);}
+                if j>0 && i>0{
+                    let a=((j+2)%3)*64+i;
+                    let top=minf(minf(p[a-1].y,p[a].y),minf(p[b-1].y,here.y))-30.849;
+                    let left=1.84-maxf(maxf(p[a-1].x,p[a].x),maxf(p[b-1].x,here.x));
+                    let right=minf(minf(p[a-1].x,p[a].x),minf(p[b-1].x,here.x))-3.90;
+                    let foot= -2.125-maxf(maxf(p[a-1].z,p[a].z),maxf(p[b-1].z,here.z));
+                    let gap=maxf(maxf(top,foot),maxf(left,right));
+                    least=minf(least,gap);cells+=1;
+                    if j>1{
+                        let normal=patchNormal(p[..],j-1,i-1,60,59);
+                        if !(absf(jlength(normal)-1.0)<0.00001){finish(243);}
+                    }
+                }
+                i+=1;
+            }
+            j+=1;
+        }
+        tick+=1;
+    }
+    logNum("Drape cells %ld\0",cells);logNum(" minimum separation um %ld\n\0",(least*1000000.0) as i64);
+    if cells!=130980 || !(least>0.0){finish(244);}
+    let center=joint(2.382,30.989,0.966);let size=joint(0.477,0.14,0.35);
+    var i:i64=0;while i<=24{
+        var j:i64=0;while j<=18{
+            let u=(i as f64)/12.0-1.0;let v=(j as f64)/9.0-1.0;
+            let a=cushionPoint(center,size,u,v,1.0,0.38);
+            let b=cushionPoint(center,size,u,v,-1.0,0.38);
+            if i==0 || i==24 || j==0 || j==18{
+                if jlength(vectorTo(a,b))>0.000001{finish(245);}
+            }else if !(a.y>b.y){finish(245);}
+            j+=1;
+        }
+        i+=1;
+    }
+    puts(cs("PASS drape clearance before scene warp, unit normals and closed cushion seam\0"));
 }

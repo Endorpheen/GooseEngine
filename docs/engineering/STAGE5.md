@@ -766,3 +766,22 @@ The native 4K Ultra Path X3 combat replay ran the new path first on RTX 4070 und
 | [Gather](../../results/fifth/edgeFight1.log) |55.87|45.56|43.71|21.515|22.924|1213|1.435|38.63|99.16|719.37|1183.35|
 
 One pair does not establish a sustained speedup. The revised run still exceeded 16.67 ms in 1,213 intervals.
+
+## Draped surfaces in the apartment
+
+The old cover fell away 0.954 m from the bed center while the mattress extended to 1.03 m. Its upper corner protruded as a pale diagonal stripe. The [fabric primitives](../../engine/fabric.goose) map a flat pattern over a rectangular support using a quarter-circle bend followed by a hanging section. The corner uses the radial excess on both axes. Two cushion patches share a pinched perimeter. Three rows of positions and two rows of normals are sufficient to stream a patch in native fixed arrays. The [apartment](../../arena/apartment.goose) uses these surfaces for the quilt and both pillows. The quilt is procedurally animated. This does not simulate free cloth collisions.
+
+[Opening comparison](../../screenshots/fifth/drape-night.png) at 2700 ms and [escape comparison](../../screenshots/fifth/drape-return.png) at 8000 and 11000 ms show 2b6b2f1 at left. Use GOOSE_SHOT=15, GOOSE_WIDTH=3840, GOOSE_RT=3, GOOSE_FIXED=1, GOOSE_QUALITY=3, GOOSE_FRAMES=120, GOOSE_FILM=1 or 2 and GOOSE_CUE in milliseconds. Each crop begins at (2540,1030) and covers 1250 × 694 pixels before resizing.
+
+[102 checks](../../results/fifth/fabric-tests.log) passed with an 8192 KiB stack. The [geometry test](../../tests/story.goose) finds a common separating plane for each quad and the mattress in support coordinates. Across 37 poses and 130,980 cells, the smallest tested separation was 8.062 mm. This bound precedes the shared nonlinear warp. The test also checks normal lengths and seam closure. [Capture checks](../../results/fifth/fabric-checks.log) include the CPU fallback with GOOSE_WARP_CACHE=0. At peak distortion in the sampled set (14.3 s), the lowest CPU versus GPU image PSNR was 41.84 dB. The escape still at 8 s matched exactly.
+
+Run the [fixed cinematic protocol](../game/VOICE.md) on RTX 4070 under Xvfb at native 3840 × 2160 Ultra Path X3 with seven threads. Set GOOSE_FRAMES=1050 for film 1 to isolate the first 18 seconds including 30 warmup frames, or 751 for film 2 to cover the ending and transition. PCM matched byte for byte within both pairs. The opening excerpt has five spoken cues and the escape has three. Neither pair dropped audio frames on ALSA null.
+
+| Capture | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Opening before](../../results/fifth/fabricOld-1.log) |87.47|66.13|64.06|14.815|15.873|0|10.483|85.48|99.19|760.13|1183.35|
+| [Opening after](../../results/fifth/fabricNew-1.log) |86.40|63.94|61.99|15.255|16.521|0|10.718|83.41|98.91|718.55|1183.35|
+| [Escape before](../../results/fifth/fabricOld-2.log) |94.69|65.16|64.60|15.165|15.478|0|9.728|63.11|99.00|719.48|1183.35|
+| [Escape after](../../results/fifth/fabricNew-2.log) |94.56|65.12|63.63|15.235|15.715|0|9.892|52.91|98.90|719.45|1183.35|
+
+Opening geometry at warmup increased from 468,723 to 488,703 vertices. Both revised captures met the frame budget on these runs. This measurement excludes the second half of the prologue and interactive combat.

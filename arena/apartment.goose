@@ -1,37 +1,44 @@
-fn coverHeight(x:f64,z:f64,t:f64)->f64{
-    let edge=maxf(0.0,absf(x)-0.954);
-    let seam=0.054*sin(6.7*z+1.84*sin(x*3.0))+0.031*sin(11.8*x-2.7*z);
-    let fold=0.019*sin(21.3*x+3.1*sin(3.0*z))*cos(4.0*z);
-    let rise=nightmare*0.31*sin(t*3.08+z*2.35)*cos(x*1.6);
-    return 30.934+seam+fold-edge*2.43+rise;
-}
-fn quiltPoint(x:f64,z:f64,t:f64){
-    let h=coverHeight(x,z,t);
-    let u=coverHeight(x-0.012,z,t)-coverHeight(x+0.012,z,t);
-    let v=coverHeight(x,z-0.012,t)-coverHeight(x,z+0.012,t);
-    curved(2.87+x,h,z,u,0.024,v);
-}
 fn bedFrame(){
     timber();panelBlock(2.87,30.23,-0.41,2.13,0.46,3.54,0.26);
     panelBlock(2.87,30.78,1.395,2.18,1.56,0.133,0.18);
     textile(0.91,0.86,0.78);panelBlock(2.87,30.65,-0.41,2.06,0.398,3.43,0.17);
-    oval(2.39,30.976,0.96,0.46,0.164,0.32,0.024,0.0,21);
-    oval(3.31,30.994,0.88,0.48,0.17,0.38,0.013,0.0,21);
+    cushion(joint(2.382,30.989,0.966),joint(0.477,0.14,0.35),0.38);
+    cushion(joint(3.354,30.999,0.948),joint(0.48,0.15,0.36),2.64);
     standardSurface();
 }
+fn coverSample(i:i64,j:i64,t:f64,distortion:f64)->Joint{
+    let x=((i as f64)-30.0)*0.055;
+    let z= -2.645+(j as f64)*0.055;
+    let ridge=sin(5.9*z+1.84*sin(x*3.0));
+    let roll=sin(11.8*x-2.7*z);
+    let fold=sin(21.3*x+3.1*sin(3.0*z))*cos(4.0*z);
+    let ripple=0.043*ridge+0.025*roll+0.017*fold;
+    let rise=distortion*0.31*sin(t*3.08+z*2.35)*cos(x*1.6);
+    // Keep a minimum layer of batting above the support during the warp.
+    let lift=ripple+rise+0.04;
+    let loft=0.076+0.5*(lift+sqrt(lift*lift+0.0009));
+    let flare=0.074+0.046*sin(14.1*z+3.2*x)+0.026*sin(22.7*x-6.1*z);
+    let p=drapeOver(joint(x,30.849+loft,z),1.03,-2.125,0.15,flare);
+    return joint(p.x+2.87,p.y,p.z);
+}
 fn bedding(t:f64){
-    var i:i64=0;while i<36{
-        let x= -1.205+(i as f64)*0.067;
-        var j:i64=0;while j<41{
-            let z= -2.104+(j as f64)*0.067;
-            textile(0.42,0.51,0.55);
-            if j>36{textile(0.62,0.66,0.675);}
-            if j==37 || j==39{textile(0.203,0.284,0.31);}
-            quiltPoint(x,z,t);quiltPoint(x+0.067,z,t);quiltPoint(x,z+0.067,t);
-            quiltPoint(x,z+0.067,t);quiltPoint(x+0.067,z,t);quiltPoint(x+0.067,z+0.067,t);
-            j+=1;
+    var p:Joint[192];var n:Joint[128];
+    var j:i64=0;while j<=60{
+        var i:i64=0;
+        if j<=59{
+            while i<=60{p[(j%3)*64+i]=coverSample(i,j,t,nightmare);i+=1;}
         }
-        i+=1;
+        if j>0{
+            let row=j-1;i=0;
+            while i<=60{n[(row%2)*64+i]=patchNormal(p[..],row,i,60,59);i+=1;}
+            if row>0{
+                textile(0.42,0.51,0.55);
+                if row>=55{textile(0.62,0.66,0.675);}
+                if row==56 || row==58{textile(0.203,0.284,0.31);}
+                patchBand(p[..],n[..],row,60);
+            }
+        }
+        j+=1;
     }
     standardSurface();
 }

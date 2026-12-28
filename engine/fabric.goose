@@ -42,3 +42,75 @@ fn clothPose(flag:i64,wave:f64){
         j+=1;
     }
 }
+
+// Map a flat pattern over a rectangular support. Beyond the inset edge,
+// arc length follows a quarter circle, then continues down the side.
+// Combining both excesses radially keeps the corner a single surface.
+fn drapeOver(p:Joint,halfWidth:f64,front:f64,radius:f64,flare:f64)->Joint{
+    let dx=maxf(0.0,absf(p.x)-halfWidth+0.4*radius);
+    let dz=maxf(0.0,front-p.z+0.4*radius);
+    let length=sqrt(dx*dx+dz*dz);
+    if length<0.0000001{return p;}
+    let angle=minf(length/radius,1.57079632679);
+    let hanging=maxf(0.0,length-radius*1.57079632679);
+    let reach=radius*sin(angle)+hanging*flare;
+    let drop=radius*(1.0-cos(angle))+hanging;
+    var side=1.0;if p.x<0.0{side= -1.0;}
+    let shift=(reach-length)/length;
+    return joint(p.x+side*dx*shift,p.y-drop,p.z-dz*shift);
+}
+// Two fabric patches meet on the same perimeter. Toward the corners,
+// the decreasing section thickness leaves a pinched seam.
+fn cushionPoint(center:Joint,extent:Joint,u:f64,v:f64,side:f64,seed:f64)->Joint{
+    let a=u*u*u*u;let b=v*v*v*v;
+    let profile=sqrt(maxf(0.0,(1.0-a)*(1.0-b)));
+    let pleat=0.11*a*sin(26.0*v+seed+3.0*u)+0.089*b*sin(31.0*u+2.7*v-seed);
+    let dent=0.24/(1.0+12.0*(u-0.21)*(u-0.21)+9.0*(v+0.18)*(v+0.18));
+    let seam=0.09*u*v+0.057*sin(4.3*u+seed)*b;
+    var loft=1.0+pleat-dent;
+    if side<0.0{loft=0.99-0.14*(a+b)+seam;}
+    return joint(center.x+extent.x*u*(1.0-0.116*b),center.y+extent.y*(seam+side*profile*loft),center.z+extent.z*v*(1.0-0.116*a));
+}
+// Three position rows and two normal rows, streamed in fixed Goose arrays.
+// The first and last samples use one-sided tangents.
+fn patchNormal(p:const Joint[:],row:i64,col:i64,cols:i64,last:i64)->Joint{
+    let base=(row%3)*64;
+    var l=col;var r=col;if col>0{l-=1;}if col<cols{r+=1;}
+    var near=base;var far=base;
+    if row>0{near=((row+2)%3)*64;}if row<last{far=((row+1)%3)*64;}
+    return unitJoint(jcross(vectorTo(p[near+col],p[far+col]),vectorTo(p[base+l],p[base+r])));
+}
+fn patchVertex(p:Joint,n:Joint){
+    curved(p.x,p.y,p.z,n.x,n.y,n.z);
+}
+fn patchBand(p:const Joint[:],n:const Joint[:],row:i64,cols:i64){
+    let a=((row+2)%3)*64;let b=(row%3)*64;
+    let u=((row+1)%2)*64;let v=(row%2)*64;
+    var i:i64=0;while i<cols{
+        patchVertex(p[a+i],n[u+i]);patchVertex(p[a+i+1],n[u+i+1]);patchVertex(p[b+i],n[v+i]);
+        patchVertex(p[b+i],n[v+i]);patchVertex(p[a+i+1],n[u+i+1]);patchVertex(p[b+i+1],n[v+i+1]);
+        i+=1;
+    }
+}
+fn cushion(center:Joint,extent:Joint,seed:f64){
+    var p:Joint[192];var n:Joint[128];
+    var side:f64= -1.0;while side<=1.0{
+        var j:i64=0;while j<=19{
+            var i:i64=0;
+            if j<=18{
+                while i<=24{
+                    p[(j%3)*64+i]=cushionPoint(center,extent,(i as f64)/12.0-1.0,(j as f64)/9.0-1.0,side,seed);i+=1;
+                }
+            }
+            if j>0{
+                let row=j-1;i=0;while i<=24{
+                    let normal=patchNormal(p[..],row,i,24,18);
+                    n[(row%2)*64+i]=joint(side*normal.x,side*normal.y,side*normal.z);i+=1;
+                }
+                if row>0{patchBand(p[..],n[..],row,24);}
+            }
+            j+=1;
+        }
+        side+=2.0;
+    }
+}

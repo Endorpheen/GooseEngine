@@ -1,0 +1,31 @@
+Cue 2700 ms
+pnmpsnr: PSNR between 'fabricNew.ppm' and 'fabricCpu.ppm':
+pnmpsnr:   Red:   108.29 dB
+pnmpsnr:   Green: 117.32 dB
+pnmpsnr:   Blue:  117.32 dB
+Cue 14300 ms
+pnmpsnr: PSNR between 'fabricNew.ppm' and 'fabricCpu.ppm':
+pnmpsnr:   Red:   41.84 dB
+pnmpsnr:   Green: 48.65 dB
+pnmpsnr:   Blue:  51.38 dB
+Cue 8000 ms
+pnmpsnr: PSNR between 'fabricNew.ppm' and 'fabricCpu.ppm':
+pnmpsnr:   Red:   no difference
+pnmpsnr:   Green: no difference
+pnmpsnr:   Blue:  no difference
+8754ac61905a4b8125e552fdf5a193b6ed427876ebf4c8880fa71bbe36c8e112  fabricOld-1.pcm
+a86404f63013569ee5e267ae2872d646475713e361e7f53002d109af6ea42637  fabricOld-2.pcm
+8754ac61905a4b8125e552fdf5a193b6ed427876ebf4c8880fa71bbe36c8e112  fabricNew-1.pcm
+a86404f63013569ee5e267ae2872d646475713e361e7f53002d109af6ea42637  fabricNew-2.pcm
+5fd1c5f0aab65038f08fd0779eabb4d58f3905271b612b43f810286b25f6f1a7  fabricOld-2700.bmp
+f74674a21d9b37e5bcef80a0212062b5fa9c159da7e3136419e46c3ad2bc8d3c  fabricOld-6800.bmp
+ca76d7293a44e1d637d028bb46f3dff7b944dbfc187e42b84c29722a8fc09506  fabricOld-11200.bmp
+b77367089f1ed1fd48f5288c8529fd09f095a08c266aba0472239eac7db8cdaf  fabricOld-14300.bmp
+8e7c256c5ad964d7c9e971b024284e75a4339b9f78f195a71ba1c1de18c74f67  fabricOld-8000.bmp
+5831ef96740c60b0af79315cc94f4bd725f4ad44ae951d10c52421f732b2f1bb  fabricOld-11000.bmp
+d87bdd28e55739aeb2098ffd467bfa608f95fcdf0c1ca0e4a84452facf4061ae  fabricNew-2700.bmp
+2633f6059ac8ebd1c412bc84a6f4f9c5894a466668cff7917693022cfb8d5edb  fabricNew-6800.bmp
+db96d64da55c86ba505e558e3bc4073e0ab3ef2c5d832ca6b3b9e468d9704cb1  fabricNew-11200.bmp
+701fa08c918cb36d2d4af2da31e8f6bf9aa8cce38307a5932526b120a8809019  fabricNew-14300.bmp
+2722235b1a498dc11fb9c9faf82194de81df094f39b1adddb891c0552756e20f  fabricNew-8000.bmp
+9b7ca3635f8930150c3edc2f440c3e161893e4af1cb0afeeb94b5ef41784d2d2  fabricNew-11000.bmp
