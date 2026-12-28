@@ -337,3 +337,20 @@ Both missed 419 deadlines. A single pair cannot establish a speedup or explain t
 Close conifers now place twelve tapered clusters in a rotating frame around each shoot. Their widths and radial spread vary along the stem. [Shot 48 before and after](../../screenshots/forest/shoots.png) uses the bark settings above, cropped at (900, 184) to 436 × 424. Individual clusters are still triangular. Each meadow patch now adds 316 lower grass blades and 27 fallen leaves. Litter varies in length and position.
 
 The [same 32-hare run](../../results/fifth/shoots-32-3.log) measured 37.69 FPS, 27.74 and 27.34 FPS lows, P99 35.465 ms, worst 36.574 ms, 25.504 ms GPU commands, CPU 43.45%, GPU 100%, RSS 992.58 MiB and VRAM 1554.29 MiB. It missed 419 deadlines. [78 checks passed](../../results/fifth/shoots-tests.log).
+
+## Local visibility demand
+
+The [surface shader](../../engine/light.goose) skips primary local lamp occlusion queries when the material replaces the entire lamp term. This includes leaf transmission, sky, hot surfaces, lava, UI and radiance panels. Other receivers use the same clamped cosine as their lamp shading. Diagnostic pass 12 still issues the unmasked query. The [path generator](../../engine/paths.goose) retains secondary occlusion queries, path length and traversal order. Solar shadows, geometry density and resolution are unchanged.
+
+Use the 420-frame blizzard protocol above at native 3840 × 2160 Ultra Path X3 with GOOSE_GPU_WINDOWS=1 on the RTX 4070. The baseline was a6028dd. Run the baseline first at 32 hares and second at 48. The two pairs ended with 5,825,763 and 7,726,611 vertices respectively.
+
+| Hares and build | FPS | 1% low | 0.1% low | P99 ms | Worst ms | HDR and rays ms | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [32 before](../../results/fifth/maskBefore-32-3.log) |36.10|26.52|25.42|36.745|39.332|17.682|26.386|41.89|100|1039.82|1554.29|
+| [32 after](../../results/fifth/maskAfter-32-3.log) |39.18|29.44|28.80|33.315|34.711|16.619|24.319|47.04|99.80|1035.63|1554.29|
+| [48 before](../../results/fifth/maskBefore-48-3.log) |33.63|23.54|21.75|40.595|45.974|18.609|28.440|40.89|100|1171.67|1815.41|
+| [48 after](../../results/fifth/maskAfter-48-3.log) |35.74|23.33|22.01|41.635|45.427|17.615|26.827|43.21|100|1171.50|1815.41|
+
+HDR and ray time fell by 1.063 and 0.994 ms. Preparation time also varied between runs, so the full change in FPS cannot be attributed to the shader. At 48 hares P99 increased by 1.040 ms. Both baselines missed 419 deadlines and both updated runs missed 420. These are single pairs.
+
+[All 15 capture pairs](../../results/fifth/mask-images.log) matched byte for byte. They cover both 4K endpoints, the eight direct visibility and color views from the secondary traversal test above, and all five modes in the [outdoor water test](HYDROLOGY.md#outdoor-water-without-secondary-rays). This checks selected viewpoints. [78 regression checks](../../results/fifth/mask-tests.log) passed with an 8192 KiB stack.

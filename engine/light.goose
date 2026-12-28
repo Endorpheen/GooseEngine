@@ -168,8 +168,21 @@ fn shade()->i64{
     let vis=smithVisibility(nv,nl,a2);
     let fresnel=ext2(26,inv(sat(dp(view,h))),lit(5.0));
     let position=Ray{x:x,y:y,z:z};
+    let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
+    let litPanel=radianceSurface(mode);
+    let ui=above(mode,9.5);let river=above(mode,1.5);
+    let skyPixel=above(scale(mode,-1.0),3.29);
     var rtVisibility=lit(1.0);
-    if rayMode!=0{rtVisibility=localVisibility(position,normal,l,false);}
+    if rayMode!=0{
+        // These final material selections replace the entire local lamp term.
+        // Keep the visibility diagnostic independent of the material response.
+        var demand=branchValue(lit(0.0),nl,leaf);
+        demand=branchValue(lit(0.0),demand,skyPixel);
+        demand=branchValue(lit(0.0),demand,hot);
+        demand=branchValue(lit(0.0),demand,river);
+        demand=branchValue(lit(0.0),demand,litPanel);
+        rtVisibility=localVisibility(position,normal,l,false,demand);
+    }
     let lampDistance=ext2(40,lit(0.75),dp(l,l));
     let warm=divf(mulf(rtVisibility,component(lamp,3)),lampDistance);
     let indoor=above(scale(component(bolt,3),-1.0),0.5);let daylight=above(scale(component(bolt,3),-1.0),1.5);
@@ -205,9 +218,6 @@ fn shade()->i64{
     if shadowed(){let climateRow=lightRow(43);snow=component(climateRow,1);rain=component(climateRow,2);flash=component(climateRow,3);}
     let densityAir=branchValue(outdoorExtinction(y,component(param,1)),lit(0.026),above(component(param,2),59.7));
     let fog=inv(airThroughput(distance,densityAir,snow,rain));
-    let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
-    let litPanel=radianceSurface(mode);
-    let ui=above(mode,9.5);let river=above(mode,1.5);
     let canopy=branchValue(lit(1.0),mulf(sat(scale(subf(x,lit(39.0)),0.18)),sat(scale(subf(z,lit(17.0)),0.21))),above(z,60.0));
     let glassRoof=above(scale(mode,-1.0),3.12);
     let prism=above(inv(scale(ext(4,plus(mode,lit(3.07))),40.0)),0.5);
@@ -315,7 +325,7 @@ fn shade()->i64{
         let weatherAir=branchValue(forestFog,air,exterior);
         let cloudFront=plus(scale(mulf(flash,sat(plus(lit(0.32),scale(normal.y,0.68)))),cold),mulf(world,inv(scale(rain,0.21))));
         let rainySky=plus(mulf(rayChannel(vault,i),inv(scale(rain,0.76))),scale(flash,cold*2.7));
-        let atmosphere=branchValue(rainySky,blend(plus(cloudFront,rime),weatherAir,fog),above(scale(mode,-1.0),3.29));
+        let atmosphere=branchValue(rainySky,blend(plus(cloudFront,rime),weatherAir,fog),skyPixel);
         rgb[i]=branchValue(src,atmosphere,ui);
         i+=1;
     }

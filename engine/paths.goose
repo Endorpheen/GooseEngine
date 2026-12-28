@@ -44,9 +44,9 @@ fn traceFrom(origin:Ray,dir:Ray,limit:i64,anyHit:bool,minimum:f64)->i64{
 }
 var reverseLight:bool=false;
 const shadowNear:f64=0.005;
-fn localVisibility(position:Ray,normal:Ray,toLight:Ray,secondary:bool)->i64{
+fn localVisibility(position:Ray,normal:Ray,toLight:Ray,secondary:bool,demand:i64)->i64{
     let end=fresh();let back=fresh();
-    if inspectPass!=12{pathBranch(above(dp(normal,toLight),0.0),end,back);}
+    if inspectPass!=12{pathBranch(above(demand,0.0),end,back);}
     let origin=sum3(position,times3(normal,lit(0.022)));
     let limit=ext2(40,lit(0.008),subf(ext(31,dp(toLight,toLight)),lit(0.13)));
     let direction=norm(toLight);var hit:i64=0;
@@ -150,7 +150,7 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     let emission=chooseRay(panel,mat,thermal);
     let l=diff3(lamp,origin);
     var visibility=lit(1.0);
-    if rayMode>=3 || compilingProbes {visibility=localVisibility(origin,n,l,true);}
+    if rayMode>=3 || compilingProbes {visibility=localVisibility(origin,n,l,true,dp(n,l));}
     let power=mulf(visibility,mulf(sat(dp(n,norm(l))),falloff(scale(dp(l,l),0.34))));
     let source=Ray{x:scale(power,1.9),y:scale(power,0.39),z:scale(power,0.058)};
     let env=Ray{x:lit(0.135),y:lit(0.18),z:lit(0.267)};
