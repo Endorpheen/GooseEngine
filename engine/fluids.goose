@@ -64,7 +64,7 @@ fn wetVertex(i:i64,j:i64,dx:f64,dz:f64){
     point(x,waterGrid[..][k],z,x,z,1.0);
 }
 fn waterMesh(t:f64){
-    waterStart=countV;surfaceCount=0;
+    waterStart=countV;surfaceCount=0;drawingRunoff=false;
     if film!=0 && !arrivalShot(){return;}
     let vx=reservoir.x-eyeX;let vz=reservoir.z-eyeZ;let vySurface=reservoir.level-eyeY;
     let forward=vx*sin(yaw)+vz*cos(yaw);let d=forward*cos(pitch)+vySurface*sin(pitch);
@@ -134,6 +134,7 @@ fn causticFlux(x:i64,z:i64,t:i64,depth:i64)->i64{
     return ext(32,plus(sq(jac),lit(0.0289)));
 }
 fn liquidColor()->i64{
+    waterAlpha=lit(3.0);
     let param=pushRow(4);let t=component(param,3);
     let pos=unpackRay(23);let viewer=diff3(unpackRay(param),pos);let view=norm(viewer);
     let under=above(scale(component(pushRow(7),3),-1.0),0.5);
@@ -142,7 +143,8 @@ fn liquidColor()->i64{
     let sheetNormal=times3(norm(sum3(unpackRay(21),Ray{x:plus(scale(ext(14,a),-0.01238),scale(ext(14,b),0.00553)),y:lit(0.0),z:plus(scale(ext(14,b),-0.01011),scale(ext(14,a),-0.00682))})),branchValue(lit(-1.0),lit(1.0),under));
     let detached=above(scale(component(22,3),-1.0),0.5);
     let radial=norm(Ray{x:component(22,0),y:component(22,1),z:component(21,3)});
-    let n=chooseRay(detached,times3(radial,ext(6,dp(radial,view))),sheetNormal);
+    var n=chooseRay(detached,times3(radial,ext(6,dp(radial,view))),sheetNormal);
+    if runoffPass{n=runoffNormal(n,pos,t);}
     let cosI=sat(dp(n,view));let eta=branchValue(lit(1.333),lit(0.75018755),under);
     let discriminant=inv(mulf(sq(eta),inv(sq(cosI))));
     let cosT=ext(31,sat(discriminant));
@@ -172,7 +174,9 @@ fn liquidColor()->i64{
         let indirectMirror=indirectWater;
         let done=fresh();let miss=fresh();pathBranch(above(discriminant,0.0),done,miss);
         waterTransmission=true;
-        let refracted=bouncePath(diff3(pos,times3(n,lit(0.016))),transmitted,lamp,plus(seed,lit(0.672)),depth);
+        // The pool offset would start below the bed in centimetre-deep rainwater.
+        var bias=0.016;if runoffPass{bias=0.00035;}
+        let refracted=bouncePath(diff3(pos,times3(n,lit(bias))),transmitted,lamp,plus(seed,lit(0.672)),depth);
         waterTransmission=false;
         if rayMode==3{
             through=waterMerge(refracted,gray(lit(0.0)),indirectWater,done,miss);
@@ -189,6 +193,7 @@ fn liquidColor()->i64{
     let iceMask=branchValue(sat(component(22,0)),lit(0.0),above(component(22,3),0.25));
     let frost=plus(lit(0.34),scale(field(scale(pos.x,14.2),scale(pos.z,14.2)),0.27));
     let energy=sum3(times3(waterLayer,inv(scale(iceMask,0.63))),times3(Ray{x:lit(0.54),y:lit(0.77),z:lit(0.98)},mulf(iceMask,frost)));
+    if runoffPass{return blendShore(pos,energy,iceMask);}
     return vector(energy.x,energy.y,energy.z,ext(31,dp(viewer,viewer)));
 }
 // Merge both branches at the same control-flow join so the first intersection

@@ -35,7 +35,7 @@ fn flowStep(dt:f64,rain:f64,loss:f64){
     while i<2401{
         let d=maxf(0.0,((waterMass[..][i]+drainage[..][i]) as f64)+dt*(rain-loss));
         waterMass[i]=d as f32;drainage[i]=0.0;
-        if d>0.017{wetCells+=1;}
+        if d>0.006{wetCells+=1;}
         floodPeak=maxf(floodPeak,d);i+=1;
     }
 }
@@ -47,18 +47,19 @@ fn wetGridPoint(x:i64,z:i64,t:f64){
     let far=cellAddress(x,z+1);let front=cellAddress(x,z-1);
     let nx=((hydraulicBed[..][left]+waterMass[..][left]-hydraulicBed[..][right]-waterMass[..][right]) as f64)*0.375;
     let nz=((hydraulicBed[..][front]+waterMass[..][front]-hydraulicBed[..][far]-waterMass[..][far]) as f64)*0.375;
-    let ripple=0.043*sin(t*9.38+a*11.7+b*6.28)*rainRate;
-    material(nx+ripple,1.0,nz-ripple,y);
-    point(a,y+d-0.017,b,runoffIce,b,1.0);
+    let tilt=0.13+0.87*(1.0-sat01(d*19.0));
+    let ripple=0.005*sin(t*9.38+a*11.7+b*6.28)*rainRate;
+    material(nx*tilt+ripple,1.0,nz*tilt-ripple,y);
+    point(a,y+d+0.0015,b,runoffIce,d,1.0);
 }
 fn runoffMesh(t:f64){
-    if !watershed || eyeZ<=60.0 || wetCells==0{return;}
-    surfaceMode=0.27;density=1.0;
+    if !watershed || !outdoorsVisible() || wetCells==0{return;}
+    surfaceMode=0.27;density=1.0;drawingRunoff=true;
     var z=catchZ+1;while z<catchZ+47{
         var x=catchX+1;while x<catchX+47{
             let a=waterMass[..][cellAddress(x,z)];let b=waterMass[..][cellAddress(x+1,z)];
             let c=waterMass[..][cellAddress(x,z+1)];let d=waterMass[..][cellAddress(x+1,z+1)];
-            if z>=0 && a+b+c+d>0.016{
+            if z>=0 && a+b+c+d>0.003{
                 wetGridPoint(x,z,t);wetGridPoint(x,z+1,t);wetGridPoint(x+1,z,t);
                 wetGridPoint(x+1,z,t);wetGridPoint(x,z+1,t);wetGridPoint(x+1,z+1,t);
             }

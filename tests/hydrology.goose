@@ -1,20 +1,3 @@
-// Both observers receive the same input sequence. Only the sampled region
-// changes. Compare all cells, not a few selected pixels or just the sum.
-fn routeWeather(away:bool,ticks:i64){
-    resetHydrology();runoffIce=0.0;groundPack=0.0;snowDepth=0.0;
-    var k:i64=0;while k<ticks{
-        let phase=k%120;
-        var rain:f64=0.0;var air:f64= -9.0;
-        if phase<32{rain=0.004;air=9.0;}
-        if phase>=76{air=6.0;rain=0.001;}
-        advanceWater(rain,0.00028,air);
-        if away && k>3{
-            if k%4==0{restoreView(267.0,487.0);}
-        }else{restoreView(64.0,99.0);}
-        k+=1;
-    }
-    waitWater();
-}
 fn verifyHydrology(){
     openHydrology();resetHydrology();
     let a=64*128+65;let b=a+1;
@@ -33,7 +16,7 @@ fn verifyHydrology(){
     let residual=absf(present-(totalInput-totalLoss));
     if residual>0.00005*maxf(1.0,totalInput) || transport<1.0 || present<=0.0{finish(232);}
     routeWeather(true,ticks);
-    let completed=waterSteps;let began=now();restoreView(64.0,99.0);
+    let completed=waterSteps;let began=now();restoreView(64.07,99.11);
     let returnCost=now()-began;let rebuilt=runoffViews;
     var delta:f64=0.0;var drift:f64=0.0;var first:f64=0.0;i=0;
     while i<16384{

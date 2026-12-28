@@ -95,6 +95,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("engine/fur.goose\0");
     includeFile("engine/phase_change.goose\0");
     includeFile("engine/snow.goose\0");
+    includeFile("engine/shore.goose\0");
     includeFile("engine/runoff.goose\0");
     includeFile("engine/hydrology.goose\0");
     includeFile("engine/storm.goose\0");

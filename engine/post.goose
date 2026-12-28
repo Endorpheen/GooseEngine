@@ -29,7 +29,8 @@ fn preparePost(){
         depthOnly=true;graphics();earlyPipe=pipeline;earlyLayout=layoutHandle;depthOnly=false;
     }
     preparePyramid();
-    prepareWaveIndices();liquidPass=true;graphics();waterLayout=layoutHandle;waterPipe=pipeline;liquidPass=false;
+    prepareWaveIndices();liquidPass=true;graphics();waterLayout=layoutHandle;waterPipe=pipeline;
+    runoffPass=true;graphics();runoffLayout=layoutHandle;runoffPipe=pipeline;runoffPass=false;liquidPass=false;
     firePass=true;graphics();fireLayout=layoutHandle;firePipeline=pipeline;firePass=false;
     let out=record(0);
     let s=record(31);
@@ -54,6 +55,7 @@ fn preparePost(){
 fn releasePost(){
     if earlyPipe!=0{vkDestroyPipeline(device,earlyPipe,0);vkDestroyPipelineLayout(device,earlyLayout,0);earlyPipe=0;}
     vkDestroyBuffer(device,read64(surfaceIndices),0);
+    vkDestroyPipeline(device,runoffPipe,0);vkDestroyPipelineLayout(device,runoffLayout,0);
     vkDestroyPipeline(device,waterPipe,0);vkDestroyPipelineLayout(device,waterLayout,0);
     vkDestroyPipeline(device,firePipeline,0);vkDestroyPipelineLayout(device,fireLayout,0);
     vkDestroyPipeline(device,hdrPipeline,0);vkDestroyPipelineLayout(device,hdrLayout,0);
@@ -89,7 +91,10 @@ fn renderWorld(){
             vkCmdDrawIndexed(commands,30720,1,0,(waterStart+dynamicBase) as i32,0);
         }
         let firstDrop=waterStart+surfaceCount;
-        if fireStart>firstDrop{vkCmdDraw(commands,fireStart-firstDrop,1,firstDrop+dynamicBase,0);}
+        if fireStart>firstDrop{
+            if drawingRunoff{vkCmdBindPipeline(commands,0,runoffPipe);}
+            vkCmdDraw(commands,fireStart-firstDrop,1,firstDrop+dynamicBase,0);
+        }
     }
     vkCmdBindPipeline(commands,0,firePipeline);
     if shadowed(){vkCmdBindDescriptorSets(commands,0,fireLayout,0,1,addr(lightSet),0,0);}

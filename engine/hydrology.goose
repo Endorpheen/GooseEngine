@@ -113,7 +113,8 @@ fn restoreView(x:f64,z:f64){
         }
         j+=1;
     }
-    let frozen=regionDepth(x,z,frozenMap[..]);let liquid=regionDepth(x,z,liquidMap[..]);
+    let sx=4.0*((bx+24) as f64)/3.0;let sz=60.0+4.0*((bz+24) as f64)/3.0;
+    let frozen=regionDepth(sx,sz,frozenMap[..]);let liquid=regionDepth(sx,sz,liquidMap[..]);
     runoffIce=frozen/maxf(0.0000001,frozen+liquid);
     var k:i64=0;while k<8{flowStep(0.046,0.0,0.0);k+=1;}
 }
@@ -124,8 +125,8 @@ fn runWeather(t:f64){
     worldRain=sat01((storm-0.31)*1.45)*(1.0-snowDepth);
     if thermalPreview!=0{worldRain=0.0;}
     soilMoisture=sat01(soilMoisture+dt*(0.26*worldRain-0.016*absf(breeze)-0.002*maxf(temperature,0.0)));
-    if eyeZ>=60.0{
-        rainRate=worldRain;restoreView(eyeX,eyeZ);
+    if outdoorsVisible(){
+        rainRate=worldRain;restoreView(eyeX,maxf(60.0,eyeZ));
     }else{watershed=false;}
     hydroRemainder+=dt;depositIntegral+=dt*worldRain*0.0039;
     if hydroRemainder>=hydrologyStep{

@@ -10,6 +10,8 @@ The development build adds [English narration](docs/game/VOICE.md), a rebuilt ap
 
 [Woodland and full-resolution blizzard stress tests](docs/engineering/FOREST.md)
 
+[Regional runoff, shoreline optics and return tests](docs/engineering/HYDROLOGY.md)
+
 [Red Canopy, 216 marchers and dynamic sky](docs/engineering/CANOPY.md) · [Circus lighting and 20 stress tests](docs/engineering/CIRCUS.md)
 
 [Rendering](docs/engineering/RENDERING.md) · [Compiler issues](docs/engineering/COMPILER_ISSUES.md) · [Stage 1 prototype](docs/history/STAGE1.md) · [Stage 2 benchmarks](docs/history/BENCHMARKS.md) · [Stage 3 tests and benchmarks](docs/engineering/STAGE3.md)

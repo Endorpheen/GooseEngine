@@ -29,9 +29,12 @@ fn rayVector(a:Ray)->i64{
 }
 fn times3(a:Ray,k:i64)->Ray{return Ray{x:mulf(a.x,k),y:mulf(a.y,k),z:mulf(a.z,k)};}
 fn trace(origin:Ray,dir:Ray,limit:i64,anyHit:bool)->i64{
+    return traceFrom(origin,dir,limit,anyHit,0.005);
+}
+fn traceFrom(origin:Ray,dir:Ray,limit:i64,anyHit:bool,minimum:f64)->i64{
     let o=rayVector(origin);let d=rayVector(dir);
     var flags:i64=44;if anyHit{flags=48;}
-    op(9,4473);word(63);word(3010);word(flags);word(3005);word(o);word(lit(0.005));word(d);word(limit);
+    op(9,4473);word(63);word(3010);word(flags);word(3005);word(o);word(lit(minimum));word(d);word(limit);
     let header=fresh();let body=fresh();let end=fresh();let proceed=fresh();
     op(2,249);word(header);op(2,248);word(header);
     op(4,4477);word(17);word(proceed);word(63);
@@ -107,7 +110,9 @@ fn pathBranch(hit:i64,end:i64,miss:i64){
 // At each committed intersection sample a local emitter and a continuation
 // direction. Cosine-weighted diffuse sampling cancels the Lambert cosine/pdf.
 recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
-    let hit=trace(p,d,lit(88.0),false);
+    var minimum=0.005;
+    if runoffPass && waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){minimum=0.00025;}
+    let hit=traceFrom(p,d,lit(88.0),false,minimum);
     let end=fresh();let miss=fresh();pathBranch(hit,end,miss);
     let index=pathIndex();
     let t=intersectionValue(6018,3);

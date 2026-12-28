@@ -63,7 +63,7 @@ fn renderProjectors()->bool{
     lightRecords[0]=lightCount as f32;
     lightRecords[1]=0.0;lightRecords[2]=0.0;lightRecords[3]=0.0;
     if eyeZ>60.0{lightRecords[1]=(storm*snowDepth) as f32;lightRecords[2]=maxf(rainRate*0.76,soilMoisture) as f32;lightRecords[3]=lightning as f32;}
-    var size:i64=4;if lightCount>0{size=3100;}
+    var size:i64=8;if lightCount>0{size=3100;}else{lightRecords[4]=impactTime as f32;lightRecords[5]=rainRate as f32;}
     uploadVertices(lightingMap,lightRecords[..size]);
     if lightCount==0{
         if lastShow{

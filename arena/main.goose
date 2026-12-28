@@ -32,6 +32,7 @@ fn main(){
     forcedRain=option("GOOSE_RAIN\0",0)!=0;
     let shot=option("GOOSE_SHOT\0",0);
     let sequence=(option("GOOSE_FIXED\0",0)!=0 && bench>0) || shot==9;
+    if sequence && shot==0{reentryMode=option("GOOSE_REENTRY\0",0);}
     let replay=sequence && option("GOOSE_REPLAY\0",0)!=0;
     let walking=sequence && option("GOOSE_JOURNEY\0",0)!=0;
     let traverse=sequence && option("GOOSE_TRAVERSE\0",0)!=0;
@@ -118,6 +119,7 @@ fn main(){
     if shot==12{eyeX=0.0;eyeZ= -20.83;eyeY=5.32;pitch=0.18;}
     if shot==13{eyeX=0.0;eyeZ= -30.0;eyeY=7.67;yaw=3.14159265;pitch=0.14;}
     if shot==14{eyeX=0.0;eyeZ=30.0;eyeY=7.32;pitch=0.065;}
+    startReentry();
     var start=now();var prev=start;var last=start;
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
@@ -168,7 +170,8 @@ fn main(){
         if page==0 && !exploring(){tension=0.39+0.43*(1.0-(bossHP as f64)/60.0)+maxf(0.0,cooldown);}
         intensity+=(tension-intensity)*delta*3.0;
         var environmentTime=matchTime;if shot!=0{environmentTime=ambient;}
-        updateWeather(environmentTime);runWeather(environmentTime);stormTick(environmentTime);prepareShow(ambient);
+        updateWeather(environmentTime);if reentryMode==0{runWeather(environmentTime);}else{returnWeather(n);}
+        stormTick(environmentTime);prepareShow(ambient);
         if forestCamera==2 && bench>0{eyeX=64.0;eyeZ=86.0;eyeY=15.4;yaw=0.0;pitch= -0.293;}
         mark(1);
         if (film==0 || arrivalShot()) && !emptyBath{startVisitors();}
@@ -214,7 +217,14 @@ fn main(){
         }
         n+=1;interval+=1;
         if n==30{drainFrames();start=now();if profiling{startTimer();start=lastStamp;}}
-        if profiling && n>30{tickTimer();}
+        if profiling && n>30{
+            let before=lastStamp;tickTimer();
+            if reentryMode!=0{
+                let offset=n-1-crossingFrame;
+                if crossingFrame<0{restoredIntervals[0]=restoredIntervals[1];restoredIntervals[1]=lastStamp-before;}
+                else if offset<6{restoredIntervals[offset+2]=lastStamp-before;}
+            }
+        }
         if bench>0 && n>=bench+30{running=false;}
     }
     drainFrames();
@@ -223,6 +233,7 @@ fn main(){
         let saved=pixelMap;if overlap{pixelMap+=(1-slot)*pixelStride;}capture("build/last.bmp\0");pixelMap=saved;
     }
     if n>30{
+        if reentryMode!=0{reportReentry();}
         if profiling{logNum("Final drain us %ld\n\0",((timedEnd-lastStamp)*1000000.0) as i64);}
         let seconds=timedEnd-start;
         logNum("Motion events %ld\n\0",inputEvents);

@@ -144,7 +144,7 @@ fn shader(vertex:bool)->i64 {
         save4(14,pos);save4(15,22);save4(16,23);save4(18,21);
     } else {
         load4(23,18);
-        if post {save4(13,postColor());}else if liquidPass{save4(13,liquidColor());if extra==1{save4(3100,vector(indirectWater.x,indirectWater.y,indirectWater.z,lit(3.0)));}}else if firePass{
+        if post {save4(13,postColor());}else if liquidPass{save4(13,liquidColor());if extra==1{save4(3100,vector(indirectWater.x,indirectWater.y,indirectWater.z,waterAlpha));}}else if firePass{
             crystalBranch(extra);
             beamBranch(extra);
             let volume=fireColor();save4(13,volume);
