@@ -428,3 +428,18 @@ Use the 420-frame 4K Ultra Path X3 blizzard protocol above at 32 or 48 hares and
 [105 checks](../../results/fifth/skinBatch-tests.log) passed with an 8192 KiB stack. [Readback and hashes](../../results/fifth/skin-grid-images.log) match within each endpoint pair. For the stills use width 1920, fixed 120 frames, quality 3, RT 3, pass 10 and sky 11900 ms. Enable the ground audit for shots 47, 48 and 49 with season/tick pairs 14500/15, 30000/66 and 90000/6. Both schedules and controls reported maximum root errors of 0, 23 and 8 µm respectively. Shots 30 and 3 used season 30000 and ticks 106 and 66 without the audit.
 
 The command reduction did not consistently improve GPU time. Both schedules remain opt-in. The [final default run](../../results/fifth/defaultForest0.log) with 32 hares issued 130,506 commands and matched the control image. Its 17.023 ms HDR and rays interval alone exceeded the 16.67 ms frame budget.
+
+## GPU preparation profile
+
+Set GOOSE_GPU_PREP=1 on a hardware ray mode to enable the [preparation timestamps](../../engine/metrics.goose). This includes the HDR window markers. Six additional timestamps in [acceleration setup](../../engine/acceleration.goose) split the original preparation interval into seven parts. The log averages builds and refits separately. These are elapsed intervals on one command stream, including barriers and possible overlap. Upload includes any initial vapor transfer. Skin includes palette transfer. The plume interval includes the first static build if measured. The suffix contains only the optional variable tail. Timestamp overhead is present even in empty intervals. Normal runs omit the extra markers.
+
+[106 checks](../../results/fifth/prep-tests.log) at an 8192 KiB stack include scale, exact stage boundaries and separate build and update accounting. Use the 420-frame native 4K Ultra Path X3 blizzard command above with GPU windows enabled, the default skin dispatch and 32 or 48 hares. The [endpoint hashes](../../results/fifth/prep-images.log) match prior captures with no preparation markers.
+
+| Hares | Operation | Frames | Upload µs | Skin µs | Hit records µs | Plumes and static µs | Dynamic BLAS µs | Suffix µs | TLAS µs |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [32](../../results/fifth/prep32-0.log) | Build |18|128|1033|810|51|7333|33|33|
+| 32 | Refit |402|127|1062|748|51|2104|36|33|
+| [48](../../results/fifth/prep48-0.log) | Build |18|128|1401|952|50|9837|33|34|
+| 48 | Refit |402|128|1328|911|70|2835|38|35|
+
+At 48 hares [GOOSE_REFIT=120](../../results/fifth/longForest0.log) reduced the measured rebuild count to five. Mean HDR and ray time rose from 18.212 to 18.938 ms. [GOOSE_HIT_CACHE=0](../../results/fifth/rawForest0.log) reduced preparation from 5.651 to 4.743 ms and increased HDR and ray time to 18.532 ms. At 32 hares with only the HDR markers, [direct reads](../../results/fifth/cacheSweep0.log) averaged 37.85 FPS versus [37.62 cached](../../results/fifth/cacheSweep1.log). These individual trials do not justify a general change in rebuild frequency or disabling the cache.

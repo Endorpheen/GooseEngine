@@ -26,5 +26,14 @@ fn testPacing(){
     if slowGpuIndex!=60 || slowGpu[..][3]!=1000.0 || slowGpu[..][5]!=1600.0{finish(254);}
     if v[0]!=18000000.0 || v[6]!=1.0 || v[7]!=v[0] || v[8]!=v[0] || v[15]!=v[0]{finish(254);}
     if v[1]!=1000.0 || v[2]!=2000.0 || v[3]!=1000.0 || v[4]!=400.0 || v[5]!=1600.0{finish(255);}
+    wide(queryStorage,0);wide(queryStorage+8,2800);i=0;
+    while i<6{wide(queryStorage+96+8*i,50*(i+1)*(i+2));i+=1;}
+    recordPrep(true);recordPrep(false);recordPrep(false);i=0;
+    while i<7{
+        let expected=(200*(i+1)) as f64;
+        if prepStages[..][i]!=expected || prepStages[..][i+7]!=2.0*expected{finish(254);}
+        i+=1;
+    }
+    puts(cs("PASS seven GPU preparation intervals with independent build and refit totals\0"));
     puts(cs("PASS GPU time partition, scale, frame deadline and window boundaries\0"));
 }

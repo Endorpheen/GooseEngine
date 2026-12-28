@@ -38,6 +38,7 @@ fn initStamps(props:i64){
     memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(ns)) as i64,addr(props+720),4);
     stampScale=ns as f64;
     stampCount=8;if option("GOOSE_GPU_WINDOWS\0",0)!=0{stampCount=12;}
+    if rayMode!=0 && option("GOOSE_GPU_PREP\0",0)!=0{stampCount=18;}
     let info=record(11);put(info+20,2);put(info+24,stampCount);
     queryStorage=record(0);
     if vkCreateQueryPool(device,addr(info),0,addr(queryStorage))==0{queryPool=read64(queryStorage);}
@@ -54,6 +55,7 @@ fn readStamps(){
         if stampCount>8{accumulateWindow(gpuCount-1);}
         if rayMode!=0{
             let prep=stampSpan(0,1);
+            if stampCount==18{recordPrep(refitAge==0);}
             if refitAge==0{
                 buildSamples+=1;buildTotal+=prep;buildPeak=maxf(buildPeak,prep);
             }else{
@@ -163,6 +165,7 @@ fn beginProfile(){
 }
 fn startProfile(){
     buildSamples=0;updateSamples=0;buildTotal=0.0;updateTotal=0.0;buildPeak=0.0;updatePeak=0.0;
+    if stampCount==18{var j:i64=0;while j<14{prepStages[j]=0.0;j+=1;}}
     slowGpu[0]=0.0;slowGpuIndex=0;
     if stampCount>8{var k:i64=0;while k<1024{gpuWindows[k]=0.0;k+=1;}}
     transferTime=0.0;transfers=0;
@@ -237,6 +240,7 @@ fn reportProfile(){
         logNum("GPU shadow map us %ld\n\0",gpuStage(3));logNum("GPU HDR and rays us %ld\n\0",gpuStage(4));
         logNum("GPU pyramid us %ld\n\0",gpuStage(5));logNum("GPU post us %ld\n\0",gpuStage(6));
         logNum("GPU transfer us %ld\n\0",gpuStage(7));logNum("GPU HDR and rays max us %ld\n\0",(phasePeak[4]/1000.0) as i64);
+        if stampCount==18{reportPrep(0,buildSamples);reportPrep(7,updateSamples);}
         if stampCount>8{reportWindows();}
     }
 }
@@ -281,4 +285,30 @@ fn reportWindows(){
         logNum(" effects %ld\0",(v[p+5]/divisor) as i64);logNum(" late %ld\n\0",v[p+6] as i64);
         first+=count;
     }
+}
+
+// Timestamps 12 through 17 subdivide the original preparation interval.
+// Keep full builds separate from refits to expose periodic spikes.
+var prepStages:f64[14];
+fn recordPrep(rebuilding:bool){
+    var base:i64=7;if rebuilding{base=0;}
+    var start:i64=0;var i:i64=0;
+    while i<7{
+        var stop=12+i;if i==6{stop=1;}
+        prepStages[base+i]=prepStages[..][base+i]+stampSpan(start,stop);
+        start=stop;i+=1;
+    }
+}
+fn reportPrep(base:i64,count:i64){
+    if count==0{return;}
+    let divisor=1000.0*(count as f64);let values=prepStages[..];
+    if base==0{logNum("GPU build breakdown samples %ld\0",count);}
+    else{logNum("GPU refit breakdown samples %ld\0",count);}
+    logNum(" mean us upload %ld\0",(values[base]/divisor) as i64);
+    logNum(" skin %ld\0",(values[base+1]/divisor) as i64);
+    logNum(" hits %ld\0",(values[base+2]/divisor) as i64);
+    logNum(" plume and static %ld\0",(values[base+3]/divisor) as i64);
+    logNum(" dynamic %ld\0",(values[base+4]/divisor) as i64);
+    logNum(" suffix %ld\0",(values[base+5]/divisor) as i64);
+    logNum(" top %ld\n\0",(values[base+6]/divisor) as i64);
 }
