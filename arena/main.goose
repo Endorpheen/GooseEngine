@@ -36,6 +36,7 @@ fn main(){
     barkCoordinates=option("GOOSE_BARK_UV\0",1)!=0;
     shapedBill=option("GOOSE_SHAPED_BILL\0",1)!=0;
     fiberBundles=option("GOOSE_FIBER_BUNDLES\0",1)!=0;
+    shutterTrails=option("GOOSE_SHUTTER_TRAILS\0",1)!=0;
     tightPlumes=option("GOOSE_PLUME_CAPS\0",1)!=0;earlyVolumes=option("GOOSE_EARLY_VOLUMES\0",1)!=0;
     oracleRules();
     processionSize=option("GOOSE_CROWD\0",216);if processionSize<1 || processionSize>216{finish(184);}
@@ -219,6 +220,7 @@ fn main(){
         solarTime=ambient;if fixedSky>=0{solarTime=(fixedSky as f64)*0.001;}
         floatAt(matrix+76,solarTime);
         beginSkinFrame();
+        exposeSparks=false;
         if volumeProbe>0{eyeX=0.0;eyeY=120.0;eyeZ=0.0;yaw=0.0;pitch=0.0;}
         if motionAA{eyeX= -0.125*(n as f64)*4.0/(1.48*(height as f64));}
         camera();
@@ -233,7 +235,9 @@ fn main(){
         }
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
         if shot==23 && option("GOOSE_VOLUME_CHECK\0",0)==9{flame(53.8,0.04,1.67,0.58,2.1,0.17);}
-        waterMesh(ambient);if film==0 || arrivalReady{runoffMesh(ambient);droplets();}flushFire();if volumeProbe>0{volumeSample(volumeProbe);}gasEnd=countV;beamVolumes();beamEnd=countV;if film==0 && eyeZ>60.0{snowVolume(ambient);downpour(ambient);}joinGeometry();mark(4);draw();mark(5);
+        waterMesh(ambient);if film==0 || arrivalReady{runoffMesh(ambient);droplets();}flushFire();if volumeProbe>0{volumeSample(volumeProbe);}
+        gasEnd=countV;beamVolumes();beamEnd=countV;sparkExposure();
+        if film==0 && eyeZ>60.0{snowVolume(ambient);downpour(ambient);}joinGeometry();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
         if n==1 || clock-last>=0.5 {
             fpsValue=((interval as f64)/(clock-last)) as i64;frameTenths=((clock-last)*10000.0/(interval as f64)) as i64;

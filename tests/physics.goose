@@ -643,6 +643,7 @@ fn volumeHits(ray:Joint)->i64{
 }
 fn testVolumeHull(){
     testEmberFlight();
+    testEmberExposure();
     var flames:Plume[3];
     flames[0]=Plume{x:1.0,y:0.0,z:0.0,r:0.2,h:1.0,b:0.0,smoke:false,seed:0.0,drift:0.0};
     flames[1]=flames[0];flames[1].x=4.0;flames[1].r=0.4;
@@ -1205,4 +1206,32 @@ fn testBill(){
     if jlength(vectorTo(open,coatPos(1861)))>0.000001 || jlength(vectorTo(upper,coatPos(3781)))>0.000001{finish(237);}
     countV=oldCount;buffered=oldBuffer;modelOn=attached;bindingMesh=bind;
     puts(cs("PASS closed bill shells, winding, normals, fixed hinge, jaw arc and stationary upper bill\0"));
+}
+
+fn testEmberExposure(){
+    let oldCount=countV;let oldBuffer=buffered;let attached=modelOn;let mode=surfaceMode;let uv=density;
+    let previous=shutterTrails;modelOn=false;shutterTrails=true;buffered=0;countV=0;
+    let eye=joint(0.0,0.0,0.0);let start=joint(0.0,0.0,2.0);
+    var e=Ember{origin:start,initial:joint(8.0,1.0,0.0),air:eye,birth:1.0,life:1.0,drag:2.0,radius:0.01};
+    drawEmber(e,1.0);
+    if countV!=12{finish(234);}
+    var i:i64=0;var center=eye;
+    while i<12{
+        let p=coatPos(i);
+        if !(absf(jlength(vectorTo(start,p))-0.01)<0.000001) || data[..][i*12+11]!= -0.25{finish(234);}
+        center=offsetJoint(center,p,1.0/12.0);i+=1;
+    }
+    if jlength(vectorTo(center,start))>0.000001{finish(234);}
+    emberExposure(e,1.0,eye);emberExposure(e,2.0,eye);
+    exposureStrip(eye,start,joint(0.0,0.0,3.0),0.01,start,1.0);
+    if countV!=12{finish(234);}
+    surfaceMode=0.17;density=18.0;
+    exposureStrip(eye,joint(-0.2,0.0,1.9),start,0.01,joint(2.0,1.0,0.5),0.5);
+    if countV!=18 || surfaceMode!=0.17 || density!=18.0{finish(234);}
+    if jlength(vectorTo(coatPos(12),joint(-0.21,-0.01,1.9)))>0.000001 || jlength(vectorTo(coatPos(17),joint(0.01,0.01,2.0)))>0.000001{finish(234);}
+    if data[..][148]!=1.0 || data[..][154]!=20.0 || data[..][155]!=6.0 || data[..][213]!=21.0{finish(234);}
+    emberExposure(e,1.003,eye);
+    if countV!=24 || data[..][226]>2.5 || data[..][220]>1.19{finish(234);}
+    shutterTrails=previous;countV=oldCount;buffered=oldBuffer;modelOn=attached;surfaceMode=mode;density=uv;
+    puts(cs("PASS instantaneous spark radius and centroid, depth-varying exposure, birth, expiry and axial motion\0"));
 }

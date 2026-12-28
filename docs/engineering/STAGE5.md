@@ -1409,3 +1409,30 @@ Use the [deadline protocol](#gpu-time-by-deadline-and-blas-operation) with autom
 | [1](../../results/fifth/billMatch1.log) |57.61|46.27|44.40|21.185|22.712|1064|16.638|32.34|99.02|741520|1148.22|
 
 Both runs ended with 12 kills, zero Warden HP and 45 player HP. Mean throughput was close, both lows fell and P99 increased by 0.320 ms. One pair cannot establish a speed change. The 60 FPS target remains open.
+
+## Ember exposure and instantaneous occlusion
+
+The original tetrahedron included 12 ms of travel in its solid geometry. On the [Warden's lower jaw](../../screenshots/fifth/ember-jaw.png), this produced long opaque shadows from the path of a moving spark. The left crop shows the old geometry and the right shows the revised model. The same 284 particles follow the original drag, gravity and cooling simulation.
+
+[The particle renderer](../../engine/embers.goose) now centers a regular tetrahedron on the current position. Its four corners lie on the instantaneous particle radius. The core stays in raster depth, shadow maps and hardware ray queries with its current emission on every face. The [exposure strip](../../screenshots/fifth/ember-shutter.png) joins the projected positions at shutter opening and closing, retaining their world depths. The shutter cannot start before birth. Each fragment integrates a linearly weighted shutter over two disk chords for the bright center and dimmer outer region. The [effects shader](../../engine/shaders.goose) adds only radiance, with zero alpha. The exposure geometry never enters the BLAS. The final effects timing bucket now includes these strips alongside precipitation.
+
+This approximates a short exposure with linear motion between two trajectory samples, a fixed camera during that interval and the current depth buffer. The solid core remains visible at its current position. Reflections see the instantaneous geometry. Point-source shadows of the cores still have hard edges.
+
+[135 regression checks](../../results/fifth/streak-tests.log) include core size, centroid, depth-varying motion, partial exposure, expiry and travel along the sightline. Compare GOOSE_SHUTTER_TRAILS=0 and 1 (default) with GOOSE_SHOT=3 GOOSE_WIDTH=3840 GOOSE_FIXED=1 GOOSE_FRAMES=120 GOOSE_AUDIO=null GOOSE_QUALITY=3 GOOSE_SKY_MS=11900 GOOSE_BATH_TICK=106 GOOSE_RT=3. In pass 10 crop 356 × 257 at (1576, 543) on frame 0 for the jaw and 214 × 196 at (2520, 1690) on GOOSE_POSE_FRAME=23 for the sparks. The spark crops are enlarged 2×.
+
+The [local visibility comparison](../../screenshots/fifth/ember-visibility.png) uses pass 12, frame 0, 90 × 62 at (1730, 680), enlarged 4×. The number of black pixels in this two-shadow crop fell from 78 to 11, with the remaining 5,569 pixels white. This is a measurement of one view, not a scene-wide shadow metric.
+
+[Capture hashes](../../results/fifth/shutter-images.log) use mode, switch, pass and pose frame in that order. The revised frame 23 also rendered in modes 0, 1, 2 and 4. For shutterOther, set GOOSE_WIDTH=1920 GOOSE_SHOT_EMBERS=0 GOOSE_STORM=1 GOOSE_SEASON_MS=90000 GOOSE_LIGHTS=256 and use pass 10, pose frame 0, mode 3. Shots 3, 34 and 48 matched byte for byte with the switch off and on.
+
+### Native 4K Ultra Path X3 replay with sparks
+
+Repeat the [deadline protocol](#gpu-time-by-deadline-and-blas-operation) with automatic refit on RTX 4070 under Xvfb. Leave the sparks enabled and set GOOSE_SHUTTER_TRAILS as listed in launch order. Each run includes 1,657 measured frames after 30 warmup frames. The particle timestamps share the effects subpass and do not measure an isolated shader cost.
+
+| Run | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Host misses | GPU command ms | CPU % | GPU % | RSS KiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Off](../../results/fifth/shutterFight0.log) |56.87|43.42|41.57|22.265|24.139|1083|16.805|30.93|99.00|741780|1148.22|
+| [On](../../results/fifth/shutterFight1.log) |57.66|45.91|43.92|21.405|23.354|1005|16.663|33.06|99.00|741840|1148.22|
+| [On repeat](../../results/fifth/shutterFight1b.log) |57.67|45.97|44.52|21.335|22.556|1051|16.608|33.14|98.96|741256|1148.22|
+| [Off repeat](../../results/fifth/shutterFight0b.log) |57.48|45.06|44.06|21.775|22.779|1002|16.665|32.37|99.00|740948|1148.22|
+
+All four runs ended with 12 kills, zero Warden HP and 45 player HP. Both pairs recorded higher 1% lows and lower P99 with the shutter enabled. CPU utilization increased and the host miss count reversed direction in the second pair. Neither pair establishes stable 60 FPS.

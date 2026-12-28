@@ -290,7 +290,7 @@ fn accumulateWindow(frame:i64){
 }
 fn reportEffects(v:const f64[:],divisor:f64){
     logNum(" transition %ld\0",(v[0]/divisor) as i64);logNum(" gas %ld\0",(v[1]/divisor) as i64);
-    logNum(" beams %ld\0",(v[2]/divisor) as i64);logNum(" precipitation %ld\0",(v[3]/divisor) as i64);
+    logNum(" beams %ld\0",(v[2]/divisor) as i64);logNum(" particles %ld\0",(v[3]/divisor) as i64);
     logNum(" end %ld\n\0",(v[4]/divisor) as i64);
 }
 fn reportWindows(){
@@ -386,7 +386,7 @@ fn reportDeadlines(){
         logNum(" post %ld\0",(v[12]/d) as i64);logNum(" transfer %ld\n\0",(v[13]/d) as i64);
         if effectBase!=0{
             logNum("Effects mean us transition %ld\0",(v[14]/d) as i64);logNum(" gas %ld\0",(v[15]/d) as i64);
-            logNum(" beams %ld\0",(v[16]/d) as i64);logNum(" precipitation and end %ld\n\0",(v[17]/d) as i64);
+            logNum(" beams %ld\0",(v[16]/d) as i64);logNum(" particles and end %ld\n\0",(v[17]/d) as i64);
         }
     }
 }

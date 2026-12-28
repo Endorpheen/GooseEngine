@@ -40,8 +40,8 @@ fn emberFace(a:Joint,b:Joint,c:Joint,light:f64){
     point(b.x,b.y,b.z,0.0,0.0,1.0);
     point(c.x,c.y,c.z,0.0,0.0,1.0);
 }
-// Close a tapered tetrahedron around the instantaneous velocity. Its tail
-// approximates the travel during a short shutter interval.
+// Only the instantaneous solid belongs in the acceleration structures.
+var shutterTrails:bool=true;
 fn drawEmber(e:Ember,time:f64){
     let sample=emberPose(e,time);let heat=sample.heat;
     let r=e.radius*(0.37+0.63*heat);
@@ -50,12 +50,72 @@ fn drawEmber(e:Ember,time:f64){
     if jdot(velocity,velocity)>0.000001{axis=unitJoint(velocity);}
     var pole=joint(1.0,0.0,0.0);if absf(axis.x)>0.85{pole=joint(0.0,1.0,0.0);}
     let side=unitJoint(jcross(axis,pole));let up=jcross(axis,side);
-    let tip=offsetJoint(sample.p,side,r);
-    let mid=offsetJoint(sample.p,side,-0.5*r);
-    let a=offsetJoint(mid,up,r*0.8660254);let b=offsetJoint(mid,up,-r*0.8660254);
-    let tail=offsetJoint(sample.p,axis,-(r*1.9+0.012*jlength(velocity)));
+    var center=sample.p;var width=r;var reach=r*1.9+0.012*jlength(velocity);var rear=0.14;
+    if shutterTrails{
+        center=offsetJoint(sample.p,axis,r/3.0);width=r*0.94280904158;reach=r;rear=1.0;
+    }
+    let tip=offsetJoint(center,side,width);
+    let mid=offsetJoint(center,side,-0.5*width);
+    let a=offsetJoint(mid,up,width*0.8660254);let b=offsetJoint(mid,up,-width*0.8660254);
+    let tail=offsetJoint(sample.p,axis,-reach);
     luminous(heat*4.74,heat*heat*1.67,heat*heat*heat*0.32);
-    emberFace(tail,a,b,0.14);emberFace(tail,b,tip,0.14);
-    emberFace(tail,tip,a,0.14);emberFace(tip,b,a,1.0);
+    emberFace(tail,a,b,rear);emberFace(tail,b,tip,rear);
+    emberFace(tail,tip,a,rear);emberFace(tip,b,a,1.0);
     standardSurface();
+}
+
+// Integrate a moving luminous disk during a finite shutter interval.
+// The strip follows world depth, including motion toward the observer.
+const shutterTime:f64=0.012;
+fn streakPoint(p:Joint,side:Joint,u:f64,v:f64){
+    let vertex=offsetJoint(p,side,u);
+    point(vertex.x,vertex.y,vertex.z,u,v,1.0);
+}
+fn exposureStrip(eye:Joint,start:Joint,end:Joint,radius:f64,color:Joint,fraction:f64){
+    if radius<=0.0 || fraction<=0.0{return;}
+    let view=unitJoint(vectorTo(eye,end));let delta=vectorTo(start,end);
+    let cross=jcross(view,delta);let length=jlength(cross);
+    if length<0.000001{return;}
+    let side=offsetJoint(joint(0.0,0.0,0.0),cross,radius/length);
+    let along=jcross(side,view);
+    let a=offsetJoint(start,along,-1.0);let b=offsetJoint(end,along,1.0);
+    let span=length/radius;
+    // Fade the exposure contribution into the solid core at rest.
+    let gain=fraction*minf(1.0,span*0.5);
+    material(color.x*gain,color.y*gain,color.z*gain,span);
+    let mode=surfaceMode;let scaleUV=density;surfaceMode=6.0;density=1.0;
+    streakPoint(a,side,-1.0,-1.0);streakPoint(a,side,1.0,-1.0);streakPoint(b,side,-1.0,span+1.0);
+    streakPoint(b,side,-1.0,span+1.0);streakPoint(a,side,1.0,-1.0);streakPoint(b,side,1.0,span+1.0);
+    surfaceMode=mode;density=scaleUV;
+}
+fn emberExposure(e:Ember,time:f64,eye:Joint){
+    let exposure=clamp(time-e.birth,0.0,shutterTime);
+    let head=emberPose(e,time);let heat=head.heat;
+    if heat<=0.0 || exposure<=0.0{return;}
+    let tail=emberPose(e,time-exposure);
+    let color=joint(heat*4.74,heat*heat*1.67,heat*heat*heat*0.32);
+    exposureStrip(eye,tail.p,head.p,e.radius*(0.37+0.63*heat),color,exposure/shutterTime);
+}
+// At each transverse coordinate, clip the disk chord against the actual
+// travel interval. Zero alpha adds radiance without darkening indirect light.
+fn exposureBranch(extra:i64){
+    let active=fresh();let next=fresh();let trail=above(component(22,3),5.9);
+    op(3,247);word(next);word(0);op(4,250);word(trail);word(active);word(next);op(2,248);word(active);
+    let u=component(22,0);let v=component(22,1);let length=component(22,2);
+    let inverseLength=divf(lit(1.0),ext2(40,lit(0.000001),length));
+    let core=exposureChord(sq(u),v,length,inverseLength,0.62);
+    let halo=exposureChord(sq(u),v,length,inverseLength,1.0);
+    let rgb=times3(unpackRay(21),plus(scale(core,1.32),scale(halo,0.19)));
+    save4(13,vector(rgb.x,rgb.y,rgb.z,lit(0.0)));
+    if extra==1{save4(3100,vector(lit(0.0),lit(0.0),lit(0.0),lit(0.0)));}
+    op(1,253);op(2,248);word(next);
+}
+
+// Integrate the normalized shutter weight 0.2 + 1.6 t over the clipped
+// chord. The mean of a linear function is its value at the midpoint.
+fn exposureChord(u2:i64,v:i64,length:i64,inverseLength:i64,radius:f64)->i64{
+    let half=ext(31,sat(subf(lit(radius*radius),u2)));
+    let lo=ext2(40,lit(0.0),subf(v,half));let hi=ext2(37,length,plus(v,half));
+    let coverage=sat(mulf(subf(hi,lo),inverseLength));
+    return mulf(coverage,plus(lit(0.2),scale(mulf(plus(lo,hi),inverseLength),0.8)));
 }

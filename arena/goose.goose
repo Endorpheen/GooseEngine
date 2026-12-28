@@ -271,14 +271,20 @@ fn wardenEmbers(first:i64,t:f64,anchors:bool){
     sparksPending=true;
     if film!=0{drawSparks();}
 }
-// Appending the volatile geometry after the last skin job keeps respawns
-// out of the refittable prefix. Film silhouettes still draw inline.
+var exposeSparks:bool=false;
+fn sparkExposure(){
+    if !exposeSparks{return;}
+    let eye=joint(eyeX,eyeY,eyeZ);
+    var i:i64=0;while i<sparks.len{emberExposure(sparks[..][i],sparkTime,eye);i+=1;}
+}
+// Keep volatile cores out of the refittable prefix. Film silhouettes draw inline.
 fn drawSparks(){
     if !sparksPending{return;}
     sparksPending=false;
+    exposeSparks=shutterTrails;
     let attached=modelOn;modelOn=false;
     changingTopology();
-    var i:i64=0;while i<284{drawEmber(sparks[..][i],sparkTime);i+=1;}
+    var i:i64=0;while i<sparks.len{drawEmber(sparks[..][i],sparkTime);i+=1;}
     modelOn=attached;
 }
 fn effects(t:f64){

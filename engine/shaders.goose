@@ -227,6 +227,7 @@ fn shader(vertex:bool)->i64 {
         if ribbons{load4(20,19);}
         if post {save4(13,postColor());}else if liquidPass{save4(13,liquidColor());if extra==1{save4(3100,vector(indirectWater.x,indirectWater.y,indirectWater.z,waterAlpha));}}else if firePass{
             if heatOut{save4(3191,vector(lit(0.0),lit(0.0),lit(0.0),lit(0.0)));}
+            if shutterTrails{exposureBranch(extra);}
             crystalBranch(extra);
             loadVolumeLimit();
             beamBranch(extra);
