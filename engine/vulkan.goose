@@ -23,6 +23,7 @@ extern fn vkCreateCommandPool(a:i64,b:i64,c:i64,d:i64)->i32;
 extern fn vkAllocateCommandBuffers(a:i64,b:i64,c:i64)->i32;
 extern fn vkBeginCommandBuffer(a:i64,b:i64)->i32;
 extern fn vkCmdBeginRenderPass(a:i64,b:i64,c:i64);
+extern fn vkCmdNextSubpass(a:i64,b:i32);
 extern fn vkCmdBindPipeline(a:i64,b:i64,c:i64);
 extern fn vkCmdBindVertexBuffers(a:i64,b:i64,c:i64,d:i64,e:i64);
 extern fn vkCmdDraw(a:i64,b:i64,c:i64,d:i64,e:i64);
@@ -165,7 +166,7 @@ var depthTarget:i64=0;
 fn targets(){
     var format:i64=97;var use:i64=23;var finalState:i64=6;
     if post {format=44;use=17;finalState=6;}
-    colorTarget=target(format,use,1);depthTarget=0;if !post{depthTarget=target(126,32,2);}
+    colorTarget=target(format,use,1);depthTarget=0;if !post{depthTarget=target(126,32|128,2);}
     views=record(0);wide(views,read64(colorTarget));if !post{wide(views+8,read64(depthTarget));}
     let a=record(0);
     put(a+4,format);put(a+8,1);put(a+12,1);put(a+20,2);put(a+24,1);put(a+32,finalState);
@@ -183,7 +184,16 @@ fn targets(){
         linkAt(sub+48,refs+16);put(refs+16,1);put(refs+20,3);put(refs+8,2);put(refs+12,2);put(sub+24,2);
         put(dep+12,4224);put(dep+20,2080);
     }
-    if post{put(rp+20,1);wide(sub+48,0);}
+    if post{put(rp+20,1);wide(sub+48,0);}else{
+        // The volume subpass tests and reads the same D32 attachment.
+        put(a+68,4);put(refs+24,1);put(refs+28,4);
+        let volumes=sub+72;copyRecord(volumes,sub,72);
+        put(volumes+8,1);linkAt(volumes+16,refs+24);linkAt(volumes+48,refs+24);
+        put(rp+32,2);put(rp+48,2);put(dep,1);
+        let between=dep+28;put(between+4,1);
+        put(between+8,256|512|1024);put(between+12,128|256|512|1024);
+        put(between+16,256|1024);put(between+20,16|128|256|512);put(between+24,1);
+    }
     check(vkCreateRenderPass(device,addr(rp),0,addr(out)));renderPass=read64(out);
     let fb=record(37);wide(fb+24,renderPass);put(fb+32,2);linkAt(fb+40,views);
     put(fb+48,width);put(fb+52,height);put(fb+56,1);
@@ -202,6 +212,7 @@ fn graphics(){
     if post{put(layout+20,1);linkAt(layout+24,layout+80);wide(layout+80,setLayout);}
     if !post && !makingDepth && shadowed(){put(layout+20,1);linkAt(layout+24,layout+80);wide(layout+80,lightSetLayout);}
     if !post && !makingDepth && !firePass && rayMode!=0{put(layout+20,1+traceSetIndex());linkAt(layout+24,layout+80);wide(layout+80+8*traceSetIndex(),rayLayout);}
+    if firePass{put(layout+20,1+depthSetIndex());linkAt(layout+24,layout+80);wide(layout+80+8*depthSetIndex(),volumeSetLayout);}
     check(vkCreatePipelineLayout(device,addr(layout),0,addr(out)));
     layoutHandle=read64(out);
     let st=record(18);
@@ -229,6 +240,7 @@ fn graphics(){
     put(gp+20,2);linkAt(gp+24,st);linkAt(gp+32,vi);linkAt(gp+40,ia);
     linkAt(gp+56,viewport);linkAt(gp+64,raster);linkAt(gp+72,multi);linkAt(gp+80,depth);
     linkAt(gp+88,blend);wide(gp+104,layoutHandle);wide(gp+112,renderPass);
+    if firePass{put(gp+120,1);}
     if firePass || (runoffPass && !fullRunoff){
         put(depth+24,0);put(ba,1);put(ba+4,1);put(ba+8,7);put(ba+20,1);
         copyRecord(ba+32,ba,32);

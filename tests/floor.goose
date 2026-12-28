@@ -19,3 +19,17 @@ fn markerGeometry(){
     if floorCheck==5{box(-7.88,3.54,-17.5,5.6,0.10,0.05);}
     if floorCheck==6{box(-10.92,5.91,33.89,0.05,0.155,4.0);}
 }
+
+// Single-volume capture. The camera looks at a wall inside the proxy box.
+// At stage 2 the centre ray misses the visible portion of the ellipsoid.
+fn volumeWall(){
+    countV=staticCount;plumeCount=0;setEmitter(0.0,121.0,0.5,0.0);
+    material(0.15,0.15,0.15,0.0);
+    face(-5.0,117.0,2.06,10.0,0.0,0.0,0.0,6.0,0.0,1.0);
+    movingEnd=countV;
+}
+fn volumeSample(stage:i64){
+    if stage==2{emitFlame(0.47,119.65,3.0,1.0,2.0,0.0,false);}
+    if stage==3{emitFlame(0.47,119.65,2.36,1.0,2.0,0.0,false);}
+    if stage==4{emitFlame(0.0,119.65,0.0,1.0,2.0,0.0,false);}
+}

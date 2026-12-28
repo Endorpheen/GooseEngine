@@ -35,11 +35,7 @@ fn beamVolumes(){
             let x=projectValue(i,0)+dx*0.5;let z=projectValue(i,2)+dz*0.5;
             let r=absf(dx)*0.5+w;let s=absf(dz)*0.5+w;
             let index=i as f64;material(index,0.0,0.0,0.0);
-            var u=x-r;if eyeX>x{u=x+r;}var v=z-s;if eyeZ>z{v=z+s;}
-            var y:f64=0.0;if eyeY>h*0.5{y=h;}
-            volumeQuad(u,0.0,z-s,0.0,h,0.0,0.0,0.0,2.0*s,index,0.0);
-            volumeQuad(x-r,y,z-s,2.0*r,0.0,0.0,0.0,0.0,2.0*s,index,0.0);
-            volumeQuad(x-r,0.0,v,2.0*r,0.0,0.0,0.0,h,0.0,index,0.0);
+            volumeBox(joint(x-r,0.0,z-s),joint(x+r,h,z+s),index,0.0);
         }
         i+=1;
     }
@@ -182,7 +178,8 @@ fn stageLighting(p:Ray,n:Ray,view:Ray,rough:i64,enabled:i64)->Ray{
 fn beamColor()->i64{
     let id=ext(8,plus(component(21,0),lit(0.5)));let q=asIndex(plus(scale(id,3.0),lit(1.0)));
     let a=lightRow(q);let b=lightRow(integerOp(128,q,44));let c=lightRow(integerOp(128,q,45));
-    let eye=unpackRay(pushRow(4));let v=norm(diff3(unpackRay(23),eye));let delta=diff3(eye,unpackRay(a));
+    let eye=unpackRay(pushRow(4));let entry=diff3(unpackRay(23),eye);
+    let v=norm(entry);let delta=diff3(eye,unpackRay(a));
     let axis=norm(Ray{x:component(b,0),y:lit(-1.0),z:component(b,1)});
     let cosA=dp(v,axis);let sin2=ext2(40,lit(0.001),inv(sq(cosA)));
     let where=divf(subf(dp(delta,axis),mulf(cosA,dp(delta,v))),sin2);
@@ -192,13 +189,19 @@ fn beamColor()->i64{
     let transverse=divf(dp(e,e),sq(radius));
     let fade=mulf(sat(scale(at,2.0)),mulf(sat(where),sat(scale(plus(component(a,1),d.y),2.0))));
     let profile=mulf(ext(27,scale(transverse,-2.62)),ease(sat(scale(inv(transverse),1.53))));
-    let fog=mulf(fade,profile);
+    let chord=mulf(radius,ext(32,sin2));
+    let half=mulf(chord,ext(31,sat(inv(transverse))));
+    let near=ext(31,dp(entry,entry));
+    let start=ext2(40,near,subf(at,half));
+    let stop=ext2(37,mulf(near,volumeRatio),plus(at,half));
+    let span=ext2(40,lit(0.0),subf(stop,start));
+    let fog=branchValue(mulf(fade,profile),lit(0.0),above(span,0.0));
     let end=fresh();let miss=fresh();pathBranch(above(fog,0.0001),end,miss);
     op(4,61);word(53);word(56);word(55);op(4,61);word(53);word(3163);word(3161);op(4,61);word(53);word(3164);word(3162);
-    let toLight=times3(d,lit(-1.0));
+    let middle=scale(plus(start,stop),0.5);
+    let toLight=times3(sum3(delta,times3(v,middle)),lit(-1.0));
     let centerVis=branchValue(branchValue(projectorShadow(1,id,toLight),projectorShadow(0,id,toLight),above(id,256.5)),projectorShadow(2,id,toLight),above(id,255.5));
-    let chord=mulf(radius,ext(32,sin2));
-    let chordOffset=times3(v,scale(chord,0.44));
+    let chordOffset=times3(v,scale(span,0.22));
     let ahead=diff3(toLight,chordOffset);let behind=sum3(toLight,chordOffset);
     let aVis=branchValue(branchValue(projectorShadow(1,id,ahead),projectorShadow(0,id,ahead),above(id,256.5)),projectorShadow(2,id,ahead),above(id,255.5));
     let bVis=branchValue(branchValue(projectorShadow(1,id,behind),projectorShadow(0,id,behind),above(id,256.5)),projectorShadow(2,id,behind),above(id,255.5));
@@ -208,8 +211,8 @@ fn beamColor()->i64{
     // Henyey-Greenstein phase and Beer attenuation for the camera and lamp segments.
     let angle=plus(lit(1.09),scale(cosA,0.6));
     let phase=scale(ext(32,mulf(sq(angle),angle)),0.91);
-    let extinction=ext(27,scale(plus(where,at),-0.032));
-    let integral=inv(ext(27,scale(chord,-1.47)));
+    let extinction=ext(27,scale(plus(where,middle),-0.032));
+    let integral=inv(ext(27,scale(span,-0.735)));
     let visibility=mulf(vis,mulf(phase,mulf(extinction,integral)));
     let brightness=mulf(gain,mulf(component(a,3),mulf(mulf(fog,visibility),lit(2.61))));
     let energy=pathMerge(times3(unpackRay(c),brightness),gray(lit(0.0)),end,miss);

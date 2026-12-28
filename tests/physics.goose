@@ -51,6 +51,7 @@ fn main(){
     testBathRoute();
     testRig();
     testShadowSegment();
+    testVolumeHull();
     testCanopy();
     testShow();
     testSkinHierarchy();
@@ -384,4 +385,37 @@ fn testShadowSegment(){
     logNum("Largest shadow endpoint difference um %ld\n\0",(worst*1000000.0) as i64);
     if !(worst<0.0005){finish(228);}
     puts(cs("PASS reversed finite shadow segments preserve both biased endpoints within 0.5 mm\0"));
+}
+fn volumeHits(ray:Joint)->i64{
+    let eye=joint(eyeX,eyeY,eyeZ);
+    var hits:i64=0;var i:i64=0;
+    while i<buffered{
+        let a=coatPos(i);let e=vectorTo(a,coatPos(i+1));let f=vectorTo(a,coatPos(i+2));i+=3;
+        let h=jcross(ray,f);let det=jdot(e,h);
+        if absf(det)<0.0000001{continue;}
+        let s=vectorTo(a,eye);let u=jdot(s,h)/det;
+        let q=jcross(s,e);let v=jdot(ray,q)/det;
+        if u>0.0 && v>0.0 && u+v<1.0 && jdot(f,q)/det>0.0{hits+=1;}
+    }
+    return hits;
+}
+fn testVolumeHull(){
+    let oldX=eyeX;let oldY=eyeY;let oldZ=eyeZ;
+    let oldCount=countV;let oldBuffered=buffered;
+    eyeX=0.1;eyeY=0.32;eyeZ= -2.0;
+    viewAxes[0]=joint(1.0,0.0,0.0);viewAxes[1]=joint(0.0,-1.0,0.0);viewAxes[3]=joint(0.0,0.0,1.0);
+    let lo=joint(-1.0,-1.0,-1.0);let hi=joint(1.0,1.0,1.0);
+    countV=0;buffered=0;volumeBox(lo,hi,1.0,2.0);
+    if buffered!=6 || volumeHits(joint(0.38,0.09,1.0))!=1{finish(234);}
+    eyeX=2.0;eyeY=3.0;buffered=0;volumeBox(lo,hi,1.0,2.0);
+    if buffered!=18 || volumeHits(joint(-1.0,-1.4,1.0))!=1{finish(235);}
+    eyeX=0.0;eyeY=0.0;eyeZ=0.0;buffered=0;volumeBox(lo,hi,1.0,2.0);
+    if buffered!=6 || volumeHits(joint(-0.2,0.11,1.0))!=1{finish(236);}
+    var i:i64=0;while i<buffered{
+        let p=coatPos(i);if absf(p.z-volumeNear)>0.000001{finish(237);}i+=1;
+    }
+    eyeX=1.01;buffered=0;volumeBox(lo,hi,1.0,2.0);
+    if volumeHits(joint(-0.3,0.15,1.0))!=1 || volumeHits(joint(-0.04,-0.1,1.0))!=1 || volumeHits(joint(0.1,0.1,1.0))!=0{finish(238);}
+    countV=oldCount;buffered=oldBuffered;eyeX=oldX;eyeY=oldY;eyeZ=oldZ;
+    puts(cs("PASS single volume entry outside, inside and across a clipped face\0"));
 }

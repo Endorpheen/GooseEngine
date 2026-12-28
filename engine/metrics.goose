@@ -22,6 +22,7 @@ var gpuLoad:i64=0;
 var gpuSamples:i64=0;
 var queryPool:i64=0;
 var stampCount:i64=8;var gpuWindows:f64[1024];var windowSize:i64=60;
+var slowGpu:f64[6];var slowGpuIndex:i64=0;
 var queryStorage:i64=0;
 var stampScale:f64=0.0;
 var gpuTime:f64=0.0;
@@ -134,6 +135,7 @@ fn beginProfile(){
     profileTrace=option("GOOSE_TRACE\0",0)!=0;
 }
 fn startProfile(){
+    slowGpu[0]=0.0;slowGpuIndex=0;
     if stampCount>8{var k:i64=0;while k<1024{gpuWindows[k]=0.0;k+=1;}}
     transferTime=0.0;transfers=0;
     var i:i64=0;while i<8{buckets[i]=0.0;phasePeak[i]=0.0;i+=1;}
@@ -224,6 +226,10 @@ fn stampSpan(start:i64,end:i64)->f64{
 fn accumulateWindow(frame:i64){
     let p=(frame/windowSize)*8;if p>=1024{return;}
     let v=gpuWindows[..];let duration=stampSpan(0,7);
+    if duration>slowGpu[..][0]{
+        slowGpuIndex=frame+1;slowGpu[0]=duration;slowGpu[1]=stampSpan(3,8);slowGpu[2]=stampSpan(8,9);
+        slowGpu[3]=stampSpan(9,10);slowGpu[4]=stampSpan(10,11);slowGpu[5]=stampSpan(11,4);
+    }
     gpuWindows[p]=v[p]+duration;
     gpuWindows[p+1]=v[p+1]+stampSpan(3,8);
     gpuWindows[p+2]=v[p+2]+stampSpan(8,9);
@@ -234,6 +240,10 @@ fn accumulateWindow(frame:i64){
     gpuWindows[p+7]=maxf(v[p+7],duration);
 }
 fn reportWindows(){
+    let peak=slowGpu[..];logNum("Peak GPU sample %ld\0",slowGpuIndex);
+    logNum(" total us %ld\0",(peak[0]/1000.0) as i64);logNum(" depth %ld\0",(peak[1]/1000.0) as i64);
+    logNum(" dynamic %ld\0",(peak[2]/1000.0) as i64);logNum(" static %ld\0",(peak[3]/1000.0) as i64);
+    logNum(" liquid %ld\0",(peak[4]/1000.0) as i64);logNum(" effects %ld\n\0",(peak[5]/1000.0) as i64);
     var first:i64=0;
     while first<gpuCount{
         let p=(first/windowSize)*8;

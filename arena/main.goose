@@ -31,6 +31,7 @@ fn main(){
     if bench<0{finish(19);}
     forcedRain=option("GOOSE_RAIN\0",0)!=0;
     let shot=option("GOOSE_SHOT\0",0);
+    var volumeProbe:i64=0;if shot==2{volumeProbe=option("GOOSE_VOLUME_CHECK\0",0);}
     auditGround=shot>=45 && shot<=51 && option("GOOSE_GROUND_AUDIT\0",0)!=0;
     let sequence=(option("GOOSE_FIXED\0",0)!=0 && bench>0) || shot==9;
     if sequence && shot==0{reentryMode=option("GOOSE_REENTRY\0",0);}
@@ -181,10 +182,11 @@ fn main(){
         solarTime=ambient;if fixedSky>=0{solarTime=(fixedSky as f64)*0.001;}
         floatAt(matrix+76,solarTime);
         beginSkinFrame();
+        if volumeProbe>0{eyeX=0.0;eyeY=120.0;eyeZ=0.0;yaw=0.0;pitch=0.0;}
         camera();
-        if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);ringWorld(ambient);drawPortals(ambient);forestWorld(ambient);if !emptyBath{drawVisitors();}movingEnd=countV;outdoorSky();detonation(ambient);if inspectPass!=10{interface(ambient);}}
+        if volumeProbe>0{volumeWall();}else if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);ringWorld(ambient);drawPortals(ambient);forestWorld(ambient);if !emptyBath{drawVisitors();}movingEnd=countV;outdoorSky();detonation(ambient);if inspectPass!=10{interface(ambient);}}
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
-        waterMesh(ambient);if film==0{runoffMesh(ambient);droplets();}flushFire();beamVolumes();if film==0 && eyeZ>60.0{snowVolume(ambient);downpour(ambient);}joinGeometry();mark(4);draw();mark(5);
+        waterMesh(ambient);if film==0{runoffMesh(ambient);droplets();}flushFire();if volumeProbe>0{volumeSample(volumeProbe);}beamVolumes();if film==0 && eyeZ>60.0{snowVolume(ambient);downpour(ambient);}joinGeometry();mark(4);draw();mark(5);
         apex=maxf(apex,feet);
         if n==1 || clock-last>=0.5 {
             fpsValue=((interval as f64)/(clock-last)) as i64;frameTenths=((clock-last)*10000.0/(interval as f64)) as i64;

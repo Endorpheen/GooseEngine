@@ -23,6 +23,20 @@ var setPool:i64=0;
 var desc:i64=0;
 var depthOnly:bool=false;var earlyPipe:i64=0;var earlyLayout:i64=0;
 var firePass:bool=false;var firePipeline:i64=0;var fireLayout:i64=0;var fireStart:i64=0;
+var volumeSetLayout:i64=0;var volumePool:i64=0;var volumeSet:i64=0;
+fn depthSetIndex()->i64{if shadowed(){return 1;}return 0;}
+fn prepareVolumeDepth(){
+    let sl=record(32);put(sl+20,1);linkAt(sl+24,sl+32);
+    put(sl+36,10);put(sl+40,1);put(sl+44,16);
+    let out=record(0);check(vkCreateDescriptorSetLayout(device,addr(sl),0,addr(out)));volumeSetLayout=read64(out);
+    let dp=record(33);put(dp+20,1);put(dp+24,1);linkAt(dp+32,dp+40);put(dp+40,10);put(dp+44,1);
+    check(vkCreateDescriptorPool(device,addr(dp),0,addr(out)));volumePool=read64(out);
+    let ds=record(34);wide(ds+16,volumePool);put(ds+24,1);linkAt(ds+32,ds+40);wide(ds+40,volumeSetLayout);
+    volumeSet=record(0);check(vkAllocateDescriptorSets(device,addr(ds),addr(volumeSet)));
+    let wr=record(35);wide(wr+16,read64(volumeSet));put(wr+32,1);put(wr+36,10);
+    linkAt(wr+40,wr+64);wide(wr+72,read64(hdrDepth));put(wr+80,4);
+    vkUpdateDescriptorSets(device,1,addr(wr),0,0);
+}
 fn preparePost(){
     post=false;shadowTarget();targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
@@ -39,6 +53,7 @@ fn preparePost(){
     fullRunoff=true;graphics();fullLayout=layoutHandle;fullPipe=pipeline;
     fullRunoff=false;runoffPass=false;liquidPass=false;
     prefillWater=option("GOOSE_WATER_PREPASS\0",1)!=0;
+    prepareVolumeDepth();
     firePass=true;graphics();fireLayout=layoutHandle;firePipeline=pipeline;firePass=false;
     let out=record(0);
     let s=record(31);
@@ -68,6 +83,7 @@ fn releasePost(){
     vkDestroyPipeline(device,runoffPipe,0);vkDestroyPipelineLayout(device,runoffLayout,0);
     vkDestroyPipeline(device,waterPipe,0);vkDestroyPipelineLayout(device,waterLayout,0);
     vkDestroyPipeline(device,firePipeline,0);vkDestroyPipelineLayout(device,fireLayout,0);
+    vkDestroyDescriptorPool(device,volumePool,0);vkDestroyDescriptorSetLayout(device,volumeSetLayout,0);
     vkDestroyPipeline(device,hdrPipeline,0);vkDestroyPipelineLayout(device,hdrLayout,0);
     freeShadow();
     vkDestroyDescriptorPool(device,setPool,0);vkDestroyDescriptorSetLayout(device,setLayout,0);vkDestroySampler(device,sampler,0);
@@ -120,7 +136,9 @@ fn renderWorld(){
         }
     }
     if stampCount>8{stageMark(11);}
+    vkCmdNextSubpass(commands,0);
     vkCmdBindPipeline(commands,0,firePipeline);
+    vkCmdBindDescriptorSets(commands,0,fireLayout,depthSetIndex(),1,addr(volumeSet),0,0);
     if shadowed(){vkCmdBindDescriptorSets(commands,0,fireLayout,0,1,addr(lightSet),0,0);}
     if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
     vkCmdEndRenderPass(commands);
