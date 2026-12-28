@@ -214,7 +214,7 @@ fn shade()->i64{
     let litPanel=radianceSurface(mode);
     let ui=above(mode,9.5);let river=above(mode,1.5);
     let skyPixel=above(scale(mode,-1.0),3.29);
-    var rtVisibility=lit(1.0);
+    var rtVisibility=gray(lit(1.0));
     if rayMode!=0{
         // These final material selections replace the entire local lamp term.
         // Keep the visibility diagnostic independent of the material response.
@@ -226,7 +226,7 @@ fn shade()->i64{
         rtVisibility=localVisibility(position,normal,l,false,demand);
     }
     let lampDistance=ext2(40,lit(0.75),dp(l,l));
-    let warm=divf(mulf(rtVisibility,component(lamp,3)),lampDistance);
+    let lampIntensity=divf(component(lamp,3),lampDistance);
     let indoor=above(scale(component(bolt,3),-1.0),0.5);let daylight=above(scale(component(bolt,3),-1.0),1.5);
     let arc=mulf(ext2(40,lit(0.0),component(bolt,3)),falloff(scale(dp(s,s),0.9)));
     let lava=falloff(plus(scale(sq(subf(ext(4,x),lit(3.55))),1.7),scale(sq(y),0.55)));
@@ -290,6 +290,7 @@ fn shade()->i64{
         let f=blend(f0,lit(1.0),fresnel);
         let spec=mulf(mulf(distribution,vis),f);
         let diffuse=scale(mulf(mulf(inv(f),inv(metal)),base),0.31831);
+        let warm=mulf(rayChannel(rtVisibility,i),lampIntensity);
         let directLight=mulf(mulf(plus(spec,diffuse),nl),scale(warm,fire*6.0));
         let bounce=plus(scale(lava,fire*3.4),mulf(scale(arc,ice*3.0),sat(dp(normal,norm(s)))));
         // Keep sky fill independent of the key and partition incident energy.
@@ -383,7 +384,7 @@ fn shade()->i64{
         save4(3100,vector(reflected[0],reflected[1],reflected[2],marker));
     }
     if inspectPass==13{return vector(indirect.x,indirect.y,indirect.z,lit(0.0));}
-    if inspectPass==12{return vector(rtVisibility,rtVisibility,rtVisibility,lit(0.0));}
+    if inspectPass==12{return vector(rtVisibility.x,rtVisibility.y,rtVisibility.z,lit(0.0));}
     if inspectPass==11{return vector(visibility,visibility,visibility,lit(0.0));}
     if inspectPass==9{return vector(scale(plus(normal.x,lit(1.0)),0.5),scale(plus(normal.y,lit(1.0)),0.5),scale(plus(normal.z,lit(1.0)),0.5),lit(0.0));}
     return vector(rgb[0],rgb[1],rgb[2],branchValue(lit(0.0),branchValue(scale(distance,-1.0),distance,river),ui));

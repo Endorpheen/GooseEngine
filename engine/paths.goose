@@ -1,5 +1,5 @@
-// SPV_KHR_ray_query. Geometry is opaque, so traversal commits triangles
-// internally. A bounded interval excludes the emitter and origin offsets.
+// SPV_KHR_ray_query. Closest-hit rays commit triangles internally.
+// Lamp segments can override geometry opacity for thin transmission.
 fn pathCapabilities(){
     op(2,17);word(4472);
     op(6,10);word(0x5f565053);word(0x5f52484b);word(0x5f796172);word(0x72657571);word(0x79);
@@ -44,25 +44,69 @@ fn traceFrom(origin:Ray,dir:Ray,limit:i64,anyHit:bool,minimum:f64)->i64{
 }
 var reverseLight:bool=false;
 var stopDarkPaths:bool=true;
+var glassShadows:bool=false;
+// Mask 1 contains triangles only. Expose candidates for the lamp segment,
+// accepting the first opaque blocker and accumulating thin-pane throughput.
+fn paneVisibility(origin:Ray,dir:Ray,limit:i64)->Ray{
+    let o=rayVector(origin);let d=rayVector(dir);
+    // Constant 49 is NoOpaque | TerminateOnFirstHit.
+    op(9,4473);word(63);word(3010);word(49);word(3005);word(o);word(lit(shadowNear));word(d);word(limit);
+    let entry=fresh();let head=fresh();let body=fresh();let tail=fresh();let done=fresh();
+    let white=packRay(gray(lit(1.0)));let attenuation=fresh();let next=fresh();let more=fresh();
+    op(2,249);word(entry);op(2,248);word(entry);op(2,249);word(head);op(2,248);word(head);
+    op(7,245);word(4);word(attenuation);word(white);word(entry);word(next);word(tail);
+    op(4,4477);word(17);word(more);word(63);
+    op(4,246);word(done);word(tail);word(2);op(4,250);word(more);word(body);word(done);
+    op(2,248);word(body);
+    let inst=fresh();let tri=fresh();
+    op(5,6019);word(42);word(inst);word(63);word(43);
+    op(5,6023);word(42);word(tri);word(63);word(43);
+    let absolute=integerOp(128,inst,tri);
+    var index:i64=0;var tag:i64=0;
+    if cacheHits{index=integerOp(132,absolute,45);tag=atVertex(integerOp(128,index,44));}
+    else{index=integerOp(132,absolute,3006);tag=atVertex(integerOp(128,index,45));}
+    let pane=above(scale(component(tag,3),-1.0),2.5);
+    let through=fresh();let blocked=fresh();let merge=fresh();
+    op(3,247);word(merge);word(0);op(4,250);word(pane);word(through);word(blocked);
+    op(2,248);word(through);
+    var paint=tag;var n=unpackRay(atVertex(index));
+    if !cacheHits{
+        paint=atVertex(integerOp(128,index,44));
+        let b=unpackRay(atVertex(integerOp(128,index,46)));let c=unpackRay(atVertex(integerOp(128,index,49)));
+        n=norm(cross3(diff3(b,n),diff3(c,n)));
+    }
+    let cosine=sat(ext(4,dp(n,dir)));
+    let transmission=scale(inv(ext2(26,inv(cosine),lit(5.0))),0.96254);
+    let tint=Ray{x:sat(component(paint,0)),y:sat(component(paint,1)),z:sat(component(paint,2))};
+    let light=packRay(times3(product(unpackRay(attenuation),tint),transmission));
+    op(2,249);word(merge);op(2,248);word(blocked);
+    op(2,4476);word(63);
+    let black=packRay(gray(lit(0.0)));op(2,249);word(merge);
+    op(2,248);word(merge);let carried=mergeRGB(light,black,through,blocked);
+    op(2,249);word(tail);op(2,248);word(tail);op(4,83);word(4);word(next);word(carried);
+    op(2,249);word(head);op(2,248);word(done);
+    return unpackRay(attenuation);
+}
 const shadowNear:f64=0.005;
-fn localVisibility(position:Ray,normal:Ray,toLight:Ray,secondary:bool,demand:i64)->i64{
+fn localVisibility(position:Ray,normal:Ray,toLight:Ray,secondary:bool,demand:i64)->Ray{
     let end=fresh();let back=fresh();
     if inspectPass!=12{pathBranch(above(demand,0.0),end,back);}
     let origin=sum3(position,times3(normal,lit(0.022)));
     let limit=ext2(40,lit(0.008),subf(ext(31,dp(toLight,toLight)),lit(0.13)));
-    let direction=norm(toLight);var hit:i64=0;
+    let direction=norm(toLight);var source=origin;var travel=direction;
     // For binary occlusion only, reversing the segment maps t to tMin+tMax-t.
     // Keep camera-visible shadows in their original direction for edge precision.
     if reverseLight && secondary && !compilingProbes{
         let start=sum3(origin,times3(direction,plus(limit,lit(shadowNear))));
         let longRay=above(limit,24.0);
-        let source=chooseRay(longRay,start,origin);
-        let travel=chooseRay(longRay,times3(direction,lit(-1.0)),direction);
-        hit=traceFrom(source,travel,limit,true,shadowNear);
-    }else{hit=traceFrom(origin,direction,limit,true,shadowNear);}
-    let visible=branchValue(lit(0.0),lit(1.0),hit);
+        source=chooseRay(longRay,start,origin);
+        travel=chooseRay(longRay,times3(direction,lit(-1.0)),direction);
+    }
+    var visible=gray(lit(1.0));
+    if glassShadows{visible=paneVisibility(source,travel,limit);}
+    else{visible=gray(branchValue(lit(0.0),lit(1.0),traceFrom(source,travel,limit,true,shadowNear)));}
     if inspectPass==12{return visible;}
-    return pathMerge(gray(visible),gray(lit(0.0)),end,back).x;
+    return pathMerge(visible,gray(lit(0.0)),end,back);
 }
 fn chooseRay(condition:i64,a:Ray,b:Ray)->Ray{
     return Ray{x:branchValue(a.x,b.x,condition),y:branchValue(a.y,b.y,condition),z:branchValue(a.z,b.z,condition)};
@@ -162,14 +206,14 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     let thermal=chooseRay(above(ext2(40,mat.x,mat.z),1.43),times3(product(mat,mat),lit(1.6)),gray(lit(0.0)));
     let emission=chooseRay(panel,mat,thermal);
     let l=diff3(lamp,origin);
-    var visibility=lit(1.0);
+    var visibility=gray(lit(1.0));
     if rayMode>=3 || compilingProbes {
         var demand=dp(n,l);
         if prune{demand=branchValue(demand,lit(0.0),canScatter);}
         visibility=localVisibility(origin,n,l,true,demand);
     }
-    let power=mulf(component(pushRow(5),3),mulf(visibility,mulf(sat(dp(n,norm(l))),falloff(scale(dp(l,l),0.34)))));
-    let source=Ray{x:scale(power,1.9),y:scale(power,0.39),z:scale(power,0.058)};
+    let power=mulf(component(pushRow(5),3),mulf(sat(dp(n,norm(l))),falloff(scale(dp(l,l),0.34))));
+    let source=product(visibility,Ray{x:scale(power,1.9),y:scale(power,0.39),z:scale(power,0.058)});
     let env=Ray{x:lit(0.135),y:lit(0.18),z:lit(0.267)};
     var result=sum3(emission,product(base,sum3(source,times3(env,plus(lit(0.38),scale(sat(n.y),0.62))))));
     var continuationLight=gray(lit(0.0));

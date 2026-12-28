@@ -437,3 +437,31 @@ Use GOOSE_EARLY_PATH=0 for the previous ordering and 1 for the default in Hybrid
 HDR and ray time decreased by 0.313 and 0.444 ms in the two Path X3 combat pairs. At the boss entrance (samples 661–720) mean GPU command time fell from 19.971 to 19.445 ms and from 19.723 to 19.068 ms. At samples 961–1020 it fell from 18.916 to 18.128 ms and from 18.837 to 18.242 ms. Both revised entrance windows still missed all 60 GPU deadlines. The circus run had slightly worse lows and a longer worst frame. The observed FPS differences include changes outside the measured HDR interval.
 
 All six combat runs ended with 12 kills, zero Warden HP, 45 player HP and 661,539 vertices. [Image hashes](../../results/fifth/early-images.log) matched within all four 4K endpoint pairs and nine Path X3 comparisons against fb5137e. For the latter use width 1920, fixed step, 120 frames, quality 3, sky 11900 ms, bath tick 106, pass 10 and shots 3, 9, 18, 26, 34, 41, 46, 48 and 51. These checks cover selected viewpoints. [90 regression checks passed](../../results/fifth/early-tests.log).
+
+## Thin glass in local shadows
+
+The [lamp visibility query](../../engine/paths.goose) now carries three transmission channels. Triangle candidates tagged as glass multiply the running transmission by their tint and the Schlick transmission for an air-to-glass index ratio of 1 to 1.48. The first accepted opaque triangle terminates traversal. The [triangle geometry flags](../../engine/acceleration.goose) suppress duplicate candidate processing. Closest-hit rays retain their previous opacity flags. The material-aware query uses solid instance mask 1, which excludes procedural flames.
+
+This is a straight finite segment with one interface per tagged triangle crossing. It does not bend the shadow segment, model solid glass thickness or track internal reflection. It affects the local lamp in hardware ray modes, including secondary light evaluation in Path X3 and probe updates. Directional shadow maps and raster-only lighting are unchanged. Set GOOSE_GLASS_SHADOWS=0 for the previous binary visibility.
+
+[Diagnostic comparison](../../screenshots/fifth/glass-shadow.png) shows the former and current response from left to right. The upper row is direct visibility and the lower row is the lit receiver. The frame and panes are behind the camera. Use GOOSE_SHOT=2, GOOSE_WIDTH=1280, GOOSE_QUALITY=3, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_VOLUME_CHECK=16 and GOOSE_RT=3 with passes 12 and 10. The [prism gate](../../screenshots/fifth/prism-light.png) uses shot 44, width 1920, sky 11900 ms, bath tick 106 and pass 10.
+
+For the [GPU checks](../../results/fifth/thin-light.log) use pass 12 with the diagnostic settings above and GOOSE_RT=1 through 4. The built-in check allows one 8-bit channel step at the center. All 20 cases passed. Path X3 stages 11–16 also matched byte for byte with GOOSE_HIT_CACHE=0. [90 regression checks passed](../../results/fifth/thinLight-tests.log).
+
+| GOOSE_VOLUME_CHECK | Segment | Center RGB |
+|---|---|---|
+| 11 | Clear | 255, 255, 255 |
+| 12 | One pane | 118, 189, 228 |
+| 13 | Two panes | 54, 140, 204 |
+| 14 | Pane and blocker | 0, 0, 0 |
+| 15 | One pane plus another beyond the lamp | 118, 189, 228 |
+
+The 1657-frame native 4K Ultra Path X3 combat replay used the RTX 4070 protocol above. The enabled run came first. The discarded retry prototype queried opaque visibility first and restarted the segment on a glass hit. All three runs finished at 45 player health, 12 kills and zero boss HP.
+
+| Version | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Binary](../../results/fifth/paneTrialCost-3-0.log) |58.07|46.73|45.06|21.025|22.567|977|12.997|37.55|99.13|772.18|1178.72|
+| [Single traversal](../../results/fifth/paneTrialCost-3-1.log) |56.35|45.06|42.92|21.625|23.656|1176|13.613|36.47|99.13|760.09|1177.04|
+| [Retry prototype](../../results/fifth/paneRetryCost-3-1.log) |55.95|45.47|43.54|21.615|23.425|1194|13.652|36.54|99.17|774.75|1177.04|
+
+The single traversal added 0.616 ms in HDR and rays versus binary visibility. These single runs do not establish an advantage between the two transmission implementations. All missed the sustained frame target.

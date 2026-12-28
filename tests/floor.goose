@@ -24,6 +24,28 @@ fn markerGeometry(){
 // At stage 2 the centre ray misses the visible portion of the ellipsoid.
 fn volumeWall(stage:i64){
     countV=staticCount;plumeCount=0;setEmitter(0.0,121.0,0.5,0.0);
+    if stage>=11 && stage<=16{
+        // All test panes lie behind the eye, between the receiver and lamp.
+        setEmitter(0.0,120.0,-2.0,3.8);
+        material(0.47,0.47,0.47,0.095);
+        face(-5.0,117.0,2.06,10.0,0.0,0.0,0.0,6.0,0.0,1.0);
+        if stage==16{
+            surfaceMode= -3.0;material(0.48,0.77,0.93,0.026);
+            face(-0.88,119.48,-0.5,1.76,0.0,0.0,0.0,1.04,0.0,1.0);
+            face(0.0,119.66,-1.0,0.58,0.0,0.0,0.0,0.68,0.0,1.0);
+            standardSurface();iron();
+            face(-0.023,119.55,-0.8,0.046,0.0,0.0,0.0,0.90,0.0,1.0);
+            face(-0.71,119.98,-0.8,1.42,0.0,0.0,0.0,0.04,0.0,1.0);
+        }else if stage>=12{
+            surfaceMode= -3.0;material(0.48,0.77,0.93,0.026);
+            face(-3.0,117.0,-0.5,6.0,0.0,0.0,0.0,6.0,0.0,1.0);
+            var z= -1.0;if stage==15{z= -2.6;}
+            if stage==14{iron();standardSurface();}
+            if stage>=13{face(-3.0,117.0,z,6.0,0.0,0.0,0.0,6.0,0.0,1.0);}
+            standardSurface();
+        }
+        movingEnd=countV;return;
+    }
     if stage==10{
         // Same depth and normal. Only the center material rejects transport.
         // The middle eighth occupies columns 560 through 719 at 1280.
@@ -82,4 +104,24 @@ fn verifyReceiverStrip(){
     logNum("Panel leakage pixels %ld\n\0",leaks);
     logNum("Dark metal control pixels %ld\n\0",dark);
     if dark!=0 || (receiverFilter && leaks!=0){finish(239);}
+}
+fn verifyPaneLight(stage:i64){
+    if rayMode==0{return;}
+    // At normal incidence each interface transmits 1-F0 with IOR 1.48.
+    let f=(1.48-1.0)/(1.48+1.0);let pass=1.0-f*f;
+    var pixel:u32[1];
+    memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<u32>>(pixel[0])) as i64,pixelMap+4*((height/2)*width+width/2),4);
+    let rgb=pixel[..][0] as i64;
+    logNum("Lamp visibility RGB %ld\0",(rgb>>16)&255);
+    logNum(" %ld\0",(rgb>>8)&255);logNum(" %ld\n\0",rgb&255);
+    var i:i64=0;while i<3{
+        var tint=0.48;if i==1{tint=0.77;}if i==2{tint=0.93;}
+        var expected=pass*tint;
+        if stage==13{expected*=expected;}
+        if stage==14 || !glassShadows{expected=0.0;}
+        if stage==11{expected=1.0;}
+        let value=(rgb>>(16-8*i))&255;
+        if absf((value as f64)-255.0*expected)>1.0{finish(239);}
+        i+=1;
+    }
 }

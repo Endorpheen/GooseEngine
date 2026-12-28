@@ -93,6 +93,7 @@ fn rtProc(name:const u8[:])->u64{
     let p=vkGetDeviceProcAddr(device,cs(name));if p==0{puts(cs(name));finish(85);}return p;
 }
 fn rayFeatures(dc:i64,physical:i64,version:i64){
+    glassShadows=option("GOOSE_GLASS_SHADOWS\0",1)!=0;
     reverseLight=option("GOOSE_REVERSE_LIGHT\0",1)!=0;
     stopDarkPaths=option("GOOSE_ZERO_PATHS\0",1)!=0;
     rayMode=option("GOOSE_RT\0",settings[14]);
@@ -158,6 +159,7 @@ fn makeStructure(index:i64,start:i64,primitives:i64){
         put(geo+16,1);put(geo+24,1000150003);wide(geo+40,gpuPointer(read64(plumeBuffer)));
         wide(geo+48,64);put(geo+88,2);
     }else{
+        if glassShadows{put(geo+88,3);}
         put(geo+24,1000150005);put(geo+40,106);wide(geo+48,leafInput+start*48);
         wide(geo+56,48);put(geo+64,primitives*3-1);put(geo+68,1000165000);
     }
