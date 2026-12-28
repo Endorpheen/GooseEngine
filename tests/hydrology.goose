@@ -8,12 +8,13 @@ fn verifyHydrology(){
     if liquidMap[..][b]<=0.0 || absf(storedWater()-initial)>0.0001{finish(230);}
     puts(cs("PASS downhill neighbor transfer and closed water balance\0"));
     climateReady=false;prepareBasins();
-    var water:f32[16384];var ice:f32[16384];var detail:f32[2401];
+    // This headless route emits no vertices. Borrow the idle fixed staging
+    // array for both 128 by 128 maps and the 49 by 49 local field.
     let ticks=option("GOOSE_HYDRO_STEPS\0",120);
     if ticks<24 || ticks>14400{finish(231);}
     routeWeather(false,ticks);var i:i64=0;
-    while i<16384{water[i]=liquidMap[..][i];ice[i]=frozenMap[..][i];i+=1;}
-    i=0;while i<2401{detail[i]=waterMass[..][i];i+=1;}
+    while i<16384{data[i]=liquidMap[..][i];data[16384+i]=frozenMap[..][i];i+=1;}
+    i=0;while i<2401{data[32768+i]=waterMass[..][i];i+=1;}
     let present=storedWater();let transport=edgeTransport;
     let residual=absf(present-(totalInput-totalLoss));
     if residual>0.00005*maxf(1.0,totalInput) || transport<1.0 || present<=0.0{finish(232);}
@@ -22,12 +23,12 @@ fn verifyHydrology(){
     let returnCost=now()-began;let rebuilt=runoffViews;
     var delta:f64=0.0;var drift:f64=0.0;var first:f64=0.0;i=0;
     while i<16384{
-        delta=maxf(delta,absf((water[..][i]-liquidMap[..][i]) as f64));
-        delta=maxf(delta,absf((ice[..][i]-frozenMap[..][i]) as f64));i+=1;
+        delta=maxf(delta,absf((data[..][i]-liquidMap[..][i]) as f64));
+        delta=maxf(delta,absf((data[..][16384+i]-frozenMap[..][i]) as f64));i+=1;
     }
-    i=0;while i<2401{first=maxf(first,absf((detail[..][i]-waterMass[..][i]) as f64));i+=1;}
+    i=0;while i<2401{first=maxf(first,absf((data[..][32768+i]-waterMass[..][i]) as f64));i+=1;}
     restoreView(64.0,99.0);i=0;
-    while i<2401{drift=maxf(drift,absf((detail[..][i]-waterMass[..][i]) as f64));i+=1;}
+    while i<2401{drift=maxf(drift,absf((data[..][32768+i]-waterMass[..][i]) as f64));i+=1;}
     logNum("Hydrology steps per route %ld\n\0",ticks);
     logNum("Away simulation seconds %ld\n\0",(ticks-4)/4);
     logNum("Input litres %ld\n\0",(totalInput*1000.0) as i64);
