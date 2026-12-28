@@ -1,0 +1,145 @@
+ALSA stereo 48000
+Parallel catchment worker
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+Fullscreen 1
+Display width 3840
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 3
+Dynamic BLAS build flags 5
+Device-local detail pages
+Virtual geometry pages 108
+Large shader words before constant packing 64719
+Large shader words before constant packing 66172
+GPU draw packets 1966
+Static material runs 6
+Compact hit records 32 bytes
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 815106
+Vulkan host import / MIT-SHM
+Dedicated transfer queue / two full-resolution targets
+Story sequence 3
+Warmup vertices 448545
+Story elapsed ms 13000
+Menu 6
+Final drain us 18770
+Motion events 1
+Fixed simulation 60 Hz
+Quality 3
+Hares drawn 0
+Hare centers in frustum 0
+Regional water litres 0
+Window rebuilds 0
+Water steps 0
+Flood peak mm 0
+Wet cells 0
+Lightning events 0
+Temperature milli C 2000
+Liquid x1000 0
+Ice x1000 0
+Snow coverage x1000 0
+Hare bind vertices 118803
+Forest trees 0
+Heavy landings 0
+Peak projectors 0
+Fluid impacts 0
+Marchers 0
+Dynamic BLAS builds 196
+Dynamic BLAS refits 585
+Opaque dynamic submissions 1561
+Opaque dynamic triangles 17156456
+Static pane bounds 65
+Positive lamp clearance frames 781
+Mean lamp clearance mm 17631
+Variable suffix builds 781
+Early pose rebuilds 0
+Solar vertices skipped 0
+Camera vertices skipped 206496
+Tangent plume caps 92161
+Vane batch vertices 44765358
+Coat-free batch vertices 101970
+Reused pose vertices 0
+Reused hit records 0
+Peak GPU skeletons 24
+Skinned vertices 262536
+Final vertices 657573
+Drawn detail pages 57
+Fine detail pages 57
+Page uploads 108
+Width 3840
+Height 2160
+Frames 751
+Elapsed us 10752233
+FPS x100 6984
+Frame us 14317
+Shots fired 0
+Active weapon 1
+Armor absorbed 0
+Warden HP 60
+Pelicans killed 0
+Pelican bites 0
+Wave 0
+Boss attacks 0
+Damage events 0
+Player health 100
+Phase 1
+Hits 0
+Max feet mm 0
+End X mm -834
+End Z mm -5900
+Yaw mrad 133
+Simulation us 9
+Mixer us 2
+Boss mesh us 1197
+Other mesh us 819
+Submit and wait us 11167
+Display us 1088
+CPU pct x100 2072
+GPU device pct x100 9900
+NVML samples 41
+GPU command us 13628
+Timestamp pairs 751
+p50 us 14255
+p95 us 15825
+p99 us 16945
+Worst us 18230
+Stddev us 1003
+Over 16.67 ms 13
+Minor faults 12
+Major faults 0
+1pct low FPS x100 5708
+0.1pct low FPS x100 5485
+Over 50 ms 0
+Worst frame 736
+Navigation builds 0
+Navigation max us 0
+Max frame navigation us 0
+Max frame simulation us 6
+Max frame geometry us 1936
+Max frame submit us 15218
+Max frame display us 1064
+Present avg us 0
+Present peak us 0
+GPU wait avg us 10880
+GPU wait max us 14956
+Acquire and display wait avg us 49
+Async copy us 1389
+Async copies 751
+GPU build and RT data us 1094
+GPU probes and cull us 152
+GPU rebuild samples 188 prep mean us 1331 max us 2318
+GPU refit samples 563 prep mean us 1015 max us 2263
+GPU shadow map us 402
+GPU HDR and rays us 10616
+GPU pyramid us 125
+GPU post us 1236
+GPU transfer us 0
+GPU HDR and rays max us 13216
+Visible packets 1081
+Peak RSS KiB 737680
+NVML graphics bytes 1238732800
+ALSA frames 624800
+Dropped frames 0
+Narrated cues 3

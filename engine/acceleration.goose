@@ -169,6 +169,19 @@ fn rtBuffer(bytes:i64,usage:i64,host:bool)->i64{
     if host{check(vkMapMemory(device,m,0,read64(req),0,addr(out)));wide(b+16,read64(out));}
     return b;
 }
+// Prefer faster traversal when a dense path workload can amortize the
+// extra build cost. Keep the same flags for sizing, builds and refits.
+var traceBuild:bool=false;
+fn preferTraversal(mode:i64,pixels:i64,period:i64,requested:i64)->bool{
+    if requested>=0{return requested!=0;}
+    return mode==3 && pixels>=3840*2160 && period>1;
+}
+fn structureFlags(index:i64,prefer:bool,period:i64)->i64{
+    if index!=1 && index!=3{return 4;}
+    var flags:i64=8;if prefer{flags=4;}
+    if index==1 && period>1{flags=flags|1;}
+    return flags;
+}
 fn makeStructure(index:i64,start:i64,primitives:i64){
     let sizes=unsafe_c_fnptr<GetSizes>(unsafe_c_ptr<c_ptr<void>>(rtProc("vkGetAccelerationStructureBuildSizesKHR\0")));
     let create=unsafe_c_fnptr<CreateAS>(unsafe_c_ptr<c_ptr<void>>(rtProc("vkCreateAccelerationStructureKHR\0")));
@@ -188,9 +201,7 @@ fn makeStructure(index:i64,start:i64,primitives:i64){
         wide(geo+56,48);put(geo+64,primitives*3-1);put(geo+68,1000165000);
     }
     let bi=record(1000150000);buildInfos[index]=bi;
-    put(bi+16,kind);put(bi+20,4);if index==1{put(bi+20,8);}
-    if index==1 && refitPeriod>1{put(bi+20,9);}
-    if index==3{put(bi+20,8);}
+    put(bi+16,kind);put(bi+20,structureFlags(index,traceBuild,refitPeriod));
     put(bi+48,1);linkAt(bi+56,geo);
     let r=record(primitives);linkAt(r+16,r);buildRanges[index]=r;
     let sz=record(1000150020);sizes(device,1,addr(bi),addr(r),addr(sz));
@@ -215,6 +226,8 @@ fn accelerationInit(){
         if !mappedScene{rayVertices=buffer(sceneBytes,128|32|2|auditUsage);bindStorage(read64(rayVertices),false,true);}
         return;
     }
+    traceBuild=preferTraversal(rayMode,width*height,refitPeriod,option("GOOSE_BUILD_TRACE\0",-1));
+    logNum("Dynamic BLAS build flags %ld\n\0",structureFlags(1,traceBuild,refitPeriod));
     buildingAS=rtProc("vkCmdBuildAccelerationStructuresKHR\0");
     rayVertices=vertices;if !mappedScene{rayVertices=rtBuffer(sceneBytes,524322|128|auditUsage,false);}
     leafInput=gpuPointer(read64(rayVertices));

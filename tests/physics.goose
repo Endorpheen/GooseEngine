@@ -232,6 +232,15 @@ fn testThaw(){
     puts(cs("PASS thaw, retained meltwater, freezing, sliding and water-equivalent conservation\0"));
 }
 fn testRefit(){
+    let pixels=3840*2160;
+    if !preferTraversal(3,pixels,4,-1) || preferTraversal(3,pixels-1,4,-1){finish(244);}
+    if preferTraversal(2,pixels,4,-1) || preferTraversal(3,pixels,1,-1){finish(244);}
+    if preferTraversal(3,pixels,4,0) || !preferTraversal(1,1280*720,1,1){finish(244);}
+    if structureFlags(1,true,4)!=5 || structureFlags(1,false,4)!=9{finish(244);}
+    if structureFlags(1,true,1)!=4 || structureFlags(1,false,1)!=8{finish(244);}
+    if structureFlags(3,true,4)!=4 || structureFlags(3,false,4)!=8{finish(244);}
+    if structureFlags(0,false,4)!=4 || structureFlags(2,false,4)!=4 || structureFlags(4,false,4)!=4{finish(244);}
+    puts(cs("PASS dynamic BLAS hint policy, update bit, overrides and unchanged static flags\0"));
     var sample:f32[12];sample[0]=0.0;sample[2]=0.0;sample[10]=0.1;sample[11]=0.0;
     if transmittingMesh(sample[..],1){finish(244);}
     sample[11]= -3.07;if !transmittingMesh(sample[..],1){finish(244);}

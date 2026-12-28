@@ -835,3 +835,31 @@ An initial unconditional post shortcut caused differences on menu and HUD bounda
 [Full opening](../../results/fifth/overlayStory-1.log) at 2,491 measured frames averaged 73.17 FPS with 51.50 FPS at 1% low and P99 18.905 ms. It missed 282 deadlines versus 353 in the [preceding build](../../results/fifth/windowStory-1.log). Both full-opening PCM and the arrival image matched. The improvement in the excerpt is concentrated in average time and deadline count. Its slowest 1% still averaged about 50.7 FPS.
 
 The [native 4K Ultra Path X3 combat replay](../../results/fifth/overlayCombat1.log) defeated the 12 pelicans and the Warden at 56.24 FPS, 45.53 FPS at 1% low and P99 21.645 ms. Its endpoint matched a5149b5. With 1,168 missed deadlines the sustained performance target is still open.
+
+## Dynamic ray traversal at native 4K
+
+[Acceleration structure setup](../../engine/acceleration.goose) selects the Vulkan fast-trace hint for dynamic triangle geometry when Path X3 renders at least 8,294,400 pixels and refitting is enabled. Both dynamic structures use the same preference. Only the stable prefix carries the update bit. Sizing, initial construction, rebuilds and refits use the same flags throughout the allocation lifetime. Static triangles, the top-level structure and procedural flame bounds keep their previous flags. The default resolution threshold reflects the tested workload. Performance on other GPUs is unknown.
+
+Set GOOSE_BUILD_TRACE=0 for fast build, 1 for fast trace or leave it unset for automatic selection. The startup log reports flags 9 and 5 respectively with refits enabled. No geometry, light samples, resolution or bounce counts were reduced. [104 checks](../../results/fifth/trace-policy-tests.log) at an 8192 KiB stack include resolution, mode, overrides and update eligibility.
+
+The earlier negative fast-trace experiment in the GPU timing section used different dynamic geometry. Two new shader experiments were also removed. In the 1,050-frame apartment excerpt the [original loop](../../results/fifth/quadLoop-1.log) averaged 68.52 FPS, [unrolling](../../results/fifth/quadTrial-1.log) 67.63 and [grouped pane exclusion](../../results/fifth/areaGroup-1.log) 68.40. With the original loop and [fast trace](../../results/fifth/warpTrace-1.log) the excerpt reached 78.51 FPS, 61.78 FPS at 1% low and a worst interval of 16.638 ms. That single run had zero misses.
+
+### Matched runs
+
+Use the preceding RTX 4070, native 3840 × 2160 Ultra Path X3 protocol, 30 warmup frames, Xvfb with MIT-SHM, ALSA null and fixed simulation time. For the [cinematics](../game/VOICE.md) use seven threads and 2,491 measured frames for the full opening, 751 for each ending. GPU windows were enabled for the excerpt, 1,657-frame combat replay and [420-frame forest blizzard with 32 hares](FOREST.md). The full opening and combat ran fast trace first. The forest ran fast build first. Combat and forest forced both hints before the automatic policy was added. The final executable repeated combat automatically and ran the complete cinematic tests.
+
+| Scene | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Opening, build](../../results/fifth/traceControl-1.log) |74.57|52.15|50.86|18.835|19.815|267|12.677|47.09|99.07|724.23|1183.35|
+| [Opening, auto](../../results/fifth/traceFull-1.log) |78.43|60.92|59.28|16.025|17.186|4|11.968|48.98|99.03|724.08|1181.35|
+| [Escape, auto](../../results/fifth/traceFull-2.log) |84.89|64.61|62.87|15.225|15.905|0|11.021|47.92|99.00|719.16|1181.35|
+| [Captivity, auto](../../results/fifth/traceFull-3.log) |69.84|57.08|54.85|16.945|18.230|13|13.628|20.72|99.00|720.39|1181.35|
+| [Combat, build](../../results/fifth/buildTrace0.log) |55.55|45.06|44.06|21.865|22.696|1170|17.207|37.48|99.12|719.93|1183.35|
+| [Combat, trace](../../results/fifth/buildTrace1.log) |56.56|45.33|43.69|21.555|22.931|1189|16.928|39.07|99.03|719.95|1181.35|
+| [Combat, auto](../../results/fifth/autoFight1.log) |56.63|46.14|44.70|21.255|22.398|1185|16.923|39.40|99.03|720.41|1181.35|
+| [Blizzard, build](../../results/fifth/traceHerd0.log) |36.28|28.01|26.66|34.035|37.505|419|26.035|44.18|99.90|988.93|1575.35|
+| [Blizzard, trace](../../results/fifth/traceHerd1.log) |37.17|30.46|30.34|32.635|32.952|420|25.476|44.82|99.90|988.59|1571.79|
+
+In the full opening GPU preparation rose from 0.950 to 1.046 ms while HDR and rays fell from 10.051 to 9.208 ms. In the forest, preparation rose from 3.298 to 4.499 ms while HDR and rays fell from 18.936 to 17.190 ms. Combat and forest still missed more deadlines with the new hint. Sustained 60 FPS remains unmet.
+
+[Image and audio checks](../../results/fifth/trace-policy-images.log) list SHA-256 hashes and cmp -l offsets with octal byte pairs. The opening PCM matched exactly. All 15 cues played across the three films without dropped audio on ALSA null. Changing the hierarchy can alter traversal at coincident or nearly coincident hits. The full opening and combat endpoints differed in nine and four channel values respectively, each by one level. The forest pair matched exactly, as did forced and automatic fast-trace combat endpoints. Of six 4K apartment previews using the previous window-light protocol, only 6800 and 8000 ms differed, in one and three bytes respectively.
