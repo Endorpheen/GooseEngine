@@ -64,6 +64,7 @@ fn preparePost(){
     heatFootprint=option("GOOSE_HEAT_FOOTPRINT\0",1)!=0;
     reuseColdPixel=option("GOOSE_COLD_REUSE\0",1)!=0;
     axialAA=option("GOOSE_AXIAL_AA\0",1)!=0;
+    extendCorners=option("GOOSE_AA_REACH\0",1)!=0;
     post=false;shadowTarget();targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
     hdrLayout=layoutHandle;hdrPipeline=pipeline;
@@ -281,6 +282,7 @@ fn displacedColor(orig:i64,u:i64,v:i64)->i64{
     return mergeRGB(sample,orig,moved,cold);
 }
 var axialAA:bool=true;
+var extendCorners:bool=true;
 fn peakDelta(d:Ray)->i64{
     return ext2(40,ext(4,d.x),ext2(40,ext(4,d.y),ext(4,d.z)));
 }
@@ -307,7 +309,32 @@ fn resolveAxial(base:Ray,u:i64,v:i64,px:i64,py:i64)->Ray{
     let corner=sat(ext2(37,across,ext2(37,ext(4,dx),ext(4,dy))));
     let rate=plus(lit(0.25*(0.18-0.02*(settings[7] as f64))),scale(corner,0.12));
     let k=mulf(sat(scale(bend,2.4)),rate);
-    return sum3(base,times3(sum3(x,y),k));
+    let resolved=sum3(base,times3(sum3(x,y),k));
+    if !extendCorners{return resolved;}
+    // On a one-sided step, look two pixels along the tangent. Only
+    // extend coverage if a single end continues the same color change.
+    let vertical=above(subf(ext(4,dx),ext(4,dy)),0.0);
+    let strong=ext2(40,ext(4,dx),ext(4,dy));
+    let strength=sat(scale(subf(strong,lit(0.13)),3.0));
+    let reach=mulf(strength,inv(sat(scale(bend,5.0))));
+    let end=fresh();let skip=fresh();pathBranch(above(reach,0.0),end,skip);
+    let tx=branchValue(lit(0.0),scale(px,2.0),vertical);
+    let ty=branchValue(scale(py,2.0),lit(0.0),vertical);
+    let a=neighborDelta(base,subf(u,tx),subf(v,ty));
+    let b=neighborDelta(base,plus(u,tx),plus(v,ty));
+    let da=peakDelta(a);let db=peakDelta(b);
+    let farDelta=chooseRay(above(subf(da,db),0.0),a,b);
+    let acrossDelta=chooseRay(vertical,x,y);
+    let agreement=inv(sat(scale(peakDelta(diff3(farDelta,acrossDelta)),3.0)));
+    // A two-pixel step can end on both sides of this pixel. Require
+    // the opposite material to continue one row away from the turn.
+    let away=ext(6,subf(da,db));
+    let nx=branchValue(ext(6,dx),away,vertical);
+    let ny=branchValue(away,ext(6,dy),vertical);
+    let follow=neighborDelta(base,plus(u,mulf(nx,px)),plus(v,mulf(ny,py)));
+    let continues=inv(sat(scale(peakDelta(diff3(follow,acrossDelta)),3.0)));
+    let weight=mulf(mulf(reach,mulf(continues,agreement)),sat(scale(ext(4,subf(da,db)),2.0)));
+    return pathMerge(sum3(resolved,times3(farDelta,scale(weight,0.125))),resolved,end,skip);
 }
 fn postColor()->i64{
     op(4,61);word(53);word(56);word(55);

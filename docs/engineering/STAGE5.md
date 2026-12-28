@@ -1085,3 +1085,29 @@ Run the [combat replay](#static-material-specialization) at native 3840 × 2160 
 | [Previous](../../results/fifth/aaFinal0.log) |55.81|44.19|42.94|22.185|23.521|1217|1.494|17.035|32.19|99.00|725.01|1147.66|
 
 Post time increased by 0.007 ms in this pair. Neither run met the sustained 60 FPS target.
+
+## Subpixel camera motion and edge coverage
+
+[The directional filter](../../engine/post.goose) can now follow a one-sided contrast step by two pixels along its tangent. It checks both ends and the opposite material one row away before applying up to 1/8 of the matching difference. This last check protects short steps. The extra three reads are conditional. Rendering uses no previous-frame color. Set GOOSE_AXIAL_AA=1 and toggle GOOSE_AA_REACH between 0 and 1 (default).
+
+[The motion test](../../tests/floor.goose) uses pass 25 and stages 42–45. The camera moves sideways by 1/8 of a pixel per frame at the foreground plane. For each of 17 frames the test integrates the exact area on the red side of the projected line for every pixel of a central 128 × 128 crop. Spatial error is the absolute red-channel error summed across a row and averaged over rows and frames. Temporal error is the RMS of changes in signed residual over all pixels and 16 intervals. This subtracts the intended motion. Values are in 8-bit channel units. Only the diagnostic stores previous errors, in a fixed Goose array.
+
+Use GOOSE_SHOT=2 GOOSE_PASS=25 GOOSE_WIDTH=1280 GOOSE_FIXED=1 GOOSE_FRAMES=120 GOOSE_AUDIO=null GOOSE_QUALITY=3, GOOSE_RT=0 through 4 and GOOSE_VOLUME_CHECK set to each stage. The diagnostic stops after frame 16. The [40 runs](../../results/fifth/aa-motion.log) gave the same results across modes. File labels list mode, stage and reach setting.
+
+| Stage | Horizontal shift per row | Spatial before | Spatial after | Temporal before | Temporal after |
+|---|---:|---:|---:|---:|---:|
+| 42 | 1/4 |30.281|20.119|3.592|3.061|
+| 43 | −1/4 |30.281|20.119|3.592|3.061|
+| 44 | 1/8 |44.625|36.625|3.627|2.755|
+| 45 | 1/2 |33.832|33.832|4.131|4.131|
+
+Peak temporal error stayed at 70.125 in every case. The results describe controlled slopes, not every moving silhouette. In the static [stage 39 crop](../../screenshots/fifth/aa-tangent.png), red coverage error fell from 3,264 to 1,232. Stages 30–33 and 40 retained zero mixed pixels. The single-pixel diagonal in stage 41 retained a peak minority channel of 31. See the [Warden comparison](../../screenshots/fifth/aa-tangent-warden.png) using the preceding shot 3 crop, with reach disabled on the left. [120 other regression checks](../../results/fifth/aa-motion-tests.log) passed.
+
+Run the [combat replay](#static-material-specialization) at native 3840 × 2160 Ultra Path X3 on RTX 4070 under Xvfb with GOOSE_AA_REACH=0 then 1. Both runs ended with 12 kills, zero Warden HP and 45 player HP.
+
+| Run | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | Post ms | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Short](../../results/fifth/tangentFight0.log) |57.29|46.55|45.56|21.105|22.031|1147|1.404|16.739|32.68|99.00|724.82|1147.66|
+| [Extended](../../results/fifth/tangentFight1.log) |57.51|45.11|43.01|21.575|23.327|1001|1.344|16.712|30.94|99.03|753.77|1147.66|
+
+There were fewer deadline misses but both lows and P99 regressed. One pair does not establish a performance gain or stable 60 FPS.

@@ -1,0 +1,56 @@
+build/fifth/tangent-0-42-0.log:Motion stage 42 spatial error per row x1000 30281 temporal RMS per pixel x1000 3592 peak change x1000 70125
+build/fifth/tangent-0-42-1.log:Motion stage 42 spatial error per row x1000 20119 temporal RMS per pixel x1000 3061 peak change x1000 70125
+build/fifth/tangent-0-43-0.log:Motion stage 43 spatial error per row x1000 30281 temporal RMS per pixel x1000 3592 peak change x1000 70125
+build/fifth/tangent-0-43-1.log:Motion stage 43 spatial error per row x1000 20119 temporal RMS per pixel x1000 3061 peak change x1000 70125
+build/fifth/tangent-0-44-0.log:Motion stage 44 spatial error per row x1000 44625 temporal RMS per pixel x1000 3627 peak change x1000 70125
+build/fifth/tangent-0-44-1.log:Motion stage 44 spatial error per row x1000 36625 temporal RMS per pixel x1000 2755 peak change x1000 70125
+build/fifth/tangent-0-45-0.log:Motion stage 45 spatial error per row x1000 33832 temporal RMS per pixel x1000 4131 peak change x1000 70125
+build/fifth/tangent-0-45-1.log:Motion stage 45 spatial error per row x1000 33832 temporal RMS per pixel x1000 4131 peak change x1000 70125
+build/fifth/tangent-1-42-0.log:Motion stage 42 spatial error per row x1000 30281 temporal RMS per pixel x1000 3592 peak change x1000 70125
+build/fifth/tangent-1-42-1.log:Motion stage 42 spatial error per row x1000 20119 temporal RMS per pixel x1000 3061 peak change x1000 70125
+build/fifth/tangent-1-43-0.log:Motion stage 43 spatial error per row x1000 30281 temporal RMS per pixel x1000 3592 peak change x1000 70125
+build/fifth/tangent-1-43-1.log:Motion stage 43 spatial error per row x1000 20119 temporal RMS per pixel x1000 3061 peak change x1000 70125
+build/fifth/tangent-1-44-0.log:Motion stage 44 spatial error per row x1000 44625 temporal RMS per pixel x1000 3627 peak change x1000 70125
+build/fifth/tangent-1-44-1.log:Motion stage 44 spatial error per row x1000 36625 temporal RMS per pixel x1000 2755 peak change x1000 70125
+build/fifth/tangent-1-45-0.log:Motion stage 45 spatial error per row x1000 33832 temporal RMS per pixel x1000 4131 peak change x1000 70125
+build/fifth/tangent-1-45-1.log:Motion stage 45 spatial error per row x1000 33832 temporal RMS per pixel x1000 4131 peak change x1000 70125
+build/fifth/tangent-2-42-0.log:Motion stage 42 spatial error per row x1000 30281 temporal RMS per pixel x1000 3592 peak change x1000 70125
+build/fifth/tangent-2-42-1.log:Motion stage 42 spatial error per row x1000 20119 temporal RMS per pixel x1000 3061 peak change x1000 70125
+build/fifth/tangent-2-43-0.log:Motion stage 43 spatial error per row x1000 30281 temporal RMS per pixel x1000 3592 peak change x1000 70125
+build/fifth/tangent-2-43-1.log:Motion stage 43 spatial error per row x1000 20119 temporal RMS per pixel x1000 3061 peak change x1000 70125
+build/fifth/tangent-2-44-0.log:Motion stage 44 spatial error per row x1000 44625 temporal RMS per pixel x1000 3627 peak change x1000 70125
+build/fifth/tangent-2-44-1.log:Motion stage 44 spatial error per row x1000 36625 temporal RMS per pixel x1000 2755 peak change x1000 70125
+build/fifth/tangent-2-45-0.log:Motion stage 45 spatial error per row x1000 33832 temporal RMS per pixel x1000 4131 peak change x1000 70125
+build/fifth/tangent-2-45-1.log:Motion stage 45 spatial error per row x1000 33832 temporal RMS per pixel x1000 4131 peak change x1000 70125
+build/fifth/tangent-3-30-0.log:AA stage 30 red pixels 128 mixed 0 peak bleed 0
+build/fifth/tangent-3-30-1.log:AA stage 30 red pixels 128 mixed 0 peak bleed 0
+build/fifth/tangent-3-31-0.log:AA stage 31 red pixels 512 mixed 0 peak bleed 0
+build/fifth/tangent-3-31-1.log:AA stage 31 red pixels 512 mixed 0 peak bleed 0
+build/fifth/tangent-3-32-0.log:AA stage 32 red pixels 4096 mixed 0 peak bleed 0
+build/fifth/tangent-3-32-1.log:AA stage 32 red pixels 4096 mixed 0 peak bleed 0
+build/fifth/tangent-3-33-0.log:AA stage 33 red pixels 128 mixed 0 peak bleed 0
+build/fifth/tangent-3-33-1.log:AA stage 33 red pixels 128 mixed 0 peak bleed 0
+build/fifth/tangent-3-39-0.log:AA stage 39 red pixels 8192 mixed 64 peak bleed 76
+build/fifth/tangent-3-39-0.log:Red coverage absolute error x100 326400
+build/fifth/tangent-3-39-1.log:AA stage 39 red pixels 8192 mixed 128 peak bleed 76
+build/fifth/tangent-3-39-1.log:Red coverage absolute error x100 123200
+build/fifth/tangent-3-40-0.log:AA stage 40 red pixels 128 mixed 0 peak bleed 0
+build/fifth/tangent-3-40-1.log:AA stage 40 red pixels 128 mixed 0 peak bleed 0
+build/fifth/tangent-3-41-0.log:AA stage 41 red pixels 128 mixed 382 peak bleed 31
+build/fifth/tangent-3-41-1.log:AA stage 41 red pixels 128 mixed 382 peak bleed 31
+build/fifth/tangent-3-42-0.log:Motion stage 42 spatial error per row x1000 30281 temporal RMS per pixel x1000 3592 peak change x1000 70125
+build/fifth/tangent-3-42-1.log:Motion stage 42 spatial error per row x1000 20119 temporal RMS per pixel x1000 3061 peak change x1000 70125
+build/fifth/tangent-3-43-0.log:Motion stage 43 spatial error per row x1000 30281 temporal RMS per pixel x1000 3592 peak change x1000 70125
+build/fifth/tangent-3-43-1.log:Motion stage 43 spatial error per row x1000 20119 temporal RMS per pixel x1000 3061 peak change x1000 70125
+build/fifth/tangent-3-44-0.log:Motion stage 44 spatial error per row x1000 44625 temporal RMS per pixel x1000 3627 peak change x1000 70125
+build/fifth/tangent-3-44-1.log:Motion stage 44 spatial error per row x1000 36625 temporal RMS per pixel x1000 2755 peak change x1000 70125
+build/fifth/tangent-3-45-0.log:Motion stage 45 spatial error per row x1000 33832 temporal RMS per pixel x1000 4131 peak change x1000 70125
+build/fifth/tangent-3-45-1.log:Motion stage 45 spatial error per row x1000 33832 temporal RMS per pixel x1000 4131 peak change x1000 70125
+build/fifth/tangent-4-42-0.log:Motion stage 42 spatial error per row x1000 30281 temporal RMS per pixel x1000 3592 peak change x1000 70125
+build/fifth/tangent-4-42-1.log:Motion stage 42 spatial error per row x1000 20119 temporal RMS per pixel x1000 3061 peak change x1000 70125
+build/fifth/tangent-4-43-0.log:Motion stage 43 spatial error per row x1000 30281 temporal RMS per pixel x1000 3592 peak change x1000 70125
+build/fifth/tangent-4-43-1.log:Motion stage 43 spatial error per row x1000 20119 temporal RMS per pixel x1000 3061 peak change x1000 70125
+build/fifth/tangent-4-44-0.log:Motion stage 44 spatial error per row x1000 44625 temporal RMS per pixel x1000 3627 peak change x1000 70125
+build/fifth/tangent-4-44-1.log:Motion stage 44 spatial error per row x1000 36625 temporal RMS per pixel x1000 2755 peak change x1000 70125
+build/fifth/tangent-4-45-0.log:Motion stage 45 spatial error per row x1000 33832 temporal RMS per pixel x1000 4131 peak change x1000 70125
+build/fifth/tangent-4-45-1.log:Motion stage 45 spatial error per row x1000 33832 temporal RMS per pixel x1000 4131 peak change x1000 70125

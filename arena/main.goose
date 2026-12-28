@@ -42,6 +42,8 @@ fn main(){
     let shot=option("GOOSE_SHOT\0",0);
     var poseFrame:i64=0;if shot==3{poseFrame=option("GOOSE_POSE_FRAME\0",0);if poseFrame<0 || poseFrame>120{finish(19);}}
     var volumeProbe:i64=0;if shot==2{volumeProbe=option("GOOSE_VOLUME_CHECK\0",0);}
+    let motionAA=inspectPass==25 && volumeProbe>=42 && volumeProbe<=45;
+    if motionAA{poseFrame=16;}
     auditGround=shot>=45 && shot<=51 && option("GOOSE_GROUND_AUDIT\0",0)!=0;
     auditArmor=shot==53 && option("GOOSE_ARMOR_AUDIT\0",0)!=0;
     let sequence=(option("GOOSE_FIXED\0",0)!=0 && bench>0) || shot==9;
@@ -207,6 +209,7 @@ fn main(){
         floatAt(matrix+76,solarTime);
         beginSkinFrame();
         if volumeProbe>0{eyeX=0.0;eyeY=120.0;eyeZ=0.0;yaw=0.0;pitch=0.0;}
+        if motionAA{eyeX= -0.125*(n as f64)*4.0/(1.48*(height as f64));}
         camera();
         if volumeProbe>0{volumeWall(volumeProbe);}else if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);ringWorld(ambient);drawPortals(ambient);forestWorld(ambient);if !emptyBath{drawVisitors();}drawOracles(ambient);drawSparks();movingEnd=countV;outdoorSky();detonation(ambient);if inspectPass!=10{interface(ambient);}}
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
@@ -218,6 +221,7 @@ fn main(){
             last=clock;interval=0;
         }
         present();completeMix();readMouth(delta);
+        if motionAA{measureEdgeMotion(volumeProbe,n);}
         mark(6);
         if sequence && batch!=0 && n==grabFrame{capture("build/replay.bmp\0");}
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}

@@ -35,6 +35,12 @@ fn volumeWall(stage:i64){
         }
         movingEnd=countV;return;
     }
+    if stage>=42 && stage<=45{
+        let slope=testSlope(stage);
+        material(0.0,1.0,0.0,0.0);face(-7.0,116.0,2.6,14.0,0.0,0.0,0.0,8.0,0.0,1.0);
+        material(1.0,0.0,0.0,0.0);face(-3.0*slope,117.0,2.0,6.0,0.0,0.0,6.0*slope,6.0,0.0,1.0);
+        movingEnd=countV;return;
+    }
     if stage>=39 && stage<=41{
         material(0.0,1.0,0.0,0.0);face(-7.0,116.0,2.6,14.0,0.0,0.0,0.0,8.0,0.0,1.0);
         let pixel=4.0/(1.48*(height as f64));material(1.0,0.0,0.0,0.0);
@@ -361,4 +367,53 @@ fn verifyAxialEdge(stage:i64){
     if (axialAA && stage!=39 && stage!=41) || settings[7]==0{
         if mixed!=0{finish(232);}
     }else if mixed==0 || peak<3{finish(232);}
+}
+
+// A 1/8-pixel camera translation over 16 intervals. Measure changes
+// in the signed error so motion in the ideal image is not called flicker.
+var previousEdge:f32[16384];
+var edgeSpatial:f64=0.0;var edgeTemporal:f64=0.0;var edgeWorst:f64=0.0;
+fn testSlope(stage:i64)->f64{
+    if stage==43{return -0.25;}if stage==44{return 0.125;}if stage==45{return 0.5;}
+    return 0.25;
+}
+fn coverageIntegral(x:f64)->f64{
+    if x<=0.0{return 0.0;}if x>=1.0{return x-0.5;}return 0.5*x*x;
+}
+fn measureEdgeMotion(stage:i64,frame:i64){
+    if width!=1280 || height!=720 || overlap || direct || dma{finish(232);}
+    let slope=testSlope(stage);let span=absf(slope);
+    var row:u32[128];var y:i64=0;var redPixels:i64=0;
+    while y<128{
+        memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<u32>>(row[0])) as i64,pixelMap+4*((296+y)*width+576),512);
+        let edge=64.0+slope*(63.5-(y as f64))+0.125*(frame as f64);
+        var x:i64=0;while x<128{
+            let rgb=row[..][x] as i64;let r=(rgb>>16)&255;let g=(rgb>>8)&255;
+            if r+g<254 || r+g>256 || (rgb&255)!=0{finish(232);}
+            if r>g{redPixels+=1;}
+            let d=(x as f64)+1.0-edge;
+            let ideal=(coverageIntegral(d+0.5*span)-coverageIntegral(d-0.5*span))/span;
+            let residual=(r as f64)-255.0*ideal;
+            edgeSpatial+=absf(residual);
+            let k=y*128+x;
+            if frame>0{
+                let change=residual-(previousEdge[..][k] as f64);
+                edgeTemporal+=change*change;edgeWorst=maxf(edgeWorst,absf(change));
+            }
+            previousEdge[k]=residual as f32;x+=1;
+        }
+        y+=1;
+    }
+    if (frame==0 && redPixels!=8192) || (frame==16 && redPixels!=7936){finish(232);}
+    if frame==16{
+        logNum("Motion stage %ld\0",stage);
+        logNum(" spatial error per row x1000 %ld\0",(1000.0*edgeSpatial/(17.0*128.0)) as i64);
+        logNum(" temporal RMS per pixel x1000 %ld\0",(1000.0*sqrt(edgeTemporal/(16.0*16384.0))) as i64);
+        logNum(" peak change x1000 %ld\n\0",(edgeWorst*1000.0) as i64);
+        if axialAA && extendCorners && settings[7]==3{
+            var bound=31000.0;var rms=3600.0;
+            if stage==44{bound=44625.0;rms=3628.0;}if stage==45{bound=33833.0;rms=4132.0;}
+            if 1000.0*edgeSpatial/(17.0*128.0)>bound || 1000.0*sqrt(edgeTemporal/(16.0*16384.0))>rms{finish(232);}
+        }
+    }
 }
