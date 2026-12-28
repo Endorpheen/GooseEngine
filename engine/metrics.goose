@@ -131,7 +131,21 @@ var hostPeak:f64[12];
 var latest:f64[12];
 var waitBegin:f64=0.0;
 var lastRoute:f64=0.0;
-var sampleWindow:f64[16384];
+// The larger exact low-rate statistic uses ceil(16384 / 100) intervals.
+// Retain the slowest prefix in descending order at full precision.
+var slowIntervals:f64[164];
+fn retainInterval(frame:i64,us:f64){
+    if frame<=0 || frame>16384{return;}
+    var j=frame-1;
+    if j>=164{
+        if us<=slowIntervals[..][163]{return;}
+        j=163;
+    }
+    while j>0 && slowIntervals[..][j-1]<us{
+        slowIntervals[j]=slowIntervals[..][j-1];j-=1;
+    }
+    slowIntervals[j]=us;
+}
 var routePeak:f64=0.0;
 var peakIndex:i64=0;
 var worstStages:f64[12];
@@ -167,7 +181,7 @@ fn waitEnd(index:i64){
     latest[index]=dt;accumulated[index]+=dt;
 }
 fn noteFrame(us:f64){
-    if timedFrames>0 && timedFrames<=16384{sampleWindow[timedFrames-1]=us;}
+    retainInterval(timedFrames,us);
     if us>50000.0{over50+=1;}
     latest[9]=lastRoute;lastRoute=0.0;
     var i:i64=1;
@@ -191,17 +205,7 @@ fn slowRate(divisor:i64)->i64{
         while need>0 && j>=0{var n=histogram[..][j] as i64;if n>need{n=need;}totalUs+=((j*10+5)*n) as f64;need-=n;j-=1;}
         return ((take as f64)*100000000.0/totalUs) as i64;
     }
-    var worst:f64[164];var i:i64=0;
-    while i<take{worst[i]=0.0;i+=1;}i=0;
-    while i<timedFrames{
-        let us=sampleWindow[..][i];var j=take-1;
-        if us>worst[j]{
-            while j>0 && worst[j-1]<us{worst[j]=worst[j-1];j-=1;}
-            worst[j]=us;
-        }
-        i+=1;
-    }
-    var sum:f64=0.0;i=0;while i<take{sum+=worst[i];i+=1;}
+    var sum:f64=0.0;var i:i64=0;while i<take{sum+=slowIntervals[..][i];i+=1;}
     return ((take as f64)*100000000.0/sum) as i64;
 }
 fn reportProfile(){
