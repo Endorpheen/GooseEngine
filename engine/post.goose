@@ -22,6 +22,7 @@ var sampler:i64=0;
 var setLayout:i64=0;
 var setPool:i64=0;
 var desc:i64=0;
+var pageDepth:i64=0;
 var depthOnly:bool=false;var earlyPipe:i64=0;var earlyLayout:i64=0;
 var firePass:bool=false;var firePipeline:i64=0;var fireLayout:i64=0;var fireStart:i64=0;
 var volumeSetLayout:i64=0;var volumePool:i64=0;var volumeSet:i64=0;
@@ -44,6 +45,8 @@ fn prepareVolumeDepth(){
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
 }
 fn preparePost(){
+    let prepass=option("GOOSE_PREPASS\0",1)!=0;
+    pageDepth=0;if prepass{pageDepth=option("GOOSE_PAGE_DEPTH\0",2);}
     paneOptics=rayMode>=2 && option("GOOSE_PANE_OPTICS\0",1)!=0;
     prunePaneLight=option("GOOSE_PANE_PRUNE\0",1)!=0;
     earlyTransport=rayMode>=2 && option("GOOSE_EARLY_PATH\0",1)!=0;
@@ -57,7 +60,7 @@ fn preparePost(){
         plainMaterials=true;graphics();plainPipe=pipeline;plainLayout=layoutHandle;plainMaterials=false;
         paneOptics=sheets;
     }
-    if option("GOOSE_PREPASS\0",1)!=0{
+    if prepass{
         depthOnly=true;graphics();earlyPipe=pipeline;earlyLayout=layoutHandle;depthOnly=false;
     }
     preparePyramid();
@@ -115,6 +118,7 @@ fn releasePost(){
     vkDestroyImage(device,read64(hdrTarget+8),0);vkDestroyImage(device,read64(hdrDepth+8),0);
 }
 fn renderWorld(){
+    selectPages();
     vkCmdBeginRenderPass(commands,addr(hdrInfo),0);
     if earlyPipe!=0{
         vkCmdBindPipeline(commands,0,earlyPipe);
@@ -123,6 +127,7 @@ fn renderWorld(){
         if prefillWater && shoreStart>runoffStart{vkCmdDraw(commands,shoreStart-runoffStart,1,runoffStart+dynamicBase,0);}
         drawPosed(staticCount,waterStart,false,false);
         staticDraw();
+        if pageDepth>0{renderPages();}
     }
     if stampCount>8{stageMark(8);}
     vkCmdBindPipeline(commands,0,hdrPipeline);

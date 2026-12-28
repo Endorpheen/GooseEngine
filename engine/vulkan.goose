@@ -259,6 +259,10 @@ fn graphics(){
         copyRecord(ba+32*colors,ba,32);put(blend+28,colors+1);
     }
     if post{wide(gp+80,0);}
+    // Equal depth is sufficient only when every opaque draw was prefilled.
+    if pageDepth==2 && !depthOnly && !post && !makingDepth && !liquidPass && !firePass{
+        put(depth+24,0);put(depth+28,2);
+    }
     if depthOnly{put(gp+20,1);put(ba+28,0);put(ba+60,0);}
     if makingDepth{
         let dynamicState=record(27);put(dynamicState+20,2);linkAt(dynamicState+24,dynamicState+32);put(dynamicState+36,1);linkAt(gp+96,dynamicState);

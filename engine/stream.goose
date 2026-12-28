@@ -47,9 +47,10 @@ fn preparePages(){
     if pageTotal<=128{var i:i64=0;while i<pageTotal{uploadPage(2*i+1,i);i+=1;}}
     logNum("Virtual geometry pages %ld\n\0",pageTotal);
 }
-fn renderPages(){
+fn selectPages(){
+    residentCount=0;
     if pageTotal==0{return;}
-    pageTick+=1;residentCount=0;finePages=0;
+    pageTick+=1;finePages=0;
     let c=cos(yaw);let s=sin(yaw);let u=sin(pitch);let v=cos(pitch);
     let extent=(width as f64)/(height as f64)/1.48;
     var i:i64=0;
@@ -80,6 +81,9 @@ fn renderPages(){
         put(pageCursor,pageCounts[..][key]);put(pageCursor+4,1);put(pageCursor+8,slotIndex*1024);put(pageCursor+12,0);
         memcpy(pageArgs+residentCount*16,addr(pageCursor),16);residentCount+=1;
     }
+}
+// Replay the same resident slots and indirect commands in both passes.
+fn renderPages(){
     if residentCount>0{
         vkCmdBindVertexBuffers(commands,0,1,addr(pageBuffer),addr(pageBuffer+8));
         if indirect{vkCmdDrawIndirect(commands,read64(pageCommands),0,residentCount,16);}

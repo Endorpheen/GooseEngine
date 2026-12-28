@@ -605,3 +605,21 @@ The contact correction recovered the missing reflection. In this single pair P99
 An earlier experiment normalized only the selected diffuse or glossy direction. It produced matching final BMPs and no measurable speed benefit in one pair. [Original](../../results/fifth/lobeA0.log) 54.50 FPS, [experiment](../../results/fifth/lobeA1.log) 54.43 FPS. The experiment was removed.
 
 [98 checks](../../results/fifth/mirror-tests.log) passed with an 8192 KiB stack, along with ten glass checks in the [GPU readings](../../results/fifth/mirror-contacts.log). [Matched scene previews](../../screenshots/fifth/mirror-scenes.png) show the previous path at left and the revised path at right. Use shots 3, 26 and 48 at width 1920, pass 10, RT 3, sky 11900 ms, bath tick 106 and the fixed settings above. The reduced views show the overall appearance. The controlled near-field test isolates the corrected detail.
+
+## Depth coverage of streamed geometry
+
+[Page selection](../../engine/stream.goose) now runs once before the HDR render pass. The opaque depth pass and material pass reuse the exact same slots, levels of detail and indirect draw arguments. This lets panel rims, bolts and grilles reject hidden fragments before ray queries. [Opaque color pipelines](../../engine/vulkan.goose) test equal depth and leave the attachment unchanged when the complete prepass is active. Liquid and volume pipelines retain their own depth policies. With GOOSE_PREPASS=0 the previous depth test and writes remain active.
+
+Use GOOSE_PAGE_DEPTH=0 for the original prepass, 1 to add page coverage with the original color depth state, or 2 for full coverage and read-only depth (default). The native 3840 × 2160 Ultra Path X3 combat protocol above used GPU windows, ALSA null and Xvfb on the RTX 4070. Pilot order was 0, 2, 1. The full fight ran 2 then 0. Both full runs defeated 12 pelicans and the Warden with 45 HP remaining, uploaded 108 pages and finished with 36 fine pages visible.
+
+| Frames and mode | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [240 original](../../results/fifth/pagePilot0.log) |57.78|51.65|51.15|19.185|19.549|176|16.394|35.32|99.31|724.83|1177.35|
+| [240 coverage](../../results/fifth/pagePilot1.log) |59.82|52.56|52.48|18.995|19.051|116|15.879|34.26|99.00|725.49|1177.35|
+| [240 read-only](../../results/fifth/pagePilot2.log) |60.43|53.99|53.94|18.505|18.537|97|15.701|36.29|99.26|772.25|1177.35|
+| [1657 original](../../results/fifth/depthFightA0.log) |53.17|42.85|41.77|22.815|24.120|1363|17.974|33.94|99.40|724.59|1177.35|
+| [1657 read-only](../../results/fifth/depthFightA2.log) |54.90|44.60|42.57|21.985|24.081|1236|17.465|35.91|99.20|724.69|1177.35|
+
+In samples 1–60 of the full runs, depth grew from 0.371 to 0.535 ms while static shading fell from 9.372 to 8.632 ms. In samples 1081–1140, dynamic shading still took 9.467 ms. The full run missed 1,236 deadlines. The short pilot average cannot establish sustained 60 FPS.
+
+[98 tests](../../results/fifth/page-depth-tests.log) passed with an 8192 KiB stack. [BMP hashes](../../results/fifth/page-depth-images.log) match across all three pilot endpoints, both campaign endpoints and 19 paired stills. The still names encode RT mode, shot and page depth. Use width 1920, fixed 120 frames, quality 3, pass 10, sky 11900 ms and bath tick 106. RT 3 used shots 1, 3, 4, 7, 8, 12, 15 (film 1 at 2700 ms), 26, 34, 48 and 51. Modes 0, 1, 2 and 4 used shots 4 and 8 with GOOSE_INDIRECT=0.
