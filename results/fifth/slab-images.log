@@ -1,0 +1,65 @@
+build/fifth/panePass-2-0-17.log:Camera RGB 17 142 0
+build/fifth/panePass-2-0-18.log:Camera RGB 17 132 0
+build/fifth/panePass-2-0-19.log:Camera RGB 17 84 0
+build/fifth/panePass-2-0-20.log:Camera RGB 15 79 0
+build/fifth/panePass-2-0-21.log:Camera RGB 17 0 201
+build/fifth/panePass-2-0-21.log:Blue strip pixels 448
+build/fifth/panePass-2-1-17.log:Camera RGB 17 142 0
+build/fifth/panePass-2-1-18.log:Camera RGB 17 132 0
+build/fifth/panePass-2-1-19.log:Camera RGB 17 84 0
+build/fifth/panePass-2-1-20.log:Camera RGB 15 79 0
+build/fifth/panePass-2-1-21.log:Camera RGB 17 0 201
+build/fifth/panePass-2-1-21.log:Blue strip pixels 448
+build/fifth/panePass-3-0-17.log:Large shader words before constant packing 64161
+build/fifth/panePass-3-0-17.log:Camera RGB 17 142 0
+build/fifth/panePass-3-0-18.log:Large shader words before constant packing 64161
+build/fifth/panePass-3-0-18.log:Camera RGB 17 132 0
+build/fifth/panePass-3-0-19.log:Large shader words before constant packing 64161
+build/fifth/panePass-3-0-19.log:Camera RGB 17 84 0
+build/fifth/panePass-3-0-20.log:Large shader words before constant packing 64161
+build/fifth/panePass-3-0-20.log:Camera RGB 15 79 0
+build/fifth/panePass-3-0-21.log:Large shader words before constant packing 64161
+build/fifth/panePass-3-0-21.log:Camera RGB 17 0 201
+build/fifth/panePass-3-0-21.log:Blue strip pixels 448
+build/fifth/panePass-3-1-17.log:Camera RGB 17 142 0
+build/fifth/panePass-3-1-18.log:Camera RGB 17 132 0
+build/fifth/panePass-3-1-19.log:Camera RGB 17 84 0
+build/fifth/panePass-3-1-20.log:Camera RGB 15 79 0
+build/fifth/panePass-3-1-21.log:Camera RGB 17 0 201
+build/fifth/panePass-3-1-21.log:Blue strip pixels 448
+e75de060477ce96384e1ba8ab98da9117c9343b93f2f3105df967280cbe8d978  build/fifth/slabOld-2-26.bmp
+c429c48cd75619d60e9865267d3a3d9466f501e2d80b95a60315a17f07fb612a  build/fifth/slabOld-2-3.bmp
+970266fbb1301262cef76f508c96d82dacd079a0ca983c75480bd956c256872b  build/fifth/slabOld-2-32.bmp
+a0c2e46620d1aeefec3519ff9d77611a7828bd786b25dc26a94630ee5cc58d8e  build/fifth/slabOld-2-44.bmp
+0c7f2e8b6c827f9e5355b5bb74ace8291826a8573624785bab9938193ed174a1  build/fifth/slabOld-3-26.bmp
+3fb48a877444aa12a0f2a3fc956b0eff0c32fdd9b66b2e8c2c578ebb3cefafaa  build/fifth/slabOld-3-3.bmp
+3b24f568b4d4e5931355b5b8acb76f606bc75505e848ceca57d2362d77ae9814  build/fifth/slabOld-3-32.bmp
+fff360cff3a214286bd20b47ba10f0d9ec0a65071df061f1935e45d81e638070  build/fifth/slabOld-3-44.bmp
+fa52a42ce1066ee61240895585d96ee0c2d9958c1d3cbc7b1f95484b88f66774  build/fifth/paneFinal-2-26.bmp
+c429c48cd75619d60e9865267d3a3d9466f501e2d80b95a60315a17f07fb612a  build/fifth/paneFinal-2-3.bmp
+bdfd13fd4545a8b542a6eb1c9ab508d24158ac79ea2a8ae12107b15debb106b1  build/fifth/paneFinal-2-32.bmp
+2e14749e48e83d3c1511a67fe9a38b85e2a36f5b6d94eb10c414e089ea7d726a  build/fifth/paneFinal-2-44.bmp
+0f538108506deacf075d4c2de9c9aeebdd0999305ff8b26be745c5c1410895f8  build/fifth/paneFinal-3-26.bmp
+13238d6fd66b9bc4e4a9a43025358472d300e545aa835b991a632937bd2fd38b  build/fifth/paneFinal-3-3.bmp
+ad59a59781b61a3a0ba078d83807123fbccb72041f5adf913efb63d06d75ece1  build/fifth/paneFinal-3-32.bmp
+1dbf1f934f0327cf396575a32f8b8f7ed290dd530d923087952db89246adc804  build/fifth/paneFinal-3-44.bmp
+11e8bd64f2ea8103b6def2b661a4e6d4a74c41eb2c959601e59674aa93a04511  build/fifth/panePass-2-0-17.bmp
+9256999e7834a1d32333d9a0913747320b021f2f9d071487188a497798374675  build/fifth/panePass-2-0-18.bmp
+4cc1769e8b80ffb1d2c9f076897249ce3a1974621c6891aae243673be6941629  build/fifth/panePass-2-0-19.bmp
+fb16f5a48c94667a849816851afd808bf331d93dd3e5c0311563cf0890fefcbd  build/fifth/panePass-2-0-20.bmp
+42f085d7a303090fc77ca33445c47c9b9dfad47da21aab83fc0ff1f8d7dbd179  build/fifth/panePass-2-0-21.bmp
+11e8bd64f2ea8103b6def2b661a4e6d4a74c41eb2c959601e59674aa93a04511  build/fifth/panePass-2-1-17.bmp
+9256999e7834a1d32333d9a0913747320b021f2f9d071487188a497798374675  build/fifth/panePass-2-1-18.bmp
+4cc1769e8b80ffb1d2c9f076897249ce3a1974621c6891aae243673be6941629  build/fifth/panePass-2-1-19.bmp
+fb16f5a48c94667a849816851afd808bf331d93dd3e5c0311563cf0890fefcbd  build/fifth/panePass-2-1-20.bmp
+42f085d7a303090fc77ca33445c47c9b9dfad47da21aab83fc0ff1f8d7dbd179  build/fifth/panePass-2-1-21.bmp
+11e8bd64f2ea8103b6def2b661a4e6d4a74c41eb2c959601e59674aa93a04511  build/fifth/panePass-3-0-17.bmp
+9256999e7834a1d32333d9a0913747320b021f2f9d071487188a497798374675  build/fifth/panePass-3-0-18.bmp
+4cc1769e8b80ffb1d2c9f076897249ce3a1974621c6891aae243673be6941629  build/fifth/panePass-3-0-19.bmp
+fb16f5a48c94667a849816851afd808bf331d93dd3e5c0311563cf0890fefcbd  build/fifth/panePass-3-0-20.bmp
+42f085d7a303090fc77ca33445c47c9b9dfad47da21aab83fc0ff1f8d7dbd179  build/fifth/panePass-3-0-21.bmp
+11e8bd64f2ea8103b6def2b661a4e6d4a74c41eb2c959601e59674aa93a04511  build/fifth/panePass-3-1-17.bmp
+9256999e7834a1d32333d9a0913747320b021f2f9d071487188a497798374675  build/fifth/panePass-3-1-18.bmp
+4cc1769e8b80ffb1d2c9f076897249ce3a1974621c6891aae243673be6941629  build/fifth/panePass-3-1-19.bmp
+fb16f5a48c94667a849816851afd808bf331d93dd3e5c0311563cf0890fefcbd  build/fifth/panePass-3-1-20.bmp
+42f085d7a303090fc77ca33445c47c9b9dfad47da21aab83fc0ff1f8d7dbd179  build/fifth/panePass-3-1-21.bmp

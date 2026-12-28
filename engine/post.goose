@@ -43,6 +43,7 @@ fn prepareVolumeDepth(){
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
 }
 fn preparePost(){
+    paneOptics=rayMode>=2 && option("GOOSE_PANE_OPTICS\0",1)!=0;
     earlyTransport=rayMode>=2 && option("GOOSE_EARLY_PATH\0",1)!=0;
     receiverFilter=option("GOOSE_RECEIVER_FILTER\0",1)!=0;
     heatOptics=option("GOOSE_HEAT\0",1)!=0;
@@ -50,7 +51,9 @@ fn preparePost(){
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
     hdrLayout=layoutHandle;hdrPipeline=pipeline;
     if rayMode>=2 && option("GOOSE_MATERIAL_BATCHES\0",1)!=0{
+        let sheets=paneOptics;paneOptics=false;
         plainMaterials=true;graphics();plainPipe=pipeline;plainLayout=layoutHandle;plainMaterials=false;
+        paneOptics=sheets;
     }
     if option("GOOSE_PREPASS\0",1)!=0{
         depthOnly=true;graphics();earlyPipe=pipeline;earlyLayout=layoutHandle;depthOnly=false;
@@ -127,9 +130,7 @@ fn renderWorld(){
     bindSceneVertices();
     drawPosed(staticCount,waterStart,false,plainPipe!=0);
     if stampCount>8{stageMark(9);}
-    if staticPlain{vkCmdBindPipeline(commands,0,plainPipe);}
-    staticDraw();
-    if staticPlain{vkCmdBindPipeline(commands,0,hdrPipeline);}
+    drawStaticMaterials();
     renderPages();
     if stampCount>8{stageMark(10);}
     if fireStart>waterStart{

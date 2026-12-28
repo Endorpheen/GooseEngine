@@ -58,6 +58,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("engine/stream.goose\0");
     includeFile("arena/panels.goose\0");
     includeFile("engine/acceleration.goose\0");
+    includeFile("engine/glass.goose\0");
     includeFile("engine/paths.goose\0");
     includeFile("engine/hit_cache.goose\0");
     includeFile("engine/probes.goose\0");

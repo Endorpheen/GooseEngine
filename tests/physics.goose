@@ -278,6 +278,13 @@ fn testRefit(){
     puts(cs("PASS BLAS slot movement, rebuild cadence, layout changes and pose discontinuity\0"));
 }
 fn testSlotReuse(){
+    materialCount=0;
+    recordMaterialRun(1,true);recordMaterialRun(2,true);recordMaterialRun(3,false);recordMaterialRun(4,true);
+    if materialCount!=3 || materialRuns[..][0]!=2 || materialRuns[..][1]!= -3 || materialRuns[..][2]!=4{finish(244);}
+    var i:i64=5;while i<=131{recordMaterialRun(i,i%2==0);i+=1;}
+    if materialCount!= -1{finish(244);}
+    materialCount=0;
+    puts(cs("PASS ordered material ranges, shared boundaries and overflow fallback\0"));
     var p:f32[4];p[0]=1.0;p[1]=0.0;p[2]=0.0;p[3]=0.0;
     savedCount[0]=0;savedCount[1]=0;
     beginReuse(0);if sameRig(0,13,300,0,p[..]){finish(244);}savedCount[0]=1;

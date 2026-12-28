@@ -24,6 +24,23 @@ fn markerGeometry(){
 // At stage 2 the centre ray misses the visible portion of the ellipsoid.
 fn volumeWall(stage:i64){
     countV=staticCount;plumeCount=0;setEmitter(0.0,121.0,0.5,0.0);
+    if stage>=17 && stage<=21{
+        // Red is behind the camera and green is beyond the sheet stack.
+        luminous(0.9,0.0,0.0);face(-9.0,114.0,-1.0,18.0,0.0,0.0,0.0,12.0,0.0,1.0);
+        luminous(0.0,0.6,0.0);face(-9.0,114.0,4.0,18.0,0.0,0.0,0.0,12.0,0.0,1.0);
+        var layers:i64=1;if stage==18{layers=2;}if stage==19{layers=8;}
+        var row:i64=0;while row<layers{
+            surfaceMode= -3.0;material(1.0,1.0,1.0,0.026);
+            if stage==20{material(0.87,0.56,0.23,0.026);}
+            face(-6.0,116.0,1.3+0.27*(row as f64),12.0,0.0,0.0,0.0,8.0,0.0,1.0);
+            row+=1;
+        }
+        if stage==21{
+            luminous(0.0,0.0,0.85);
+            face(-0.88,118.0,2.1,1.76,0.0,0.0,0.0,4.0,0.0,1.0);
+        }
+        standardSurface();movingEnd=countV;return;
+    }
     if stage>=11 && stage<=16{
         // All test panes lie behind the eye, between the receiver and lamp.
         setEmitter(0.0,120.0,-2.0,3.8);
@@ -123,5 +140,44 @@ fn verifyPaneLight(stage:i64){
         let value=(rgb>>(16-8*i))&255;
         if absf((value as f64)-255.0*expected)>1.0{finish(239);}
         i+=1;
+    }
+}
+fn verifyPaneCamera(stage:i64){
+    if rayMode<2 || width!=1280 || height!=720{return;}
+    var row:u32[1280];
+    memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<u32>>(row[0])) as i64,pixelMap+4*360*1280,5120);
+    let rgb=row[..][640] as i64;
+    logNum("Camera RGB %ld\0",(rgb>>16)&255);logNum(" %ld\0",(rgb>>8)&255);logNum(" %ld\n\0",rgb&255);
+    if stage==21{
+        var i:i64=0;var blue:i64=0;while i<1280{
+            if (row[..][i]&255)>128{blue+=1;}i+=1;
+        }
+        logNum("Blue strip pixels %ld\n\0",blue);
+        // Solve for the screen slope intersecting the edge after 26 mm
+        // of glass with parallel interfaces. All other travel is in air.
+        var low=0.0;var high=1.0;i=0;while i<24{
+            let slope=0.5*(low+high);
+            let inside=slope/sqrt(1.48*1.48*(1.0+slope*slope)-slope*slope);
+            if 2.074*slope+0.026*inside<0.88{low=slope;}else{high=slope;}
+            i+=1;
+        }
+        if paneOptics && absf((blue as f64)-720.0*1.48*low)>2.0{finish(239);}
+    }
+    if !paneOptics{return;}
+    let r=(1.48-1.0)/(1.48+1.0);let f=r*r;
+    var layers:i64=1;if stage==18{layers=2;}if stage==19{layers=8;}
+    var channel:i64=0;while channel<3{
+        var a=1.0;if stage==20{a=0.87;if channel==1{a=0.56;}if channel==2{a=0.23;}}
+        let trans=(1.0-f)*(1.0-f)*a/(1.0-f*f*a*a);
+        var expected=0.0;
+        if channel==0{expected=0.9*(f+trans*f*a);}
+        else{
+            if channel==1 && stage!=21{expected=0.6;}
+            if channel==2 && stage==21{expected=0.85;}
+            var j:i64=0;while j<layers{expected*=trans;j+=1;}
+        }
+        let raw=(rgb>>(16-8*channel))&255;
+        if absf((raw as f64)-255.0*expected)>1.0{finish(239);}
+        channel+=1;
     }
 }

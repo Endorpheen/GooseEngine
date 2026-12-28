@@ -5,6 +5,31 @@ extern fn vkCmdDrawIndirect(a:i64,b:i64,c:i64,d:i64,e:i64);
 extern fn vkGetPhysicalDeviceFeatures(a:i64,b:i64);
 var indirect:bool=false;
 var staticPlain:bool=false;
+// Signed end offsets preserve draw order. Only mixed packets need the
+// full material pipeline. Overflow falls back to one full-scene draw.
+var materialRuns:i64[128];var materialCount:i64=0;
+fn recordMaterialRun(stop:i64,plain:bool){
+    if materialCount<0{return;}
+    var end=stop;if !plain{end= -stop;}
+    if materialCount>0 && (materialRuns[..][materialCount-1]>0)==plain{
+        materialRuns[materialCount-1]=end;return;
+    }
+    if materialCount==128{materialCount= -1;return;}
+    materialRuns[materialCount]=end;materialCount+=1;
+}
+fn drawStaticMaterials(){
+    if !indirect || plainPipe==0 || materialCount<=0{staticDraw();return;}
+    var i:i64=0;var start:i64=0;var plain=false;
+    while i<materialCount{
+        let end=materialRuns[..][i];var stop=end;
+        plain=end>0;
+        if plain{vkCmdBindPipeline(commands,0,plainPipe);}
+        else{stop= -end;vkCmdBindPipeline(commands,0,hdrPipeline);}
+        vkCmdDrawIndirect(commands,read64(commandsBuffer),16*start,stop-start,16);
+        start=stop;i+=1;
+    }
+    if plain{vkCmdBindPipeline(commands,0,hdrPipeline);}
+}
 var packetCount:i64=0;
 var commandsBuffer:i64=0;
 var commandMap:i64=0;
@@ -24,7 +49,11 @@ fn boundPacket(first:i64,n:i64,info:i64){
     let ptr=unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(data[0])) as i64;
     memcpy(ptr,vertexMap+48*first,n*48);
     let stream=data[..];
-    if staticPlain{staticPlain=plainSurface(stream,n,0,0.0);}
+    if plainPipe!=0{
+        let plain=plainSurface(stream,n,0,0.0) && (!paneOptics || !transmittingMesh(stream,n));
+        recordMaterialRun((first-3)/192+1,plain);
+        if !plain{staticPlain=false;}
+    }
     var lo:f64[3];var hi:f64[3];var i:i64=0;
     while i<3 {lo[i]=100000.0;hi[i]= -100000.0;i+=1;}
     i=0;
@@ -101,6 +130,7 @@ fn packetShader()->i64{
     return finishModule(body);
 }
 fn prepareIndirect(){
+    materialCount=0;
     staticPlain=indirect && plainPipe!=0;
     if !indirect{return;}
     packetCount=(staticCount-3+191)/192;
@@ -138,6 +168,7 @@ fn prepareIndirect(){
     vkDestroyShaderModule(device,module,0);
     cullBarrier=record(46);put(cullBarrier+16,64);put(cullBarrier+20,1);
     logNum("GPU draw packets %ld\n\0",packetCount);
+    logNum("Static material runs %ld\n\0",materialCount);
     if staticPlain{puts(cs("Coat-free static pipeline\0"));}
 }
 fn cullScene(){

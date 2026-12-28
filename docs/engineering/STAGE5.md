@@ -486,3 +486,40 @@ Use native 4K Ultra Path X3 on RTX 4070, GOOSE_GPU_WINDOWS=1 and the preceding 1
 The forest submitted 815,198,145 triangle instances through the opaque route, compared with 1,181,440 in combat, including warmup. These are cumulative submissions, not ray counts. Combat lows and worst time regressed slightly. The small timing differences do not establish stable 60 FPS or a general speedup.
 
 [91 checks passed](../../results/fifth/solidRange-tests.log) at the standard 8192 KiB stack limit. [Capture hashes](../../results/fifth/solidRange-images.log) matched within 48 pairs. These include the two 4K endpoints, 20 pane tests from the previous section, 13 color frames and 13 visibility maps. For the latter views set width 1920, quality 3, 120 fixed frames, sky 11900 ms and bath tick 106. Use shots 3 and 44 in modes 1–4, plus 18, 26, 34, 48 and 51 in mode 3. Pass 10 compares 1a43bdc with the revised build. Pass 12 compares the unpartitioned control from the static experiment with the revised build. These checks cover selected samples only.
+
+## Parallel glass sheets
+
+The [camera optics generator](../../engine/glass.goose) treats each visible pane as a parallel slab with refractive index 1.48. The existing glass scalar supplies thickness in metres. The exit ray is parallel to the incident ray with the lateral offset determined by Snell refraction inside the glass. The RGB tint represents bulk transmission at normal incidence. The shader raises it to the internal path length divided by thickness and sums incoherent internal reflections using the unpolarized Fresnel coefficients. Hybrid and Path X3 trace the front reflection and transmitted scene with the same per-ray interaction budget as ordinary materials.
+
+The stack walk accepts up to eight sheets. Later panes attenuate and displace the transmitted branch. They do not spawn separate reflected images or model inter-pane reflections. The camera approximation does not support solid curved lenses, dispersion or nested media. The local lamp shadow model remains separate. Set GOOSE_PANE_OPTICS=0 for the former camera model.
+
+The [indirect draw scheduler](../../engine/indirect.goose) coalesces consecutive packets by material requirements, preserving their order. The current complex has six runs across 1,966 packets. A run containing glass uses the full shader. More than 128 runs fall back to the full pipeline. A loop shares the transport shader body between rays. The [assembler](../../engine/shaders.goose) now reserves 73,728 words inside the checked Goose driver arena. A Path X3 variant without hit caching reached 64,161 words before packing, above the old 64,000-word limit.
+
+[Portal and conservatory comparisons](../../screenshots/fifth/slab-scenes.png) use f97274a on the left. Set GOOSE_WIDTH=1920, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_QUALITY=3, GOOSE_RT=3, GOOSE_PASS=10, GOOSE_SKY_MS=11900 and GOOSE_BATH_TICK=106. The rows use shots 44, 32 and 26. The [capture log](../../results/fifth/slab-images.log) also covers shot 3 and the Hybrid controls. An intermediate Path X3 run hit the generator limit and left stale files. All reported final views were recaptured with successful exit, completed logs and file modification time checks.
+
+### Optical controls
+
+Use GOOSE_SHOT=2, GOOSE_PASS=13, GOOSE_WIDTH=1280, GOOSE_FIXED=1, GOOSE_FRAMES=120 and GOOSE_QUALITY=3. Repeat with GOOSE_RT=2 and 3 and GOOSE_HIT_CACHE=0 and 1. The [GPU test](../../tests/floor.goose) places red behind the eye and green behind the glass. The center must match the normal-incidence reference within one channel step. All four combinations produced these results.
+
+| GOOSE_VOLUME_CHECK | Construction | Center RGB |
+|---|---|---|
+| 17 | One clear slab | 17, 142, 0 |
+| 18 | Two clear slabs | 17, 132, 0 |
+| 19 | Eight clear slabs | 17, 84, 0 |
+| 20 | One absorbing slab | 15, 79, 0 |
+| 21 | Blue target behind 26 mm glass | 17, 0, 201 |
+
+The reference solves for the screen slope at the edge of a 1.76 m target at 2.1 m. The strip measured 448 pixels in every updated run, within the two-pixel tolerance, versus 518 in the older model. [92 regression checks](../../results/fifth/pane-optics-tests.log) ran on an 8192 KiB stack.
+
+### Native 4K Ultra Path X3 cost
+
+Use GOOSE_GPU_WINDOWS=1, GOOSE_WIDTH=3840, GOOSE_FIXED=1, GOOSE_CAPTURE_LAST=1 and GOOSE_QUALITY=3 under Xvfb with ALSA null on RTX 4070. Combat used GOOSE_REPLAY=1 with 1657 measured frames, revised build first. The conservatory used GOOSE_GARDEN=1 with 180 frames, GOOSE_SKY_MS=11900 and 216 marchers, control first. The [initial shared-loop prototype](../../results/fifth/slabFirst-3-1.log) averaged 54.72 FPS in combat.
+
+| Scene | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Garden off](../../results/fifth/paneGarden-3-0.log) |38.48|33.48|33.37|29.775|29.960|179|19.614|42.78|99.82|759.66|1177.35|
+| [Garden on](../../results/fifth/paneGarden-3-1.log) |33.65|30.35|30.31|32.915|32.982|179|23.148|37.71|99.78|754.71|1177.35|
+| [Combat off](../../results/fifth/paneFinalCost-3-0.log) |55.65|44.98|43.27|21.795|23.268|1201|13.795|35.89|99.14|724.64|1177.35|
+| [Combat on](../../results/fifth/paneFinalCost-3-1.log) |56.11|46.26|44.65|21.295|22.487|1213|13.787|36.19|99.16|723.81|1177.35|
+
+The garden HDR and ray stage grew by 3.534 ms. Combat changed by only 0.008 ms in this stage. Both replays ended with 12 kills, zero Warden HP and 45 player HP. These single pairs do not establish an overall speedup or sustained 60 FPS.

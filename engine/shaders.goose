@@ -6,12 +6,14 @@ var literalCount:i64=0;
 var literals:u32[1024];
 var post:bool=false;
 var settings:i64[32];
-fn word(v:i64){if words>=64000{finish(71);}put(codeBase+4*words,v);words+=1;}
+const shaderWords:i64=73728;
+const shaderIDs:i64=16384;
+fn word(v:i64){if words>=shaderWords{finish(71);}put(codeBase+4*words,v);words+=1;}
 fn op(n:i64,id:i64){word(n*65536+id);}
 // Resource IDs occupy 3000..3199. Literal constants start at 4096.
 fn fresh()->i64 {
     serial+=1;if serial==3000{serial=3200;}
-    if serial==4096{serial=5120;}if serial>=12288{finish(71);}
+    if serial==4096{serial=5120;}if serial>=shaderIDs{finish(71);}
     return serial;
 }
 fn location(id:i64,slot:i64){op(4,71);word(id);word(30);word(slot);}
@@ -19,8 +21,8 @@ fn variable(id:i64,storage:i64){op(4,59);word(5+storage);word(id);word(storage);
 fn load4(id:i64,source:i64){op(4,61);word(4);word(id);word(source);}
 fn save4(dest:i64,value:i64){op(3,62);word(dest);word(value);}
 fn lit(x:f64)->i64 {
-    floatAt(codeBase+257000,x);
-    let b=mem[..][(codeBase+257000)/4];
+    floatAt(codeBase+4*shaderWords,x);
+    let b=mem[..][codeBase/4+shaderWords];
     var i:i64=0;
     while i<literalCount{if literals[..][i]==b{return 4096+i;}i+=1;}
     if i>=1024{finish(71);}
@@ -68,9 +70,10 @@ fn shader(vertex:bool)->i64 {
     let heatIn=heatOptics && post && !vertex;
     var outputs=extra;if heatOut{outputs+=1;}
     let reflectGas=rt && plumeRays;if reflectGas{outputs+=2;}
-    if codeBase==0{codeBase=record(0);cursor+=262144;}
+    // The extra record after the word buffer holds literal conversion scratch.
+    if codeBase==0{codeBase=record(0);cursor+=4*shaderWords;if cursor>recordCapacity{finish(90);}}
     serial=64;words=0;literalCount=0;
-    word(0x07230203);if rt{word(66560);}else{word(65536);}word(0);word(12288);word(0);
+    word(0x07230203);if rt{word(66560);}else{word(65536);}word(0);word(shaderIDs);word(0);
     op(2,17);word(1);
     if firePass && !vertex{op(2,17);word(40);}
     if rt{pathCapabilities();}
@@ -196,7 +199,8 @@ fn shader(vertex:bool)->i64 {
 fn finishModule(body:i64)->i64{
     var j:i64=0;
     let end=words;
-    if end>64000 {finish(71);}
+    if end>shaderWords {finish(71);}
+    if end>63000{logNum("Large shader words before constant packing %ld\n\0",end);}
     words=body;j=0;
     while j<literalCount{op(4,43);word(3);word(4096+j);word(literals[..][j] as i64);j+=1;}
     j=body+4096;while j<end {word(get(codeBase+j*4));j+=1;}

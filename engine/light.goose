@@ -197,10 +197,15 @@ fn shade()->i64{
     // Keep direct BRDF intermediates out of the nested ray-query region.
     // Secondary projector hits need the shadow descriptors in either order.
     let position=Ray{x:x,y:y,z:z};
+    let glassRoof=above(scale(mode,-1.0),3.12);
+    let skyEnd=fresh();let skySkip=fresh();pathBranch(glassRoof,skyEnd,skySkip);
+    var sight=norm(diff3(times3(view,lit(-1.0)),times3(normal,lit(0.017))));
+    if paneOptics{sight=times3(view,lit(-1.0));}
+    let vault=pathMerge(celestialDome(sight,t),gray(lit(0.0)),skyEnd,skySkip);
     var indirect=gray(lit(0.0));
     if earlyTransport{
         if shadowed(){loadShadowMaps();}
-        indirect=transport(position,normal,faceN,view,rough,mode,metal,unpackRay(lamp));
+        indirect=transport(position,normal,faceN,view,rough,mode,metal,unpackRay(lamp),vault);
     }
     let l=Ray{x:subf(component(lamp,0),x),y:subf(component(lamp,1),y),z:subf(component(lamp,2),z)};
     let s=Ray{x:subf(component(bolt,0),x),y:subf(component(bolt,1),y),z:subf(component(bolt,2),z)};
@@ -240,7 +245,7 @@ fn shade()->i64{
     let visibility=visibilityAt(x,y,z,sat(ext(4,dp(faceN,sun))),indoor);
     let shadow=branchValue(lit(1.0),plus(lit(0.20),scale(visibility,0.80)),hand);
     if probeGI {indirect=lattice(position,normal);}
-    if rayMode>=2 && !earlyTransport{indirect=transport(position,normal,faceN,view,rough,mode,metal,unpackRay(lamp));}
+    if rayMode>=2 && !earlyTransport{indirect=transport(position,normal,faceN,view,rough,mode,metal,unpackRay(lamp),vault);}
     let transmitted=above(scale(mode,-1.0),2.5);
     let reflectedEnergy=plus(lit(0.042),scale(ext2(26,inv(nv),lit(5.0)),0.958));
     let phase=scale(t,0.33);
@@ -261,7 +266,6 @@ fn shade()->i64{
     let densityAir=branchValue(outdoorExtinction(y,component(param,1)),lit(0.026),above(component(param,2),59.7));
     let fog=inv(airThroughput(distance,densityAir,snow,rain));
     let canopy=branchValue(lit(1.0),mulf(sat(scale(subf(x,lit(39.0)),0.18)),sat(scale(subf(z,lit(17.0)),0.21))),above(z,60.0));
-    let glassRoof=above(scale(mode,-1.0),3.12);
     let prism=above(inv(scale(ext(4,plus(mode,lit(3.07))),40.0)),0.5);
     let inlayEnd=fresh();let plain=fresh();pathBranch(prism,inlayEnd,plain);
     let inlay=pathMerge(gray(prismInlay(texU,texV,t)),gray(lit(0.0)),inlayEnd,plain).x;
@@ -269,9 +273,6 @@ fn shade()->i64{
     var stage=gray(lit(0.0));var inShow=above(lit(0.0),0.5);
     if shadowed(){inShow=above(component(lightRow(43),0),0.5);stage=stageLighting(position,normal,view,rough,inShow);}
     let solar=evaluateSky(position,normal,view,rough,eye,t,leaf,underSky,hairAxis,underfur);
-    let skyEnd=fresh();let skySkip=fresh();pathBranch(glassRoof,skyEnd,skySkip);
-    let sight=norm(diff3(times3(view,lit(-1.0)),times3(normal,lit(0.017))));
-    let vault=pathMerge(celestialDome(sight,t),gray(lit(0.0)),skyEnd,skySkip);
     let solarDay=sat(scale(orbitalDay(t),3.0));
     let underTile=above(branchValue(scale(y,-1.0),lit(0.0),tile),0.15);
     let causticEnd=fresh();let dry=fresh();pathBranch(underTile,causticEnd,dry);
@@ -311,7 +312,7 @@ fn shade()->i64{
             let delta=mulf(response,ext2(37,radiance,lit(4.0)));
             let filtered=mulf(delta,inv(fog));
             reflected[i]=branchValue(lit(0.0),branchValue(lit(0.0),filtered,hot),river);
-            lighting=branchValue(blend(mulf(src,radiance),lighting,reflectedEnergy),lighting,transmitted);
+            if !paneOptics{lighting=branchValue(blend(mulf(src,radiance),lighting,reflectedEnergy),lighting,transmitted);}
             reflected[i]=branchValue(lit(0.0),branchValue(lit(0.0),reflected[i],transmitted),litPanel);
         }
         let stencilMask=sat(subf(lit(1.0),scale(ext(4,plus(mode,lit(0.5))),16.0)));
@@ -348,7 +349,9 @@ fn shade()->i64{
         let skyLit=plus(mulf(base,scale(rayChannel(solar,i),0.72)),scale(rayChannel(sunGlints,i),0.48));
         let illuminated=plus(plus(mulf(lighting,fill),skyLit),rayChannel(sunMist,i));
         lighting=branchValue(blend(lighting,illuminated,canopy),lighting,underSky);
-        lighting=branchValue(plus(scale(lighting,0.081),rayChannel(vault,i)),lighting,glassRoof);
+        if paneOptics{
+            lighting=branchValue(rayChannel(indirect,i),lighting,transmitted);
+        }else{lighting=branchValue(plus(scale(lighting,0.081),rayChannel(vault,i)),lighting,glassRoof);}
         let spot=rayChannel(stage,i);
         lighting=branchValue(plus(scale(lighting,0.38),spot),lighting,inShow);
         lighting=plus(lighting,scale(inlay,0.32+0.93*fire+1.53*ice));

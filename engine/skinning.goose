@@ -134,6 +134,7 @@ fn classifyBatch(){
     if restPlain[..][batchModel] && buffered>0{
         let first=countV-buffered-restStart[..][batchModel];
         restPlain[batchModel]=plainSurface(data[..],buffered,first,lastBindMode);
+        if paneOptics && transmittingMesh(data[..],buffered){restPlain[batchModel]=false;}
         lastBindMode=data[..][buffered*12-1] as f64;
     }
 }
