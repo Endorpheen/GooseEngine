@@ -197,7 +197,7 @@ fn accelerationInit(){
     makeStructure(3,staticCount,suffixLimit);
     var slots:i64=3;
     if plumeRays{
-        slots=4;plumeBuffer=rtBuffer(257*64,524288|32,true);
+        slots=4;plumeBuffer=rtBuffer(256*64,524288|32,true);
         makeStructure(4,0,256);
     }
     instanceBuffer=rtBuffer(slots*64,524288,true);
@@ -240,7 +240,7 @@ fn accelerationInit(){
     if cacheHits{hitBuffer=rtBuffer(hitBytes,32,false);put(bw+24,2);wide(bw+64,read64(hitBuffer));wide(bw+80,hitBytes);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
     if probeGI{probeBuffer=rtBuffer(180224,32,false);put(bw+24,2);wide(bw+64,read64(probeBuffer));wide(bw+80,180224);vkUpdateDescriptorSets(device,1,addr(bw),0,0);}
     if plumeRays{
-        put(bw+24,3);wide(bw+64,read64(plumeBuffer));wide(bw+80,257*64);
+        put(bw+24,3);wide(bw+64,read64(plumeBuffer));wide(bw+80,256*64);
         vkUpdateDescriptorSets(device,1,addr(bw),0,0);
         put(bw+24,4);put(bw+36,1);wide(bw+48,0);linkAt(bw+40,bw+64);
         wide(bw+64,vaporSampler);wide(bw+72,vaporView);put(bw+80,5);
@@ -308,7 +308,7 @@ fn rebuildAcceleration(){
     }
     put(buildRanges[2],instances);
     memcpy(read64(instanceBuffer+16),addr(instanceRows),instances*64);
-    floatAt(matrix+120,(staticCount+dynamicBase) as f64);
+    floatAt(matrix+120,reflectedCount as f64);
     var i:i64=1;if firstBuild{i=0;firstBuild=false;}
     while i<3{
         if i==2 && split<end{

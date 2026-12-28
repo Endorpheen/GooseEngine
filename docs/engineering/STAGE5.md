@@ -303,3 +303,22 @@ Use GOOSE_REPLAY=1, GOOSE_FRAMES=1657, GOOSE_GPU_WINDOWS=1, GOOSE_CAPTURE_LAST=1
 The HDR and ray stage rose by 0.962 ms in Hybrid and 0.900 ms in Path X3. During the boss entrance (samples 661–720) the static geometry window in Path X3 increased from 7.351 to 10.011 ms. These are single runs. The new effect misses the Path X3 frame target.
 
 All four replays ended with 12 kills, zero boss HP and 45 player HP. Path X3 also matched all three 1280-wide reflection cases with GOOSE_HIT_CACHE=0. Raster, RT Shadows and RT Probes matched 4190280 on shot 3 at 1920 width, tick 106, sky 11900 ms and pass 10. These checks cover selected viewpoints only.
+
+## Stable flame membership
+
+The preceding reflection implementation intended to exclude smoke. It captured the fire count before adding smoke but packed that many records from the camera-sorted array afterwards. Smoke could displace an unrelated flame depending on the camera angle. The [producer](../../arena/goose.goose) now packs the reflection records before appending or sorting smoke. Camera compositing still uses all volumes. The [ray integrator](../../engine/volume.goose) specializes the flame-only path and takes the active count from the third component of push row seven. The fixed record array now holds exactly 256 entries.
+
+[85 checks](../../results/fifth/stableGas-tests.log) include reversing the camera with two separated flames, interleaved smoke and an empty next frame. The [Warden comparison](../../screenshots/fifth/stable-flames.png) shows 42b727a on the left. Use the preceding 1920-wide compatibility protocol for shots 3, 18, 34, 48 and 51 in Path X3. Only shot 3 changed. [Hashes and byte differences](../../results/fifth/stableGas-images.log) also cover the preceding 1280-wide controls. The blocked metal images matched exactly. The other four controls differed from their respective original captures in 4–8 channel values by one step each.
+
+Use the same 1657-frame native 4K Ultra replay as above with reflection queries enabled throughout. Both baseline runs preceded the final revision. All four ended with 658,959 vertices, 12 kills, zero boss HP and 45 player HP.
+
+| Mode | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | HDR and rays ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Path X3 before](../../results/fifth/isolatedFight-3-0.log) |56.02|42.71|41.53|23.035|24.089|1131|13.635|35.30|99.06|778.32|1178.72|
+| [Path X3 after](../../results/fifth/stableFight-3-1.log) |57.33|46.50|45.21|21.035|22.298|1123|13.286|36.14|99.19|772.93|1178.72|
+| [Hybrid before](../../results/fifth/isolatedFight-2-0.log) |117.87|75.91|73.75|12.825|13.574|0|5.057|66.05|98.92|760.16|1098.91|
+| [Hybrid after](../../results/fifth/stableFight-2-1.log) |121.83|81.53|77.22|11.825|13.130|0|4.806|70.04|98.94|754.67|1098.91|
+
+These are single comparisons with a corrected set of emitting volumes. The static window at samples 661–720 dropped from 9.959 to 8.763 ms in Path X3 and from 4.743 to 3.695 ms in Hybrid. Path X3 still missed 1,123 deadlines.
+
+Discarded prototypes used the old membership rule. Isolating the procedural TLAS and staging records in device-local memory measured [56.75 FPS in Path X3](../../results/fifth/isolatedFight-3-1.log) and [118.23 in Hybrid](../../results/fifth/isolatedFight-2-1.log). A non-unrolled inner march measured [55.45](../../results/fifth/compactFight-3-1.log) and [119.52](../../results/fifth/compactFight-2-1.log) respectively. A [diagnostic Hybrid build](../../results/fifth/geometryCost.log) replaced the reflected integral with chord length in all four channels. HDR and ray time decreased from 5.059 to 4.490 ms. This diagnostic changed the output and shader workload and does not measure isolated intersection time.

@@ -508,6 +508,20 @@ fn testVolumeHull(){
     let oldCount=countV;let oldBuffered=buffered;
     eyeX=0.1;eyeY=0.32;eyeZ= -2.0;
     viewAxes[0]=joint(1.0,0.0,0.0);viewAxes[1]=joint(0.0,-1.0,0.0);viewAxes[3]=joint(0.0,0.0,1.0);
+    let oldYaw=yaw;let oldPitch=pitch;let oldRays=plumeRays;let oldStart=fireStart;
+    plumeRays=true;pitch=0.0;
+    var turn:i64=0;while turn<2{
+        yaw=(turn as f64)*3.141592654;countV=0;buffered=0;
+        plumes[0]=flames[0];plumes[1]=flames[1];plumes[1].z=6.0;plumeCount=2;
+        flushFire();
+        if reflectedCount!=2 || gasRecords[..][8]!=0.75 || gasRecords[..][24]!=4.0 || gasRecords[..][26]!=6.0{finish(234);}
+        if turn==0 && !plumes[..][1].smoke{finish(234);}
+        if turn==1 && plumes[..][0].x!=1.0{finish(234);}
+        turn+=1;
+    }
+    flushFire();if reflectedCount!=0{finish(234);}
+    yaw=oldYaw;pitch=oldPitch;plumeRays=oldRays;fireStart=oldStart;
+    puts(cs("PASS stable flame reflection records across camera reversal, smoke sorting and empty frames\0"));
     let lo=joint(-1.0,-1.0,-1.0);let hi=joint(1.0,1.0,1.0);
     countV=0;buffered=0;volumeBox(lo,hi,1.0,2.0);
     if buffered!=6 || volumeHits(joint(0.38,0.09,1.0))!=1{finish(234);}

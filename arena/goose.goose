@@ -294,7 +294,14 @@ fn seededFlame(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64,seed:f64){
 }
 fn flushFire(){
     fireStart=countV;
-    reflectedCount=plumeCount;
+    // Snapshot emitters in producer order before smoke is appended and
+    // camera sorting interleaves it with the original flames.
+    reflectedCount=0;
+    if plumeRays{
+        while reflectedCount<plumeCount{
+            packPlume(reflectedCount,plumes[..][reflectedCount]);reflectedCount+=1;
+        }
+    }
     let fires=plumeCount;var i:i64=0;
     while i<fires && plumeCount<256{
         let p=plumes[..][i];

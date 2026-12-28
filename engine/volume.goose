@@ -291,7 +291,7 @@ fn vaporField(x:i64,y:i64,z:i64)->i64{
 
 // First 24 bytes are VkAabbPositionsKHR. Two float4s after the padded
 // bounds describe the exact sheared ellipsoid used in the camera pass.
-var gasRecords:f32[4112];var reflectionLimit:i64=0;
+var gasRecords:f32[4096];var reflectionLimit:i64=0;
 fn packPlume(i:i64,p:Plume){
     let k=i*16;
     // Support of a sheared unit sphere along each axis is the norm
@@ -306,15 +306,11 @@ fn packPlume(i:i64,p:Plume){
     gasRecords[k+10]=(p.z+0.5*p.drift) as f32;gasRecords[k+11]=p.r as f32;
     gasRecords[k+12]=p.h as f32;gasRecords[k+13]=p.b as f32;gasRecords[k+14]=p.drift as f32;
     let turns=p.seed/6.283185307;
-    var tag=3.0+0.2*(turns-floor(turns));if p.smoke{tag+=0.5;}
-    gasRecords[k+15]=tag as f32;
+    gasRecords[k+15]=(3.0+0.2*(turns-floor(turns))) as f32;
 }
 fn uploadPlumes(){
-    var i:i64=0;while i<reflectedCount{packPlume(i,plumes[..][i]);i+=1;}
     let dest=read64(plumeBuffer+16);
     uploadVertices(dest,gasRecords[..reflectedCount*16]);
-    gasRecords[4096]=reflectedCount as f32;
-    uploadVertices(dest+16384,gasRecords[4096..4100]);
 }
 fn gasRow(index:i64)->i64{
     let p=fresh();op(6,65);word(3004);word(p);word(3194);word(43);word(index);
@@ -337,8 +333,10 @@ fn reflectedChord(origin:Ray,dir:Ray,limit:i64)->i64{
     let stop=ext2(37,half,plus(projection,mulf(limit,ext(31,dp(velocity,velocity)))));
     let span=subf(stop,start);let end=fresh();let miss=fresh();
     pathBranch(above(span,0.0),end,miss);
-    let tag=component(params,3);let smoke=above(tag,3.25);
-    let phase=scale(subf(tag,branchValue(lit(3.5),lit(3.0),smoke)),31.41592654);
+    // The reflection stream contains flames only. Specialize the shared
+    // integrator without changing the camera's smoke response.
+    let smoke=above(lit(0.0),0.5);
+    let phase=scale(subf(component(params,3),lit(3.0)),31.41592654);
     let value=marchGas(closest,d,start,span,phase,smoke,component(pushRow(4),3),0);
     let hit=fresh();op(2,249);word(hit);op(2,248);word(hit);op(2,249);word(end);
     op(2,248);word(miss);let zero=vector(lit(0.0),lit(0.0),lit(0.0),lit(0.0));
@@ -348,7 +346,7 @@ fn reflectedChord(origin:Ray,dir:Ray,limit:i64)->i64{
 // Mask 2 sees only procedural bounds. No candidate is committed, so every
 // intersected plume contributes up to the nearest solid hit on mask 1.
 fn reflectPlumes(origin:Ray,dir:Ray,background:Ray,eligible:i64)->Ray{
-    let count=component(gasRow(asIndex(lit(1024.0))),0);
+    let count=component(pushRow(7),2);
     let end=fresh();let skip=fresh();pathBranch(above(branchValue(count,lit(0.0),eligible),0.0),end,skip);
     op(4,61);word(3186);word(3190);word(3188);
     let o=rayVector(origin);let d=rayVector(dir);
