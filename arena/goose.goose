@@ -236,17 +236,42 @@ fn bird(t:f64){
         seededFlame(x+r*cos(a),y-1.06,z+r*sin(a),0.204,0.51+0.29*sin(7.0*t+a),0.18*sin(2.0*t+a),(i as f64)*2.39996);
         i+=1;
     }
-    i=0;
-    while i<284{
-        let k=i as f64;let a=k*2.39996+t*0.35;
-        let phase=k*0.387+t*(0.25+noise(k,3.0)*0.44);
-        let f=phase-floor(phase);let r=1.96+1.47*sin(k+f*2.0);
-        let u=x+cos(a)*r;let v=z+sin(a)*r*0.58;let b=y-1.0+f*4.82;
-        let size=0.004+(1.0-f)*0.016;
-        material(3.8,1.25-f,0.067,0.0);
-        meshTriangle(u-size,b,v,u+size,b,v,u+size*1.41,b+size*4.6,v+size);
+    wardenEmbers(firstFlame,t,skinReady);
+}
+var sparks:Ember[284];var sparkTime:f64= -1.0;var sparksPending:bool=false;
+fn wardenEmbers(first:i64,t:f64,anchors:bool){
+    let count=plumeCount-first;
+    if count<=0{return;}
+    let reset=sparkTime<0.0 || t<sparkTime || t-sparkTime>0.25;
+    sparkTime=t;
+    var i:i64=0;while i<284{
+        var e=sparks[..][i];
+        if reset || t-e.birth>=e.life{
+            let slot=(i*17)%count;
+            let p=plumes[..][first+slot];
+            var velocity=joint(0.0,0.0,0.0);
+            if anchors && slot<29{velocity=fireAnchors[..][slot].velocity;}
+            var birth=t;
+            if !reset{birth=e.birth+e.life;}
+            let k=i as f64;
+            e=launchEmber(p,velocity,k+floor(birth*11.0)*0.618034,birth);
+            if reset{e.birth=t-noise(k,5.7)*e.life;}
+            sparks[i]=e;
+        }
         i+=1;
     }
+    sparksPending=true;
+    if film!=0{drawSparks();}
+}
+// Appending the volatile geometry after the last skin job keeps respawns
+// out of the refittable prefix. Film silhouettes still draw inline.
+fn drawSparks(){
+    if !sparksPending{return;}
+    sparksPending=false;
+    let attached=modelOn;modelOn=false;
+    changingTopology();
+    var i:i64=0;while i<284{drawEmber(sparks[..][i],sparkTime);i+=1;}
+    modelOn=attached;
 }
 fn effects(t:f64){
     countV=staticCount;

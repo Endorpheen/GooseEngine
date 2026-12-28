@@ -12,6 +12,7 @@ fn easeTime(a:f64,b:f64,t:f64)->f64{
     let f=clamp((t-a)/(b-a),0.0,1.0);return f*f*(3.0-2.0*f);
 }
 fn beginFilm(kind:i64){
+    sparkTime= -1.0;
     silenceVoice();
     releaseMouse();active=false;film=kind;filmFrame=0;page=8;filmTime=0.0;filmStart=now();cueTime= -0.01;
     filmLength=42.0;if kind!=1{filmLength=13.0;}

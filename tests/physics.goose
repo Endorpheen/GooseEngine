@@ -479,6 +479,7 @@ fn volumeHits(ray:Joint)->i64{
     return hits;
 }
 fn testVolumeHull(){
+    testEmberFlight();
     var flames:Plume[3];
     flames[0]=Plume{x:1.0,y:0.0,z:0.0,r:0.2,h:1.0,b:0.0,smoke:false,seed:0.0,drift:0.0};
     flames[1]=flames[0];flames[1].x=4.0;flames[1].r=0.4;
@@ -536,6 +537,18 @@ fn testVolumeHull(){
     if volumeHits(joint(-0.3,0.15,1.0))!=1 || volumeHits(joint(-0.04,-0.1,1.0))!=1 || volumeHits(joint(0.1,0.1,1.0))!=0{finish(238);}
     countV=oldCount;buffered=oldBuffered;eyeX=oldX;eyeY=oldY;eyeZ=oldZ;
     puts(cs("PASS single volume entry outside, inside and across a clipped face\0"));
+}
+fn testEmberFlight(){
+    let start=joint(0.1,0.2,0.3);let launch=joint(3.0,2.0,-0.5);
+    var e=Ember{origin:start,initial:launch,air:joint(-2.0,0.0,1.0),birth:1.0,life:1.4,drag:3.0,radius:0.01};
+    let a=emberPose(e,1.0);let b=emberPose(e,1.5);let c=emberPose(e,2.0);let d=emberPose(e,3.0);
+    if jlength(vectorTo(a.p,start))>0.000001 || jlength(vectorTo(a.v,launch))>0.000001{finish(234);}
+    if c.v.x>=0.0 || c.v.y>=0.0 || c.v.z<=0.0 || b.heat<=c.heat || d.heat!=0.0{finish(234);}
+    e.origin=b.p;e.initial=b.v;e.birth=1.5;
+    let split=emberPose(e,2.0);
+    if jlength(vectorTo(split.p,c.p))>0.00001 || jlength(vectorTo(split.v,c.v))>0.00001{finish(234);}
+    if absf(dragDecay(1.0)-0.36787944117)>0.000001{finish(234);}
+    puts(cs("PASS ember launch, drag, cooling, gravity and split trajectory agreement\0"));
 }
 fn testProjectorGrid(count:i64){
     buildLightGrid();

@@ -185,7 +185,7 @@ fn main(){
         beginSkinFrame();
         if volumeProbe>0{eyeX=0.0;eyeY=120.0;eyeZ=0.0;yaw=0.0;pitch=0.0;}
         camera();
-        if volumeProbe>0{volumeWall(volumeProbe);}else if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);ringWorld(ambient);drawPortals(ambient);forestWorld(ambient);if !emptyBath{drawVisitors();}movingEnd=countV;outdoorSky();detonation(ambient);if inspectPass!=10{interface(ambient);}}
+        if volumeProbe>0{volumeWall(volumeProbe);}else if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);ringWorld(ambient);drawPortals(ambient);forestWorld(ambient);if !emptyBath{drawVisitors();}drawSparks();movingEnd=countV;outdoorSky();detonation(ambient);if inspectPass!=10{interface(ambient);}}
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
         if shot==23 && option("GOOSE_VOLUME_CHECK\0",0)==9{flame(53.8,0.04,1.67,0.58,2.1,0.17);}
         waterMesh(ambient);if film==0{runoffMesh(ambient);droplets();}flushFire();if volumeProbe>0{volumeSample(volumeProbe);}beamVolumes();if film==0 && eyeZ>60.0{snowVolume(ambient);downpour(ambient);}joinGeometry();mark(4);draw();mark(5);

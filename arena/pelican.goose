@@ -63,12 +63,19 @@ fn drawEnemies(t:f64){
         rotC=1.0;rotS=0.0;return;
     }
     if active && !bossLive{
+        let first=plumeCount;
         var j:i64=0;
         while j<32{
             let a=(j as f64)*0.19635+t*1.94;let r=0.68+0.66*entryTime;
-            seededFlame(wardenX+r*cos(a),bossFloor,wardenZ+r*sin(a),0.38,1.01+entryTime*1.87,0.5*cos(a),(j as f64)*2.39996);j+=1;
+            let c=cos(a);let s=sin(a);
+            let velocity=joint(-0.66*c-1.94*r*s,0.0,-0.66*s+1.94*r*c);
+            let drift=plumeDrift(velocity,joint(0.38*c,0.0,0.38*s),1.01+entryTime*1.87);
+            let index=plumeCount;
+            seededFlame(wardenX+r*c,bossFloor,wardenZ+r*s,0.38,drift.y,drift.x,(j as f64)*2.39996);
+            if plumeCount>index{plumes[index].drift=drift.z;}
+            j+=1;
         }
-        if entryTime>1.55{return;}
+        if entryTime>1.55{wardenEmbers(first,t,false);return;}
     }
     originX=actors[0].x;originZ=actors[0].z;modelOn=true;
     bird(t);modelOn=false;

@@ -322,3 +322,19 @@ Use the same 1657-frame native 4K Ultra replay as above with reflection queries 
 These are single comparisons with a corrected set of emitting volumes. The static window at samples 661–720 dropped from 9.959 to 8.763 ms in Path X3 and from 4.743 to 3.695 ms in Hybrid. Path X3 still missed 1,123 deadlines.
 
 Discarded prototypes used the old membership rule. Isolating the procedural TLAS and staging records in device-local memory measured [56.75 FPS in Path X3](../../results/fifth/isolatedFight-3-1.log) and [118.23 in Hybrid](../../results/fifth/isolatedFight-2-1.log). A non-unrolled inner march measured [55.45](../../results/fifth/compactFight-3-1.log) and [119.52](../../results/fifth/compactFight-2-1.log) respectively. A [diagnostic Hybrid build](../../results/fifth/geometryCost.log) replaced the reflected integral with chord length in all four channels. HDR and ray time decreased from 5.059 to 4.490 ms. This diagnostic changed the output and shader workload and does not measure isolated intersection time.
+
+## Moving sources and cooling embers
+
+The [ember solver](../../engine/embers.goose) stores launch conditions in fixed Goose records. It evaluates gravity and linear drag toward a local updraft, with a rational approximation of exponential decay. Each ember samples air velocity once on release. The [Warden](../../arena/goose.goose) reuses 284 slots and passes skeletal source velocity to new sparks on the wing and crest. A tapered emissive tetrahedron follows the instantaneous velocity and cools over its lifetime. Released particles remain in world space. There is no collision solver for embers. The [entrance ring](../../arena/pelican.goose) derives its flame bend from angular and radial motion. The initial ring sparks sample the resulting air flow.
+
+[Comparison](../../screenshots/fifth/ember-motion.png) shows 1b936ab on the left. Set GOOSE_BATCH=1, GOOSE_CAPTURE_LAST=1, GOOSE_REPLAY=1, GOOSE_FIXED=1, GOOSE_QUALITY=3, GOOSE_RT=3 and GOOSE_WIDTH=1920. Use GOOSE_FRAMES=665 and 1050. Both [revised frames](../../results/fifth/ember-images.log) matched before and after the submission order change. [86 checks](../../results/fifth/ember-tests.log) include initial velocity, cooling, gravity and split trajectory agreement on an 8192 KiB stack.
+
+Use the 1657-frame native 4K Path X3 replay protocol with GOOSE_GPU_WINDOWS=1 above. The first implementation marked the particle range volatile before later skin jobs. Moving it to the end of the gameplay world stream restored the previous full-build count. All three runs killed 12 pelicans, defeated the boss and ended at 45 player HP.
+
+| Version | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | Full builds | GPU preparation ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Before](../../results/fifth/emberBase.log) |57.83|46.69|45.53|21.095|22.121|1070|519|1.047|39.46|99.13|777.34|1178.72|
+| [Inline prototype](../../results/fifth/emberInitial.log) |56.38|43.11|42.00|22.705|23.845|1123|1243|1.359|36.75|99.10|778.65|1178.72|
+| [Trailing particles](../../results/fifth/emberSorted.log) |56.66|44.50|43.41|21.945|23.039|1098|519|1.119|37.07|99.13|725.89|1178.72|
+
+The effects window at samples 661–720 grew from 2.468 to 2.898 ms versus the original. These are single runs with different source geometry.
