@@ -405,9 +405,18 @@ fn checkStem(){
     puts(cs("PASS closed stem rings with outward normals following taper and root flares\0"));
 }
 fn checkCoat(){
-    var stream:f32[36];stream[10]=0.134;stream[22]= -0.61;stream[34]= -0.746;
-    if !coatFree(stream[..],2) || coatFree(stream[..],3){finish(235);}
-    stream[34]= -0.97;if coatFree(stream[..],3){finish(235);}
+    var stream:f32[36];stream[10]=0.134;stream[22]=0.13;stream[34]= -0.746;
+    stream[11]=0.0;stream[23]=0.0;stream[35]=0.0;
+    if !plainSurface(stream[..],2,0,0.0) || plainSurface(stream[..],3,0,0.0){finish(235);}
+    stream[34]= -0.97;if plainSurface(stream[..],3,0,0.0){finish(235);}
+    stream[34]= -0.61;if plainSurface(stream[..],3,0,0.0){finish(235);}
+    stream[34]=0.13;stream[35]=1.0;
+    if plainSurface(stream[..],3,0,0.0){finish(235);}
+    stream[11]=0.81;stream[23]=0.81;stream[35]=0.81;
+    if !plainSurface(stream[..],3,0,0.0) || plainSurface(stream[..],2,4096,0.0){finish(235);}
+    if !plainSurface(stream[..],2,4096,stream[11] as f64){finish(235);}
+    stream[23]=2.0;if plainSurface(stream[..],3,0,0.0){finish(235);}
+    puts(cs("PASS leaf, feather, skin and cross-page material selection\0"));
     puts(cs("PASS material classification keeps mixed and encoded meshes on the full shader\0"));
     bindRamp(1,2,joint(0.0,2.0,0.0),joint(0.0,3.0,-1.0));
     weightVertex(0,0.0,2.0,0.0,0.0);weightVertex(4,0.0,2.5,-0.5,0.0);weightVertex(8,0.0,3.0,-1.0,0.0);

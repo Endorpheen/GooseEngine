@@ -24,7 +24,7 @@ fn boundPacket(first:i64,n:i64,info:i64){
     let ptr=unsafe_c_bits(unsafe_c_address<c_ptr<f32>>(data[0])) as i64;
     memcpy(ptr,vertexMap+48*first,n*48);
     let stream=data[..];
-    if staticPlain{staticPlain=coatFree(stream,n);}
+    if staticPlain{staticPlain=plainSurface(stream,n,0,0.0);}
     var lo:f64[3];var hi:f64[3];var i:i64=0;
     while i<3 {lo[i]=100000.0;hi[i]= -100000.0;i+=1;}
     i=0;

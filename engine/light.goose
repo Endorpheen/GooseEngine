@@ -50,8 +50,13 @@ fn shade()->i64{
     let x=component(23,0);let y=component(23,1);let z=component(23,2);
     let eye=Ray{x:subf(component(param,0),x),y:subf(component(param,1),y),z:subf(component(param,2),z)};
     let view=norm(eye);let distance=ext(31,dp(eye,eye));
-    let mode=component(22,3);let grainID=component(22,2);let skin=above(scale(grainID,-1.0),0.51);let amount=branchValue(lit(0.112),grainID,skin);
-    let scutes=above(scale(grainID,-1.0),0.84);
+    let mode=component(22,3);let grainID=component(22,2);
+    var skin=above(lit(0.0),0.5);var scutes=skin;
+    if !plainMaterials{
+        skin=above(scale(grainID,-1.0),0.51);
+        scutes=above(scale(grainID,-1.0),0.84);
+    }
+    let amount=branchValue(lit(0.112),grainID,skin);
     let bark=above(inv(scale(ext(4,plus(grainID,lit(0.28))),24.0)),0.5);
     let leaf=above(inv(scale(ext(4,subf(mode,lit(0.81))),28.0)),0.5);
     let bindU=scale(subf(mode,branchValue(lit(-1.0),lit(0.0),above(scale(mode,-1.0),0.5))),6.25);
@@ -63,7 +68,7 @@ fn shade()->i64{
     let worldU=branchValue(component(22,0),branchValue(component(22,0),plus(x,scale(z,0.719)),hand),localCoordinates);
     let worldV=branchValue(component(22,1),branchValue(component(22,1),plus(y,scale(z,0.933)),hand),localCoordinates);
     var underfur=above(lit(0.0),0.5);
-    if !omitCoat{underfur=above(inv(scale(ext(4,plus(grainID,lit(0.748))),12.7)),0.0);}
+    if !plainMaterials{underfur=above(inv(scale(ext(4,plus(grainID,lit(0.748))),12.7)),0.0);}
     let u=branchValue(scale(plus(mode,lit(1.0)),15.384615),branchValue(bindU,worldU,scutes),underfur);
     let v=branchValue(scale(plus(grainID,lit(0.76)),111.111111),branchValue(bindV,worldV,scutes),underfur);
     let tex=field(scale(u,3.8),scale(v,3.8));
@@ -90,7 +95,7 @@ fn shade()->i64{
     let metalRelief=subf(scale(grainA,0.00087),plus(scale(pits,0.00121),scale(scratch,0.00143)));
     let wrinkle=falloff(scale(sq(ext(13,plus(scale(v,322.0),scale(tex,8.0)))),29.0));
     let skinRelief=subf(scale(grainA,0.00029),scale(wrinkle,0.00018));
-    let scales=plates(u,v,tex);
+    var scales=lit(0.0);if !plainMaterials{scales=plates(u,v,tex);}
     let cambium=woodRelief(x,y,z,wear,bark);
     let barkHeight=cambium.x;
     let dermis=branchValue(plus(scale(scales,0.0031),skinRelief),branchValue(scale(fibersFine,0.00087),skinRelief,underfur),scutes);
@@ -119,25 +124,30 @@ fn shade()->i64{
     let roughDry=ext2(40,lit(0.16),subf(plus(lit(0.183),plus(plus(scale(pattern,0.31),scale(mulf(pits,detailFade),0.116)),scale(inv(metal),0.29))),scale(scratch,0.029)));
     let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
     let veins=leafTissue(texU,texV);
-    let featherU=ext(4,texU);
-    let feather=above(inv(scale(ext(4,subf(mode,lit(1.0))),64.0)),0.5);
+    var feather=above(lit(0.0),0.5);var barbs=lit(0.0);var plume=lit(0.0);
+    var shaftDir=gray(lit(0.0));var vaneRough=roughDry;
+    if !plainMaterials{
+        let featherU=ext(4,texU);
+        feather=above(inv(scale(ext(4,subf(mode,lit(1.0))),64.0)),0.5);
+        // UV isolines rotate with the deformed vane. Differentiate before
+        // helper lanes exit, including when a quad crosses the shaft.
+        let along=diff3(times3(dy,deriv(texU,207)),times3(dx,deriv(texU,208)));
+        shaftDir=norm(times3(along,lit(100000.0)));
+        let footprint=plus(ext(4,deriv(texU,207)),ext(4,deriv(texU,208)));
+        let radius=plus(lit(0.012),scale(inv(sat(texV)),0.039));
+        let width=plus(radius,scale(footprint,0.44));
+        let shaft=mulf(divf(radius,width),falloff(sq(divf(featherU,width))));
+        let sweep=plus(scale(featherU,32.0),plus(scale(texU,4.7),scale(sq(featherU),12.8)));
+        let arc=subf(mulf(texV,plus(lit(369.0),scale(amount,379.0))),sweep);
+        let featherArc=plus(arc,scale(ext(13,plus(scale(arc,0.237),scale(texU,1.87))),1.48));
+        let bandwidth=plus(ext(4,deriv(featherArc,207)),ext(4,deriv(featherArc,208)));
+        let featherFilter=inv(sat(scale(subf(bandwidth,lit(1.03)),0.43)));
+        barbs=mulf(featherFilter,ext(13,featherArc));
+        let down=mulf(inv(sat(scale(bandwidth,0.083))),ext(13,scale(featherArc,0.247)));
+        plume=plus(plus(plus(lit(0.96),scale(barbs,0.152)),scale(shaft,0.18)),scale(down,0.083));
+        vaneRough=subf(plus(lit(0.76),scale(down,0.042)),scale(shaft,0.18));
+    }
     let featherMask=branchValue(lit(1.0),lit(0.0),feather);
-    // UV isolines rotate with the deformed vane. Differentiate before
-    // helper lanes exit, including when a quad crosses the shaft.
-    let along=diff3(times3(dy,deriv(texU,207)),times3(dx,deriv(texU,208)));
-    let shaftDir=norm(times3(along,lit(100000.0)));
-    let footprint=plus(ext(4,deriv(texU,207)),ext(4,deriv(texU,208)));
-    let radius=plus(lit(0.012),scale(inv(sat(texV)),0.039));
-    let width=plus(radius,scale(footprint,0.44));
-    let shaft=mulf(divf(radius,width),falloff(sq(divf(featherU,width))));
-    let sweep=plus(scale(featherU,32.0),plus(scale(texU,4.7),scale(sq(featherU),12.8)));
-    let arc=subf(mulf(texV,plus(lit(369.0),scale(amount,379.0))),sweep);
-    let featherArc=plus(arc,scale(ext(13,plus(scale(arc,0.237),scale(texU,1.87))),1.48));
-    let bandwidth=plus(ext(4,deriv(featherArc,207)),ext(4,deriv(featherArc,208)));
-    let featherFilter=inv(sat(scale(subf(bandwidth,lit(1.03)),0.43)));
-    let barbs=mulf(featherFilter,ext(13,featherArc));
-    let down=mulf(inv(sat(scale(bandwidth,0.083))),ext(13,scale(featherArc,0.247)));
-    let plume=plus(plus(plus(lit(0.96),scale(barbs,0.152)),scale(shaft,0.18)),scale(down,0.083));
     let baseTex=plus(subf(lit(0.74),scale(mulf(mulf(pits,metal),detailFade),0.122)),mulf(amount,scale(subf(pattern,lit(0.5)),2.75)));
     let wood=above(inv(scale(ext(4,subf(mode,lit(0.17))),15.0)),0.5);
     let cloth=above(inv(scale(ext(4,subf(mode,lit(0.34))),15.0)),0.5);
@@ -146,7 +156,6 @@ fn shade()->i64{
     let weave=plus(lit(0.87),scale(mulf(ext(13,scale(x,438.0)),ext(13,scale(plus(y,z),397.0))),0.074));
     let ordinary=branchValue(mulf(ring,baseTex),branchValue(weave,branchValue(plume,baseTex,above(mode,0.5)),cloth),wood);
     let tile=above(inv(scale(ext(4,subf(mode,lit(0.46))),41.0)),0.5);
-    let vaneRough=subf(plus(lit(0.76),scale(down,0.042)),scale(shaft,0.18));
     let roughSurface=branchValue(plus(lit(0.135),scale(wear,0.12)),branchValue(vaneRough,roughDry,feather),tile);
     let dryRough=branchValue(lit(0.102),branchValue(plus(lit(0.54),scale(scales,-0.23)),roughSurface,scutes),wetFilm);
     var moisture=lit(0.0);if shadowed(){moisture=component(lightRow(43),2);}

@@ -14,7 +14,7 @@ var hdrPass:i64=0;
 var hdrFrame:i64=0;
 var hdrLayout:i64=0;
 var hdrPipeline:i64=0;
-var plainPipe:i64=0;var plainLayout:i64=0;var omitCoat:bool=false;
+var plainPipe:i64=0;var plainLayout:i64=0;var plainMaterials:bool=false;
 var plainVertices:i64=0;
 var hdrInfo:i64=0;
 var sampler:i64=0;
@@ -42,7 +42,7 @@ fn preparePost(){
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
     hdrLayout=layoutHandle;hdrPipeline=pipeline;
     if rayMode>=2 && option("GOOSE_MATERIAL_BATCHES\0",1)!=0{
-        omitCoat=true;graphics();plainPipe=pipeline;plainLayout=layoutHandle;omitCoat=false;
+        plainMaterials=true;graphics();plainPipe=pipeline;plainLayout=layoutHandle;plainMaterials=false;
     }
     if option("GOOSE_PREPASS\0",1)!=0{
         depthOnly=true;graphics();earlyPipe=pipeline;earlyLayout=layoutHandle;depthOnly=false;

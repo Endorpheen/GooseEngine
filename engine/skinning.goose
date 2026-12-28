@@ -69,17 +69,28 @@ fn weightVertex(i:i64,x:f64,y:f64,z:f64,v:f64){
     bindWeights[i+2]=(weight*weight*(3.0-2.0*weight)) as f32;bindWeights[i+3]=growthPivot as f32;
 }
 var restPlain:bool[32];var jobPlain:bool[768];var batchModel:i64=0;
-// The packed skin and coat attributes use negative material codes.
-// Keep ambiguous meshes on the full shader, including scale encodings.
-fn coatFree(stream:const f32[:],count:i64)->bool{
+// Require a uniform response class per triangle. A flush can split a
+// triangle, so the caller carries its last surface tag into the next page.
+var lastBindMode:f64=0.0;
+fn plainSurface(stream:const f32[:],count:i64,first:i64,previous:f64)->bool{
+    var last=previous;
     var i:i64=0;while i<count{
-        if !(stream[i*12+10]>= -0.66){return false;}
+        if !(stream[i*12+10]>= -0.49){return false;}
+        let tag=stream[i*12+11] as f64;
+        // Foliage and lava replace the feather pigment in the full shader.
+        if !(tag<=0.49 || absf(tag-0.81)<0.001 || tag>=1.51){return false;}
+        if (first+i)%3!=0 && tag!=last{return false;}
+        last=tag;
         i+=1;
     }
     return true;
 }
 fn classifyBatch(){
-    if restPlain[..][batchModel]{restPlain[batchModel]=coatFree(data[..],buffered);}
+    if restPlain[..][batchModel] && buffered>0{
+        let first=countV-buffered-restStart[..][batchModel];
+        restPlain[batchModel]=plainSurface(data[..],buffered,first,lastBindMode);
+        lastBindMode=data[..][buffered*12-1] as f64;
+    }
 }
 fn beginRest(id:i64){
     batchModel=id;restPlain[id]=true;

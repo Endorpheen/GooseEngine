@@ -180,3 +180,28 @@ Native 3840 × 2160 Ultra Path X3 on RTX 4070, fixed step, GOOSE_CAPTURE_LAST=1.
 | [Combat after](../../results/fifth/quillsFight1.log) |59.37|49.21|47.73|19.985|21.117|917|35.09|99.42|16.090|724.34|1162.47|
 
 Both replays killed 12 pelicans and defeated the Warden. The revised combat run missed 58 more frame deadlines and averaged 0.58 FPS less. These are single runs. Neither demonstrates sustained 60 FPS.
+
+## Material selection across triangle streams
+
+The [mesh classifier](../../engine/skinning.goose) selects the existing secondary pipeline only for streams that can omit animal skin, scutes, fur and feathers. It checks every vertex at bind time. Static packets contain complete triangles. For animated meshes a 4,096-vertex page can end inside a triangle, so the next page checks its first tag against the previous page. A changed tag within a triangle falls back to the full pipeline. Foliage and lava explicitly replace the feather pigment. Ambiguous tag ranges and negative codes that could encode organic surfaces retain the full shader.
+
+The [Goose shader generator](../../engine/light.goose) omits scale and vane evaluation for qualifying streams. There is no new graphics pipeline or per-frame CPU vertex scan. The existing coat-free vertex counter now counts the more restrictive subset. In the combat replay it went from 179,014,170 animated vertex submissions to 118,533,348. Both versions used the secondary pipeline for the static arena and ended with 658,959 vertices. [81 checks](../../results/fifth/class-tests.log) include partial triangles and mixed materials.
+
+### Combat timing
+
+Compare 7ee18e9 (0) with the revised selector (1). Both use the default material batching. Set GOOSE_REPLAY=1, GOOSE_FRAMES=1657, GOOSE_CAPTURE_LAST=1, GOOSE_GPU_WINDOWS=1, GOOSE_FIXED=1, GOOSE_WIDTH=3840 and GOOSE_QUALITY=3. Use GOOSE_RT=3 for Path X3 or 2 for Hybrid. These are native 4K runs on the RTX 4070 under Xvfb with ALSA null. The first pair ran the baseline first for Path X3 and last for Hybrid. The second pair reversed each order.
+
+| Mode and build | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | CPU % | GPU % | GPU command ms | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Path X3 A0](../../results/fifth/leanCombat3-0.log) |58.95|48.65|46.79|20.245|21.785|962|36.67|99.24|16.174|772.13|1162.47|
+| [Path X3 A1](../../results/fifth/leanCombat3-1.log) |60.57|49.60|48.78|19.855|20.560|769|37.40|99.36|15.780|761.44|1162.47|
+| [Hybrid A0](../../results/fifth/leanCombat2-0.log) |143.16|110.93|105.89|8.715|9.503|0|80.06|98.64|6.415|768.14|1082.66|
+| [Hybrid A1](../../results/fifth/leanCombat2-1.log) |143.04|107.55|103.96|9.095|9.633|0|79.26|98.84|6.388|751.61|1082.66|
+| [Path X3 B0](../../results/fifth/leanReverse3-0.log) |60.40|50.07|49.01|19.695|20.419|791|37.89|99.46|15.896|724.28|1162.47|
+| [Path X3 B1](../../results/fifth/leanReverse3-1.log) |61.24|50.80|48.66|19.335|20.691|725|37.87|99.56|15.676|724.26|1162.47|
+| [Hybrid B0](../../results/fifth/leanReverse2-0.log) |141.47|106.99|104.50|9.065|9.598|0|78.98|98.91|6.430|724.36|1082.66|
+| [Hybrid B1](../../results/fifth/leanReverse2-1.log) |143.57|110.74|105.48|8.805|9.705|0|78.13|98.77|6.408|723.05|1082.66|
+
+Path X3 saved 0.299 and 0.207 ms in the HDR and ray stage. The second pair had a slightly worse maximum and 0.1% low. Both updated runs missed more than 700 deadlines. Hybrid FPS changes were inconsistent across pairs. All eight replays ended with 12 kills, zero Warden HP and 45 player HP.
+
+[Capture hashes](../../results/fifth/class-images.log) cover shots 3, 9, 18, 26, 34, 41, 46, 48 and 51 at width 1920 with GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_QUALITY=3, GOOSE_SKY_MS=11900, GOOSE_BATH_TICK=106 and GOOSE_PASS=10. All 18 pairs matched. The Hybrid 4K replay endpoints also matched. Both Path X3 endpoint pairs differed at the same two bytes by one channel step each. The log gives offsets and octal values. This checks selected samples only.

@@ -55,7 +55,7 @@ fn fiberPoint(p:Joint,side:Joint,width:f64,n:Joint,l:f64,f:f64){
 // Two decorrelated scales follow the rest-space flow. Fade each octave
 // before its frequency exceeds the fragment footprint.
 fn coatGrain(u:i64,v:i64,base:i64,enabled:i64)->i64{
-    if omitCoat{return lit(0.0);}
+    if plainMaterials{return lit(0.0);}
     let flow=plus(u,plus(scale(base,0.043),scale(ext(13,plus(scale(v,4.7),scale(u,6.1))),0.064)));
     let footprint=plus(ext(4,deriv(flow,207)),ext(4,deriv(flow,208)));
     let end=fresh();let skip=fresh();pathBranch(enabled,end,skip);
