@@ -334,11 +334,12 @@ fn transport(position:Ray,n:Ray,geometric:Ray,view:Ray,rough:i64,mode:i64,metal:
     let u=plus(position.x,scale(position.z,0.823));
     let v=plus(position.y,scale(position.z,0.361));
     let xi=hash2(plus(u,pixel),v);let rand=hash2(plus(v,pixel),scale(u,2.304));
-    let glass=above(scale(mode,-1.0),2.5);
+    var glass=above(scale(mode,-1.0),2.5);if rigidMaterials{glass=above(lit(0.0),0.5);}
     let wet=above(inv(scale(ext(4,plus(component(22,2),lit(0.431))),41.0)),0.3);
     let soil=above(inv(scale(ext(4,subf(mode,lit(0.245))),92.0)),0.5);
     let pool=above(branchValue(component(22,0),lit(0.0),soil),0.01);
-    let eligible=branchValue(lit(1.0),branchValue(lit(1.0),branchValue(lit(1.0),metal,wet),pool),glass);
+    var eligible=branchValue(lit(1.0),branchValue(lit(1.0),branchValue(lit(1.0),metal,wet),pool),glass);
+    if rigidMaterials{eligible=metal;}
     var flag=above(eligible,0.41);
     if rayMode>=3{flag=above(scale(mode,-1.0),-1.49);}
     if inspectPass!=13{

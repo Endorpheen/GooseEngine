@@ -890,3 +890,24 @@ Follow the 1,657-frame combat replay and [420-frame blizzard](FOREST.md) protoco
 | [48, shared](../../results/fifth/compact48-1.log) |95653312|33.94|25.51|23.92|37.895|41.790|420|41.78|100|1166.53|1744.16|
 
 [107 regression checks](../../results/fifth/compact-tests.log) at an 8192 KiB stack include both frame slots, a suffix offset, layout changes, a skipped submission and an empty stream. [Endpoint hashes](../../results/fifth/compact-images.log) also cover the [full opening](../../results/fifth/compactIntro-1.log), which matched the prior traversal build in both final image and PCM. This run recorded nine cues, 77.68 FPS, 60.51 FPS at 1% low, P99 16.235 ms and three intervals above 16.67 ms. Endpoint agreement does not prove equivalence at every frame.
+
+## Static material specialization
+
+The [indirect draw builder](../../engine/indirect.goose) subdivides plain material runs using conservative vertex bounds. Nonnegative grain excludes skin, bark and wet film. Uniform triangle tags in (-2.49, 0.5) outside the padded soil band exclude glass, sky, inlays, terrain, foliage and lava. Mixed or unsupported packets retain their previous shaders. Run table overflow falls back to the full pipeline. Secondary ray hits still support all scene materials.
+
+Of 1,966 static packets, 1,927 qualified before visibility culling. This changed six indirect draw runs to twelve. The [regression suite](../../results/fifth/opaque-tests.log) covers exclusions, adjacent classes and overflow. At 1920 × 1080 the two settings produced identical BMP files for shots 2, 26 and 52 in each of Hybrid, Path X3 and RT Probes. For these checks use GOOSE_PASS=10 GOOSE_SKY_MS=11900 GOOSE_SEASON_MS=30000 GOOSE_BATH_TICK=292 GOOSE_FRAMES=120 with GOOSE_SHOT and GOOSE_RT set accordingly, omitting replay and last-frame capture.
+
+Combat replay on RTX 4070 under Xvfb at native 3840 × 2160 Ultra. Set GOOSE_RIGID_STATIC to 0 for control and 1 for specialization. The static column is the frame-weighted mean of the GPU window values, which are truncated to whole microseconds. Misses count host frames over 16.67 ms.
+
+```sh
+GOOSE_CONFIG=build/fifth/bench.cfg GOOSE_SAVE=build/fifth/bench.sav GOOSE_AUDIO=null GOOSE_WIDTH=3840 GOOSE_FIXED=1 GOOSE_QUALITY=3 GOOSE_RT=3 GOOSE_GPU_WINDOWS=1 GOOSE_REPLAY=1 GOOSE_FRAMES=1657 GOOSE_CAPTURE_LAST=1 GOOSE_RIGID_STATIC=1 ./FriedGooseArena
+```
+
+| Run in order | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | Static ms | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [A control](../../results/fifth/opaqueFight0.log) |56.91|45.70|44.25|21.485|22.874|1093|7.952|16.842|39.66|99.00|762.11|1143.16|
+| [A specialized](../../results/fifth/opaqueFight1.log) |57.06|46.60|45.31|21.135|22.259|1110|7.919|16.768|39.94|99.00|757.51|1143.16|
+| [B specialized](../../results/fifth/opaqueBack1.log) |57.03|46.94|45.75|20.995|22.007|1144|7.887|16.804|39.63|99.07|720.96|1143.16|
+| [B control](../../results/fifth/opaqueBack0.log) |56.85|45.63|44.03|21.435|22.834|1105|8.002|16.893|38.53|99.08|720.50|1143.16|
+
+Static time and P99 improved in both pairs, but deadline misses increased by 17 and 39. The default enables specialization for the measured reduction in GPU work and long frames. These runs do not establish stable 60 FPS. All four final captures matched byte for byte with 12 pelicans defeated, zero Warden HP and 45 player HP. The comparison covers the last frame and selected stills, not every replay frame.

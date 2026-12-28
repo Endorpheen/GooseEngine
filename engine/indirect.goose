@@ -7,14 +7,26 @@ var indirect:bool=false;
 var staticPlain:bool=false;
 // Signed end offsets preserve draw order. Only mixed packets need the
 // full material pipeline. Overflow falls back to one full-scene draw.
+// Only for packets already certified plain. Each triangle has a uniform
+// tag and nonnegative grain cannot interpolate into a bark or film band.
+var rigidRun:bool[128];
+fn rigidSurface(stream:const f32[:],count:i64)->bool{
+    var i:i64=0;while i<count{
+        let tag=stream[i*12+11] as f64;
+        if !(stream[i*12+10]>=0.0) || absf(tag-0.245)<0.008 || !(tag> -2.49 && tag<0.5){return false;}
+        i+=1;
+    }
+    return true;
+}
 var materialRuns:i64[128];var materialCount:i64=0;
-fn recordMaterialRun(stop:i64,plain:bool){
+fn recordMaterialRun(stop:i64,plain:bool,rigid:bool){
     if materialCount<0{return;}
     var end=stop;if !plain{end= -stop;}
-    if materialCount>0 && (materialRuns[..][materialCount-1]>0)==plain{
+    if materialCount>0 && (materialRuns[..][materialCount-1]>0)==plain && rigidRun[..][materialCount-1]==rigid{
         materialRuns[materialCount-1]=end;return;
     }
     if materialCount==128{materialCount= -1;return;}
+    rigidRun[materialCount]=rigid;
     materialRuns[materialCount]=end;materialCount+=1;
 }
 fn drawStaticMaterials(){
@@ -23,7 +35,10 @@ fn drawStaticMaterials(){
     while i<materialCount{
         let end=materialRuns[..][i];var stop=end;
         plain=end>0;
-        if plain{vkCmdBindPipeline(commands,0,plainPipe);}
+        if plain{
+            var selected=plainPipe;if rigidPipe!=0 && rigidRun[..][i]{selected=rigidPipe;}
+            vkCmdBindPipeline(commands,0,selected);
+        }
         else{stop= -end;vkCmdBindPipeline(commands,0,hdrPipeline);}
         vkCmdDrawIndirect(commands,read64(commandsBuffer),16*start,stop-start,16);
         start=stop;i+=1;
@@ -51,7 +66,7 @@ fn boundPacket(first:i64,n:i64,info:i64){
     let stream=data[..];
     if plainPipe!=0{
         let plain=plainSurface(stream,n,0,0.0) && (!paneOptics || !transmittingMesh(stream,n));
-        recordMaterialRun((first-3)/192+1,plain);
+        recordMaterialRun((first-3)/192+1,plain,plain && rigidPipe!=0 && rigidSurface(stream,n));
         if !plain{staticPlain=false;}
     }
     var lo:f64[3];var hi:f64[3];var i:i64=0;
@@ -171,6 +186,11 @@ fn prepareIndirect(){
     cullBarrier=record(46);put(cullBarrier+16,64);put(cullBarrier+20,1);
     logNum("GPU draw packets %ld\n\0",packetCount);
     logNum("Static material runs %ld\n\0",materialCount);
+    var covered:i64=0;var prior:i64=0;i=0;while i<materialCount{
+        var stop=materialRuns[..][i];if stop<0{stop= -stop;}
+        if rigidRun[..][i]{covered+=stop-prior;}prior=stop;i+=1;
+    }
+    logNum("Rigid static packets %ld\n\0",covered);
     if staticPlain{puts(cs("Coat-free static pipeline\0"));}
 }
 fn cullScene(){

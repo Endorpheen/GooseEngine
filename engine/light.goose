@@ -86,8 +86,9 @@ fn shade()->i64{
     }
     let amount=branchValue(lit(0.112),grainID,skin);
     var bark=above(inv(scale(ext(4,plus(grainID,lit(0.28))),24.0)),0.5);
-    if vaneMaterials{bark=above(lit(0.0),0.5);}
-    let leaf=above(inv(scale(ext(4,subf(mode,lit(0.81))),28.0)),0.5);
+    if vaneMaterials || rigidMaterials{bark=above(lit(0.0),0.5);}
+    var leaf=above(inv(scale(ext(4,subf(mode,lit(0.81))),28.0)),0.5);
+    if rigidMaterials{leaf=above(lit(0.0),0.5);}
     let bindU=scale(subf(mode,branchValue(lit(-1.0),lit(0.0),above(scale(mode,-1.0),0.5))),6.25);
     let bindV=scale(plus(grainID,lit(1.17)),10.752688);
     let hand=above(inv(ext(4,plus(mode,lit(2.0)))),0.6);
@@ -97,7 +98,7 @@ fn shade()->i64{
     var worldU=branchValue(component(22,0),branchValue(component(22,0),plus(x,scale(z,0.719)),hand),localCoordinates);
     var worldV=branchValue(component(22,1),branchValue(component(22,1),plus(y,scale(z,0.933)),hand),localCoordinates);
     var stemMask=above(lit(0.0),0.5);var turn=lit(0.0);var axial=lit(0.0);
-    if barkCoordinates && !vaneMaterials{
+    if barkCoordinates && !vaneMaterials && !rigidMaterials{
         stemMask=above(branchValue(scale(tag,-1.0),lit(0.0),bark),1.04);
         turn=scale(subf(tag,lit(barkTagMin)),1.0/(barkTagMax-barkTagMin));
         axial=scale(subf(grainID,lit(barkHeightBase)),384.0);
@@ -136,8 +137,8 @@ fn shade()->i64{
     let skinRelief=subf(scale(grainA,0.00029),scale(wrinkle,0.00018));
     var scales=lit(0.0);if !plainMaterials{scales=plates(u,v,tex);}
     let plainBark=above(branchValue(lit(0.0),branchValue(lit(1.0),lit(0.0),bark),stemMask),0.5);
-    var cambium=woodRelief(x,y,z,wear,plainBark);
-    if barkCoordinates && !vaneMaterials{
+    var cambium=gray(lit(0.0));if !rigidMaterials{cambium=woodRelief(x,y,z,wear,plainBark);}
+    if barkCoordinates && !vaneMaterials && !rigidMaterials{
         let across=plus(ext(4,deriv(turn,207)),ext(4,deriv(turn,208)));
         let along=plus(ext(4,deriv(axial,207)),ext(4,deriv(axial,208)));
         let pitchSize=plus(scale(across,3.2),scale(along,0.21));
@@ -147,8 +148,9 @@ fn shade()->i64{
     let barkHeight=cambium.x;
     let lichenMask=branchValue(cambium.z,lit(0.0),stemMask);
     let dermis=branchValue(plus(scale(scales,0.0031),skinRelief),branchValue(scale(fibersFine,0.00087),skinRelief,underfur),scutes);
-    let terrainTag=above(inv(scale(ext(4,subf(mode,lit(0.245))),92.0)),0.5);
-    let bedTint=forestBed(x,z,terrainTag);
+    var terrainTag=above(inv(scale(ext(4,subf(mode,lit(0.245))),92.0)),0.5);
+    var bedTint=gray(lit(1.0));
+    if rigidMaterials{terrainTag=above(lit(0.0),0.5);}else{bedTint=forestBed(x,z,terrainTag);}
     let gravel=plus(scale(bedTint.y,0.016),scale(wear,0.004));
     let otherRelief=branchValue(dermis,branchValue(barkHeight,branchValue(gravel,metalRelief,terrainTag),bark),skin);
     let fissure=mulf(sat(scale(subf(wear,lit(0.42)),4.6)),falloff(scale(sq(subf(plus(tex,scale(grainA,0.072)),lit(0.539))),12341.0)));
@@ -167,7 +169,8 @@ fn shade()->i64{
     let soil=terrainTag;
     let wetAmount=branchValue(sat(component(22,0)),lit(0.0),soil);
     let frozen=mulf(wetAmount,sat(component(22,1)));
-    let wetFilm=above(inv(scale(ext(4,plus(grainID,lit(0.431))),41.0)),0.3);
+    var wetFilm=above(inv(scale(ext(4,plus(grainID,lit(0.431))),41.0)),0.3);
+    if rigidMaterials{wetFilm=above(lit(0.0),0.5);}
     let metal=sat(mulf(sat(scale(subf(amount,lit(0.2)),10.0)),subf(plus(lit(0.54),scale(tex,0.47)),scale(oxide,0.36))));
     let roughDry=ext2(40,lit(0.16),subf(plus(lit(0.183),plus(plus(scale(pattern,0.31),scale(mulf(pits,detailFade),0.116)),scale(inv(metal),0.29))),scale(scratch,0.029)));
     let texU=scale(component(22,0),0.05555556);let texV=scale(component(22,1),0.05555556);
@@ -238,11 +241,14 @@ fn shade()->i64{
     // Keep direct BRDF intermediates out of the nested ray-query region.
     // Secondary projector hits need the shadow descriptors in either order.
     let position=Ray{x:x,y:y,z:z};
-    let glassRoof=above(scale(mode,-1.0),3.12);
-    let skyEnd=fresh();let skySkip=fresh();pathBranch(glassRoof,skyEnd,skySkip);
-    var sight=norm(diff3(times3(view,lit(-1.0)),times3(normal,lit(0.017))));
-    if paneOptics{sight=times3(view,lit(-1.0));}
-    let vault=pathMerge(celestialDome(sight,t),gray(lit(0.0)),skyEnd,skySkip);
+    var glassRoof=above(lit(0.0),0.5);var vault=gray(lit(0.0));
+    if !rigidMaterials{
+        glassRoof=above(scale(mode,-1.0),3.12);
+        let skyEnd=fresh();let skySkip=fresh();pathBranch(glassRoof,skyEnd,skySkip);
+        var sight=norm(diff3(times3(view,lit(-1.0)),times3(normal,lit(0.017))));
+        if paneOptics{sight=times3(view,lit(-1.0));}
+        vault=pathMerge(celestialDome(sight,t),gray(lit(0.0)),skyEnd,skySkip);
+    }
     var indirect=gray(lit(0.0));
     if earlyTransport{
         if shadowed(){loadShadowMaps();}
@@ -258,9 +264,10 @@ fn shade()->i64{
     let fresnel=ext2(26,inv(sat(dp(view,h))),lit(5.0));
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
     let litPanel=radianceSurface(mode);
-    let ui=above(mode,9.5);let river=above(mode,1.5);
-    let skyPixel=above(scale(mode,-1.0),3.29);
-    let transmitted=above(scale(mode,-1.0),2.5);
+    var ui=above(mode,9.5);var river=above(mode,1.5);
+    var skyPixel=above(scale(mode,-1.0),3.29);
+    var transmitted=above(scale(mode,-1.0),2.5);
+    if rigidMaterials{let disabled=above(lit(0.0),0.5);ui=disabled;river=disabled;skyPixel=disabled;transmitted=disabled;}
     // Exclude only materials whose final RGB entirely replaces the lit
     // surface. Foliage still consumes the directional visibility term.
     var receiveLight=branchValue(lit(0.0),lit(1.0),skyPixel);
@@ -347,9 +354,12 @@ fn shade()->i64{
     let densityAir=branchValue(outdoorExtinction(y,component(param,1)),lit(0.026),above(component(param,2),59.7));
     let fog=inv(airThroughput(distance,densityAir,snow,rain));
     let canopy=branchValue(lit(1.0),mulf(sat(scale(subf(x,lit(39.0)),0.18)),sat(scale(subf(z,lit(17.0)),0.21))),above(z,60.0));
-    let prism=above(inv(scale(ext(4,plus(mode,lit(3.07))),40.0)),0.5);
-    let inlayEnd=fresh();let plain=fresh();pathBranch(prism,inlayEnd,plain);
-    let inlay=pathMerge(gray(prismInlay(texU,texV,t)),gray(lit(0.0)),inlayEnd,plain).x;
+    var inlay=lit(0.0);
+    if !rigidMaterials{
+        let prism=above(inv(scale(ext(4,plus(mode,lit(3.07))),40.0)),0.5);
+        let inlayEnd=fresh();let plain=fresh();pathBranch(prism,inlayEnd,plain);
+        inlay=pathMerge(gray(prismInlay(texU,texV,t)),gray(lit(0.0)),inlayEnd,plain).x;
+    }
     let underSky=skyRegion(unpackRay(param));
     var stage=gray(lit(0.0));var inShow=above(lit(0.0),0.5);
     if shadowed(){inShow=above(component(lightRow(43),0),0.5);stage=stageLighting(position,normal,view,rough,inShow);}

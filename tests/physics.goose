@@ -290,10 +290,21 @@ fn testRefit(){
     puts(cs("PASS BLAS slot movement, rebuild cadence, layout changes and pose discontinuity\0"));
 }
 fn testSlotReuse(){
+    var surface:f32[36];var lane:i64=0;while lane<36{surface[lane]=0.0;lane+=1;}
+    if !rigidSurface(surface[..],3){finish(244);}
+    surface[34]= -0.28;if rigidSurface(surface[..],3){finish(244);}
+    surface[34]= -0.431;if rigidSurface(surface[..],3){finish(244);}
+    surface[34]=0.1;surface[35]=0.245;if rigidSurface(surface[..],3){finish(244);}
+    surface[35]=0.81;if rigidSurface(surface[..],3){finish(244);}
+    surface[35]= -2.50;if rigidSurface(surface[..],3){finish(244);}
+    surface[35]=1.9;if rigidSurface(surface[..],3){finish(244);}
+    puts(cs("PASS static material specialization rejects bark, wet film, soil and foliage\0"));
     materialCount=0;
-    recordMaterialRun(1,true);recordMaterialRun(2,true);recordMaterialRun(3,false);recordMaterialRun(4,true);
+    recordMaterialRun(1,true,true);recordMaterialRun(2,true,true);recordMaterialRun(3,false,false);recordMaterialRun(4,true,false);
     if materialCount!=3 || materialRuns[..][0]!=2 || materialRuns[..][1]!= -3 || materialRuns[..][2]!=4{finish(244);}
-    var i:i64=5;while i<=131{recordMaterialRun(i,i%2==0);i+=1;}
+    recordMaterialRun(5,true,true);
+    if materialCount!=4 || rigidRun[..][2] || !rigidRun[..][3] || materialRuns[..][3]!=5{finish(244);}
+    var i:i64=6;while i<=132{recordMaterialRun(i,i%2==0,false);i+=1;}
     if materialCount!= -1{finish(244);}
     materialCount=0;
     puts(cs("PASS ordered material ranges, shared boundaries and overflow fallback\0"));
