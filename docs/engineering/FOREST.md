@@ -214,3 +214,13 @@ For the [capture audit](../../tests/terrain_follow.goose), use the fixed 1920-wi
 The audit fails above 0.25 mm or with no samples. [Frame hashes](../../results/fifth/contact-images.log) matched with and without readback. The [66 checks](../../results/fifth/contact-tests.log) include independent plane reconstruction on both sides of the diagonal.
 
 Readback is disabled for play and timing. In the 420-frame 32-hare Path X3 blizzard, [ad681da](../../results/fifth/contactOld-32-3.log) recorded 37.39 FPS and P99 33.375 ms. The [terrain sampler](../../results/fifth/contactNew-32-3.log) recorded 37.09 FPS and P99 34.415 ms. Both reached 5,657,715 vertices and 1550.29 MiB VRAM.
+
+## Understory geometry
+
+The [plant geometry routines](../../engine/ecology.goose) generate curved blades with a raised midrib and rolled edges, paired fern pinnae with a continuous stalk, and bent grass ribbons. Each meadow tuft uses three ribbons and six short blades. The shrub patch now contains eight differently sized rosettes with nine leaves each. Wind displaces leaf tips relative to their roots. Each change affects the geometry used by shadows and ray queries.
+
+Compare the old geometry on the left with the new geometry on the right in [fern detail](../../screenshots/forest/fronds.png) and [ridge vegetation](../../screenshots/forest/ground-cover.png). Both use the ground contact views above. The first is a 550 × 342 crop from (145, 461) in shot 49 on bare ground. The second is a 650 × 372 crop from (100, 650) in shot 48. Both sides already use terrain sampling.
+
+[All 66 checks](../../results/fifth/herbs-tests.log) passed. The [ridge](../../results/fifth/herbsridge.log), [snow](../../results/fifth/herbssnow.log), [bare ground](../../results/fifth/herbssoil.log) and [gate](../../results/fifth/herbsgate.log) audits checked 281,605 vertex samples in total. The largest reported error was 23 µm. This measures attachment accuracy at sampled vertices, not intersection-free leaves over their entire length.
+
+In the 420-frame native 4K Ultra Path X3 blizzard, [32 hares](../../results/fifth/herbs-32-3.log) reached 36.28 FPS with a 27.26 FPS 1% low and P99 35.895 ms. This adds 99,216 vertices compared with the same view at e467669. [48 hares](../../results/fifth/herbs-48-3.log) reached 32.78 FPS with a 24.68 FPS 1% low and P99 40.115 ms. GPU use reached 100% in both runs.

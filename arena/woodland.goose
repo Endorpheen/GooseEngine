@@ -62,7 +62,7 @@ fn forestWorld(t:f64){
             if r<676.0{
                 let x=p.x+2.69*cos(a);let z=p.z+2.69*sin(a);natureKind=5;
                 worldRoot(x,0.0,z,cos(a),sin(a));
-                bendJoint(1,0,joint(0.0,0.0,0.0),gust*0.16,0.0,gust*0.32);queueSkin(22,2,1.0);
+                poseJoint(1,0,joint(0.0,0.0,0.0),joint(gust*0.11,0.0,gust*0.052),0.0,0.0,0.0,1.0,1.0);queueSkin(22,2,1.0);
             }
         }
         j+=1;
@@ -70,15 +70,20 @@ fn forestWorld(t:f64){
     meadowWorld(t);natureKind=0;herdWorld(t);rainSplashes(t);lightningMesh();if eyeZ>60.0{particles(t);}
 }
 fn brush(){
-    var i:i64=0;while i<14{
-        let f=i as f64;let a=f*2.399963;let x=2.16*sin(a);let z=1.92*cos(a);
+    var i:i64=0;while i<8{
+        let f=i as f64;let a=f*2.399963;let radius=0.37+1.89*noise(f,4.7);
+        let x=radius*sin(a);let z=radius*cos(a);
         bindRigid(0);material(0.281,0.321,0.173,0.187);
-        if i%4==0{oval(x,0.072,z,0.412,0.278,0.384,0.113,0.27,6);}
+        if i%2==0{oval(x,0.072,z,0.412,0.278,0.384,0.113,0.27,6);}
+        bindPair(0,1,1);surfaceMode=0.81;
         var j:i64=0;while j<9{
-            let u=a+0.698132*(j as f64);
-            let d=0.36+noise(f,u)*0.82;
-            bindPair(0,1,1);surfaceMode=0.81;material(0.196,0.381+0.157*sin(u),0.072,0.128);
-            blade(x,0.012,z,u,d,0.076+0.062*noise(u,f),0.28+d*0.29,3);j+=1;
+            let u=a+2.399963*(j as f64);let age=(j as f64)/9.0;
+            let vigor=0.62+0.55*noise(f,u);let span=vigor*(0.23+0.73*age);
+            let w=(0.047+0.069*noise(u,f))*vigor;let c=cos(u);let s=sin(u);
+            let lift=vigor*(0.72-0.63*age);let arch=vigor*(0.12+0.18*age);
+            material(0.133+0.08*age,0.28+0.17*vigor,0.073+0.059*age,0.128);
+            let profile=BladeProfile{root:joint(x,-0.028,z),along:joint(c*span,lift,s*span),across:joint(-w*s,0.0,w*c),arch:arch,twist:w*sin(3.0*u)};
+            foldedBlade(profile,6);j+=1;
         }
         surfaceMode=0.0;i+=1;
     }
@@ -125,11 +130,19 @@ fn meadowPatch(){
         bindPair(0,1,4);surfaceMode=0.81;
         var j:i64=0;while j<9{
             let u=a+2.4*(j as f64);let c=cos(u);let s=sin(u);
-            let d=0.033+noise(u,x)*0.103;let w=0.012+0.014*noise(x,u);
+            let d=0.033+noise(u,x)*0.103;let w=0.007+0.009*noise(x,u);
+            let length=h*(0.47+noise(z,u)*0.53);
             material(0.307+h*0.32,0.38+0.24*noise(u,z),0.078,0.128);
-            point(x+d*c-w*s,-0.052,z+d*s+w*c,-1.0,0.0,0.47);
-            point(x+d*c+w*s,-0.052,z+d*s-w*c,1.0,0.0,0.47);
-            point(x+2.31*d*c,h*(0.47+noise(z,u)*0.53),z+2.31*d*s,0.0,1.0,1.0);j+=1;
+            let root=joint(x+d*c,-0.018,z+d*s);
+            let side=joint(-s*w,0.0,c*w);
+            if j<3{
+                grassRibbon(root,side,joint(1.47*d*c,length,1.47*d*s));
+            }else{
+                point(root.x+side.x,root.y,root.z+side.z,-1.0,0.0,0.47);
+                point(root.x-side.x,root.y,root.z-side.z,1.0,0.0,0.47);
+                point(x+2.31*d*c,length*0.77,z+2.31*d*s,0.0,1.0,1.0);
+            }
+            j+=1;
         }
         surfaceMode=0.0;bindRigid(0);
         material(0.43+0.19*sin(a),0.231+0.11*cos(a),0.077,0.137);
@@ -137,21 +150,8 @@ fn meadowPatch(){
         i+=1;
     }
     bindPair(0,1,4);surfaceMode=0.81;i=0;while i<7{
-        let a=2.4*(i as f64);let c=cos(a);let s=sin(a);
-        material(0.171,0.419+0.085*c,0.091,0.096);
-        var j:i64=0;while j<11{
-            let f=(j as f64)/11.0;let u=f+1.0/11.0;
-            let x=f*0.71*c;let z=f*0.71*s;let y=f*(1.46-1.11*f);
-            let q=u*(1.46-1.11*u);
-            meshTriangle(x-s*0.014,y-0.01,z+c*0.014,x+s*0.014,y-0.01,z-c*0.014,u*0.71*c,q,u*0.71*s);
-            if j>1{
-                let d=0.212*(1.16-f);let b=0.48*d;
-                meshTriangle(x,y,z,x+c*0.056,q,z+s*0.056,x-s*d+c*b,y+0.031,z+c*d+s*b);
-                meshTriangle(x,y,z,x+c*0.056,q,z+s*0.056,x+s*d+c*b,y+0.031,z-c*d+s*b);
-            }
-            j+=1;
-        }
-        i+=1;
+        let a=2.4*(i as f64);material(0.171,0.419+0.085*cos(a),0.091,0.096);
+        fernFrond(a,0.56+0.31*noise(a,4.0),0.21+0.27*noise(a,1.8));i+=1;
     }
     surfaceMode=0.0;
 }

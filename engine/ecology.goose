@@ -134,3 +134,59 @@ fn compactSoil(palette:i64,x:i64,z:i64,enabled:i64)->i64{
     }
     return pathMerge(gray(amount),gray(lit(0.0)),end,skip).x;
 }
+
+// A folded blade with a curved midrib, rolled edges and shared end points.
+struct BladeProfile {root:Joint,along:Joint,across:Joint,arch:f64,twist:f64}
+fn bladeSection(b:BladeProfile,t:f64,side:f64){
+    let curve=4.0*t*(1.0-t);
+    let extent=side*curve*(1.29-0.58*t);
+    let p=offsetJoint(offsetJoint(b.root,b.along,t),b.across,extent);
+    let curl=b.twist*extent*(2.0*t-1.0)-absf(extent)*b.arch*0.14;
+    point(p.x,p.y+b.arch*curve+curl,p.z,side,t,0.65+0.34*t-0.08*absf(extent));
+}
+fn foldedBlade(b:BladeProfile,steps:i64){
+    var i:i64=0;while i<steps{
+        let u=(i as f64)/(steps as f64);let v=((i+1) as f64)/(steps as f64);
+        var side:f64= -1.0;while side<=1.0{
+            if i!=0{bladeSection(b,u,side);bladeSection(b,u,0.0);bladeSection(b,v,0.0);}
+            if i+1<steps{bladeSection(b,u,side);bladeSection(b,v,0.0);bladeSection(b,v,side);}
+            side+=2.0;
+        }
+        i+=1;
+    }
+}
+// The stalk and each pair of pinnae meet on the same centre line.
+fn fernFrond(a:f64,length:f64,rise:f64){
+    let c=cos(a);let s=sin(a);
+    var j:i64=0;while j<12{
+        let f=(j as f64)/12.0;let u=f+1.0/12.0;
+        let x=f*length*c;let z=f*length*s;let y=f*(rise+1.02-1.02*f)-0.02;
+        let q=u*(rise+1.02-1.02*u)-0.02;
+        let px=u*length*c;let pz=u*length*s;
+        let w=0.012-0.008*f;let r=0.012-0.008*u;
+        meshTriangle(x-s*w,y,z+c*w,x+s*w,y,z-c*w,px-s*r,q,pz+c*r);
+        meshTriangle(px-s*r,q,pz+c*r,x+s*w,y,z-c*w,px+s*r,q,pz-c*r);
+        if j>1{
+            var side:f64= -1.0;while side<=1.0{
+                let d=length*0.268*(1.0-f*f)*side;
+                let tip=joint(x-s*d+c*absf(d)*0.52,y+0.032+0.11*absf(d),z+c*d+s*absf(d)*0.52);
+                let ridge=joint(x-s*d*0.53+c*0.062,y+0.047,z+c*d*0.53+s*0.062);
+                point(x,y,z,-1.0,0.0,0.61);point(px,q,pz,1.0,0.0,0.77);
+                point(ridge.x,ridge.y,ridge.z,1.0,0.53,0.85);
+                point(x,y,z,-1.0,0.0,0.61);point(ridge.x,ridge.y,ridge.z,1.0,0.53,0.85);
+                point(tip.x,tip.y,tip.z,0.0,1.0,1.0);
+                side+=2.0;
+            }
+        }
+        j+=1;
+    }
+}
+fn grassRibbon(root:Joint,side:Joint,span:Joint){
+    let a=offsetJoint(root,side,1.0);let b=offsetJoint(root,side,-1.0);
+    let mid=offsetJoint(root,joint(span.x*0.24,span.y*0.81,span.z*0.24),1.0);
+    let c=offsetJoint(mid,side,0.62);let d=offsetJoint(mid,side,-0.62);
+    let tip=offsetJoint(root,span,1.0);
+    point(a.x,a.y,a.z,-1.0,0.0,0.41);point(b.x,b.y,b.z,1.0,0.0,0.41);point(c.x,c.y,c.z,-1.0,0.61,0.84);
+    point(c.x,c.y,c.z,-1.0,0.61,0.84);point(b.x,b.y,b.z,1.0,0.0,0.41);point(d.x,d.y,d.z,1.0,0.61,0.84);
+    point(c.x,c.y,c.z,-1.0,0.61,0.84);point(d.x,d.y,d.z,1.0,0.61,0.84);point(tip.x,tip.y,tip.z,0.0,1.0,1.0);
+}
