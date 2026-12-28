@@ -796,6 +796,19 @@ fn testSkinRows(){
     skinJobs[7].palette-=1;skinJobs[11].first+=3;if skinRows(0)!=11{finish(241);}
     skinJobs[8].output+=3;if skinRows(0)!=8{finish(241);}
     skinJobs[2].count-=3;if skinRows(0)!=2{finish(241);}
+    let prior=stridedSkin;stridedSkin=true;jobCount=8;terrainEnd=0;reuseSkin=false;
+    i=0;while i<8{
+        skinJobs[i]=SkinJob{first:815106,count:6744,output:600000+i*6816,palette:paletteBase+4*i};i+=1;
+    }
+    if skinRows(0)!=8 || skinRows(3)!=5{finish(241);}
+    stridedSkin=false;if skinRows(0)!=1{finish(241);}stridedSkin=true;
+    skinJobs[6].output+=3;if skinRows(0)!=6{finish(241);}skinJobs[6].output-=3;
+    terrainEnd=4;if skinRows(0)!=4{finish(241);}terrainEnd=0;
+    reuseSkin=true;reuseJob[3]=true;if skinRows(0)!=3{finish(241);}reuseJob[3]=false;
+    skinJobs[1].output=606741;if skinRows(0)!=1{finish(241);}
+    skinJobs[1].output=606817;if skinRows(0)!=1{finish(241);}
+    stridedSkin=prior;
+    puts(cs("PASS strided skin groups preserve CPU gaps and reject overlaps, partial triangles, cache hits and barriers\0"));
     jobCount=oldCount;terrainEnd=oldEnd;reuseSkin=oldReuse;
     puts(cs("PASS independent skin rows, palette stride changes, terrain barrier, reuse and mesh gaps\0"));
 }

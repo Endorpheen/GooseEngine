@@ -235,8 +235,10 @@ fn skinKernel(params:i64,lane:i64,row:i64){
     var vertex=integerOp(128,integerOp(132,asIndex(component(params,2)),46),lane);
     var palette=asIndex(component(params,3));
     if batchSkin{
-        let stride=asIndex(component(pushRow(1),0));
-        vertex=integerOp(128,vertex,integerOp(132,row,asIndex(component(params,1))));
+        let steps=pushRow(1);let stride=asIndex(component(steps,0));
+        var pitchV=asIndex(component(params,1));
+        if stridedSkin{pitchV=integerOp(132,asIndex(component(steps,1)),46);}
+        vertex=integerOp(128,vertex,integerOp(132,row,pitchV));
         palette=integerOp(128,palette,integerOp(132,row,stride));
     }
     let dest=integerOp(132,vertex,46);let tint=atVertex(palette);
@@ -307,13 +309,22 @@ var skinLocal:i64=0;var skinDirty:bool=true;
 // Each dispatch row consumes one independent palette and writes one mesh.
 // Never cross a cached range or the terrain-to-ground-cover dependency.
 var interleaveSkin:bool=false;var batchSkin:bool=true;var skinCalls:i64=0;var groupedJobs:i64=0;var peakRows:i64=0;
+var stridedSkin:bool=false;var spacedRows:i64=0;
 fn skinRows(start:i64)->i64{
     let base=skinJobs[..][start];var count:i64=1;var stride:i64=0;
+    var pitchV=base.count;
     while start+count<jobCount{
         let i=start+count;
         if i==terrainEnd || (reuseSkin && i<reuseLimit && reuseJob[..][i]){break;}
         let next=skinJobs[..][i];
-        if next.first!=base.first || next.count!=base.count || next.output!=base.output+count*base.count{break;}
+        if next.first!=base.first || next.count!=base.count{break;}
+        // The CPU can insert geometry between identical meshes. Preserve
+        // these gaps without changing primitive addresses in the BLAS.
+        if stridedSkin && count==1{
+            pitchV=next.output-base.output;
+            if pitchV<base.count || pitchV%3!=0 || pitchV/3>=16777216{break;}
+        }
+        if next.output!=base.output+count*pitchV{break;}
         if count==1{stride=next.palette-base.palette;}
         if stride<=0 || next.palette!=base.palette+stride*count{break;}
         count+=1;
@@ -321,7 +332,9 @@ fn skinRows(start:i64)->i64{
     return count;
 }
 fn prepareSkin(){
-    let schedule=option("GOOSE_BATCH_SKIN\0",0);batchSkin=schedule==1 || schedule==2;interleaveSkin=schedule==2;
+    let schedule=option("GOOSE_BATCH_SKIN\0",0);
+    stridedSkin=schedule==3;spacedRows=0;
+    batchSkin=schedule==1 || schedule==2 || stridedSkin;interleaveSkin=schedule==2;
     skinCalls=0;groupedJobs=0;peakRows=0;
     reuseSkin=skinSupported && option("GOOSE_REUSE_SKIN\0",1)!=0;
     reuseLimit=option("GOOSE_REUSE_LIMIT\0",savedRig.len);
@@ -389,6 +402,12 @@ fn dispatchSkin(){
             instances=skinRows(i-1);var stride:i64=0;
             if instances>1{stride=skinJobs[..][i].palette-job.palette;}
             floatAt(skinArgs+16,stride as f64);bytes=32;
+            if stridedSkin{
+                var pitchV=job.count;
+                if instances>1{pitchV=skinJobs[..][i].output-job.output;}
+                if pitchV>job.count{spacedRows+=instances;}
+                floatAt(skinArgs+20,(pitchV/3) as f64);
+            }
             i+=instances-1;groupedJobs+=instances-1;
         }
         if instances>peakRows{peakRows=instances;}skinCalls+=1;

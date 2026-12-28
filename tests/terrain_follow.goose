@@ -2,15 +2,17 @@
 // to the host. A staged device reuses its otherwise empty skin upload ranges.
 var auditGround:bool=false;
 fn groundReadback(){
-    if !auditGround || terrainEnd==0{return;}
-    let sync=record(46);put(sync+16,64);
+    if !auditArmor && (!auditGround || terrainEnd==0){return;}
+    let sync=record(46);put(sync+16,64|4096);
     if !mappedScene{
         put(sync+20,2048);
-        vkCmdPipelineBarrier(commands,2048,4096,0,1,addr(sync),0,0,0,0);
+        vkCmdPipelineBarrier(commands,2048|4096,4096,0,1,addr(sync),0,0,0,0);
         var i:i64=0;while i<jobCount{
             let job=skinJobs[..][i];i+=1;
-            if job.first!=restStart[..][16] && job.first!=restStart[..][22] && job.first!=restStart[..][23]{continue;}
-            wide(copyRegion,job.output*48);wide(copyRegion+8,job.output*48);wide(copyRegion+16,job.count*48);
+            var padVertices:i64=0;
+            if auditArmor{if job.first!=restStart[..][32]{continue;}padVertices=72;}
+            else if job.first!=restStart[..][16] && job.first!=restStart[..][22] && job.first!=restStart[..][23]{continue;}
+            wide(copyRegion,(job.output-padVertices)*48);wide(copyRegion+8,(job.output-padVertices)*48);wide(copyRegion+16,(job.count+padVertices)*48);
             vkCmdCopyBuffer(commands,read64(rayVertices),read64(vertices),1,addr(copyRegion));
         }
         put(sync+16,4096);
@@ -101,4 +103,54 @@ fn verifyGroundBounds(){
     logNum("Bounded GPU ground vertices %ld\n\0",samples);
     logNum("Outside camera ground vertices %ld\n\0",outside);
     if groups==0 || samples==0{finish(192);}
+}
+
+// Reconstruct each remaining rigid pose and
+// emission independently of the GPU palette and inspect both pad boxes.
+var auditArmor:bool=false;
+fn collectTestArmor(){
+    eyeX=armorX(3);eyeZ=armorZ(3);feet=armorY(3);armor=0;
+    armorTick(0.01);if armor!=45 || armorTimer[..][3]<=0.0{finish(191);}
+    feet=0.0;
+}
+fn verifyArmor(t:f64){
+    if !skinReady || !forgedArmor{finish(191);}
+    let c=cos(t*1.57);let s=sin(t*1.57);
+    var i:i64=0;var checked:i64=0;var litCount:i64=0;var worst=0.0;
+    var row:i64=0;while i<8{
+        if armorTimer[..][i]>0.0{i+=1;continue;}
+        if row>=jobCount{finish(191);}
+        let job=skinJobs[..][row];row+=1;
+        if job.first!=restStart[..][32] || job.count!=6744{finish(191);}
+        let x=armorX(i);let z=armorZ(i);let floorY=armorY(i);
+        let y=floorY+0.71+0.09*sin(t*2.7);let power=armorPower(i,t);
+        var j:i64= -72;while j<job.count{
+            let p=mappedPosition(job.output+j);
+            if j<0{
+                var width=0.5;var h=0.042;var base=0.042;
+                if j>= -36{width=0.38;h=0.0175;base=0.101;}
+                if !(absf(absf(p.x-x)-width)<0.00001 && absf(absf(p.z-z)-width)<0.00001 && absf(absf(p.y-floorY-base)-h)<0.00001){finish(191);}
+            }else{
+                let src=skinMap+(job.first+j)*48;
+                let u=mappedScalar(src);let v=mappedScalar(src+4);let w=mappedScalar(src+8);
+                let error=jlength(vectorTo(p,joint(x+c*u-s*w,y+v,z+s*u+c*w)));
+                if !(error<0.00001){finish(191);}worst=maxf(worst,error);
+                var gain=1.0;
+                if maxf(mappedScalar(src+16),mappedScalar(src+24))>1.43{gain=power;litCount+=1;}
+                var k:i64=16;while k<=24{
+                    let value=mappedScalar(vertexMap+(job.output+j)*48+k);
+                    if !(absf(value-gain*mappedScalar(src+k))<0.00001){finish(191);}
+                    k+=4;
+                }
+                checked+=1;
+            }
+            j+=1;
+        }
+        i+=1;
+    }
+    if row<7 || litCount!=420*row || (stridedSkin && (spacedRows<row || skinRows(0)!=row)){finish(191);}
+    logNum("Armor vertices checked %ld\n\0",checked);logNum("Emissive vertices checked %ld\n\0",litCount);
+    logNum("Maximum position error nm %ld\n\0",(worst*1000000000.0) as i64);
+    logNum("Pad positions checked %ld\n\0",row*72);
+    puts(cs("PASS independent pickup transforms, RGB gain and untouched pad positions\0"));
 }

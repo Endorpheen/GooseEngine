@@ -41,6 +41,7 @@ fn main(){
     var poseFrame:i64=0;if shot==3{poseFrame=option("GOOSE_POSE_FRAME\0",0);if poseFrame<0 || poseFrame>120{finish(19);}}
     var volumeProbe:i64=0;if shot==2{volumeProbe=option("GOOSE_VOLUME_CHECK\0",0);}
     auditGround=shot>=45 && shot<=51 && option("GOOSE_GROUND_AUDIT\0",0)!=0;
+    auditArmor=shot==53 && option("GOOSE_ARMOR_AUDIT\0",0)!=0;
     let sequence=(option("GOOSE_FIXED\0",0)!=0 && bench>0) || shot==9;
     if sequence && shot==0{reentryMode=option("GOOSE_REENTRY\0",0);}
     let replay=sequence && option("GOOSE_REPLAY\0",0)!=0;
@@ -66,6 +67,7 @@ fn main(){
     filmFixed=sequence && shot==0 && reel>=1 && reel<=3;
     if reel>=1 && reel<=3{beginFilm(reel);if shot==15{filmPreview=true;filmTime=(option("GOOSE_CUE\0",1) as f64)*0.001;}}
     if shot==3{eyeX= -0.94;eyeZ= -3.27;yaw=0.165;pitch=0.235;}
+    if auditArmor && option("GOOSE_ARMOR_AUDIT\0",0)==2{collectTestArmor();}
     if shot==53{eyeX=0.0;eyeY=1.05;eyeZ= -11.38;yaw=0.0;pitch= -0.206;}
     if shot==4{eyeX=27.32;eyeZ= -13.1;eyeY=5.32;yaw= -1.02;pitch= -0.238;}
     if shot==5{eyeX= -0.4;eyeZ= -21.4;eyeY=5.32;yaw=0.0;pitch= -0.27;}
@@ -257,6 +259,7 @@ fn main(){
     drainFrames();
     let timedEnd=now();
     if auditGround{verifyRootHeights();}
+    if auditArmor{verifyArmor(ambient);}
     if option("GOOSE_CAPTURE_LAST\0",0)!=0 && !direct{
         let saved=pixelMap;if overlap{pixelMap+=(1-slot)*pixelStride;}capture("build/last.bmp\0");pixelMap=saved;
     }
@@ -298,6 +301,7 @@ fn main(){
         logNum("Reused pose vertices %ld\n\0",reusedVertices);
         logNum("Reused hit records %ld\n\0",reusedHits);
         logNum("Skin dispatches %ld\n\0",skinCalls);logNum("Skin dispatches merged %ld\n\0",groupedJobs);logNum("Max skin rows %ld\n\0",peakRows);
+        if stridedSkin{logNum("Skin rows with gaps %ld\n\0",spacedRows);}
         logNum("Peak GPU skeletons %ld\n\0",peakSkinJobs);logNum("Skinned vertices %ld\n\0",skinnedVertices);
         logNum("Final vertices %ld\n\0",countV);
         logNum("Drawn detail pages %ld\n\0",residentCount);logNum("Fine detail pages %ld\n\0",finePages);logNum("Page uploads %ld\n\0",pageUploads);

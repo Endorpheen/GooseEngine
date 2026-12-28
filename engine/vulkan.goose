@@ -283,7 +283,7 @@ fn initRenderer(){
     sizeScene(get(deviceProps+324));
     allocations=record(0);record(0);
     mappedScene=mapSceneBuffer();
-    var readbackUsage:i64=0;if auditGround{readbackUsage=2;}
+    var readbackUsage:i64=0;if auditGround || auditArmor{readbackUsage=2;}
     if !mappedScene{
         if rayMode!=0{vertices=rtBuffer(sceneBytes,524449|readbackUsage,true);vertexMap=read64(vertices+16);}
         else{vertices=buffer(sceneBytes,128|32|1|readbackUsage);vertexMap=bindResource(read64(vertices),false);}
@@ -355,7 +355,7 @@ fn draw(){
     vkCmdDraw(commands,3,1,0,0);
     vkCmdEndRenderPass(commands);
     stageMark(6);
-    if auditGround{groundReadback();}
+    if auditGround || auditArmor{groundReadback();}
     if direct {swapCopy();}else if !dma{vkCmdCopyImageToBuffer(commands,colorImage,6,read64(pixels),1,addr(region));}
     if queryPool!=0{vkCmdWriteTimestamp(commands,8192,queryPool,7);}
     check(vkEndCommandBuffer(commands));

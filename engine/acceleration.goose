@@ -226,7 +226,7 @@ fn accelerationInit(){
     refitPeriod=option("GOOSE_REFIT\0",4);poseRebuilds=0;
     previousJobs=0;previousTriangles=0;refitAge=0;refits=0;rebuilds=0;suffixBuilds=0;
     copyRegion=record(0);transferBarrier=record(46);put(transferBarrier+16,4096);put(transferBarrier+20,32|4|64);
-    var auditUsage:i64=0;if auditGround{auditUsage=1;}
+    var auditUsage:i64=0;if auditGround || auditArmor{auditUsage=1;}
     if rayMode==0{
         rayVertices=vertices;
         if !mappedScene{rayVertices=buffer(sceneBytes,128|32|2|auditUsage);bindStorage(read64(rayVertices),false,true);}

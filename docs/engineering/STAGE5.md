@@ -960,3 +960,24 @@ The combat replay peaked at 34 GPU rigs. The [pose cache](../../engine/skinning.
 | [40](../../results/fifth/armorCache40.log) |56.59|46.37|44.07|21.305|22.877|1174|16.977|39.51|99.00|721.85|1143.66|
 
 The larger cache restored reuse to 258,243,660 pose vertices and 73,622,340 hit records. Skin dispatches fell from 31,063 to 26,029. Both final BMPs matched byte for byte. Preparation averaged 1.253 versus 1.265 ms. The reduced dispatch count did not improve overall mean FPS or deadline misses in this pair.
+
+### Strided GPU skinning for repeated equipment
+
+GOOSE_BATCH_SKIN=3 extends the [row scheduler](../../engine/skinning.goose) to repeated meshes separated by fixed gaps. It sends output stride in triangles alongside the palette stride in the second push constant row. The count used by the final workgroup bounds check still excludes gaps. A changed stride, different mesh, overlapping output, partial triangle, cached pose or terrain barrier ends the group. Armor instances retain 6,744 vertices each and skip the 72 vertices of the next pedestal. The BLAS and raster draw order remain unchanged.
+
+Repeat the combat replay above with GOOSE_FORGED_ARMOR=1 GOOSE_REUSE_LIMIT=40 GOOSE_GPU_PREP=1 and GOOSE_BATCH_SKIN set to 0 or 3. For snow use the [32-hare run](FOREST.md#opaque-walls-and-point-light-visibility) with the same preparation and scheduling switches. Capture-only readback was off during timing. RTX 4070, native 3840 × 2160 Ultra Path X3. Rows are in launch order.
+
+| Scene and mode | Dispatches | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Combat A, 3](../../results/fifth/strideCombat3.log) |6119|56.15|44.44|42.10|21.785|23.999|1249|16.988|39.02|99.00|748.57|1143.66|
+| [Combat A, 0](../../results/fifth/strideCombat0.log) |26029|56.62|45.68|44.54|21.475|22.464|1135|16.944|39.41|99.03|722.07|1143.66|
+| [Combat B, 0](../../results/fifth/strideBack0.log) |26029|56.72|44.64|42.73|21.585|23.562|1152|16.892|38.64|99.10|721.16|1143.66|
+| [Combat B, 3](../../results/fifth/strideBack3.log) |6119|56.73|45.53|44.37|21.545|22.600|1097|16.954|38.64|99.02|721.18|1143.66|
+| [Snow, 3](../../results/fifth/strideStorm3.log) |65256|45.51|32.77|30.99|27.485|32.261|419|20.353|55.70|99.48|990.52|1504.29|
+| [Snow, 0](../../results/fifth/strideStorm0.log) |134106|47.54|37.99|37.15|25.795|26.915|419|19.486|58.08|99.42|990.21|1504.29|
+
+All paired final captures matched byte for byte. The combat runs each grouped 13,496 rows with gaps in mode 3, including warmup. Total dispatch counts include contiguous groups as well. Fewer dispatches did not consistently improve frame times. Snow was slower, so the single-mesh mode remains the default.
+
+[118 regression checks](../../results/fifth/stride-tests.log) cover grouping, overlap, alignment, cached rows and barriers. The [GPU audit](../../tests/terrain_follow.goose) reads back vertices only in dedicated captures. Use the armor shot above with GOOSE_DIRECT_VERTICES=0 and compare modes 0 and 3. With GOOSE_ARMOR_AUDIT=1 and tick 35 the [single](../../results/fifth/strideEight10-3-53-0.log) and [grouped](../../results/fifth/strideEight10-3-53-3.log) runs checked positions and RGB for 53,952 vertices and positions for 576 pedestal vertices. With GOOSE_ARMOR_AUDIT=2 and tick 96, the normal pickup handler removed the fourth suit before capture. The [single](../../results/fifth/strideSeven10-3-53-0.log) and [grouped](../../results/fifth/strideSeven10-3-53-3.log) checks covered 47,208 remaining vertices and 504 pedestal positions. Maximum position error was 1.975 micrometres. Both image pairs matched byte for byte.
+
+Shot 48 with GOOSE_GROUND_AUDIT=1, GOOSE_SEASON_MS=30000 and tick 292 also matched. Both [single](../../results/fifth/strideSoil10-3-48-0.log) and [grouped](../../results/fifth/strideSoil10-3-48-3.log) runs checked 693,174 ground and cover vertices with a maximum root placement error of 23 micrometres.
