@@ -1,0 +1,19 @@
+ALSA stereo 48000
+Parallel catchment worker
+Parallel audio worker
+Parallel geometry worker
+Rig workers 3
+NVIDIA GeForce RTX 4070
+Hardware ray query mode 2
+Virtual geometry pages 108
+GPU draw packets 1966
+Coat-free static pipeline
+Near reptile vertices 17322
+Far reptile vertices 1458
+GPU skin bind vertices 784194
+Readback memory flags 14
+Panel leakage pixels 0
+Dark metal control pixels 0
+ALSA frames 800
+Dropped frames 0
+Narrated cues 0

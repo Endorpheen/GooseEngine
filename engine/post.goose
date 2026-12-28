@@ -43,6 +43,7 @@ fn prepareVolumeDepth(){
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
 }
 fn preparePost(){
+    receiverFilter=option("GOOSE_RECEIVER_FILTER\0",1)!=0;
     heatOptics=option("GOOSE_HEAT\0",1)!=0;
     post=false;shadowTarget();targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
@@ -195,6 +196,11 @@ fn heatOffset(u:i64,v:i64,depth:i64)->Ray{
 fn postColor()->i64{
     op(4,61);word(53);word(56);word(55);
     var u=component(22,0);var v=component(22,1);
+    if inspectPass==20 && rayMode>=2{
+        // Inspect the same RGB attachment for both opaque and liquid hits.
+        op(4,61);word(53);word(3102);word(3101);
+        return packRay(unpackRay(indirectAt(u,v)));
+    }
     let param=pushRow(4);let time=component(param,3);
     let px=lit(1.0/(width as f64));let py=lit(1.0/(height as f64));
     let orig=fetch(u,v);let depth=ext(4,component(orig,3));
@@ -206,6 +212,7 @@ fn postColor()->i64{
     }
     let fade=inv(sat(component(pushRow(7),3)));
     var denoised=gray(lit(0.0));if rayMode>=2{denoised=filterTransport(u,v,depth,px,py);}
+    if inspectPass==19{return vector(denoised.x,denoised.y,denoised.z,lit(1.0));}
     let heat=scale(sat(scale(component(orig,3),-1.0)),0.85);
     let warp=mulf(mulf(px,heat),ext(13,plus(plus(scale(v,194.0),scale(time,6.0)),ext(13,scale(u,76.0)))));
     let warped=fetch(plus(u,warp),v);

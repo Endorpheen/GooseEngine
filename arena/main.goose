@@ -203,6 +203,7 @@ fn main(){
             if shot>=17 && shot<=51{capture("screenshots/baths.bmp\0");}
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
+            if volumeProbe==10 && inspectPass==19{verifyReceiverStrip();}
             if shot==3{capture("screenshots/warden.bmp\0");}
             if shot==4{capture("screenshots/gallery3.bmp\0");}
             if shot==5{capture("screenshots/turbine.bmp\0");}

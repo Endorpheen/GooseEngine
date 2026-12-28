@@ -353,7 +353,14 @@ fn shade()->i64{
     }
     if rayMode>=2{
         let guide=plus(normal.y,plus(scale(normal.x,0.44),scale(normal.z,0.19)));
-        save4(3100,vector(reflected[0],reflected[1],reflected[2],branchValue(lit(4.0),guide,ui)));
+        var marker=branchValue(lit(4.0),guide,ui);
+        if receiverFilter{
+            // Glass consumes its path in the direct pass. The remaining
+            // exclusions have no secondary signal to reconstruct.
+            let valid=branchValue(guide,lit(-16.0),transportReceiver);
+            marker=branchValue(lit(-16.0),branchValue(lit(-16.0),valid,transmitted),river);
+        }
+        save4(3100,vector(reflected[0],reflected[1],reflected[2],marker));
     }
     if inspectPass==13{return vector(indirect.x,indirect.y,indirect.z,lit(0.0));}
     if inspectPass==12{return vector(rtVisibility,rtVisibility,rtVisibility,lit(0.0));}

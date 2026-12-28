@@ -369,3 +369,33 @@ Use the preceding RTX 4070 replay protocol with GOOSE_REUSE_SKIN=0 then 1. For t
 | [Combat on](../../results/fifth/slotFight-3-1.log) |58.15|45.54|44.25|21.495|22.608|968|1.109|37.44|99.23|725.51|1178.72|
 
 The combat replay reused 258,243,660 vertex results and 74,660,580 triangle records across submissions. The gate route reused 114,759,804 and 20,512,988 respectively. Preparation time decreased in both pairs, but P99 increased in both. The runs do not establish an overall speedup. [Endpoint hashes](../../results/fifth/slot-images.log) matched for both 4K pairs. The 1920-wide single-buffer snapshots at 665 and 1050 intervals also matched the preceding sheared-proxy build using the ember protocol.
+
+## Material boundaries in secondary lighting
+
+The [path shader](../../engine/paths.goose) exposes its receiver decision to the [material pass](../../engine/light.goose). Pixels without a reconstructable contribution use a sentinel of −16 in the existing guide channel. This includes glass whose transmission is already composed in the direct pass. The [filter](../../engine/reconstruct.goose) skips these centers and excludes invalid neighboring guides from both the weighted sum and normalization. Projected unit normals stay above −1.12. The threshold of −1.25 also accepts the existing positive pool and coverage tags. Valid receivers keep the 20 Path X3 or eight Hybrid taps. The filter still uses bilinear samples, so this test does not guarantee exact subpixel separation at every edge.
+
+### Receiver regression
+
+The [test scene](../../tests/floor.goose) places a black emission-only strip between two metallic receivers on one plane. Use GOOSE_SHOT=2, GOOSE_VOLUME_CHECK=10, GOOSE_PASS=19, GOOSE_WIDTH=1280, GOOSE_FRAMES=120, GOOSE_FIXED=1 and GOOSE_QUALITY=3. Set GOOSE_RT=2 or 3. GOOSE_RECEIVER_FILTER=0 restores the previous behavior. The default is 1.
+
+| Mode | Nonblack pixels on the 160 × 720 panel before | After | Black pixels on the two 12 × 720 metal strips after |
+|---|---:|---:|---:|
+| Hybrid | [4720](../../results/fifth/stripGPU-2-0-10.log) | [0](../../results/fifth/stripGPU-2-1-10.log) | 0 |
+| Path X3 | [5230](../../results/fifth/stripGPU-3-0-10.log) | [0](../../results/fifth/stripGPU-3-1-10.log) | 0 |
+
+[Diagnostic crop](../../screenshots/fifth/receiver-edge.png) shows the Path X3 boundary before and after at (546, 250), size 32 × 48, enlarged eightfold with a common 16× brightness gain. [Region histograms](../../results/fifth/receiver-regions.log) use the original 8-bit captures. The built-in check fails on any nonzero center pixel with filtering enabled or a dark control pixel in either configuration.
+
+Pass 19 displays filtered secondary RGB. Pass 20 displays its input directly without exposure or heat distortion. [Image hashes](../../results/fifth/receiver-images.log) matched on all eight pass 20 pairs (edgeInput) at width 1920, fixed step, 120 frames, quality 3, sky 11900 ms, bath tick 106, shots 3, 18, 34 and 51 in Hybrid and Path X3. Comparison is limited to the captured 8-bit output. The older pass 13 (rawGuide) differed at 1,025 bytes underwater in Path X3 because the liquid pass still reaches post reconstruction there. [89 CPU checks passed](../../results/fifth/receiver-tests.log).
+
+### Combat cost
+
+The 1,657-frame RTX 4070 native 4K Ultra replay used the preceding protocol with GOOSE_GPU_WINDOWS=1. The filter was tested first in Hybrid and second in Path X3. All four runs ended with 12 kills, zero boss HP and 45 player HP.
+
+| Mode | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | Post ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Hybrid off](../../results/fifth/edgeCost-2-0.log) |124.33|77.73|74.28|12.565|13.637|0|0.834|72.55|98.88|750.33|1098.91|
+| [Hybrid on](../../results/fifth/edgeCost-2-1.log) |121.65|75.56|69.07|12.595|14.528|0|0.832|69.71|98.86|758.64|1098.91|
+| [Path X3 off](../../results/fifth/edgeCost-3-0.log) |56.78|44.97|43.93|21.715|22.791|1085|1.542|36.74|99.09|750.51|1178.72|
+| [Path X3 on](../../results/fifth/edgeCost-3-1.log) |56.64|44.78|42.96|21.725|23.282|1100|1.545|36.99|99.14|770.81|1178.72|
+
+Post time changed by at most 0.003 ms in these pairs. The demonstrated benefit is edge isolation. Neither mode showed higher mean throughput.

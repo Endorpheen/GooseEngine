@@ -1,0 +1,100 @@
+Mode 2 filter 0
+Region 560 0 160 720
+ Summary: 36 colors: 1 black, 0 white, 2 gray, 33 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0     0     0	    0	 110480
+     1     1     1	    1	    655
+     1     1     2	    1	    576
+Region 548 0 12 720
+ Summary: 85 colors: 0 black, 0 white, 0 gray, 85 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     8    10    14	   10	    583
+     6     7    10	    7	    496
+     9    11    15	   11	    488
+Region 720 0 12 720
+ Summary: 119 colors: 0 black, 0 white, 0 gray, 119 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     4     5     7	    5	    392
+     8    10    14	   10	    380
+     9    11    15	   11	    377
+Mode 2 filter 1
+Region 560 0 160 720
+ Summary: 1 colors: 1 black, 0 white, 0 gray, 0 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0     0     0	    0	 115200
+Region 548 0 12 720
+ Summary: 77 colors: 0 black, 0 white, 0 gray, 77 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     8    10    14	   10	    607
+    13    16    22	   16	    570
+    12    15    20	   15	    483
+Region 720 0 12 720
+ Summary: 108 colors: 0 black, 0 white, 0 gray, 108 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     8    10    14	   10	    420
+     9    11    15	   11	    384
+    11    14    19	   14	    350
+Mode 3 filter 0
+Region 560 0 160 720
+ Summary: 40 colors: 1 black, 0 white, 2 gray, 37 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0     0     0	    0	 109970
+     2     2     3	    2	    773
+     1     1     1	    1	    574
+Region 548 0 12 720
+ Summary: 84 colors: 0 black, 0 white, 0 gray, 84 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     6     7    10	    7	    542
+     9    11    15	   11	    525
+     7     9    12	    9	    493
+Region 720 0 12 720
+ Summary: 112 colors: 0 black, 0 white, 0 gray, 112 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     4     5     7	    5	    394
+     8    10    14	   10	    386
+     6     7    10	    7	    385
+Mode 3 filter 1
+Region 560 0 160 720
+ Summary: 1 colors: 1 black, 0 white, 0 gray, 0 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     0     0     0	    0	 115200
+Region 548 0 12 720
+ Summary: 73 colors: 0 black, 0 white, 0 gray, 73 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+    13    16    22	   16	    609
+     8    10    14	   10	    537
+     9    11    15	   11	    487
+Region 720 0 12 720
+ Summary: 100 colors: 0 black, 0 white, 0 gray, 100 color
+
+   r     g     b   	 lum 	 count
+ ----- ----- ----- 	-----	-------
+     8    10    14	   10	    409
+    11    14    19	   14	    396
+     9    11    15	   11	    384
+bf69ffb13e3ae58e79a9d2e17470a980c3df7f781908219950503618318f4c4a  build/fifth/panelEdge-2-0-10.bmp
+dfa7b0e4e59af701eb88c01143e744c4a075544fcce2232848ca8803352cf0fd  build/fifth/panelEdge-2-1-10.bmp
+41217b334f2da5fabd9edd140e1740c361491edb46d857677cbd0af36b124ea3  build/fifth/panelEdge-3-0-10.bmp
+7a2aacfb77908b10071950e14ccde1301aae24aa7906efcfdbc06367dcc507e6  build/fifth/panelEdge-3-1-10.bmp

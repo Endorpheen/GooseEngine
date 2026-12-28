@@ -24,6 +24,17 @@ fn markerGeometry(){
 // At stage 2 the centre ray misses the visible portion of the ellipsoid.
 fn volumeWall(stage:i64){
     countV=staticCount;plumeCount=0;setEmitter(0.0,121.0,0.5,0.0);
+    if stage==10{
+        // Same depth and normal. Only the center material rejects transport.
+        // The middle eighth occupies columns 560 through 719 at 1280.
+        let half=2.06*(width as f64)/(height as f64)/1.48*0.125;
+        material(0.84,0.81,0.78,0.46);
+        face(-5.0,117.0,2.06,5.0-half,0.0,0.0,0.0,6.0,0.0,1.0);
+        face(half,117.0,2.06,5.0-half,0.0,0.0,0.0,6.0,0.0,1.0);
+        luminous(0.0,0.0,0.0);
+        face(-half,117.0,2.06,2.0*half,0.0,0.0,0.0,6.0,0.0,1.0);
+        standardSurface();movingEnd=countV;return;
+    }
     material(0.15,0.15,0.15,0.0);
     if stage==7 || stage==8{
         // The entire flame lies behind the camera. Only a reflected ray
@@ -52,4 +63,23 @@ fn volumeSample(stage:i64){
     if stage==4{emitFlame(0.0,119.65,0.0,1.0,2.0,0.0,false);}
     if stage==5{emitFlame(0.0,119.45,1.5,0.39,1.08,0.09,false);}
     if stage==6{emitFlame(0.0,119.45,1.5,0.39,1.08,0.09,true);}
+}
+// Read the diagnostic RGB bytes after the capture fence. Check positive
+// controls on both sides so a blank transport attachment cannot pass.
+fn verifyReceiverStrip(){
+    if width!=1280 || height!=720 || rayMode<2{return;}
+    var row:u32[184];var leaks:i64=0;var dark:i64=0;var y:i64=0;
+    while y<height{
+        memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<u32>>(row[0])) as i64,pixelMap+4*(y*width+548),736);
+        var x:i64=0;while x<184{
+            let litPixel=((row[..][x] as i64)&16777215)!=0;
+            if x<12 || x>=172{if !litPixel{dark+=1;}}
+            else if litPixel{leaks+=1;}
+            x+=1;
+        }
+        y+=1;
+    }
+    logNum("Panel leakage pixels %ld\n\0",leaks);
+    logNum("Dark metal control pixels %ld\n\0",dark);
+    if dark!=0 || (receiverFilter && leaks!=0){finish(239);}
 }
