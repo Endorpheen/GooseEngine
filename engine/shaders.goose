@@ -62,6 +62,27 @@ fn pushRow(index:i64)->i64{
     let id=fresh();op(5,65);word(40);word(id);word(41);word(43+index);
     let result=fresh();load4(result,id);return result;
 }
+// Depth-only shadow maps have no screen overlay or material inputs.
+// The position fetch supplies homogeneous W even for packed ribbon data.
+fn casterShader()->i64{
+    op(7,15);word(0);word(10);word(0x6e69616d);word(0);word(11);word(14);
+    location(11,0);op(4,71);word(14);word(11);word(0);
+    op(3,71);word(38);word(2);var i:i64=0;
+    while i<4{op(5,72);word(38);word(i);word(35);word(16*i);i+=1;}
+    op(2,19);word(1);op(3,33);word(2);word(1);
+    op(3,22);word(3);word(32);op(4,23);word(4);word(3);word(4);
+    op(4,32);word(6);word(1);word(4);op(4,32);word(8);word(3);word(4);
+    variable(11,1);variable(14,3);
+    op(6,30);word(38);word(4);word(4);word(4);word(4);
+    op(4,32);word(39);word(9);word(38);op(4,32);word(40);word(9);word(4);
+    op(4,59);word(39);word(41);word(9);op(4,21);word(42);word(32);word(0);
+    i=0;while i<4{op(4,43);word(42);word(43+i);word(i);i+=1;}
+    let body=words;words+=4096;op(5,54);word(1);word(10);word(0);word(2);
+    op(2,248);word(30);load4(21,11);var clip:i64[4];i=0;
+    while i<4{clip[i]=dot4row(pushRow(i),21);i+=1;}
+    save4(14,vector(clip[0],clip[1],clip[2],clip[3]));op(1,253);op(1,56);
+    return finishModule(body);
+}
 fn shader(vertex:bool)->i64 {
     let ribbons=!overlayPass && smoothVanes && !post && !firePass && !liquidPass && !depthOnly && !makingDepth && (!plainMaterials || vaneMaterials);
     var extraRail:i64=0;if ribbons{extraRail=1;}
@@ -81,6 +102,7 @@ fn shader(vertex:bool)->i64 {
     if rt{pathCapabilities();}
     op(6,11);word(9);word(0x4c534c47);word(0x6474732e);word(0x3035342e);word(0);
     op(3,14);word(0);word(1);
+    if vertex && makingDepth && positionShadows{return casterShader();}
     if vertex {op(12+extraRail,15);word(0);} else if rt{if shadowed(){op(17+outputs+extraRail,15);}else{op(13+outputs+extraRail,15);}word(4);}else {op(9+outputs+extraRail,15);word(4);}
     word(10);word(0x6e69616d);word(0);word(11);word(12);word(13);word(18);
     if ribbons{word(19);}

@@ -443,3 +443,28 @@ Set GOOSE_GPU_PREP=1 on a hardware ray mode to enable the [preparation timestamp
 | 48 | Refit |402|128|1328|911|70|2835|38|35|
 
 At 48 hares [GOOSE_REFIT=120](../../results/fifth/longForest0.log) reduced the measured rebuild count to five. Mean HDR and ray time rose from 18.212 to 18.938 ms. [GOOSE_HIT_CACHE=0](../../results/fifth/rawForest0.log) reduced preparation from 5.651 to 4.743 ms and increased HDR and ray time to 18.532 ms. At 32 hares with only the HDR markers, [direct reads](../../results/fifth/cacheSweep0.log) averaged 37.85 FPS versus [37.62 cached](../../results/fifth/cacheSweep1.log). These individual trials do not justify a general change in rebuild frequency or disabling the cache.
+
+## Position-only shadow maps and static caster groups
+
+The [shadow vertex shader](../../engine/shaders.goose) reads only XYZ from the existing 48-byte vertex stream. Vulkan supplies homogeneous W = 1 for the three-component input. This also handles the packed fourth lane of feather ribbons. World-space shadow passes need neither camera transforms for screen overlays nor normal and material outputs. The camera depth pass retains those transforms. GOOSE_POSITION_SHADOWS=0 restores the previous shader.
+
+When indirect packets are available, [static caster groups](../../engine/indirect.goose) combine up to eight consecutive 192-vertex packets. Every solar projection independently checks each padded box against its own clip planes. Retained ranges preserve their original order and end at the last caster. Missing packets or insufficient bound capacity select the original complete draw. The camera frustum never rejects a sun caster. Set GOOSE_SOLAR_CULL=0 to force the complete draw. Neither change alters the geometry used by ray queries.
+
+[108 checks](../../results/fifth/caster-tests.log) at an 8192 KiB stack include a final packet touching a clip plane, adjacent groups and the capacity limit. Use the preceding 420-frame native 4K Ultra Path X3 snowstorm protocol with GPU windows, the standard skin path and shared hit table. Variant 0 disables both changes, 1 selects position-only fetch, 2 selects static culling and 3 enables both. The 32-hare order was 0, 3, 2, 1. The 48-hare order was 3, 0 in A and 0, 3 in B. Counts include the same 30 warmup frames. In each culling run the three maps skipped 471,708,900 static vertex submissions in total.
+
+| Hares and variant | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | Shadows ms | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [32 control](../../results/fifth/casterGrid0.log) |37.29|29.88|29.08|32.425|34.385|419|2.326|25.489|43.94|99.92|988.11|1503.79|
+| [32 positions](../../results/fifth/casterGrid1.log) |38.69|30.73|29.41|31.415|33.998|419|1.861|24.573|45.95|99.82|988.74|1503.79|
+| [32 culling](../../results/fifth/casterGrid2.log) |37.28|29.33|27.89|32.725|35.848|420|2.292|25.212|44.62|99.80|989.36|1503.79|
+| [32 both](../../results/fifth/casterGrid3.log) |37.96|29.60|28.56|32.275|35.013|419|1.857|24.871|44.12|100|1013.07|1503.79|
+| [48 A control](../../results/fifth/caster48-0.log) |35.06|27.54|26.80|35.535|37.301|419|2.225|27.252|42.42|99.91|1167.68|1744.16|
+| [48 A both](../../results/fifth/caster48-3.log) |34.48|25.47|24.45|36.605|40.899|420|1.904|27.370|42.24|99.78|1167.24|1744.16|
+| [48 B control](../../results/fifth/caster48B-0.log) |34.60|25.59|24.05|37.015|41.562|420|2.343|27.536|43.06|99.91|1168.59|1744.16|
+| [48 B both](../../results/fifth/caster48B-3.log) |35.69|28.06|27.81|34.905|35.946|420|1.768|26.565|44.21|100|1167.98|1744.16|
+
+Position-only input delivered most of the measured shadow savings at 32 hares. The contribution of culling alone was small. The 48-hare pairs both reduced shadow time, but the sign of the overall FPS change reversed. In A, preparation time rose from 5.520 to 5.752 ms while post time rose from 1.149 to 1.265 ms. The forest workload remains far above the 16.67 ms budget.
+
+[Image hashes](../../results/fifth/caster-images.log) match within each forest configuration and all 22 still pairs. Capture names encode pass, mode, shot and both switches (0 or 1). Use width 1920, fixed 120 frames, quality 3, bath tick 106. Pass 0 at sky 11900 ms uses shots 26 and 48 across modes 0–4 and adds shots 3, 15 (film 1 at 2700 ms), 34, 47 and 51 in Path X3. Pass 11 at sky 45000 ms uses shots 3, 26, 34, 48 and 51 in Path X3. Pass 10 uses sky 100 ms, GOOSE_INDIRECT=0 and shots 26 and 47 in Path X3.
+
+The [1,657-frame combat replay](../../results/fifth/shadowFight1.log) averaged 56.00 FPS, 45.33 FPS at 1% low and P99 21.485 ms. All 12 pelicans and the Warden were defeated. Its final image matched the preceding shared hit table build. There were 1,196 intervals above 16.67 ms.

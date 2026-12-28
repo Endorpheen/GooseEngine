@@ -1,5 +1,6 @@
 var shiftedShadow:bool=false;
 var interiorPass:bool=false;var casterSkip:i64=0;
+var positionShadows:bool=true;
 // Orthographic light space with receiver height as the depth axis.
 var makingDepth:bool=false;
 var lightSize:i64=0;
@@ -19,6 +20,7 @@ var movingEnd:i64=0;
 var activeShadows:i64=0;
 fn shadowed()->bool{return activeShadows>0;}
 fn shadowTarget(){
+    positionShadows=option("GOOSE_POSITION_SHADOWS\0",1)!=0;
     lightGrid=option("GOOSE_LIGHT_GRID\0",1)!=0;
     activeShadows=settings[4];
     if !shadowed(){return;}

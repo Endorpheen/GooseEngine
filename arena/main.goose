@@ -283,6 +283,7 @@ fn main(){
             logNum("Variable suffix builds %ld\n\0",suffixBuilds);
             logNum("Early pose rebuilds %ld\n\0",poseRebuilds);
         }
+        logNum("Static solar vertices skipped %ld\n\0",culledCasters);
         logNum("Solar vertices skipped %ld\n\0",shadowSkipped);logNum("Camera vertices skipped %ld\n\0",cameraSkipped);
         logNum("Tangent plume caps %ld\n\0",plumeCaps);
         logNum("Vane batch vertices %ld\n\0",vaneVertices);

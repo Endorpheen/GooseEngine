@@ -235,6 +235,8 @@ fn graphics(){
         put(attributes+i*16,i);put(attributes+i*16+8,109);put(attributes+i*16+12,i*16);i+=1;
     }
     let vi=record(19);put(vi+20,1);linkAt(vi+24,binding);put(vi+32,3);linkAt(vi+40,attributes);
+    // World-space casters only need XYZ. The missing W defaults to one.
+    if makingDepth && positionShadows{put(vi+32,1);put(attributes+8,106);}
     let ia=record(20);put(ia+20,3);
     let vp=record(0);floatAt(vp+8,width as f64);floatAt(vp+12,height as f64);floatAt(vp+20,1.0);
     put(vp+32,width);put(vp+36,height);

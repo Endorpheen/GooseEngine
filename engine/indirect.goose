@@ -65,6 +65,7 @@ fn boundPacket(first:i64,n:i64,info:i64){
         }
         i+=1;
     }
+    if solarCull && first<casterEnd{includeCasterPacket(first,lo[..],hi[..]);}
     var r:f64=0.0;i=0;
     while i<3{
         floatAt(info+4*i,(lo[i]+hi[i])*0.5);
@@ -130,6 +131,7 @@ fn packetShader()->i64{
     return finishModule(body);
 }
 fn prepareIndirect(){
+    casterGroups=0;culledCasters=0;solarCull=option("GOOSE_SOLAR_CULL\0",1)!=0;
     materialCount=0;
     staticPlain=indirect && plainPipe!=0;
     if !indirect{return;}
@@ -197,4 +199,43 @@ fn packetStats(){
         if get(readback+4)>0{shown+=1;}i+=1;
     }
     logNum("Visible packets %ld\n\0",shown);
+}
+
+// Group eight adjacent 192-vertex packets. The groups are independent
+// of the camera frustum because off-screen geometry can still cast shadows.
+const casterGroup:i64=1536;
+var casterBounds:f32[1920];var casterGroups:i64=0;
+var solarCull:bool=true;var culledCasters:i64=0;
+fn includeCasterPacket(first:i64,lo:const f64[:],hi:const f64[:]){
+    let index=(first-3)/casterGroup;
+    if index>=320{return;}
+    let p=index*6;var k:i64=0;
+    while k<3{
+        if index>=casterGroups || lo[k]<(casterBounds[..][p+k] as f64){casterBounds[p+k]=lo[k] as f32;}
+        if index>=casterGroups || hi[k]>(casterBounds[..][p+k+3] as f64){casterBounds[p+k+3]=hi[k] as f32;}
+        k+=1;
+    }
+    casterGroups=index+1;
+}
+fn casterBox(i:i64)->PoseBox{
+    let p=i*6;let v=casterBounds[..];
+    let a=joint(v[p] as f64,v[p+1] as f64,v[p+2] as f64);
+    let b=joint(v[p+3] as f64,v[p+4] as f64,v[p+5] as f64);
+    let half=vectorTo(a,b);
+    return PoseBox{center:offsetJoint(a,half,0.5),extent:joint(0.5*half.x+0.01,0.5*half.y+0.01,0.5*half.z+0.01)};
+}
+fn solarStatic(){
+    if !solarCull || !indirect || casterEnd-3>casterGroups*casterGroup{
+        vkCmdDraw(commands,casterEnd-3,1,3,0);return;
+    }
+    var start:i64=3;var at:i64=3;var i:i64=0;
+    while at<casterEnd{
+        var stop=at+casterGroup;if stop>casterEnd{stop=casterEnd;}
+        if outsideView(casterBox(i),true){
+            if at>start{vkCmdDraw(commands,at-start,1,start,0);}
+            culledCasters+=stop-at;start=stop;
+        }
+        at=stop;i+=1;
+    }
+    if at>start{vkCmdDraw(commands,at-start,1,start,0);}
 }

@@ -319,6 +319,17 @@ fn testPoseBounds(){
     if outsideView(edge,true) || outsideView(edge,false) || !outsideView(off,true) || !outsideView(off,false){finish(250);}
     let behind=PoseBox{center:joint(0.0,0.0,-0.51),extent:edge.extent};
     if !outsideView(behind,true) || !outsideView(behind,false){finish(251);}
+    var low:f64[3];var high:f64[3];casterGroups=0;
+    low[0]=1.12;high[0]=2.0;low[1]= -0.5;high[1]=0.5;low[2]=0.23;high[2]=0.77;
+    includeCasterPacket(3,low[..],high[..]);
+    if !outsideView(casterBox(0),true){finish(252);}
+    low[0]=1.0;includeCasterPacket(3+7*192,low[..],high[..]);
+    if outsideView(casterBox(0),true){finish(252);}
+    low[0]=3.0;high[0]=4.0;includeCasterPacket(3+casterGroup,low[..],high[..]);
+    if casterGroups!=2 || !outsideView(casterBox(1),true) || outsideView(casterBox(0),true){finish(252);}
+    includeCasterPacket(3+320*casterGroup,low[..],high[..]);
+    if casterGroups!=2{finish(252);}casterGroups=0;
+    puts(cs("PASS solar caster bounds, last packet overlap, separate groups and capacity limit\0"));
     beginBoxes(0);data[0]=1.0;data[1]=0.0;data[2]=0.0;
     includeBindPoint(0,0);includeBindPoint(1,0);finishBoxes(0);
     var i:i64=4;while i<28{rows[i]=0.0;i+=1;}

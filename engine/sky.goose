@@ -35,7 +35,7 @@ fn renderSolarMaps()->bool{
         wide(lightInfo+24,sunFrame[i]);if activeSky{solarProjection(i,solarTime);}
         beginLight(lightInfo);
         if activeSky{
-            vkCmdDraw(commands,casterEnd-3,1,3,0);
+            solarStatic();
             drawPosed(staticCount+casterSkip,movingEnd,true,false);
         }
         vkCmdEndRenderPass(commands);i+=1;
