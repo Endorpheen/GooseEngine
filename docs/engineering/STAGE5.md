@@ -1254,3 +1254,20 @@ Repeat the preceding parallel fabric protocol with GOOSE_PARALLEL_FABRIC=1 and G
 | [B previous](../../results/fifth/arrivalBack0.log) | — |19.864|80.25|62.06|56.49|15.585|19.864|1|11.802|65.64|99.00|727.17|1148.22|
 
 Both handoff intervals improved. Pair B still exceeded 16.67 ms during staging and handoff, and had more misses overall. All four runs reached peaceful exploration with 100 HP, nine cues and no dropped audio frames. [PCM recordings](../../results/fifth/arrival-hashes.log) matched within each pair. The first gameplay captures differed in 99 bytes (96.95 dB luma PSNR). One second later the captures were byte-identical.
+
+## Single-write CPU rigid vertices
+
+The [smooth vertex emitter](../../engine/mesh.goose) applies the selected joint's rotation and translation before writing a CPU-posed vertex. It avoids overwriting intermediate coordinates, material attributes and normals. It retains the previous normal normalization including zero-length inputs. Binding, hand-space geometry, silhouettes and pane tracking keep their existing paths. GOOSE_RIGID_STREAM=0 disables this shortcut. The default is 1.
+
+[126 checks](../../results/fifth/rigid-stream-tests.log) include all twelve vertex fields for 128 transforms. [Paired image and audio hashes](../../results/fifth/rigid-stream-hashes.log) matched exactly. For dialogue captures use shot 17 with GOOSE_ORACLE=1 through 7, pass 0. For the six portal views use shots 39–44 with GOOSE_SKIN=0, pass 10. Use width 1920, fixed 120 frames, quality 3, RT 3, sky 11900, bath tick 106 and null audio.
+
+Repeat pair B of the [opening handoff](#opening-handoff-to-exploration) with staging enabled. For the baths use GOOSE_BATH=1 GOOSE_FRAMES=420 GOOSE_GPU_WINDOWS=1 in place of film, recording and detailed GPU timing options. Native 3840 × 2160 Ultra Path X3 on RTX 4070 under Xvfb.
+
+| Run | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Opening single write](../../results/fifth/arrivalMesh1.log) |79.97|60.37|58.07|16.125|17.334|8|11.779|64.28|99.00|725.77|1148.22|
+| [Opening control](../../results/fifth/arrivalMesh0.log) |80.29|60.03|54.79|16.005|19.070|8|11.783|64.19|99.00|726.09|1148.22|
+| [Baths control](../../results/fifth/bathRig0.log) |73.38|58.89|58.30|16.825|17.152|5|12.036|194.31|97.81|726.91|1148.22|
+| [Baths single write](../../results/fifth/bathRig1.log) |74.77|59.39|58.45|16.685|17.107|5|12.091|194.72|95.42|726.75|1148.22|
+
+The baths CPU interval labeled Other mesh fell from 12.007 to 11.372 ms. The handoff took 15.551 versus 16.599 ms and the earlier cut took 14.727 versus 12.270 ms. Both recordings contained nine narrated cues with zero dropped audio frames. Deadline misses remained unchanged in both pairs. These single runs do not establish stable 60 FPS.

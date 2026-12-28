@@ -134,9 +134,30 @@ fn meshTriangle(x:f64,y:f64,z:f64,a:f64,b:f64,c:f64,d:f64,e:f64,f:f64){
     let l=0.67+0.32*(nx*0.49+ny*0.78-nz*0.39)/sqrt(nx*nx+ny*ny+nz*nz+0.000000001);
     point(x,y,z,x,y,l);point(a,b,c,a,b,l);point(d,e,f,d,e,l);
 }
+// The CPU rigid path already knows the final transform. Write the final
+// position and rotated unit normal together, without temporary attributes.
+var rigidStream:bool=true;
+fn rigidPoint(i:i64,x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
+    let m=transforms[..][bindingA];
+    data[i]=(m.p.x+(m.u.x*x+m.v.x*y+m.w.x*z)) as f32;
+    data[i+1]=(m.p.y+(m.u.y*x+m.v.y*y+m.w.y*z)) as f32;
+    data[i+2]=(m.p.z+(m.u.z*x+m.v.z*y+m.w.z*z)) as f32;
+    data[i+3]=1.0;
+    data[i+4]=(red*0.86) as f32;data[i+5]=(green*0.86) as f32;data[i+6]=(blue*0.86) as f32;
+    let a=m.u.x*nx+m.v.x*ny+m.w.x*nz;
+    let b=m.u.y*nx+m.v.y*ny+m.w.y*nz;
+    let c=m.u.z*nx+m.v.z*ny+m.w.z*nz;
+    let k=1.0/maxf(0.00000001,sqrt(a*a+b*b+c*c));
+    data[i+7]=(c*k) as f32;data[i+8]=(a*k) as f32;data[i+9]=(b*k) as f32;
+    data[i+10]=grain as f32;data[i+11]= -1.0;
+    buffered+=1;countV+=1;
+}
 // Store smooth normals in the spare alpha and UV lanes of untextured lofts.
 fn curved(x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
     if buffered==4096{flushMesh();}
+    if portalCPU && rigidStream && !bindingMesh && !localMesh && !silhouette && surfaceMode>= -2.5{
+        rigidPoint(buffered*12,x,y,z,nx,ny,nz);return;
+    }
     let i=buffered*12;let inv=1.0/sqrt(nx*nx+ny*ny+nz*nz+0.000000001);
     point(x,y,z,0.0,0.0,0.86);
     data[i+7]=(nz*inv) as f32;data[i+8]=(nx*inv) as f32;data[i+9]=(ny*inv) as f32;data[i+11]= -1.0;

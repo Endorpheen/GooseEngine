@@ -109,6 +109,7 @@ fn testBathRoute(){
     puts(cs("PASS dive, flotation and powered exit onto the pool deck\0"));
 }
 fn testRig(){
+    testRigidStream();
     let root=joint(0.0,1.0,0.0);let pole=joint(0.0,0.0,-1.0);
     var i:i64=0;while i<3{
         let foot=joint(0.0,1.0-(i as f64)*0.87,0.0);
@@ -1009,4 +1010,27 @@ fn testCranium(){
     }
     vertexMap=oldMap;countV=oldCount;buffered=oldBuffer;
     puts(cs("PASS rolling skull rings, row order, jaw displacement and unit normals at all three resolutions\0"));
+}
+
+fn testRigidStream(){
+    let oldCount=countV;let oldBuffer=buffered;let oldMode=surfaceMode;
+    let oldCPU=portalCPU;let oldStream=rigidStream;let oldBone=bindingA;
+    let oldFrame=transforms[..][0];let oldChild=transforms[..][1];
+    portalCPU=true;buffered=0;countV=0;standardSurface();steel();
+    var i:i64=0;while i<128{
+        let t=(i as f64)*0.051;
+        worldRoot(4.0,1.3,-13.7,cos(t),sin(t));
+        bendJoint(1,0,joint(0.31,1.37,0.0),sin(t),0.14*cos(t),t);bindRigid(i%2);
+        var nx=sin(t);var ny=cos(t);var nz=t;
+        if i==0{ny=0.0;}
+        rigidStream=false;curved(0.21,t,0.83,nx,ny,nz);
+        rigidStream=true;curved(0.21,t,0.83,nx,ny,nz);
+        var k=i*24;while k<i*24+12{
+            if data[..][k]!=data[..][k+12]{finish(174);}k+=1;
+        }
+        i+=1;
+    }
+    transforms[0]=oldFrame;transforms[1]=oldChild;bindRigid(oldBone);
+    countV=oldCount;buffered=oldBuffer;surfaceMode=oldMode;portalCPU=oldCPU;rigidStream=oldStream;
+    puts(cs("PASS all 12 rigid vertex attributes across 128 root and joint transforms including a zero normal\0"));
 }

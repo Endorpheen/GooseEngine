@@ -21,6 +21,7 @@ fn memoryReport(){
     }
 }
 fn main(){
+    rigidStream=option("GOOSE_RIGID_STREAM\0",1)!=0;
     stageArrival=option("GOOSE_STAGE_ARRIVAL\0",1)!=0;
     pinnedDrapes=option("GOOSE_PINNED_DRAPES\0",1)!=0;
     parallelFabric=option("GOOSE_PARALLEL_FABRIC\0",1)!=0;
