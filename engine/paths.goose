@@ -135,7 +135,7 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     var base=Ray{x:sat(sq(mat.x)),y:sat(sq(mat.y)),z:sat(sq(mat.z))};
     if runoffPass && primaryLiquid{
         let ground=above(inv(scale(ext(4,subf(mode,lit(0.245))),92.0)),0.5);
-        let bed=forestBed(origin.x,origin.z,above(branchValue(lit(0.0),branchValue(lit(1.0),lit(0.0),ground),airSegment()),0.5));
+        let bed=times3(forestBed(origin.x,origin.z,ground),branchValue(lit(0.74),lit(1.0),ground));
         base=product(base,product(bed,bed));
     }
     let emission=chooseRay(above(ext2(40,mat.x,mat.z),1.43),times3(product(mat,mat),lit(1.6)),gray(lit(0.0)));
@@ -167,7 +167,39 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
         let stageBounce=pathMerge(sum3(left,right),gray(lit(0.0)),finishKey,passKey);
         result=sum3(result,stageBounce);
     }
-    if primaryLiquid{
+    if runoffPass && primaryLiquid{
+        let time=component(pushRow(4),3);let surface=unpackRay(23);
+        let leaf=above(inv(scale(ext(4,subf(mode,lit(0.81))),28.0)),0.5);
+        let depth=ext2(40,lit(0.0),subf(surface.y,origin.y));
+        let solar=solarLighting(origin,n,d,lit(1.0),d,time,leaf,depth);
+        var weather=gray(lit(0.0));
+        if shadowed(){
+            let row=lightRow(43);
+            weather=Ray{x:component(row,1),y:component(row,2),z:component(row,3)};
+        }
+        let daylight=sat(scale(orbitalDay(time),3.0));
+        let fill=plus(lit(0.123),scale(daylight,0.145));
+        let cold=Ray{x:lit(0.49),y:lit(0.71),z:lit(1.0)};
+        let flash=times3(cold,mulf(weather.z,sat(plus(lit(0.32),scale(n.y,0.68)))));
+        let sky=sum3(times3(solar,lit(0.72)),times3(env,fill));
+        let incident=sum3(times3(sky,inv(scale(weather.y,0.21))),flash);
+        let air=airSegment();
+        let flux=causticFlux(origin.x,origin.z,time,depth);
+        let below=times3(incident,plus(lit(0.42),scale(flux,0.58)));
+        let incoming=chooseRay(air,incident,below);
+        let diffuse=times3(base,inv(scale(weather.y,0.24)));
+        let light=sum3(emission,product(diffuse,sum3(source,incoming)));
+        let trans=airThroughput(t,outdoorExtinction(origin.y,surface.y),weather.x,weather.y);
+        let mist=times3(sum3(gray(lit(0.167)),times3(cold,lit(0.29))),plus(lit(0.093),scale(daylight,0.98)));
+        let litAir=sum3(times3(light,trans),times3(mist,inv(trans)));
+        let scatter=medium(gray(lit(0.0)),t);let attenuation=waterThroughput(t);
+        let wet=sum3(product(light,attenuation),product(scatter,incident));
+        result=chooseRay(air,litAir,wet);
+        if remaining==3{
+            let tail=times3(continuationLight,fill);
+            continuationLight=chooseRay(air,times3(tail,trans),product(tail,attenuation));
+        }
+    }else if primaryLiquid{
         let air=airSegment();
         let skyWeight=plus(lit(0.37),scale(sat(n.y),0.42));
         let litAir=sum3(result,times3(base,skyWeight));

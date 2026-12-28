@@ -144,7 +144,7 @@ fn skyRegion(eye:Ray)->i64{
 }
 // Irradiance and specular response share the three independently projected
 // shadow maps. The same maps gate in-scattering along the visible segment.
-fn solarLighting(pos:Ray,n:Ray,view:Ray,rough:i64,eye:Ray,t:i64,leaf:i64)->Ray{
+fn solarLighting(pos:Ray,n:Ray,view:Ray,rough:i64,eye:Ray,t:i64,leaf:i64,waterDepth:i64)->Ray{
     let camera=unpackRay(pushRow(4));let track=above(camera.z,56.0);
     let center=Ray{x:branchValue(scale(ext(8,scale(camera.x,0.25)),4.0),lit(64.0),track),y:lit(7.0),z:branchValue(scale(ext(8,scale(camera.z,0.25)),4.0),lit(40.0),track)};
     let p=diff3(pos,center);var direct=gray(lit(0.0));var glint=gray(lit(0.0));var mist=gray(lit(0.0));
@@ -153,11 +153,13 @@ fn solarLighting(pos:Ray,n:Ray,view:Ray,rough:i64,eye:Ray,t:i64,leaf:i64)->Ray{
     let volume=sat(scale(ext(31,dp(eye,eye)),0.039));
     var i:i64=0;while i<3{
         let orbitData=orbit(t,declination(i));let dir=orbitData.dir;var source=atmosphericLight(t,i);
+        if waterDepth!=0{source=chooseRay(airSegment(),source,downwelling(source,dir,waterDepth));}
         if inspectPass>=16 && inspectPass<=18 && i!=inspectPass-16{source=gray(lit(0.0));}
         let visible=sunVisibility(i,p,orbitData,0.00073,true);
         let lambert=dp(n,dir);
         let response=plus(sat(lambert),branchValue(scale(sat(scale(lambert,-1.0)),0.68),lit(0.0),leaf));
         direct=sum3(direct,times3(source,mulf(visible,response)));
+        if waterDepth!=0{i+=1;continue;}
         let highlight=ext2(26,sat(dp(reflection,dir)),power);
         glint=sum3(glint,times3(source,mulf(visible,highlight)));
         if settings[6]>0{
@@ -174,11 +176,14 @@ fn solarLighting(pos:Ray,n:Ray,view:Ray,rough:i64,eye:Ray,t:i64,leaf:i64)->Ray{
     }
     let night=sat(scale(orbitalDay(t),-3.49));
     while i<5{
-        let moon=orbit(t,moonAngle(i));let light=times3(Ray{x:lit(0.12),y:lit(0.163),z:lit(0.29)},night);
+        let moon=orbit(t,moonAngle(i));var light=times3(Ray{x:lit(0.12),y:lit(0.163),z:lit(0.29)},night);
+        if waterDepth!=0{light=chooseRay(airSegment(),light,downwelling(light,moon.dir,waterDepth));}
         direct=sum3(direct,times3(light,sat(dp(n,moon.dir))));
+        if waterDepth!=0{i+=1;continue;}
         glint=sum3(glint,times3(light,ext2(26,sat(dp(reflection,moon.dir)),power)));i+=1;
     }
-    sunGlints=glint;sunMist=mist;return direct;
+    if waterDepth==0{sunGlints=glint;sunMist=mist;}
+    return direct;
 }
 var sunGlints:Ray;var sunMist:Ray;
 fn mergeRGB(a:i64,b:i64,from:i64,other:i64)->i64{
@@ -186,7 +191,7 @@ fn mergeRGB(a:i64,b:i64,from:i64,other:i64)->i64{
 }
 fn evaluateSky(pos:Ray,n:Ray,view:Ray,rough:i64,eye:Ray,t:i64,leaf:i64,inside:i64)->Ray{
     let end=fresh();let outside=fresh();pathBranch(inside,end,outside);
-    let direct=packRay(solarLighting(pos,n,view,rough,eye,t,leaf));let glint=packRay(sunGlints);let mist=packRay(sunMist);
+    let direct=packRay(solarLighting(pos,n,view,rough,eye,t,leaf,0));let glint=packRay(sunGlints);let mist=packRay(sunMist);
     let from=fresh();op(2,249);word(from);op(2,248);word(from);op(2,249);word(end);
     op(2,248);word(outside);let zero=packRay(gray(lit(0.0)));op(2,249);word(end);op(2,248);word(end);
     let rgb=mergeRGB(direct,zero,from,outside);let spec=mergeRGB(glint,zero,from,outside);let fog=mergeRGB(mist,zero,from,outside);

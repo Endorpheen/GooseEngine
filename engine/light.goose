@@ -18,6 +18,13 @@ fn field(x:i64,y:i64)->i64{
     return blend(blend(hash2(i,j),hash2(p,j),u),blend(hash2(i,q),hash2(p,q),u),v);
 }
 fn falloff(a:i64)->i64{return divf(lit(1.0),plus(lit(1.0),a));}
+fn outdoorExtinction(y:i64,observerY:i64)->i64{
+    let lowMist=ext(27,scale(ext2(40,lit(0.0),plus(y,observerY)),-0.096));
+    return plus(lit(0.009),scale(lowMist,0.013));
+}
+fn airThroughput(distance:i64,densityAir:i64,snow:i64,rain:i64)->i64{
+    return ext(27,mulf(distance,subf(scale(densityAir,-1.0),plus(scale(snow,0.016),scale(rain,0.004)))));
+}
 fn shade()->i64{
     let param=pushRow(4);let lamp=pushRow(5);let bolt=pushRow(6);
     let t=component(param,3);
@@ -177,9 +184,8 @@ fn shade()->i64{
     }
     var snow=lit(0.0);var rain=lit(0.0);var flash=lit(0.0);
     if shadowed(){let climateRow=lightRow(43);snow=component(climateRow,1);rain=component(climateRow,2);flash=component(climateRow,3);}
-    let lowMist=ext(27,scale(ext2(40,lit(0.0),plus(y,component(param,1))),-0.096));
-    let densityAir=branchValue(plus(lit(0.009),scale(lowMist,0.013)),lit(0.026),above(component(param,2),59.7));
-    let fog=inv(ext(27,mulf(distance,subf(scale(densityAir,-1.0),plus(scale(snow,0.016),scale(rain,0.004))))));
+    let densityAir=branchValue(outdoorExtinction(y,component(param,1)),lit(0.026),above(component(param,2),59.7));
+    let fog=inv(airThroughput(distance,densityAir,snow,rain));
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
     let ui=above(mode,9.5);let river=above(mode,1.5);
     let canopy=branchValue(lit(1.0),mulf(sat(scale(subf(x,lit(39.0)),0.18)),sat(scale(subf(z,lit(17.0)),0.21))),above(z,60.0));

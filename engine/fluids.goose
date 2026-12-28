@@ -115,9 +115,23 @@ fn droplets(){
     }
 }
 // Linear attenuation coefficients in inverse metres, with a turquoise scattering source.
-fn medium(light:Ray,len:i64)->Ray{
+fn waterThroughput(len:i64)->Ray{
     let distance=ext2(37,len,lit(48.0));
-    return Ray{x:blend(lit(0.008),light.x,ext(27,scale(distance,-0.314))),y:blend(lit(0.137),light.y,ext(27,scale(distance,-0.097))),z:blend(lit(0.19),light.z,ext(27,scale(distance,-0.057)))};
+    return Ray{x:ext(27,scale(distance,-0.314)),y:ext(27,scale(distance,-0.097)),z:ext(27,scale(distance,-0.057))};
+}
+fn medium(light:Ray,len:i64)->Ray{
+    let k=waterThroughput(len);
+    return Ray{x:blend(lit(0.008),light.x,k.x),y:blend(lit(0.137),light.y,k.y),z:blend(lit(0.19),light.z,k.z)};
+}
+// A locally horizontal interface bends each incoming celestial ray.
+fn downwelling(source:Ray,dir:Ray,depth:i64)->Ray{
+    let cosine=sat(dir.y);let eta=lit(0.75018755);
+    let refracted=ext(31,inv(mulf(sq(eta),inv(sq(cosine)))));
+    let s=mulf(eta,cosine);let p=mulf(eta,refracted);
+    let rs=divf(subf(s,refracted),plus(s,refracted));
+    let rp=divf(subf(cosine,p),plus(cosine,p));
+    let transmitted=inv(scale(plus(sq(rs),sq(rp)),0.5));
+    return times3(product(source,waterThroughput(divf(depth,refracted))),transmitted);
 }
 var waterTransmission:bool=false;
 // Paraxial focusing of a vertical source. Differentiate the refracted
@@ -142,6 +156,7 @@ fn causticFlux(x:i64,z:i64,t:i64,depth:i64)->i64{
     return ext(32,plus(sq(jac),lit(0.0289)));
 }
 fn liquidColor()->i64{
+    if runoffPass && shadowed() && rayMode>=2{loadShadowMaps();}
     waterAlpha=lit(3.0);
     let param=pushRow(4);let t=component(param,3);
     let pos=unpackRay(23);let viewer=diff3(unpackRay(param),pos);let view=norm(viewer);
@@ -193,7 +208,11 @@ fn liquidColor()->i64{
     }else{
         through=chooseRay(under,mirror,through);
     }
-    if inspectPass==15{return vector(mirror.x,mirror.y,mirror.z,ext(31,dp(viewer,viewer)));}
+    if inspectPass==15{
+        indirectWater=gray(lit(0.0));
+        if runoffPass && !fullRunoff{return blendShore(pos,mirror,lit(0.0));}
+        return vector(mirror.x,mirror.y,mirror.z,ext(31,dp(viewer,viewer)));
+    }
     let clear=sum3(times3(mirror,f),times3(through,inv(f)));
     let highlight=ext2(26,sat(dp(reflected,Ray{x:lit(-0.49),y:lit(0.75),z:lit(-0.43)})),lit(63.0));
     let foam=plus(scale(sq(inv(cosI)),0.72),scale(highlight,3.8));

@@ -105,10 +105,13 @@ fn shadowTap(u:i64,v:i64,ref:i64)->i64{
     let sample=fresh();op(8,90);word(3);word(sample);word(56);word(uv);word(ref);word(2);word(lit(0.0));
     return sample;
 }
-fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64,indoor:i64)->i64{
-    if !shadowed(){return lit(1.0);}
+fn loadShadowMaps(){
     op(4,61);word(53);word(56);word(55);
     op(4,61);word(53);word(3163);word(3161);op(4,61);word(53);word(3164);word(3162);
+}
+fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64,indoor:i64)->i64{
+    if !shadowed(){return lit(1.0);}
+    loadShadowMaps();
     let shifted=above(component(pushRow(4),0),34.0);
     let localX=subf(x,branchValue(lit(64.0),lit(0.0),shifted));
     let localZ=subf(z,branchValue(lit(23.0),lit(0.0),shifted));

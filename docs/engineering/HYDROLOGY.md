@@ -61,3 +61,28 @@ The [path generator](../../engine/paths.goose) selects the medium for the first 
 For the [before](../../results/fifth/dive-2.log) and [after](../../results/fifth/deepOptics-2.log) forest frames use the remote reentry command with GOOSE_FRAMES=64. For the pool use [bath capture settings](BATHS.md) with shot 18 at tick 100. The two above-water controls used bath shot 24 at tick 100 and forest shot 51 at tick 95 with forced rain and sky time 9000 ms. Both controls matched byte for byte across the optical change. See [capture hashes](../../results/fifth/optics-hashes.log) and [regression results](../../results/fifth/optics-tests.log).
 
 The final 140-frame [primed](../../results/fifth/optics-1.log) and [returning](../../results/fifth/optics-2.log) runs matched each other in both final image and PCM. Compared with the buoyancy-only build, 417 bytes changed in the final 4K entrance BMP. Unlike the two fixed-camera controls, this view is sensitive to the new water-side miss response. On shot 51 at tick 95, toggling GOOSE_WATER_PREPASS still gave identical frames in Hybrid and Path X3.
+
+## Celestial illumination at water hits
+
+Hybrid and Path X3 now evaluate the [orbital light sources](../../engine/sky.goose) at the first outdoor reflection and transmission hits. The diffuse response shares the three filtered shadow maps, five night directions, leaf backlighting, eclipse and sky clock with the visible scene. Sediment variation applies on both sides. Rays travelling through air use the altitude and weather extinction law of the camera pass. Rays in water also account for the incoming light path to the bed. The shader estimates its length from vertical depth and Snell's law, then applies the Fresnel transmission and RGB absorption before the caustic term. This assumes a locally horizontal interface. It does not trace a separate refracted shadow ray to each celestial body. Later bounces retain the compact lighting approximation.
+
+Pass 15 now uses the shallow-water coverage as its blend weight. Previously it supplied camera distance as alpha, producing invalid colors in the diagnostic view.
+
+Compare the previous build on the left with the new build on the right. Use shot 51, width 1920, quality 3, RT 3, fixed step, GOOSE_RAIN=1 and GOOSE_PASS=10. The previews were reduced to 800 pixels per view.
+
+| Capture | GOOSE_SKY_MS | GOOSE_BATH_TICK |
+|---|---:|---:|
+| [Day](../../screenshots/forest/water-day.png) |11900|292|
+| [Night](../../screenshots/forest/water-night.png) |45000|292|
+| [Lightning](../../screenshots/forest/water-storm.png) |9000|95|
+
+The 140-frame RTX 4070 reentry test used native 3840 × 2160 Ultra Path X3. Both remote runs ended with 2,115,765 vertices. The [primed route](../../results/fifth/solarFinal-1.log) and the new remote route produced identical final images. The [61 checks](../../results/fifth/solarFinal-tests.log) ran on an 8192 KiB stack.
+
+| Remote route | FPS | 1% low | P99 ms | HDR and rays ms | GPU % | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| [Before](../../results/fifth/solarRef-2.log) |37.09|30.09|32.945|19.067|99.71|1139.41|
+| [After](../../results/fifth/solarFinal-2.log) |37.02|29.15|33.565|19.405|99.71|1139.41|
+
+These are single short runs. The measured GPU pass cost grew by 0.338 ms. Neither run achieved 60 FPS.
+
+[Image hashes](../../results/fifth/solar-hashes.log) cover the two final 4K frames and the 1920-wide lightning capture with the early water draw off and on for modes 0–4. Each pair matched. In Path X3 the lightning capture also matched with GOOSE_HIT_CACHE=0. The pool control (shot 18, tick 100, no weather or sky override) matched the previous build.
