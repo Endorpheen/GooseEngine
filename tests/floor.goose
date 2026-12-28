@@ -24,6 +24,17 @@ fn markerGeometry(){
 // At stage 2 the centre ray misses the visible portion of the ellipsoid.
 fn volumeWall(stage:i64){
     countV=staticCount;plumeCount=0;setEmitter(0.0,121.0,0.5,0.0);
+    if stage>=34 && stage<=38{
+        material(0.65,0.65,0.65,0.0);face(-6.0,116.0,2.0,12.0,0.0,0.0,0.0,8.0,0.0,1.0);
+        var sign:f64=1.0;if stage==37{sign= -1.0;}
+        setAreaLight(joint(0.0,120.0,-1.0),joint(1.0,0.0,0.0),joint(0.0,sign,0.0),joint(4.0,2.0,1.0));
+        if stage==35 || stage==36 || stage==38{
+            var w:f64=4.0;if stage==35{w=2.0;}
+            iron();if stage==38{surfaceMode= -3.0;material(0.48,0.77,0.93,0.026);}
+            face(-2.0,118.0,-0.5,w,0.0,0.0,0.0,4.0,0.0,1.0);standardSurface();
+        }
+        movingEnd=countV;return;
+    }
     if stage>=30 && stage<=33{
         var back=2.6;if stage==33{back=2.0;}
         material(0.0,1.0,0.0,0.0);face(-7.0,116.0,back,14.0,0.0,0.0,0.0,8.0,0.0,1.0);
@@ -275,4 +286,28 @@ fn verifyDepthStrip(stage:i64){
     logNum("Strip width %ld\0",span);logNum(" mixed pixels %ld\0",leaks);logNum(" peak channel %ld\n\0",worst);
     if stage==33{if leaks==0 || worst<10{finish(232);}}
     else if depthFootprint && leaks!=0{finish(232);}
+}
+fn verifyAreaLight(stage:i64){
+    if width!=1280 || height!=720 || areaPipe==0{return;}
+    var sample:u32[1];
+    memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<u32>>(sample[0])) as i64,pixelMap+4*(width*360+640),4);
+    let rgb=sample[..][0] as i64;
+    logNum("Area stage %ld\0",stage);logNum(" red %ld\0",(rgb>>16)&255);
+    logNum(" green %ld\0",(rgb>>8)&255);logNum(" blue %ld\n\0",rgb&255);
+    let d2=9.0+2.0/3.0;
+    var visible=4.0;
+    if stage==37 || (stage==36 && rayMode!=0){visible=0.0;}
+    if stage==35 && rayMode!=0{visible=2.0;}
+    var i:i64=0;while i<3{
+        var power=4.0;if i==1{power=2.0;}if i==2{power=1.0;}
+        if stage==38 && rayMode!=0{
+            var tint=0.48;if i==1{tint=0.77;}if i==2{tint=0.93;}
+            if !glassShadows{tint=0.0;}
+            power*=0.96254*tint;
+        }
+        let expected=255.0*power*visible*(9.0/d2)/(1.0+3.141592654*d2);
+        let got=(rgb>>(16-i*8))&255;
+        if absf((got as f64)-expected)>2.0{finish(234);}
+        i+=1;
+    }
 }

@@ -785,3 +785,34 @@ Run the [fixed cinematic protocol](../game/VOICE.md) on RTX 4070 under Xvfb at n
 | [Escape after](../../results/fifth/fabricNew-2.log) |94.56|65.12|63.63|15.235|15.715|0|9.892|52.91|98.90|719.45|1183.35|
 
 Opening geometry at warmup increased from 468,723 to 488,703 vertices. Both revised captures met the frame budget on these runs. This measurement excludes the second half of the prologue and interactive combat.
+
+## Independent desk and window lighting
+
+[Room comparison](../../screenshots/fifth/window-light.png) shows 4ff806d at left and the revised apartment at right in the top two rows. The last row isolates window irradiance at night and dawn. Use the preceding 4K preview protocol with film 1 at 2700 ms and film 2 at 11000 ms. Select pass 23 for the isolated source.
+
+The desk lamp previously moved to a point by the window during the escape. It now remains at the desk. A separate [oriented area light](../../engine/light.goose) follows three warped points spanning the opening. The engine supports one such emitter per frame. A two-by-two Gauss rule integrates four contributions with receiver and emitter cosines. Each contribution uses a bounded approximation to projected solid angle, with patch area A and squared distance R² giving A / (A + πR²). This provides direct diffuse lighting. The four visibility samples can produce stepped penumbrae. Secondary bounces still use the point emitter and triangle emission. This is not a full area-light path integrator.
+
+The last six rows of the existing [light block](../../engine/projectors.goose) hold four locations with weights, the emission normal with conservative clearance and RGB radiance. The block now occupies 16 KiB. A separate pipeline keeps the additional shader loop out of ordinary draws. Camera setup clears the active emitter each frame. GOOSE_AREA_LIGHT=0 disables the area pipeline. Shadow quality zero also disables it. Raster evaluates the unoccluded source. Hardware ray modes test the finite segments, including colored glass. Clearance is computed across all four positions separately from the point lamp.
+
+[Room geometry](../../arena/apartment.goose) now includes inner and outer wall surfaces, window reveals and a subdivided ceiling. The ceiling participates in directional shadow casting. The emissive sky backdrop remains visible to camera and reflection rays but no longer blocks the directional source. Outdoor buildings still cast shadows. [Shadow projection](../../engine/shadows.goose) and shading share an indoor light direction proportional to (−1.12, 1, 2.45).
+
+[103 checks](../../results/fifth/area-tests.log) passed with an 8192 KiB stack. [25 GPU checks and recording hashes](../../results/fifth/window-checks.log) cover GOOSE_SHOT=2, GOOSE_PASS=23, GOOSE_WIDTH=1280, GOOSE_QUALITY=3, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_AUDIO=null and RT modes 0–4. The [fixture](../../tests/floor.goose) uses a 2 × 2 m emitter facing a wall three metres away. Its blockers lie behind the camera. Each test checks the center RGB within two levels.
+
+| GOOSE_VOLUME_CHECK | Condition | Raster | Ray modes |
+|---|---|---|---|
+| 34 | Open | 121, 61, 30 | 121, 61, 30 |
+| 35 | Half blocked | 121, 61, 30 | 61, 30, 15 |
+| 36 | Fully blocked | 121, 61, 30 | 0, 0, 0 |
+| 37 | Reversed emitter | 0, 0, 0 | 0, 0, 0 |
+| 38 | Tinted glass | 121, 61, 30 | 56, 45, 27 |
+
+The RTX 4070 runs used the same native 3840 × 2160 Ultra Path X3 cinematic settings and durations as the drape tests. PCM for both pairs matched byte for byte. The comparisons include geometry, lighting and shadow changes together.
+
+| Capture | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Opening before](../../results/fifth/fabricNew-1.log) |86.40|63.94|61.99|15.255|16.521|0|10.718|83.41|98.91|718.55|1183.35|
+| [Opening after](../../results/fifth/windowFinal-1.log) |65.92|49.99|49.17|19.645|20.375|349|14.337|66.52|99.32|763.37|1183.35|
+| [Escape before](../../results/fifth/fabricNew-2.log) |94.56|65.12|63.63|15.235|15.715|0|9.892|52.91|98.90|719.45|1183.35|
+| [Escape after](../../results/fifth/windowFinal-2.log) |78.88|63.03|61.00|15.615|16.392|0|12.009|46.16|99.00|719.37|1183.35|
+
+The revised apartment regressed from zero to 349 missed intervals in the 18-second excerpt. The [full 42-second opening](../../results/fifth/windowStory-1.log) at GOOSE_FRAMES=2491 averaged 71.12 FPS with 50.93 FPS at 1% low, P99 19.165 ms and 353 intervals above 16.67 ms. It completed all nine cues, dropped zero audio frames on ALSA null and entered exploration at the baths. The [combat replay](../../results/fifth/windowCombat1.log) averaged 55.85 FPS with 43.65 FPS at 1% low. Its endpoint matched the prior [depth reconstruction replay](../../results/fifth/edgeFight1.log) exactly. Sustained 60 FPS remains unresolved.

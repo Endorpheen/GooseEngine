@@ -43,6 +43,7 @@ fn testJourney(){
     puts(cs("PASS crossing the marked final gate starts exactly one encounter and restores wave state\0"));
 }
 fn testWarp(){
+    testAreaLight();
     testDrape();
     let oldCount=countV;let oldBuffer=buffered;
     sceneTime=14.3;sceneBend=0.72;
@@ -110,4 +111,21 @@ fn testDrape(){
         i+=1;
     }
     puts(cs("PASS drape clearance before scene warp, unit normals and closed cushion seam\0"));
+}
+fn testAreaLight(){
+    let center=joint(1.0,2.0,3.0);let u=joint(2.0,0.0,0.0);let v=joint(0.0,-1.5,0.0);
+    setAreaLight(center,u,v,joint(3.0,2.0,1.0));
+    if !areaActive || lightWords*4>16384 || areaBase+24!=lightWords{finish(242);}
+    var i:i64=0;var mass=0.0;var x=0.0;var y=0.0;var moment=0.0;
+    while i<4{
+        let k=areaBase+i*4;let w=lightRecords[..][k+3] as f64;
+        let dx=(lightRecords[..][k] as f64)-center.x;
+        mass+=w;x+=w*dx;y+=w*((lightRecords[..][k+1] as f64)-center.y);moment+=w*dx*dx;
+        i+=1;
+    }
+    if absf(mass-12.0)>0.00001 || absf(x)+absf(y)>0.00001 || absf(moment-16.0)>0.00001 || lightRecords[..][areaBase+18]!= -1.0{finish(243);}
+    setAreaLight(center,u,u,center);if areaActive{finish(244);}
+    let d=roomDirection();
+    if absf(jlength(d)-1.0)+absf(d.x+roomSlopeX*d.y)+absf(d.z-roomSlopeZ*d.y)>0.000001{finish(245);}
+    puts(cs("PASS area light quadrature moments, facing, degeneracy and shadow projection alignment\0"));
 }

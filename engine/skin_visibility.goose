@@ -107,16 +107,18 @@ fn hiddenJob(i:i64,solar:bool)->bool{
 }
 // Emit contiguous ranges in their original order, including all unbound gaps.
 fn drawPosed(first:i64,end:i64,solar:bool,materials:bool){
+    var full=hdrPipeline;var simple=plainPipe;var fibers=vanePipe;
+    if materials && areaActive && areaPipe!=0{full=areaPipe;simple=areaPlain;fibers=areaVane;}
     var start=first+dynamicBase;let limit=end+dynamicBase;
     let clip=(solar && (clipSkin&1)!=0) || (!solar && (clipSkin&2)!=0);
-    var current=hdrPipeline;var cursorV=start;
+    var current=full;var cursorV=start;
     if clip || materials{
         var i:i64=0;while i<jobCount{
             let job=skinJobs[..][i];i+=1;
             if job.output<cursorV || job.output+job.count>limit{continue;}
-            if current!=hdrPipeline && job.output>cursorV{
+            if current!=full && job.output>cursorV{
                 if cursorV>start{vkCmdDraw(commands,cursorV-start,1,start,0);}
-                start=cursorV;current=hdrPipeline;vkCmdBindPipeline(commands,0,hdrPipeline);
+                start=cursorV;current=full;vkCmdBindPipeline(commands,0,full);
             }
             cursorV=job.output+job.count;
             if clip && hiddenJob(i-1,solar){
@@ -125,9 +127,9 @@ fn drawPosed(first:i64,end:i64,solar:bool,materials:bool){
                 if solar{shadowSkipped+=job.count;}else{cameraSkipped+=job.count;}
                 continue;
             }
-            var next=hdrPipeline;
-            if materials && jobPlain[..][i-1]{next=plainPipe;plainVertices+=job.count;}
-            if materials && jobVane[..][i-1]{next=vanePipe;vaneVertices+=job.count;}
+            var next=full;
+            if materials && jobPlain[..][i-1]{next=simple;plainVertices+=job.count;}
+            if materials && jobVane[..][i-1]{next=fibers;vaneVertices+=job.count;}
             if next!=current{
                 if job.output>start{vkCmdDraw(commands,job.output-start,1,start,0);}
                 start=job.output;current=next;
@@ -135,9 +137,9 @@ fn drawPosed(first:i64,end:i64,solar:bool,materials:bool){
             }
         }
     }
-    if current!=hdrPipeline{
+    if current!=full{
         if cursorV>start{vkCmdDraw(commands,cursorV-start,1,start,0);}
-        start=cursorV;vkCmdBindPipeline(commands,0,hdrPipeline);
+        start=cursorV;vkCmdBindPipeline(commands,0,full);
     }
     if limit>start{vkCmdDraw(commands,limit-start,1,start,0);}
 }

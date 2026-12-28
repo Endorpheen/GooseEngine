@@ -47,12 +47,14 @@ var stopDarkPaths:bool=true;
 var glassShadows:bool=false;
 // Mask 1 contains triangles only. Expose candidates for the lamp segment,
 // accepting the first opaque blocker and accumulating thin-pane throughput.
-fn paneVisibility(origin:Ray,dir:Ray,limit:i64)->Ray{
+fn paneVisibility(origin:Ray,dir:Ray,limit:i64,pointSource:bool)->Ray{
     let o=rayVector(origin);let d=rayVector(dir);
     // TerminateOnFirstHit, with NoOpaque only for the reference path.
     var flags:i64=49;if opaqueRanges{flags=47;}
     if clearanceMode{
-        let safe=above(subf(ext(4,component(pushRow(7),2)),limit),1.0);
+        var radius=ext(4,component(pushRow(7),2));
+        if !pointSource{radius=component(lightRow(asIndex(lit((areaBase/4+4) as f64))),3);}
+        let safe=above(subf(radius,limit),1.0);
         flags=fresh();op(6,169);word(42);word(flags);word(safe);word(48);word(47);
     }
     op(9,4473);word(63);word(3010);word(flags);word(3005);word(o);word(lit(segmentNear()));word(d);word(limit);
@@ -109,7 +111,7 @@ fn surfaceOffset(p:Ray,n:Ray)->Ray{
     let projected=plus(plus(ext(4,mulf(p.x,n.x)),ext(4,mulf(p.y,n.y))),ext(4,mulf(p.z,n.z)));
     return times3(n,plus(lit(contactBias(0.0)),scale(projected,contactScale)));
 }
-fn localVisibility(position:Ray,normal:Ray,toLight:Ray,secondary:bool,demand:i64)->Ray{
+fn localVisibility(position:Ray,normal:Ray,toLight:Ray,secondary:bool,demand:i64,pointSource:bool)->Ray{
     let end=fresh();let back=fresh();
     if inspectPass!=12{pathBranch(above(demand,0.0),end,back);}
     var offset=times3(normal,lit(0.022));var segment=toLight;
@@ -135,7 +137,7 @@ fn localVisibility(position:Ray,normal:Ray,toLight:Ray,secondary:bool,demand:i64
         travel=chooseRay(longRay,times3(direction,lit(-1.0)),direction);
     }
     var visible=gray(lit(1.0));
-    if glassShadows{visible=paneVisibility(source,travel,limit);}
+    if glassShadows{visible=paneVisibility(source,travel,limit,pointSource);}
     else{visible=gray(branchValue(lit(0.0),lit(1.0),traceFrom(source,travel,limit,true,segmentNear())));}
     if contactSegments{visible=chooseRay(above(distance,shadowNear+0.00025),visible,gray(lit(1.0)));}
     if inspectPass==12{return visible;}
@@ -244,7 +246,7 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
     if rayMode>=3 || compilingProbes {
         var demand=dp(n,l);
         if prune{demand=branchValue(demand,lit(0.0),canScatter);}
-        visibility=localVisibility(origin,n,l,true,demand);
+        visibility=localVisibility(origin,n,l,true,demand,true);
     }
     let power=mulf(component(pushRow(5),3),mulf(sat(dp(n,norm(l))),falloff(scale(dp(l,l),0.34))));
     let source=product(visibility,Ray{x:scale(power,1.9),y:scale(power,0.39),z:scale(power,0.058)});

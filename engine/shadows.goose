@@ -67,6 +67,11 @@ fn shadowTarget(){
     put(wr+24,3);put(wr+36,6);wide(wr+40,0);linkAt(wr+48,wr+88);wide(wr+88,read64(lightingBuffer));wide(wr+104,lightWords*4);
     vkUpdateDescriptorSets(device,1,addr(wr),0,0);
 }
+// Horizontal travel per metre of elevation. Use one basis for shadow
+// rasterization, receiver lookup and the indoor directional BRDF.
+const roomSlopeX:f64=1.12;const roomSlopeZ:f64=2.45;
+const roomSpanX:f64=9.0;const roomSpanZ:f64=15.0;
+fn roomDirection()->Joint{return unitJoint(joint(-roomSlopeX,1.0,roomSlopeZ));}
 fn renderShadow(){
     if shadowed() && renderProjectors(){return;}
     if shadowed() && renderSolarMaps(){return;}
@@ -74,8 +79,8 @@ fn renderShadow(){
     if shiftedShadow!=shift{shiftedShadow=shift;staticReady=false;}
     if !shadowed(){return;}
     if interiorPass{
-        floatAt(lightMatrix,1.0/8.0);floatAt(lightMatrix+4,0.65/8.0);floatAt(lightMatrix+12,-30.0*0.65/8.0);
-        floatAt(lightMatrix+20,-0.77/9.0);floatAt(lightMatrix+24,1.0/9.0);floatAt(lightMatrix+28,30.0*0.77/9.0);floatAt(lightMatrix+44,2.75);
+        floatAt(lightMatrix,1.0/roomSpanX);floatAt(lightMatrix+4,roomSlopeX/roomSpanX);floatAt(lightMatrix+12,-30.0*roomSlopeX/roomSpanX);
+        floatAt(lightMatrix+20,-roomSlopeZ/roomSpanZ);floatAt(lightMatrix+24,1.0/roomSpanZ);floatAt(lightMatrix+28,30.0*roomSlopeZ/roomSpanZ);floatAt(lightMatrix+44,2.75);
     }else{
         floatAt(lightMatrix,1.0/39.0);floatAt(lightMatrix+4,0.65/39.0);floatAt(lightMatrix+12,0.0);
         floatAt(lightMatrix+20,0.57/51.0);floatAt(lightMatrix+24,1.0/51.0);floatAt(lightMatrix+28,0.0);floatAt(lightMatrix+44,0.875);
@@ -120,8 +125,8 @@ fn visibilityAt(x:i64,y:i64,z:i64,nDotL:i64,indoor:i64,demand:i64)->i64{
     let localX=subf(x,branchValue(lit(64.0),lit(0.0),shifted));
     let localZ=subf(z,branchValue(lit(23.0),lit(0.0),shifted));
     let heightLocal=branchValue(subf(y,lit(30.0)),y,indoor);
-    let u=plus(lit(0.5),mulf(plus(localX,scale(heightLocal,0.65)),branchValue(lit(0.0625),lit(0.5/39.0),indoor)));
-    let v=plus(lit(0.5),branchValue(scale(subf(z,scale(heightLocal,0.77)),0.5/9.0),scale(plus(localZ,scale(y,0.57)),0.5/51.0),indoor));
+    let u=plus(lit(0.5),mulf(plus(localX,mulf(heightLocal,branchValue(lit(roomSlopeX),lit(0.65),indoor))),branchValue(lit(0.5/roomSpanX),lit(0.5/39.0),indoor)));
+    let v=plus(lit(0.5),branchValue(scale(subf(z,scale(heightLocal,roomSlopeZ)),0.5/roomSpanZ),scale(plus(localZ,scale(y,0.57)),0.5/51.0),indoor));
     let bias=mulf(branchValue(lit(0.23),lit(1.0),indoor),plus(lit(1.7/(lightSize as f64)),scale(inv(nDotL),0.0085)));
     let ref=subf(subf(lit(0.875),scale(heightLocal,0.0625)),bias);
     var amount=lit(0.0);var i:i64=0;

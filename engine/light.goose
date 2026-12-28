@@ -258,14 +258,24 @@ fn shade()->i64{
         if contactSegments{
             castNormal=times3(faceN,ext(6,dp(faceN,view)));
         }
-        rtVisibility=localVisibility(position,castNormal,l,false,demand);
+        rtVisibility=localVisibility(position,castNormal,l,false,demand,true);
+    }
+    var areaFill=gray(lit(0.0));
+    if areaPass{
+        let facing=times3(faceN,ext(6,dp(faceN,view)));
+        areaFill=areaIrradiance(position,normal,facing,receiveLight);
+    }
+    if inspectPass==23{
+        if rayMode>=2{save4(3100,vector(lit(0.0),lit(0.0),lit(0.0),lit(-16.0)));}
+        return packRay(areaFill);
     }
     let lampDistance=ext2(40,lit(0.75),dp(l,l));
     let lampIntensity=divf(component(lamp,3),lampDistance);
     let indoor=above(scale(component(bolt,3),-1.0),0.5);let daylight=above(scale(component(bolt,3),-1.0),1.5);
     let arc=mulf(ext2(40,lit(0.0),component(bolt,3)),falloff(scale(dp(s,s),0.9)));
     let lava=falloff(plus(scale(sq(subf(ext(4,x),lit(3.55))),1.7),scale(sq(y),0.55)));
-    let sun=Ray{x:branchValue(lit(-0.46),lit(-0.49),indoor),y:branchValue(lit(0.70),lit(0.75),indoor),z:branchValue(lit(0.54),lit(-0.43),indoor)};
+    let roomSun=roomDirection();
+    let sun=Ray{x:branchValue(lit(roomSun.x),lit(-0.49),indoor),y:branchValue(lit(roomSun.y),lit(0.75),indoor),z:branchValue(lit(roomSun.z),lit(-0.43),indoor)};
     let key=sat(dp(normal,sun));
     let keyHalf=norm(sum3(view,sun));
     let fiberLobe=coatSheen(hairAxis,view,sun,nv);
@@ -375,8 +385,8 @@ fn shade()->i64{
         }
         let stencilMask=sat(subf(lit(1.0),scale(ext(4,plus(mode,lit(0.5))),16.0)));
         let patina=plus(lit(0.08),scale(sat(scale(subf(wear,lit(0.18)),2.68)),0.91));
-        let dusk=plus(lit(0.118*cold),scale(mulf(key,visibility),cold*0.79));
-        let morning=plus(lit(0.16*cold),scale(mulf(key,visibility),cold+2.42*fire));
+        let dusk=plus(lit(0.123*cold),scale(mulf(key,visibility),cold*1.14));
+        let morning=plus(lit(0.21*cold+0.105*fire),scale(mulf(key,visibility),cold+3.46*fire));
         let windowLight=branchValue(morning,dusk,daylight);
         let pool=mulf(sat(scale(l.y,1.86)),falloff(scale(plus(sq(l.x),sq(l.z)),1.54)));
         let tungsten=0.36+fire*0.52+cold*0.05;
@@ -410,6 +420,7 @@ fn shade()->i64{
         if paneOptics{
             lighting=branchValue(rayChannel(indirect,i),lighting,transmitted);
         }else{lighting=branchValue(plus(scale(lighting,0.081),rayChannel(vault,i)),lighting,glassRoof);}
+        if areaPass{lighting=plus(lighting,mulf(mulf(base,keyDiffuse),rayChannel(areaFill,i)));}
         let spot=rayChannel(stage,i);
         lighting=branchValue(plus(scale(lighting,0.38),spot),lighting,inShow);
         lighting=plus(lighting,scale(inlay,0.32+0.93*fire+1.53*ice));
@@ -493,4 +504,52 @@ fn forestBed(x:i64,z:i64,enabled:i64)->Ray{
     let grit=plus(lit(0.54),plus(scale(fragments,0.52),scale(sand,0.41)));
     let pigment=Ray{x:blend(lit(0.996),lit(0.81),moss),y:blend(lit(0.69),lit(0.89),moss),z:blend(lit(0.81),lit(0.74),moss)};
     return pathMerge(times3(pigment,grit),gray(lit(1.0)),done,skip);
+}
+
+// One oriented area emitter per frame. The half axes span a parallelogram.
+// Four two-point Gauss nodes occupy the last six rows of the lighting block.
+var areaActive:bool=false;var areaPass:bool=false;
+var areaPipe:i64=0;var areaLayout:i64=0;
+var areaPlain:i64=0;var areaPlainLayout:i64=0;var areaVane:i64=0;var areaVaneLayout:i64=0;
+fn areaRow(i:i64,p:Joint,w:f64){
+    let j=areaBase+4*i;
+    lightRecords[j]=p.x as f32;lightRecords[j+1]=p.y as f32;lightRecords[j+2]=p.z as f32;lightRecords[j+3]=w as f32;
+}
+fn setAreaLight(center:Joint,u:Joint,v:Joint,radiance:Joint){
+    let axis=jcross(u,v);let weight=jlength(axis);areaActive=weight>0.000001;
+    if !areaActive{return;}
+    var i:i64=0;while i<4{
+        var a=0.57735026919;var b=0.57735026919;
+        if i%2==0{a= -a;}if i<2{b= -b;}
+        areaRow(i,offsetJoint(offsetJoint(center,u,a),v,b),weight);i+=1;
+    }
+    areaRow(4,unitJoint(axis),0.0);areaRow(5,radiance,0.0);
+}
+fn areaIrradiance(p:Ray,n:Ray,faceN:Ray,demand:i64)->Ray{
+    let base=asIndex(lit((areaBase/4) as f64));
+    let axis=unpackRay(lightRow(integerOp(128,base,47)));
+    let color=unpackRay(lightRow(integerOp(128,base,48)));
+    // Every sample is in one plane. Reject its back side and inactive
+    // receivers once, before the loop and the four visibility queries.
+    let centerRay=diff3(p,unpackRay(lightRow(base)));
+    let end=fresh();let skip=fresh();pathBranch(above(mulf(demand,dp(axis,centerRay)),0.0),end,skip);
+    let first=vector(lit(0.0),lit(0.0),lit(0.0),lit(0.0));
+    let entry=fresh();let head=fresh();let body=fresh();let tail=fresh();let done=fresh();
+    let value=fresh();let next=fresh();
+    op(2,249);word(entry);op(2,248);word(entry);op(2,249);word(head);op(2,248);word(head);
+    op(7,245);word(4);word(value);word(first);word(entry);word(next);word(tail);
+    let i=component(value,3);let more=above(subf(lit(4.0),i),0.0);
+    op(4,246);word(done);word(tail);word(2);op(4,250);word(more);word(body);word(done);op(2,248);word(body);
+    let sample=lightRow(integerOp(128,base,asIndex(i)));
+    let delta=diff3(unpackRay(sample),p);let dir=norm(delta);
+    let projected=mulf(sat(dp(n,dir)),sat(scale(dp(axis,dir),-1.0)));
+    let area=component(sample,3);
+    let gain=mulf(projected,divf(area,plus(area,scale(dp(delta,delta),3.141592654))));
+    var visible=gray(lit(1.0));
+    if rayMode!=0{visible=localVisibility(p,faceN,delta,false,gain,false);}
+    let sum=sum3(unpackRay(value),times3(visible,gain));
+    let updated=vector(sum.x,sum.y,sum.z,plus(i,lit(1.0)));
+    op(2,249);word(tail);op(2,248);word(tail);op(4,83);word(4);word(next);word(updated);
+    op(2,249);word(head);op(2,248);word(done);
+    return pathMerge(product(color,unpackRay(value)),gray(lit(0.0)),end,skip);
 }

@@ -123,7 +123,7 @@ fn bookcase(){
 }
 fn outside(t:f64){
     let dawn=film==2;
-    skyWindow(dawn);
+    distantBuildings(dawn);
     var i:i64= -10;
     while i<11{
         let a=i as f64;let b=noise(a,6.0);let h=1.88+b*4.33;let z=9.0+3.17*noise(a,2.0);
@@ -163,6 +163,8 @@ fn cityRoom(t:f64){
     sceneTime=t;sceneBend=nightmare*0.72;
     interiorPass=true;floatAt(matrix+108,-1.0);if film==2{floatAt(matrix+108,-2.0);}
     if skinReady && warpCache{queueWarp(28);}else{roomFloor();}
+    // Keep the luminous sky visible to camera and reflection rays only.
+    skyWindow(film==2);
     casterSkip=countV-staticCount;
     if skinReady && warpCache{queueWarp(29);}else{roomWalls();}
     outside(t);
@@ -184,13 +186,30 @@ fn roomFloor(){
         i+=1;
     }
     standardSurface();material(0.62,0.604,0.557,0.137);
-    box(0.0,33.85,0.0,10.0,0.15,10.0);
 }
 fn roomWalls(){
     standardSurface();material(0.62,0.604,0.557,0.137);
-    box(-4.3,31.9,0.0,0.18,3.8,10.0);box(4.3,31.9,0.0,0.18,3.8,10.0);
-    panelGrid(-4.3,30.0,3.61,8.6,0.727,28,5);panelGrid(-4.3,33.14,3.61,8.6,0.73,28,4);
-    panelGrid(-4.3,30.727,3.61,2.16,2.413,9,13);panelGrid(2.14,30.727,3.61,2.16,2.413,9,13);
+    // Both wall skins cast shadows. Continue the soffit past the interior
+    // faces so a biased shadow sample cannot see daylight at the join.
+    dividedFace(joint(-4.3,33.775,-5.0),joint(8.6/28.0,0.0,0.0),joint(0.0,0.0,8.75/28.0),28,28,0.38);
+    dividedFace(joint(-4.3,33.92,-5.0),joint(8.6/28.0,0.0,0.0),joint(0.0,0.0,8.75/28.0),28,28,0.38);
+    var s:f64= -1.0;while s<=1.0{
+        dividedFace(joint(s*4.21,29.88,-5.0),joint(0.0,0.0,8.75/28.0),joint(0.0,3.99/16.0,0.0),28,16,0.86);
+        dividedFace(joint(s*4.36,29.88,-5.0),joint(0.0,0.0,8.75/28.0),joint(0.0,3.99/16.0,0.0),28,16,0.86);
+        s+=2.0;
+    }
+    let reveal=joint(0.0,0.0,0.14);
+    var edge:f64= -1.0;while edge<=1.0{
+        dividedFace(joint(2.14*edge,30.727,3.61),joint(0.0,2.413/13.0,0.0),reveal,13,1,0.81);
+        var y=30.727;if edge>0.0{y=33.14;}
+        dividedFace(joint(-2.14,y,3.61),joint(4.28/16.0,0.0,0.0),reveal,16,1,0.86);edge+=2.0;
+    }
+    var layer:i64=0;while layer<2{
+        let z=3.61+0.14*(layer as f64);
+        panelGrid(-4.3,30.0,z,8.6,0.727,28,5);panelGrid(-4.3,33.14,z,8.6,0.73,28,4);
+        panelGrid(-4.3,30.727,z,2.16,2.413,9,13);panelGrid(2.14,30.727,z,2.16,2.413,9,13);
+        layer+=1;
+    }
 }
 fn deskObjects(){
     desk();standardSurface();deskLight();coffee();laptopBody();
@@ -202,9 +221,16 @@ fn bakeInterior(){
     beginRest(31);bindRigid(0);deskObjects();endRest(31);
 }
 fn roomLight(t:f64){
+    if areaPipe!=0{
+        let center=scenePosition(0.0,31.93,3.78);
+        let u=vectorTo(center,scenePosition(2.12,31.93,3.78));
+        let v=vectorTo(center,scenePosition(0.0,30.81,3.78));
+        var sky=joint(0.32+nightmare*1.35,0.51,1.12+nightmare*0.25);
+        if film==2{sky=joint(3.84,2.52,1.88);}
+        setAreaLight(center,u,v,sky);
+    }
     let lamp=scenePosition(-1.42,31.495,1.115);sceneBend=0.0;
     setEmitter(lamp.x,lamp.y,lamp.z,1.95+0.63*nightmare*sin(t*5.0));
-    if film==2{setEmitter(0.17,32.73,2.39,3.81);}
     if nightmare>0.38{
         var i:i64=0;while i<3{
             let a=(i as f64)-1.0;
@@ -335,7 +361,9 @@ fn skyWindow(dawn:bool){
         i+=1;
     }
     standardSurface();
-    i= -12;while i<=12{
+}
+fn distantBuildings(dawn:bool){
+    var i:i64= -12;while i<=12{
         let a=i as f64;let x=a*0.93;let z=14.32+0.94*noise(a,7.61);
         let roof=31.18+2.52*noise(a,0.924);
         if dawn{luminous(0.131,0.102,0.144);}else{luminous(0.019,0.028,0.054);}

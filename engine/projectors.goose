@@ -3,8 +3,8 @@
 // depth atlas. Optical slopes and projected patterns use the same coordinates.
 extern fn vkCmdSetViewport(cmd:i64,first:i32,count:i32,vp:i64);
 extern fn vkCmdSetScissor(cmd:i64,first:i32,count:i32,rect:i64);
-const lightWords:i64=4072;
-var lightCount:i64=0;var lightRecords:f32[4072];var lightGrid:bool=false;
+const areaBase:i64=4072;const lightWords:i64=4096;
+var lightCount:i64=0;var lightRecords:f32[4096];var lightGrid:bool=false;
 var lightingBuffer:i64=0;var lightingMap:i64=0;var stageViewport:i64=0;
 var lastShow:bool=false;
 fn placeProjector(i:i64,p:Joint,d:Joint,c:Joint,width:f64,power:f64,kind:i64,angle:f64){
@@ -60,8 +60,20 @@ fn renderProjectors()->bool{
     lightRecords[0]=lightCount as f32;
     lightRecords[1]=0.0;lightRecords[2]=0.0;lightRecords[3]=0.0;
     if eyeZ>60.0{lightRecords[1]=(storm*snowDepth) as f32;lightRecords[2]=maxf(rainRate*0.76,soilMoisture) as f32;lightRecords[3]=lightning as f32;}
-    var size:i64=8;if lightCount>0{size=3100;if lightGrid{buildLightGrid();size=lightWords;}}else{lightRecords[4]=impactTime as f32;lightRecords[5]=rainRate as f32;}
+    var size:i64=8;if lightCount>0{size=3100;if lightGrid{buildLightGrid();size=areaBase;}}else{lightRecords[4]=impactTime as f32;lightRecords[5]=rainRate as f32;}
     uploadVertices(lightingMap,lightRecords[..size]);
+    if areaActive{
+        var radius=0.0;
+        if clearanceMode{
+            radius=4096.0;var node:i64=0;while node<4{
+                let k=areaBase+4*node;let v=lightRecords[..];
+                let p=joint(v[k] as f64,v[k+1] as f64,v[k+2] as f64);
+                radius=minf(radius,lampClearance(p));node+=1;
+            }
+        }
+        lightRecords[areaBase+19]=(1.0+radius) as f32;
+        uploadVertices(lightingMap+areaBase*4,lightRecords[areaBase..]);
+    }
     if lightCount==0{
         if lastShow{
             clearRecord(lightMatrix,64);floatAt(lightMatrix+36,-0.0625);floatAt(lightMatrix+44,0.875);floatAt(lightMatrix+60,1.0);
@@ -284,7 +296,7 @@ fn projectSlab(id:i64,layer:i64,near:f64,far:f64){
     markLightCells(id,layer,x0,x1,z0,z1);
 }
 fn buildLightGrid(){
-    var i:i64=3100;while i<lightWords{lightRecords[i]=0.0;i+=1;}
+    var i:i64=3100;while i<areaBase{lightRecords[i]=0.0;i+=1;}
     i=0;while i<256{
         if projectValue(i,3)>0.0{
             let y=projectValue(i,1);

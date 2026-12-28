@@ -60,12 +60,20 @@ fn preparePost(){
     post=false;shadowTarget();targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
     hdrLayout=layoutHandle;hdrPipeline=pipeline;
+    if shadowed() && option("GOOSE_AREA_LIGHT\0",1)!=0{
+        areaPass=true;graphics();areaPipe=pipeline;areaLayout=layoutHandle;areaPass=false;
+    }
     if rayMode>=2 && option("GOOSE_MATERIAL_BATCHES\0",1)!=0{
         let sheets=paneOptics;paneOptics=false;
         plainMaterials=true;graphics();plainPipe=pipeline;plainLayout=layoutHandle;plainMaterials=false;
         if option("GOOSE_VANE_BATCHES\0",1)!=0{
             plainMaterials=true;vaneMaterials=true;graphics();vanePipe=pipeline;vaneLayout=layoutHandle;
             vaneMaterials=false;plainMaterials=false;
+        }
+        if areaPipe!=0{
+            areaPass=true;plainMaterials=true;graphics();areaPlain=pipeline;areaPlainLayout=layoutHandle;
+            if vanePipe!=0{vaneMaterials=true;graphics();areaVane=pipeline;areaVaneLayout=layoutHandle;vaneMaterials=false;}
+            areaPass=false;plainMaterials=false;
         }
         paneOptics=sheets;
     }
@@ -106,6 +114,9 @@ fn preparePost(){
     post=true;targets();graphics();
 }
 fn releasePost(){
+    if areaVane!=0{vkDestroyPipeline(device,areaVane,0);vkDestroyPipelineLayout(device,areaVaneLayout,0);areaVane=0;}
+    if areaPlain!=0{vkDestroyPipeline(device,areaPlain,0);vkDestroyPipelineLayout(device,areaPlainLayout,0);areaPlain=0;}
+    if areaPipe!=0{vkDestroyPipeline(device,areaPipe,0);vkDestroyPipelineLayout(device,areaLayout,0);areaPipe=0;}
     if vanePipe!=0{vkDestroyPipeline(device,vanePipe,0);vkDestroyPipelineLayout(device,vaneLayout,0);vanePipe=0;}
     if plainPipe!=0{vkDestroyPipeline(device,plainPipe,0);vkDestroyPipelineLayout(device,plainLayout,0);plainPipe=0;}
     if earlyPipe!=0{vkDestroyPipeline(device,earlyPipe,0);vkDestroyPipelineLayout(device,earlyLayout,0);earlyPipe=0;}
@@ -140,14 +151,15 @@ fn renderWorld(){
         if pageDepth>0{renderPages();}
     }
     if stampCount>8{stageMark(8);}
-    vkCmdBindPipeline(commands,0,hdrPipeline);
+    let area=areaActive && areaPipe!=0;
+    if area{vkCmdBindPipeline(commands,0,areaPipe);}else{vkCmdBindPipeline(commands,0,hdrPipeline);}
     if shadowed(){vkCmdBindDescriptorSets(commands,0,hdrLayout,0,1,addr(lightSet),0,0);}
     if rayMode!=0{vkCmdBindDescriptorSets(commands,0,hdrLayout,traceSetIndex(),1,addr(raySet),0,0);}
     vkCmdPushConstants(commands,hdrLayout,17,0,128,addr(matrix));
     bindSceneVertices();
     drawPosed(staticCount,waterStart,false,plainPipe!=0);
     if stampCount>8{stageMark(9);}
-    drawStaticMaterials();
+    if area{staticDraw();}else{drawStaticMaterials();}
     renderPages();
     if stampCount>8{stageMark(10);}
     if fireStart>waterStart{
@@ -174,7 +186,7 @@ fn renderWorld(){
     vkCmdBindPipeline(commands,0,firePipeline);
     vkCmdBindDescriptorSets(commands,0,fireLayout,depthSetIndex(),1,addr(volumeSet),0,0);
     if shadowed(){vkCmdBindDescriptorSets(commands,0,fireLayout,0,1,addr(lightSet),0,0);}
-    if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 && inspectPass!=21 && inspectPass!=22 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
+    if inspectPass!=2 && inspectPass!=11 && inspectPass!=9 && inspectPass!=12 && inspectPass!=13 && inspectPass!=21 && inspectPass!=22 && inspectPass!=23 {vkCmdDraw(commands,countV-fireStart,1,fireStart+dynamicBase,0);}
     vkCmdEndRenderPass(commands);
 }
 fn fetch(u:i64,v:i64)->i64{return levelAt(u,v,0);}
@@ -215,7 +227,7 @@ fn heatOffset(u:i64,v:i64,depth:i64)->Ray{
 fn postColor()->i64{
     op(4,61);word(53);word(56);word(55);
     var u=component(22,0);var v=component(22,1);
-    if inspectPass==21{return packRay(unpackRay(fetch(u,v)));}
+    if inspectPass==21 || inspectPass==23{return packRay(unpackRay(fetch(u,v)));}
     if inspectPass==20 && rayMode>=2{
         // Inspect the same RGB attachment for both opaque and liquid hits.
         op(4,61);word(53);word(3102);word(3101);
