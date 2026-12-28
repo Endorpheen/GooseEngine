@@ -638,3 +638,22 @@ The same 1,657-frame combat protocol uses GOOSE_PAGE_DEPTH=2 throughout. Path X3
 | [Hybrid local](../../results/fifth/localHybrid1.log) |124.04|79.06|76.33|12.295|13.108|0|7.473|74.64|98.82|717.74|1103.54|
 
 [98 checks](../../results/fifth/local-page-tests.log) passed with an 8192 KiB stack. [Capture hashes](../../results/fifth/local-page-images.log) matched within both replay pairs and six additional pairs using the still settings above, shots 4 and 8, modes 0, 2 and 3, GOOSE_DIRECT_VERTICES=0 and GOOSE_INDIRECT=0. The final filename digit denotes GOOSE_LOCAL_PAGES. The Path X3 endpoint also matched the earlier depth control. These single pairs do not measure run-to-run variance. Path X3 still missed 1,206 deadlines.
+
+## Opaque rigs with feather vanes
+
+The [bind-mesh classifier](../../engine/skinning.goose) accepts a restricted set of materials for a separate [shading pipeline](../../engine/light.goose). Every triangle must have a constant tag of −1, 0 or 1 and nonnegative material scalars. The last tag is carried across flushes, including a triangle split at vertex 4096. Encoded skin, bark, glass, environmental deformation and mixed triangles retain the existing pipelines. [Draw submission](../../engine/skin_visibility.goose) restores the full pipeline for gaps between posed ranges. The decision uses no actor IDs.
+
+The specialized shader keeps the smooth or geometric normal selection, shaft and barb derivatives, anisotropic sheen and heated tips. It can remove incompatible primary material tests and the camera glass loop. Secondary intersections still read the actual material. Resolution, bounce count and geometry are unchanged.
+
+Use GOOSE_VANE_BATCHES=0 and 1 (default) with material batches and GPU skinning enabled. Both completed combat runs per mode used the native 3840 × 2160 Ultra replay with GPU windows, local pages, 30 warmup and 1,657 measured frames. The specialized path ran first. A preliminary Hybrid pair overlapped the CPU regression suite and was superseded by a separate pair. The optimized draws accounted for 60,480,822 submitted vertices including warmup.
+
+| Mode | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Path X3 control](../../results/fifth/vaneFight0.log) |54.71|44.42|43.06|22.165|23.286|1237|17.492|36.35|99.07|718.88|1183.35|
+| [Path X3 specialized](../../results/fifth/vaneFight1.log) |55.99|45.34|43.89|21.725|22.871|1139|17.146|37.13|99.19|756.14|1183.35|
+| [Hybrid control](../../results/fifth/vaneHybridB0.log) |119.16|71.81|66.19|13.365|15.388|0|7.656|72.55|98.70|718.20|1103.54|
+| [Hybrid specialized](../../results/fifth/vaneHybridB1.log) |119.84|72.19|68.56|13.475|15.085|0|7.623|72.80|98.72|718.06|1103.54|
+
+Dynamic GPU time in Path X3 samples 1081–1140 fell from 9.520 to 9.423 ms. Other passes also varied. A single pair cannot establish the expected speedup. Path X3 still missed 1,139 deadlines.
+
+[99 regression checks](../../results/fifth/vane-batch-tests.log) passed with an 8192 KiB stack. [Image hashes and byte differences](../../results/fifth/vane-batch-images.log) use filenames encoding pass, RT mode, shot and variant. Differences list one-based byte offsets with octal values from cmp -l. At width 1920, fixed 120 frames, quality 3, sky 11900 ms and bath tick 106, shots 2 and 9 matched in both modes in pass 10. Shot 3 matched in Hybrid. In Path X3 three channel values in shot 3 changed by one level. The normal, directional visibility, local visibility and raw transport captures (passes 9, 11, 12 and 13) matched in that view. Pass 14 showed 15 single-level differences. These 8-bit captures cannot identify where higher-precision signals first diverged. The Hybrid combat endpoints matched. Path X3 endpoints differed in 28 channel values by at most two levels.

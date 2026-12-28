@@ -109,14 +109,14 @@ fn hiddenJob(i:i64,solar:bool)->bool{
 fn drawPosed(first:i64,end:i64,solar:bool,materials:bool){
     var start=first+dynamicBase;let limit=end+dynamicBase;
     let clip=(solar && (clipSkin&1)!=0) || (!solar && (clipSkin&2)!=0);
-    var plain=false;var cursorV=start;
+    var current=hdrPipeline;var cursorV=start;
     if clip || materials{
         var i:i64=0;while i<jobCount{
             let job=skinJobs[..][i];i+=1;
             if job.output<cursorV || job.output+job.count>limit{continue;}
-            if plain && job.output>cursorV{
+            if current!=hdrPipeline && job.output>cursorV{
                 if cursorV>start{vkCmdDraw(commands,cursorV-start,1,start,0);}
-                start=cursorV;plain=false;vkCmdBindPipeline(commands,0,hdrPipeline);
+                start=cursorV;current=hdrPipeline;vkCmdBindPipeline(commands,0,hdrPipeline);
             }
             cursorV=job.output+job.count;
             if clip && hiddenJob(i-1,solar){
@@ -125,16 +125,17 @@ fn drawPosed(first:i64,end:i64,solar:bool,materials:bool){
                 if solar{shadowSkipped+=job.count;}else{cameraSkipped+=job.count;}
                 continue;
             }
-            let next=materials && jobPlain[..][i-1];
-            if next!=plain{
+            var next=hdrPipeline;
+            if materials && jobPlain[..][i-1]{next=plainPipe;plainVertices+=job.count;}
+            if materials && jobVane[..][i-1]{next=vanePipe;vaneVertices+=job.count;}
+            if next!=current{
                 if job.output>start{vkCmdDraw(commands,job.output-start,1,start,0);}
-                start=job.output;plain=next;
-                if plain{vkCmdBindPipeline(commands,0,plainPipe);}else{vkCmdBindPipeline(commands,0,hdrPipeline);}
+                start=job.output;current=next;
+                vkCmdBindPipeline(commands,0,current);
             }
-            if plain{plainVertices+=job.count;}
         }
     }
-    if plain{
+    if current!=hdrPipeline{
         if cursorV>start{vkCmdDraw(commands,cursorV-start,1,start,0);}
         start=cursorV;vkCmdBindPipeline(commands,0,hdrPipeline);
     }

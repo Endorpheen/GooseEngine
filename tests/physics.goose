@@ -447,6 +447,13 @@ fn checkCoat(){
     if !plainSurface(stream[..],3,0,0.0) || plainSurface(stream[..],2,4096,0.0){finish(235);}
     if !plainSurface(stream[..],2,4096,stream[11] as f64){finish(235);}
     stream[23]=2.0;if plainSurface(stream[..],3,0,0.0){finish(235);}
+    stream[11]=1.0;stream[23]=1.0;stream[35]=1.0;
+    if !vaneSurface(stream[..],3,0,0.0) || vaneSurface(stream[..],2,4096,0.0){finish(235);}
+    if !vaneSurface(stream[..],2,4096,1.0){finish(235);}
+    stream[35]=0.0;if vaneSurface(stream[..],3,0,0.0){finish(235);}
+    stream[35]=1.0;stream[22]= -0.28;if vaneSurface(stream[..],3,0,0.0){finish(235);}
+    stream[22]=0.0;stream[11]= -3.0;if vaneSurface(stream[..],1,0,0.0){finish(235);}
+    puts(cs("PASS opaque vane tags, split triangle, mixed tag, bark and pane exclusions\0"));
     puts(cs("PASS leaf, feather, skin and cross-page material selection\0"));
     puts(cs("PASS material classification keeps mixed and encoded meshes on the full shader\0"));
     bindRamp(1,2,joint(0.0,2.0,0.0),joint(0.0,3.0,-1.0));

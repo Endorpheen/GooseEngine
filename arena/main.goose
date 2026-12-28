@@ -278,6 +278,7 @@ fn main(){
             logNum("Early pose rebuilds %ld\n\0",poseRebuilds);
         }
         logNum("Solar vertices skipped %ld\n\0",shadowSkipped);logNum("Camera vertices skipped %ld\n\0",cameraSkipped);
+        logNum("Vane batch vertices %ld\n\0",vaneVertices);
         logNum("Coat-free batch vertices %ld\n\0",plainVertices);
         logNum("Reused pose vertices %ld\n\0",reusedVertices);
         logNum("Reused hit records %ld\n\0",reusedHits);

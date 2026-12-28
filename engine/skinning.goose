@@ -130,17 +130,28 @@ fn plainSurface(stream:const f32[:],count:i64,first:i64,previous:f64)->bool{
     }
     return true;
 }
+var restVane:bool[32];var jobVane:bool[768];
+fn vaneSurface(stream:const f32[:],count:i64,first:i64,previous:f64)->bool{
+    var last=previous;var i:i64=0;while i<count{
+        let tag=stream[i*12+11] as f64;
+        if !(stream[i*12+10]>=0.0) || (tag!= -1.0 && tag!=0.0 && tag!=1.0){return false;}
+        if (first+i)%3!=0 && tag!=last{return false;}
+        last=tag;i+=1;
+    }
+    return true;
+}
 fn classifyBatch(){
-    if restPlain[..][batchModel] && buffered>0{
+    if (restPlain[..][batchModel] || restVane[..][batchModel]) && buffered>0{
         let first=countV-buffered-restStart[..][batchModel];
-        restPlain[batchModel]=plainSurface(data[..],buffered,first,lastBindMode);
+        if restVane[..][batchModel]{restVane[batchModel]=vaneSurface(data[..],buffered,first,lastBindMode);}
+        if restPlain[..][batchModel]{restPlain[batchModel]=plainSurface(data[..],buffered,first,lastBindMode);}
         if paneOptics && transmittingMesh(data[..],buffered){restPlain[batchModel]=false;}
         lastBindMode=data[..][buffered*12-1] as f64;
     }
 }
 fn beginRest(id:i64){
     mayTransmit[id]=false;
-    batchModel=id;restPlain[id]=true;
+    batchModel=id;restPlain[id]=true;restVane[id]=vanePipe!=0;
     if clipSkin!=0{beginBoxes(id);}
     countV=restUsed;buffered=0;dynamicBase=0;vertexMap=skinMap;bindingMesh=true;
     restStart[id]=restUsed;bindRigid(1);
@@ -189,6 +200,7 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
     if rayMode!=0 && refitPeriod>1{trackRoot(jobCount,transforms[..][0]);}
     skinBounds[jobCount]=joint(root.x,reach,root.z);
     jobPlain[jobCount]=restPlain[..][id];
+    jobVane[jobCount]=natureKind==0 && !jobPlain[..][jobCount] && restVane[..][id];
     if mayTransmit[..][id]{
         includePane(countV+dynamicBase,n);
         if clearanceMode{panePose(jobCount);}

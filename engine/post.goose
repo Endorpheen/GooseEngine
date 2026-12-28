@@ -14,6 +14,7 @@ var hdrPass:i64=0;
 var hdrFrame:i64=0;
 var hdrLayout:i64=0;
 var hdrPipeline:i64=0;
+var vanePipe:i64=0;var vaneLayout:i64=0;var vaneMaterials:bool=false;var vaneVertices:i64=0;
 var plainPipe:i64=0;var plainLayout:i64=0;var plainMaterials:bool=false;
 var prunePaneLight:bool=false;
 var plainVertices:i64=0;
@@ -58,6 +59,10 @@ fn preparePost(){
     if rayMode>=2 && option("GOOSE_MATERIAL_BATCHES\0",1)!=0{
         let sheets=paneOptics;paneOptics=false;
         plainMaterials=true;graphics();plainPipe=pipeline;plainLayout=layoutHandle;plainMaterials=false;
+        if option("GOOSE_VANE_BATCHES\0",1)!=0{
+            plainMaterials=true;vaneMaterials=true;graphics();vanePipe=pipeline;vaneLayout=layoutHandle;
+            vaneMaterials=false;plainMaterials=false;
+        }
         paneOptics=sheets;
     }
     if prepass{
@@ -97,6 +102,7 @@ fn preparePost(){
     post=true;targets();graphics();
 }
 fn releasePost(){
+    if vanePipe!=0{vkDestroyPipeline(device,vanePipe,0);vkDestroyPipelineLayout(device,vaneLayout,0);vanePipe=0;}
     if plainPipe!=0{vkDestroyPipeline(device,plainPipe,0);vkDestroyPipelineLayout(device,plainLayout,0);plainPipe=0;}
     if earlyPipe!=0{vkDestroyPipeline(device,earlyPipe,0);vkDestroyPipelineLayout(device,earlyLayout,0);earlyPipe=0;}
     vkDestroyBuffer(device,read64(surfaceIndices),0);

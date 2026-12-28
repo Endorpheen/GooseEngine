@@ -70,14 +70,18 @@ fn shade()->i64{
     let x=component(23,0);let y=component(23,1);let z=component(23,2);
     let eye=Ray{x:subf(component(param,0),x),y:subf(component(param,1),y),z:subf(component(param,2),z)};
     let view=norm(eye);let distance=ext(31,dp(eye,eye));
-    let mode=component(22,3);let grainID=component(22,2);
+    // Certified opaque rigs have just three tags. Preserve the actual tag
+    // for smooth normals and vane response. All other tests see ordinary material.
+    let tag=component(22,3);let grainID=component(22,2);
+    var mode=tag;if vaneMaterials{mode=lit(0.0);}
     var skin=above(lit(0.0),0.5);var scutes=skin;
     if !plainMaterials{
         skin=above(scale(grainID,-1.0),0.51);
         scutes=above(scale(grainID,-1.0),0.84);
     }
     let amount=branchValue(lit(0.112),grainID,skin);
-    let bark=above(inv(scale(ext(4,plus(grainID,lit(0.28))),24.0)),0.5);
+    var bark=above(inv(scale(ext(4,plus(grainID,lit(0.28))),24.0)),0.5);
+    if vaneMaterials{bark=above(lit(0.0),0.5);}
     let leaf=above(inv(scale(ext(4,subf(mode,lit(0.81))),28.0)),0.5);
     let bindU=scale(subf(mode,branchValue(lit(-1.0),lit(0.0),above(scale(mode,-1.0),0.5))),6.25);
     let bindV=scale(plus(grainID,lit(1.17)),10.752688);
@@ -106,7 +110,7 @@ fn shade()->i64{
     let dx=Ray{x:deriv(x,207),y:deriv(y,207),z:deriv(z,207)};
     let dy=Ray{x:deriv(x,208),y:deriv(y,208),z:deriv(z,208)};
     let faceN=facetNormal(dx,dy);
-    let curvedFace=above(ext(4,plus(mode,lit(1.0))),0.4);
+    let curvedFace=above(ext(4,plus(tag,lit(1.0))),0.4);
     var n=norm(Ray{x:branchValue(faceN.x,component(22,0),curvedFace),y:branchValue(faceN.y,component(22,1),curvedFace),z:branchValue(faceN.z,component(21,3),curvedFace)});
     if !plainMaterials{n=turnedNormal(mode,n);}
     let sign=ext(6,dp(n,view));
@@ -147,9 +151,9 @@ fn shade()->i64{
     let veins=leafTissue(texU,texV);
     var feather=above(lit(0.0),0.5);var barbs=lit(0.0);var plume=lit(0.0);
     var shaftDir=gray(lit(0.0));var vaneRough=roughDry;
-    if !plainMaterials{
+    if !plainMaterials || vaneMaterials{
         let featherU=ext(4,texU);
-        feather=above(inv(scale(ext(4,subf(mode,lit(1.0))),64.0)),0.5);
+        feather=above(inv(scale(ext(4,subf(tag,lit(1.0))),64.0)),0.5);
         // UV isolines rotate with the deformed vane. Differentiate before
         // helper lanes exit, including when a quad crosses the shaft.
         let along=diff3(times3(dy,deriv(texU,207)),times3(dx,deriv(texU,208)));
@@ -175,7 +179,7 @@ fn shade()->i64{
     let growth=plus(scale(v,112.0),plus(scale(tex,2.3),scale(ext(13,scale(u,2.7)),3.2)));
     let ring=plus(lit(0.83),plus(scale(ext(13,growth),0.096),scale(ext(13,scale(growth,2.7)),0.039)));
     let weave=plus(lit(0.87),scale(mulf(ext(13,scale(x,438.0)),ext(13,scale(plus(y,z),397.0))),0.074));
-    let ordinary=branchValue(mulf(ring,baseTex),branchValue(weave,branchValue(plume,baseTex,above(mode,0.5)),cloth),wood);
+    let ordinary=branchValue(mulf(ring,baseTex),branchValue(weave,branchValue(plume,baseTex,above(tag,0.5)),cloth),wood);
     let tile=above(inv(scale(ext(4,subf(mode,lit(0.46))),41.0)),0.5);
     let roughSurface=branchValue(plus(lit(0.135),scale(wear,0.12)),branchValue(vaneRough,roughDry,feather),tile);
     let dryRough=branchValue(lit(0.102),branchValue(plus(lit(0.54),scale(scales,-0.23)),roughSurface,scutes),wetFilm);
