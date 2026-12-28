@@ -54,7 +54,10 @@ fn emitPlume(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64,drift:f64,smoke:bool,seed:f6
     let mid=x+bend*0.5;let w=r+absf(bend)*0.5;
     let centerZ=z+0.5*drift;let extentZ=r+0.5*absf(drift);
     material(mid,y+0.5*h,centerZ,bend);plumeZ=drift;
-    volumeBox(joint(mid-w,y,centerZ-extentZ),joint(mid+w,y+h,centerZ+extentZ),r,h);
+    let lo=joint(mid-w,y,centerZ-extentZ);let hi=joint(mid+w,y+h,centerZ+extentZ);
+    if h>0.0 && r>0.0 && absf(bend)+absf(drift)>0.25*r && !nearHull(lo,hi){
+        shearedHull(joint(x,y,z),joint(bend,h,drift),r);
+    }else{volumeBox(lo,hi,r,h);}
     plumeZ=0.0;
     density=18.0;surfaceMode=0.0;
 }
@@ -216,12 +219,33 @@ fn closeVolume(lo:Joint,hi:Joint,r:f64,h:f64){
     }
     volumeFan(cap[..],n,r,h);
 }
+fn nearHull(lo:Joint,hi:Joint)->bool{
+    let aspect=(width as f64)/maxf(1.0,height as f64);
+    let margin=volumeNear*sqrt(1.0+(aspect*aspect+1.0)/(1.48*1.48))+0.001;
+    return eyeX>=lo.x-margin && eyeX<=hi.x+margin && eyeY>=lo.y-margin && eyeY<=hi.y+margin && eyeZ>=lo.z-margin && eyeZ<=hi.z+margin;
+}
+// Inverse-shear the eye for the face tests, then emit the entry faces
+// in world space. The end squares have identical radius at both heights.
+fn shearedHull(root:Joint,axis:Joint,r:f64){
+    let t=(eyeY-root.y)/axis.y;
+    let x=eyeX-root.x-axis.x*t;let z=eyeZ-root.z-axis.z*t;
+    if absf(x)>r{
+        var side=r;if x<0.0{side= -r;}
+        volumeQuad(root.x+side,root.y,root.z-r,axis.x,axis.y,axis.z,0.0,0.0,2.0*r,r,axis.y);
+    }
+    if t<0.0 || t>1.0{
+        var p=root;if t>1.0{p=offsetJoint(root,axis,1.0);}
+        volumeQuad(p.x-r,p.y,p.z-r,2.0*r,0.0,0.0,0.0,0.0,2.0*r,r,axis.y);
+    }
+    if absf(z)>r{
+        var side=r;if z<0.0{side= -r;}
+        volumeQuad(root.x-r,root.y,root.z+side,2.0*r,0.0,0.0,axis.x,axis.y,axis.z,r,axis.y);
+    }
+}
 fn volumeBox(lo:Joint,hi:Joint,r:f64,h:f64){
     let dx=hi.x-lo.x;let dy=hi.y-lo.y;let dz=hi.z-lo.z;
     if dx<=0.0 || dy<=0.0 || dz<=0.0{return;}
-    let aspect=(width as f64)/maxf(1.0,height as f64);
-    let margin=volumeNear*sqrt(1.0+(aspect*aspect+1.0)/(1.48*1.48))+0.001;
-    if eyeX>=lo.x-margin && eyeX<=hi.x+margin && eyeY>=lo.y-margin && eyeY<=hi.y+margin && eyeZ>=lo.z-margin && eyeZ<=hi.z+margin{
+    if nearHull(lo,hi){
         closeVolume(lo,hi,r,h);return;
     }
     if eyeX<lo.x || eyeX>hi.x{

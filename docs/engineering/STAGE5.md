@@ -338,3 +338,11 @@ Use the 1657-frame native 4K Path X3 replay protocol with GOOSE_GPU_WINDOWS=1 ab
 | [Trailing particles](../../results/fifth/emberSorted.log) |56.66|44.50|43.41|21.945|23.039|1098|519|1.119|37.07|99.13|725.89|1178.72|
 
 The effects window at samples 661–720 grew from 2.468 to 2.898 ms versus the original. These are single runs with different source geometry.
+
+## Sheared volume proxies
+
+The [camera pass](../../engine/volume.goose) now bounds a tilted flame or smoke volume with a sheared prism. An inverse shear puts the eye in the local frame for entry face selection. The original clipped box remains active when the eye is within the near-plane margin or the lateral offset is small. This changes where the rasterizer interpolates ray entry positions. The field, integration sample count, depth limit and procedural reflection bounds are unchanged.
+
+[87 checks](../../results/fifth/emberHull-tests.log) include 432 oblique rays through the interior from 48 eye positions, each with a single entry. [RGB PSNR](../../results/fifth/emberHull-images.log) compares the preceding 1920-wide replay frames at 665 and 1050 measured intervals and the final 4K frame using Netpbm pnmpsnr -rgb. Each block ends with the differing BMP byte count. The minimum channel PSNR was 72.01 dB across these three views. These are sampled comparisons and the images differ at the pixel level.
+
+The [4K Path X3 replay](../../results/fifth/emberHull.log) averaged 57.01 FPS with 45.38 and 43.70 FPS lows, P99 21.595 ms and worst 23.293 ms. CPU reached 36.67%, GPU 99.05%, peak RSS 726.14 MiB and VRAM 1178.72 MiB. The effects interval in samples 661–720 dropped from [2.898 ms](../../results/fifth/emberSorted.log) to 2.668 ms. Mean GPU command time fell from 16.830 to 16.770 ms. Worst host time increased from 23.039 to 23.293 ms. The run missed 1,077 deadlines and does not establish a sustained speedup.

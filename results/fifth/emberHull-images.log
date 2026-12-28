@@ -1,0 +1,18 @@
+sparkSorted-665 sparkHull-665
+pnmpsnr: PSNR between 'build/fifth/sparkSorted-665.ppm' and 'build/fifth/sparkHull-665.ppm':
+pnmpsnr:   Red:   72.27 dB
+pnmpsnr:   Green: 72.01 dB
+pnmpsnr:   Blue:  74.06 dB
+21296
+sparkSorted-1050 sparkHull-1050
+pnmpsnr: PSNR between 'build/fifth/sparkSorted-1050.ppm' and 'build/fifth/sparkHull-1050.ppm':
+pnmpsnr:   Red:   78.81 dB
+pnmpsnr:   Green: 79.38 dB
+pnmpsnr:   Blue:  81.33 dB
+4301
+emberSorted emberHull
+pnmpsnr: PSNR between 'build/fifth/emberSorted.ppm' and 'build/fifth/emberHull.ppm':
+pnmpsnr:   Red:   79.60 dB
+pnmpsnr:   Green: 80.43 dB
+pnmpsnr:   Blue:  81.94 dB
+14130

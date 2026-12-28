@@ -535,6 +535,22 @@ fn testVolumeHull(){
     }
     eyeX=1.01;buffered=0;volumeBox(lo,hi,1.0,2.0);
     if volumeHits(joint(-0.3,0.15,1.0))!=1 || volumeHits(joint(-0.04,-0.1,1.0))!=1 || volumeHits(joint(0.1,0.1,1.0))!=0{finish(238);}
+    let root=joint(0.13,-1.2,0.46);let axis=joint(1.61,2.73,-1.05);
+    var angle:i64=0;while angle<48{
+        let a=0.07+(angle as f64)*2.399963;
+        eyeX=4.0*cos(a);eyeY=3.1*sin(1.76*a);eyeZ=4.0*sin(a);
+        buffered=0;shearedHull(root,axis,0.39);
+        let eye=joint(eyeX,eyeY,eyeZ);
+        var k:i64=1;while k<10{
+            let f=(k as f64)*0.1;
+            let p=offsetJoint(root,axis,f);
+            let target=joint(p.x+0.19*cos(11.0*f),p.y,p.z+0.19*sin(11.0*f));
+            if volumeHits(vectorTo(eye,target))!=1{finish(238);}
+            k+=1;
+        }
+        angle+=1;
+    }
+    puts(cs("PASS single entry into a sheared plume for 432 oblique rays\0"));
     countV=oldCount;buffered=oldBuffered;eyeX=oldX;eyeY=oldY;eyeZ=oldZ;
     puts(cs("PASS single volume entry outside, inside and across a clipped face\0"));
 }
