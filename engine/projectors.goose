@@ -110,8 +110,8 @@ fn lightRow(i:i64)->i64{
     let p=fresh();op(6,65);word(3175);word(p);word(3174);word(43);word(i);
     let id=fresh();load4(id,p);return id;
 }
-fn coneMask(a:i64,b:i64,kind:i64,phase:i64)->i64{
-    let r2=plus(sq(a),sq(b));let fall=sq(sat(inv(r2)));
+fn coneMask(a:i64,b:i64,r2:i64,kind:i64,phase:i64)->i64{
+    let fall=sq(sat(inv(r2)));
     let u=subf(mulf(a,ext(14,phase)),mulf(b,ext(13,phase)));
     let v=plus(mulf(a,ext(13,phase)),mulf(b,ext(14,phase)));
     let petals=ext(13,plus(scale(u,11.0),scale(ext(14,scale(v,9.0)),2.73)));
@@ -132,12 +132,17 @@ fn projectorShadow(source:i64,index:i64,d:Ray)->i64{
 }
 fn oneProjector(source:i64,id:i64,p:Ray,n:Ray,eye:Ray,rough:i64,base:Ray)->Ray{
     let addr0=asIndex(plus(scale(id,3.0),lit(1.0)));
-    let a=lightRow(addr0);let b=lightRow(integerOp(128,addr0,44));let c=lightRow(integerOp(128,addr0,45));
+    let a=lightRow(addr0);let b=lightRow(integerOp(128,addr0,44));
     let d=diff3(unpackRay(a),p);let h=ext2(40,lit(0.01),d.y);let width=component(b,2);
     let u=divf(plus(divf(d.x,h),component(b,0)),width);let v=divf(plus(divf(d.z,h),component(b,1)),width);
-    let cone=coneMask(u,v,component(b,3),component(c,3));
+    // The mask and near fade vanish outside this support. Reject before
+    // fetching the pattern record or evaluating its trigonometric terms.
+    let r2=plus(sq(u),sq(v));
+    let support=ext2(37,inv(r2),ext2(37,component(a,3),subf(d.y,lit(0.31))));
+    let end=fresh();let skip=fresh();pathBranch(above(support,0.0),end,skip);
+    let c=lightRow(integerOp(128,addr0,45));
+    let cone=coneMask(u,v,r2,component(b,3),component(c,3));
     let weight=mulf(mulf(component(a,3),cone),sat(scale(subf(d.y,lit(0.31)),2.4)));
-    let end=fresh();let skip=fresh();pathBranch(above(weight,0.0),end,skip);
     let l=norm(d);let litSide=sat(dp(n,l));
     let power=divf(lit(2.0),plus(sq(sq(rough)),lit(0.001)));
     let edge=ext2(26,sat(dp(n,norm(sum3(eye,l)))),power);
@@ -173,6 +178,23 @@ fn stageLighting(p:Ray,n:Ray,view:Ray,rough:i64,enabled:i64)->Ray{
     op(2,249);word(head);op(2,248);word(done);
     return pathMerge(unpackRay(value),gray(lit(0.0)),end,skip);
 }
+fn beamTaps(source:i64,id:i64,center:Ray,a:Ray,b:Ray)->i64{
+    let samples=Ray{x:projectorShadow(source,id,center),y:projectorShadow(source,id,a),z:projectorShadow(source,id,b)};
+    return packRay(samples);
+}
+// The flat fixture ID is constant across the proxy. Select its map before
+// the three chord samples so no discarded map contributes texture reads.
+fn beamVisibility(id:i64,center:Ray,a:Ray,b:Ray)->Ray{
+    let done=fresh();let local=fresh();pathBranch(above(id,255.5),done,local);
+    let join=fresh();let left=fresh();let right=fresh();
+    let second=above(id,256.5);
+    op(3,247);word(join);word(0);op(4,250);word(second);word(right);word(left);
+    op(2,248);word(right);let r=beamTaps(1,id,center,a,b);op(2,249);word(join);
+    op(2,248);word(left);let l=beamTaps(0,id,center,a,b);op(2,249);word(join);
+    op(2,248);word(join);let wide=mergeRGB(r,l,right,left);op(2,249);word(done);
+    op(2,248);word(local);let tile=beamTaps(2,id,center,a,b);op(2,249);word(done);
+    op(2,248);word(done);return unpackRay(mergeRGB(wide,tile,join,local));
+}
 // Analytic closest approach of the viewing ray and the beam axis. Integrate
 // a radial extinction profile along that chord and reject occluded shafts.
 fn beamColor()->i64{
@@ -200,12 +222,10 @@ fn beamColor()->i64{
     op(4,61);word(53);word(56);word(55);op(4,61);word(53);word(3163);word(3161);op(4,61);word(53);word(3164);word(3162);
     let middle=scale(plus(start,stop),0.5);
     let toLight=times3(sum3(delta,times3(v,middle)),lit(-1.0));
-    let centerVis=branchValue(branchValue(projectorShadow(1,id,toLight),projectorShadow(0,id,toLight),above(id,256.5)),projectorShadow(2,id,toLight),above(id,255.5));
     let chordOffset=times3(v,scale(span,0.22));
     let ahead=diff3(toLight,chordOffset);let behind=sum3(toLight,chordOffset);
-    let aVis=branchValue(branchValue(projectorShadow(1,id,ahead),projectorShadow(0,id,ahead),above(id,256.5)),projectorShadow(2,id,ahead),above(id,255.5));
-    let bVis=branchValue(branchValue(projectorShadow(1,id,behind),projectorShadow(0,id,behind),above(id,256.5)),projectorShadow(2,id,behind),above(id,255.5));
-    let vis=plus(scale(centerVis,0.5),scale(plus(aVis,bVis),0.25));
+    let taps=beamVisibility(id,toLight,ahead,behind);
+    let vis=plus(scale(taps.x,0.5),scale(plus(taps.y,taps.z),0.25));
     let laser=above(inv(scale(width,10.0)),0.5);
     let gain=branchValue(lit(0.423),lit(0.018),laser);
     // Henyey-Greenstein phase and Beer attenuation for the camera and lamp segments.

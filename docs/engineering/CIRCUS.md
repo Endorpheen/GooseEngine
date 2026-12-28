@@ -73,3 +73,18 @@ Use the 4K command above with GOOSE_GPU_WINDOWS=1, GOOSE_CAPTURE_LAST=1, GOOSE_R
 The 900-frame run used 695 refits and 235 full builds for the main range. It still missed 899 deadlines at 16.67 ms. The longest GPU sample spent 12.637 ms on static shading and 4.408 ms on effects.
 
 [Image hashes](../../results/fifth/volatile-images.log) matched for the original, forced rebuild and split versions at sample 240. A second pair stopped at sample 56, where the [old build](../../results/fifth/volPeakOld.log) reproduced a 66.981 ms GPU spike. The [new build](../../results/fifth/volPeakNew.log) peaked at 22.340 ms over those 56 samples. Both sample-56 images matched byte for byte with 716,955 vertices. This comparison checks the acceleration change only, after the volume clipping correction.
+
+## Projector support and shadow map selection
+
+The surface pass rejects samples outside the unit cone or behind the near plane before fetching pattern parameters. The volume pass branches on the flat fixture ID before taking the three chord samples. This selects the local atlas or one wide map while preserving the original per-map filter. The previous shader expressed all three lookups before selecting the result. Hardware instruction counts were not measured.
+
+Use the 240-frame 4K Path X3 setup above. Each row is a single run. [Final frame hashes](../../results/fifth/cone-images.log) matched within each pair. The [73 checks](../../results/fifth/cone-tests.log) ran on an 8192 KiB stack.
+
+| Lights and build | FPS | 1% low | P99 ms | HDR and rays ms |
+|---|---:|---:|---:|---:|
+| [32, 94ffc69](../../results/fifth/coneRef32.log) |48.86|44.56|22.265|15.568|
+| [32, early rejection](../../results/fifth/coneTest32.log) |49.24|44.50|22.375|15.753|
+| [256, 94ffc69](../../results/fifth/coneRef256.log) |42.97|38.71|25.515|18.361|
+| [256, early rejection](../../results/fifth/coneTest256.log) |44.35|39.75|25.075|17.856|
+
+The smaller light count showed no clear improvement. The 256-light run saved 0.505 ms in HDR and ray queries.
