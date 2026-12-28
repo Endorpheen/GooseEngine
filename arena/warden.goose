@@ -34,6 +34,8 @@ fn hurt(amount:i64){
     if damage>0.0 || page!=0{return;}
     var absorbed=(amount*2)/3;if absorbed>armor{absorbed=armor;}
     armor-=absorbed;armorBlocks+=absorbed;health-=amount-absorbed;damage=0.48;hurtCount+=1;
+    if owns(1) && health>0 && amount-absorbed>2{health+=2;}
+    if owns(7){damage=0.72;}
     soundAt(10,eyeX,eyeY,eyeZ,1.3);
     if health<=0 {health=0;outcome(false);}
 }

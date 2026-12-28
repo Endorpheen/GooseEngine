@@ -25,7 +25,7 @@ fn testJourney(){
     if !exploring() || spawned!=0 || killed!=0 || attackCount!=0 || survivors()!=0{finish(197);}
     gamePath=cs("build/journey.sav\0");bench=0;saveGame();active=false;
     let f=fopen(gamePath,cs("rb\0"));if f==0{finish(198);}
-    if fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,114,f)!=114{finish(199);}fclose(f);
+    if fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,147,f)!=147{finish(199);}fclose(f);
     bench=1;startGame(true);
     if !exploring() || eyeZ!= -32.0 || spawned!=0{finish(200);}
     puts(cs("PASS peaceful bath, garden and circus with exploration checkpoint\0"));

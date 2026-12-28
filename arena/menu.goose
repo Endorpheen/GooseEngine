@@ -12,7 +12,7 @@ var matchTime:f64=0.0;
 var stepTimer:f64=0.0;
 var configPath:i64=0;
 var gamePath:i64=0;
-var checkpoint:f64[114];
+var checkpoint:f64[147];
 var canResume:bool=false;
 var qualityChanged:bool=false;
 fn saveSettings(){
@@ -43,17 +43,21 @@ fn loadSettings(){
         fclose(f);
     }
     settings[27]=1;
+    readCheckpoint();
+}
+fn readCheckpoint(){
+    canResume=false;
     let file=fopen(gamePath,cs("rb\0"));
     if file!=0{
-        let n=fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,114,file);
-        canResume=(n==11 && checkpoint[10]==245.0) || (n==40 && checkpoint[10]==246.0) || (n==76 && checkpoint[10]==247.0) || (n==90 && checkpoint[10]==248.0) || (n==114 && checkpoint[10]==249.0);
+        let n=fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,147,file);
+        canResume=(n==11 && checkpoint[10]==245.0) || (n==40 && checkpoint[10]==246.0) || (n==76 && checkpoint[10]==247.0) || (n==90 && checkpoint[10]==248.0) || (n==114 && checkpoint[10]==249.0) || (n==147 && checkpoint[10]==250.0);
         fclose(file);
     }
 }
 fn saveGame(){
     if bench!=0 || !active{return;}
     checkpoint[0]=eyeX;checkpoint[1]=feet;checkpoint[2]=eyeZ;checkpoint[3]=yaw;checkpoint[4]=pitch;
-    checkpoint[5]=health as f64;checkpoint[6]=ammo as f64;checkpoint[7]=bossHP as f64;checkpoint[8]=matchTime;checkpoint[9]=hits as f64;checkpoint[10]=249.0;storeFlock();storeArsenal();
+    checkpoint[5]=health as f64;checkpoint[6]=ammo as f64;checkpoint[7]=bossHP as f64;checkpoint[8]=matchTime;checkpoint[9]=hits as f64;checkpoint[10]=250.0;writeProgress(checkpoint[114..]);storeFlock();storeArsenal();
     checkpoint[76]=armor as f64;checkpoint[77]=armorBlocks as f64;
     var a:i64=0;while a<8{checkpoint[78+a]=armorTimer[a];if a<4{checkpoint[86+a]=liftClock[a];}a+=1;}
     checkpoint[11]=reserve as f64;checkpoint[12]=actors[0].x;checkpoint[13]=bossFloor;checkpoint[14]=actors[0].z;
@@ -62,10 +66,11 @@ fn saveGame(){
     checkpoint[25]=lockedX;checkpoint[26]=lockedY;checkpoint[27]=lockedZ;
     var j:i64=0;while j<12{checkpoint[28+j]=pickupTimer[j];j+=1;}
     let f=fopen(gamePath,cs("wb\0"));
-    if f!=0 {canResume=fwrite(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,114,f)==114;fclose(f);}
+    if f!=0 {canResume=fwrite(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,147,f)==147;fclose(f);}
 }
 fn startGame(resume:bool){
     if !resume || !active{
+        clearProgress();
         var i:i64=0;while i<64 {actors[i].life=0.0;i+=1;}
         resetBoss();clearFlock();resetUtilities();resetArsenal();resetVisitors();resetHydrology();herdReady=false;groundShock=0.0;
         hits=0;health=100;ammo=36;bossHP=60;matchTime=0.0;damage=0.0;reloadTime=0.0;
@@ -82,6 +87,7 @@ fn startGame(resume:bool){
                 lockedX=checkpoint[25];lockedY=checkpoint[26];lockedZ=checkpoint[27];
                 var j:i64=0;while j<12{pickupTimer[j]=checkpoint[28+j];j+=1;}
                 if checkpoint[10]>=247.0{restoreFlock();}else{bossLive=true;}
+                if checkpoint[10]>=250.0{readProgress(checkpoint[114..]);}
                 if checkpoint[10]>=249.0{restoreArsenal();}
                 if checkpoint[10]>=248.0{
                     armor=checkpoint[76] as i64;armorBlocks=checkpoint[77] as i64;
@@ -94,6 +100,7 @@ fn startGame(resume:bool){
     active=true;page=0;releaseMouse();grab();saveGame();
 }
 fn showPage(p:i64){
+    if speaker>=0{endTalk();}
     if p==2 {saveGame();}
     if page==1 || page==2 {parentPage=page;}
     page=p;selection=0;rebinding=false;
@@ -168,6 +175,7 @@ fn keyAction(k:i64){
         rebinding=false;return;
     }
     if page==0 {
+        if oracleKey(k){return;}
         if k>=10 && k<=14{selectWeapon(k-10);}
         if k==9 {showPage(2);}
         if k==settings[22] && reserve>0 && ammo<capacity(equipped) && reloadTime<=0.0{reloadTime=0.84;soundAt(9,eyeX,eyeY,eyeZ,1.0);}
@@ -291,6 +299,7 @@ fn drawMenu(t:f64){
     rect(w-2,402+(sin(t)*320.0) as i64,4,50,0xff7429);
 }
 fn interface(t:f64){
+    if page==0 && inspectPass!=10 && (speaker>=0 || keys[23]){surfaceMode=10.0;oraclePanel();surfaceMode=0.0;return;}
     surfaceMode=10.0;
     if page!=0 {drawMenu(t);}
     else {
@@ -300,7 +309,7 @@ fn interface(t:f64){
         meter(74,841,219,health,100,0xff592c);
         labelAt(1302,801,"RES",2,0x67e6ec);number(1391,801,reserve,2,0xffe6c6);number(1500,799,ammo,5,0xfff1de);meter(1302,841,219,ammo,capacity(equipped),hueOf(equipped));
         gunHUD();
-        if exploring(){journeyHUD();}else{
+        if exploring(){journeyHUD();oracleHint();}else{
         rect(577,41,446,42,0x0d1118);
         if !bossLive{
             if waveNo<=3{labelAt(602,53,"WAVE",2,0xffd393);number(664,53,waveNo,2,0xffe6b1);labelAt(725,53,"PELICANS LEFT",2,0xf6d8d1);number(972,53,12-killed,2,0xff7624);meter(577,76,446,12-killed,12,0xe64b84);}

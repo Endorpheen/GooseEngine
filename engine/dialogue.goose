@@ -4,7 +4,7 @@ extern fn fseek(file:i64,offset:i64,origin:i32)->i32;
 extern fn snd_pcm_drop(handle:i64)->i32;
 extern fn snd_pcm_prepare(handle:i64)->i32;
 var cuePCM:i16[114688];var loadedCue:i64= -1;
-var offsets:i64[19];
+var offsets:i64[54];
 var narration:f64[8192];
 var echoes:f64[5053];
 var echoCursor:i64=0;
@@ -15,10 +15,10 @@ var duck:f64=1.0;
 fn openBank(){
     let f=fopen(cs("/proc/self/exe\0"),cs("rb\0"));
     if f==0{finish(141);}
-    if fseek(f,-152,2)!=0 || fread(unsafe_c_bits(unsafe_c_address<c_ptr<i64>>(offsets[0])) as i64,8,19,f)!=19 || offsets[18]!=0x475343564f494345{finish(142);}
+    if fseek(f,-432,2)!=0 || fread(unsafe_c_bits(unsafe_c_address<c_ptr<i64>>(offsets[0])) as i64,8,54,f)!=54 || offsets[53]!=0x475343564f494345{finish(142);}
     let length=offsets[17]-offsets[0];
     if length<=0 || length>2949120 || length%2!=0{finish(143);}
-    var i:i64=0;while i<17{
+    var i:i64=0;while i<52{
         let bytes=offsets[..][i+1]-offsets[..][i];
         if bytes<=0 || bytes%2!=0 || bytes>229376{finish(144);}i+=1;
     }
@@ -54,6 +54,15 @@ fn voiceSampleAt(i:i64)->f64{
 // the elapsed interval ending at the current camera time.
 fn voiceBlock(frames:i64,tracks:const i16[:]){
     var clear:i64=0;while clear<frames{narration[clear]=0.0;clear+=1;}
+    if speechCue>=17 && settings[23]>0{
+        let count=(offsets[..][speechCue+1]-offsets[..][speechCue])/2;
+        voiceBlockStart=voiceFrame;
+        if voiceFrame*22050<count*48000{
+            loadCue(speechCue);decodeVoice(cuePCM[..count],speechCue,0,frames,voiceFrame);
+            voiceFrame+=frames;
+        }
+        return;
+    }
     if loadedCue<0 || film==0 || settings[23]==0{return;}
     var target=dialogueFrame(filmTime);
     if !filmFixed{target-=frames;if target<0{target=0;}}

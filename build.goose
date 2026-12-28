@@ -80,6 +80,9 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
     includeFile("arena/lines.goose\0");
     includeFile("engine/workers.goose\0");
     includeFile("engine/geometry_worker.goose\0");
+    includeFile("engine/rpg.goose\0");
+    includeFile("arena/oracles.goose\0");
+    includeFile("arena/medium.goose\0");
     includeFile("arena/journey.goose\0");
     includeFile("arena/menu.goose\0");
     includeFile("arena/session.goose\0");
@@ -127,7 +130,7 @@ fn buildOne(source:const u8[:],obj:const u8[:],exe:const u8[:],game:bool){
 
     if game{
         includeFile("arena/main.goose\0");
-    }else{includeFile("tests/hydrology.goose\0");includeFile("tests/narration.goose\0");includeFile("tests/pacing.goose\0");includeFile("tests/story.goose\0");includeFile("tests/arsenal.goose\0");includeFile("tests/flock.goose\0");includeFile("tests/encounter.goose\0");includeFile("tests/audio.goose\0");includeFile("tests/physics.goose\0");}
+    }else{includeFile("tests/oracles.goose\0");includeFile("tests/hydrology.goose\0");includeFile("tests/narration.goose\0");includeFile("tests/pacing.goose\0");includeFile("tests/story.goose\0");includeFile("tests/arsenal.goose\0");includeFile("tests/flock.goose\0");includeFile("tests/encounter.goose\0");includeFile("tests/audio.goose\0");includeFile("tests/physics.goose\0");}
     if fclose(out)!=0 {finish(8);}
     args[0]=strptr("toolchain/fried-goose\0");
     args[1]=strptr("--threads\0");args[2]=strptr("1\0");
@@ -147,7 +150,7 @@ fn main(){
     finish(0);
 }
 extern fn ftell(file:i64)->i64;
-var tracks:i64[19];
+var tracks:i64[54];
 fn addVoice(index:i64,path:const u8[:]){
     let f=fopen(strptr(path),strptr("rb\0"));
     if f==0{puts(strptr(path));finish(33);}
@@ -180,6 +183,41 @@ fn embedNarration(exe:const u8[:]){
     addVoice(14,"audio/en/line14.wav\0");
     addVoice(15,"audio/en/canopy.wav\0");
     addVoice(16,"audio/en/whisper.wav\0");
-    tracks[17]=ftell(out);tracks[18]=0x475343564f494345;
-    if fwrite(unsafe_c_bits(unsafe_c_address<c_ptr<i64>>(tracks[0])) as i64,8,19,out)!=19 || fclose(out)!=0{finish(38);}
+    addVoice(17,"audio/en/oracles/0.wav\0");
+    addVoice(18,"audio/en/oracles/1.wav\0");
+    addVoice(19,"audio/en/oracles/2.wav\0");
+    addVoice(20,"audio/en/oracles/3.wav\0");
+    addVoice(21,"audio/en/oracles/4.wav\0");
+    addVoice(22,"audio/en/oracles/5.wav\0");
+    addVoice(23,"audio/en/oracles/6.wav\0");
+    addVoice(24,"audio/en/oracles/7.wav\0");
+    addVoice(25,"audio/en/oracles/8.wav\0");
+    addVoice(26,"audio/en/oracles/9.wav\0");
+    addVoice(27,"audio/en/oracles/10.wav\0");
+    addVoice(28,"audio/en/oracles/11.wav\0");
+    addVoice(29,"audio/en/oracles/12.wav\0");
+    addVoice(30,"audio/en/oracles/13.wav\0");
+    addVoice(31,"audio/en/oracles/14.wav\0");
+    addVoice(32,"audio/en/oracles/15.wav\0");
+    addVoice(33,"audio/en/oracles/16.wav\0");
+    addVoice(34,"audio/en/oracles/17.wav\0");
+    addVoice(35,"audio/en/oracles/18.wav\0");
+    addVoice(36,"audio/en/oracles/19.wav\0");
+    addVoice(37,"audio/en/oracles/20.wav\0");
+    addVoice(38,"audio/en/oracles/21.wav\0");
+    addVoice(39,"audio/en/oracles/22.wav\0");
+    addVoice(40,"audio/en/oracles/23.wav\0");
+    addVoice(41,"audio/en/oracles/24.wav\0");
+    addVoice(42,"audio/en/oracles/25.wav\0");
+    addVoice(43,"audio/en/oracles/26.wav\0");
+    addVoice(44,"audio/en/oracles/27.wav\0");
+    addVoice(45,"audio/en/oracles/28.wav\0");
+    addVoice(46,"audio/en/oracles/29.wav\0");
+    addVoice(47,"audio/en/oracles/30.wav\0");
+    addVoice(48,"audio/en/oracles/31.wav\0");
+    addVoice(49,"audio/en/oracles/32.wav\0");
+    addVoice(50,"audio/en/oracles/33.wav\0");
+    addVoice(51,"audio/en/oracles/34.wav\0");
+    tracks[52]=ftell(out);tracks[53]=0x475343564f494345;
+    if fwrite(unsafe_c_bits(unsafe_c_address<c_ptr<i64>>(tracks[0])) as i64,8,54,out)!=54 || fclose(out)!=0{finish(38);}
 }

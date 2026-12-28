@@ -6,7 +6,7 @@ fn explodeAt(x:f64,y:f64,z:f64,hit:bool){
     blastX=x;blastY=y;blastZ=z;blastTime=0.37;
     soundAt(2,x,y,z,1.3);
     if hit{
-        soundAt(10,x,y,z,1.5);bossHP-=attackDamage;
+        soundAt(10,x,y,z,1.5);bossHP-=attackDamage;if owns(5){bossHP-=1;}
         if bossHP<=0 {bossHP=0;outcome(true);}
     }
 }
@@ -31,7 +31,7 @@ fn combat(dt:f64){
         soundAt(k,eyeX,feet,eyeZ,0.75);stepTimer=0.32;
     }
     blastTime-=dt;damage-=dt;
-    if reloadTime>0.0{reloadTime-=dt;if reloadTime<=0.0{var rounds=capacity(equipped)-ammo;if reserve<rounds{rounds=reserve;}ammo+=rounds;reserve-=rounds;}}
+    if reloadTime>0.0{reloadTime-=dt;if owns(6){reloadTime-=0.5*dt;}if reloadTime<=0.0{var rounds=capacity(equipped)-ammo;if reserve<rounds{rounds=reserve;}ammo+=rounds;reserve-=rounds;}}
     let fire=switchTime<=0.0 && (trigger || pressed || keys[settings[21]]) && ammo>0 && reloadTime<=0.0;
     updateActors(dt,fire);pressed=false;if page==7 || film!=0{return;}
     if ammo==0 && reserve>0 && reloadTime<=0.0{reloadTime=1.1;}
@@ -80,7 +80,7 @@ fn detonation(t:f64){
     if !bossLive && waveNo==4{power=2.2*(2.5-entryTime);x=wardenX;y=bossFloor+1.6;z=wardenZ;}
     if state==2{power=2.3;x=eyePosX[1];y=eyePosY[1];z=eyePosZ[1];}
     floatAt(matrix+96,x);floatAt(matrix+100,y);floatAt(matrix+104,z);floatAt(matrix+108,power);
-    if page==0 && inspectPass!=10{weapon(t);}
+    if page==0 && speaker<0 && inspectPass!=10{weapon(t);}
 }
 // Closed cross sections. Every band starts exactly on the previous rim.
 fn receiver(){

@@ -100,6 +100,7 @@ fn shoot(){
     var shots:i64=1;var speed:f64=23.0;
     if equipped==1{shots=7;speed=32.0;}
     if equipped==2{speed=45.0;}if equipped==3{speed=17.5;}if equipped==4{speed=40.0;}
+    if owns(4){speed*=1.3;}
     var j:i64=0;
     while j<shots{
         let i=nextActor;nextActor=1+nextActor%63;
@@ -109,7 +110,7 @@ fn shoot(){
         actors[i]=Actor{x:eyeX,y:eyeY,z:eyeZ,vx:sin(a)*cos(b)*speed,vy:sin(b)*speed,vz:cos(a)*cos(b)*speed,life:2.0};
         shotType[i]=equipped;j+=1;
     }
-    cooldown=intervalFor(equipped);
+    cooldown=intervalFor(equipped);if owns(3){cooldown*=0.8;}
 }
 fn splash(x:f64,y:f64,z:f64,skip:i64,id:i64){
     if id<3{return;}

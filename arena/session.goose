@@ -11,7 +11,7 @@ fn input(){
                 keyAction(code);
             }
         }
-        if kind==4 || kind==6 {
+        if (kind==4 || kind==6) && speaker<0 {
             if kind==6{inputEvents+=1;}
             if page==0 && kind==4 && code==4{wheel(-1);}if page==0 && kind==4 && code==5{wheel(1);}
             if captured && kind==6{dx=get(event+64)-displayW/2;dy=get(event+68)-displayH/2;}
@@ -26,7 +26,7 @@ fn input(){
             if page==0 && bench==0{showPage(2);}
         }
     }
-    if captured && page==0{
+    if captured && page==0 && speaker<0{
         if dx!=0 || dy!=0 {
             let gain=(settings[11] as f64)*0.0005;
             yaw+=(dx as f64)*gain;

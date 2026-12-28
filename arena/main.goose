@@ -21,6 +21,7 @@ fn memoryReport(){
     }
 }
 fn main(){
+    oracleRules();
     processionSize=option("GOOSE_CROWD\0",216);if processionSize<1 || processionSize>216{finish(184);}
     herdSize=option("GOOSE_HERD\0",8);if herdSize<1 || herdSize>48{finish(217);}
     forestCamera=option("GOOSE_FOREST\0",0);forcedStorm=option("GOOSE_STORM\0",0)!=0;
@@ -123,6 +124,11 @@ fn main(){
     if shot==13{eyeX=0.0;eyeZ= -30.0;eyeY=7.67;yaw=3.14159265;pitch=0.14;}
     if shot==14{eyeX=0.0;eyeZ=30.0;eyeY=7.32;pitch=0.065;}
     startReentry();
+    let witness=option("GOOSE_ORACLE\0",0);
+    if bench>0 && witness>0 && witness<=7{
+        let p=oracleSpot(witness-1,0);eyeX=p.x;eyeZ=p.z-1.96;feet=p.y;eyeY=feet+1.72;yaw=0.0;pitch=0.063;
+        active=true;page=0;bossLive=false;waveNo=0;if !oracleKey(41) || speaker!=witness-1{finish(208);}
+    }
     var start=now();var prev=start;var last=start;
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
@@ -156,7 +162,7 @@ fn main(){
             yaw= -0.366+0.038*sin(ambient*0.23);pitch=0.073;
             eyeX= -0.12+0.1*cos(ambient*0.21);eyeZ= -6.13;eyeY=1.72+sin(ambient*0.31)*0.09;
             animate(ambient);
-        }else if page==0{
+        }else if page==0 && speaker<0{
             if replay{recordedInput();}
             if walking{walkToFinal();}
             if traverse{traverseFrame(n);}
@@ -185,7 +191,7 @@ fn main(){
         beginSkinFrame();
         if volumeProbe>0{eyeX=0.0;eyeY=120.0;eyeZ=0.0;yaw=0.0;pitch=0.0;}
         camera();
-        if volumeProbe>0{volumeWall(volumeProbe);}else if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);ringWorld(ambient);drawPortals(ambient);forestWorld(ambient);if !emptyBath{drawVisitors();}drawSparks();movingEnd=countV;outdoorSky();detonation(ambient);if inspectPass!=10{interface(ambient);}}
+        if volumeProbe>0{volumeWall(volumeProbe);}else if film!=0 {storyWorld();subtitles();}else{updateEmitter();effects(ambient);gardenWorld(ambient);ringWorld(ambient);drawPortals(ambient);forestWorld(ambient);if !emptyBath{drawVisitors();}drawOracles(ambient);drawSparks();movingEnd=countV;outdoorSky();detonation(ambient);if inspectPass!=10{interface(ambient);}}
         floatAt(matrix+124,curtain);if submerged(){floatAt(matrix+124,-1.0);}
         if shot==23 && option("GOOSE_VOLUME_CHECK\0",0)==9{flame(53.8,0.04,1.67,0.58,2.1,0.17);}
         waterMesh(ambient);if film==0{runoffMesh(ambient);droplets();}flushFire();if volumeProbe>0{volumeSample(volumeProbe);}beamVolumes();if film==0 && eyeZ>60.0{snowVolume(ambient);downpour(ambient);}joinGeometry();mark(4);draw();mark(5);
@@ -194,7 +200,7 @@ fn main(){
             fpsValue=((interval as f64)/(clock-last)) as i64;frameTenths=((clock-last)*10000.0/(interval as f64)) as i64;
             last=clock;interval=0;
         }
-        present();completeMix();
+        present();completeMix();readMouth(delta);
         mark(6);
         if sequence && batch!=0 && n==grabFrame{capture("build/replay.bmp\0");}
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}

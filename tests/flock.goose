@@ -49,7 +49,10 @@ fn testUtilities(){
     puts(cs("PASS armor pickup, absorption and depletion\0"));
 }
 fn testCampaign(){
-    bossOnly=false;bench=1;startGame(false);finalReplayStart();
+    runEncounter(false);runEncounter(true);clearProgress();
+}
+fn runEncounter(relics:bool){
+    bossOnly=false;bench=1;startGame(false);if relics{earnAll();}finalReplayStart();if relics && armor!=30{finish(227);}
     var n:i64=0;
     while n<2400 && page==0{
         recordedInput();

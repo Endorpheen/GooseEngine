@@ -27,7 +27,7 @@ fn testArsenal(){
     bench=0;saveGame();bench=1;active=false;
     resetArsenal();let file=fopen(gamePath,cs("rb\0"));
     if file==0{finish(118);}
-    if fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,114,file)!=114{finish(119);}
+    if fread(unsafe_c_bits(unsafe_c_address<c_ptr<f64>>(checkpoint[0])) as i64,8,147,file)!=147{finish(119);}
     fclose(file);startGame(true);
     if equipped!=4 || armor!=38 || ammo!=1 || reserve!=1 || !unlocked[..][3]{finish(120);}
     puts(cs("PASS restored inventory, armor and ammunition\0"));

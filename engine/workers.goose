@@ -23,7 +23,7 @@ export fn mixWorker(ctx:c_ptr<void>)->c_ptr<void>{
         waitSignal(mixQueue);
         let frames=get(mixQueue+80);
         if frames==0{break;}
-        if film!=0 && settings[23]>0{voiceBlock(frames,tracks[..n]);}
+        if (film!=0 || speechCue>=17) && settings[23]>0{voiceBlock(frames,tracks[..n]);}
         mixPreparedSound(frames,tracks[..n]);sem_post(addr(mixQueue+32));
     }
     return ctx;

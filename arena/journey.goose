@@ -8,6 +8,7 @@ fn arrivalShot()->bool{return film==1 && filmTime>=40.45;}
 fn insideFinal(x:f64,z:f64)->bool{return absf(x)<11.57 && absf(z)<12.54;}
 fn enterFinal(){
     if !exploring() || !insideFinal(eyeX,eyeZ){return;}
+    if owns(2){armor+=30;if armor>100{armor=100;}}
     waveNo=1;waveDelay=0.06;flightTick=0.0;
     soundAt(14,eyeX,eyeY,eyeZ,0.84);
 }

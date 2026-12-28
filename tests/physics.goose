@@ -71,6 +71,7 @@ fn main(){
     checkStem();
     checkCoat();
     testThaw();
+    checkOracles();
     testCampaign();
     testPacing();
     checkNarration();

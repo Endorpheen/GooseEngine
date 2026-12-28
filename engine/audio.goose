@@ -102,7 +102,7 @@ fn voiceSample(k:i64,t:f64,p:f64,n:f64)->f64{
     return e*n;
 }
 fn renderSound(frames:i64){
-    if film!=0 && settings[23]>0{voiceBlock(frames,cuePCM[..0]);}
+    if (film!=0 || speechCue>=17) && settings[23]>0{voiceBlock(frames,cuePCM[..0]);}
     if film==0 && eyeX>42.0 && eyeZ>16.0{loadCue(15);}
     if film==0 && eyeX>42.0 && eyeZ< -16.0{loadCue(16);}
     mixPreparedSound(frames,cuePCM[..]);
@@ -112,7 +112,7 @@ fn mixPreparedSound(frames:i64,tracks:const i16[:]){
     let chantLevel=clamp((eyeZ-16.0)*0.111,0.0,1.0)*clamp((eyeX-42.0)*0.1,0.0,1.0);
     let tentLevel=clamp((-eyeZ-16.0)*0.103,0.0,1.0)*clamp((eyeX-42.0)*0.1,0.0,1.0);
     let panTent=clamp(((64.0-eyeX)*cos(yaw)-(-41.0-eyeZ)*sin(yaw))*0.073,-1.0,1.0);
-    let voiced=film!=0 && settings[23]>0;
+    let voiced=(film!=0 || speechCue>=17) && settings[23]>0;
     var activeIDs:i64[32];var playing:i64=0;
     var poolVoices=voices[..];
     var j:i64=0;

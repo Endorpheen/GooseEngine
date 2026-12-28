@@ -64,6 +64,10 @@ On first launch the menu opens at the primary monitor's resolution. Use the mous
 |---|---|
 | Move and look | WASD and mouse |
 | Jump | Space |
+| Talk or touch a seal | F |
+| Answer or offer a seal | 1–3 during dialogue |
+| Leave a conversation | Esc, Enter or F |
+| View quests and relics | Hold Tab |
 | Fire | Left mouse button or left Ctrl |
 | Reload | R |
 | Pause | Esc |
@@ -71,6 +75,8 @@ On first launch the menu opens at the primary monitor's resolution. Use the mous
 | Skip a story sequence | Esc, Enter or Space |
 
 In Controls, select an action and press its new key. Continue restores a checkpoint saved on pause or exit. The local files `arena.cfg` and `arena.sav` are ignored by Git.
+
+Seven [optional encounters](docs/game/RELICS.md) offer combat bonuses before you cross the red line. Wrong answers and broken promises close that quest for the current run. Continue restores decisions and inventory. New Game clears them.
 
 Start at the [pool deck](screenshots/journey/arrive.png). The red line and **FINAL ARENA** warning mark the start of combat. Defeat three waves of 3, 4 and 5 pelicans to summon the Warden. Ride cyan lift decks, collect purple armor and walk through weapon racks to unlock new ammunition types. The [field guide](docs/game/CRUCIBLE.md) lists all weapon locations.
 
