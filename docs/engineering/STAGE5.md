@@ -1327,3 +1327,20 @@ The [assembler](../../engine/shaders.goose) formerly reserved 4,096 words before
 The [largest tested uncached module](../../results/fifth/pack-uncached.log) used 72,260 words, leaving 1,468 words of working capacity instead of 192 under the previous reservation. This changes temporary space during generation, not the size of the SPIR-V passed to Vulkan. [129 checks](../../results/fifth/pack-tests.log) include exact capacity, duplicate constants, overlapping copies, a guard word and overflow rejection.
 
 [Six paired BMP hashes](../../results/fifth/pack-images.log) matched 45b2e1b. Use the continuous eye shot 19 protocol with blink 0 at width 1920 and GOOSE_HIT_CACHE=0 in modes 0–4, then blink 50 at width 3840 in mode 3 with caching enabled. These samples do not cover every combination of diagnostic switches.
+
+## Frame-level eye material selection
+
+After pose workers join, [the rig](../../engine/rig.goose) combines their exposed-eye flags across all groups submitted this frame. [The renderer](../../engine/post.goose) builds an extra HDR pipeline at startup when continuous eyes are enabled. Frames without exposed eyes can omit iris code (68,932 to 67,783 fragment words). Area lighting keeps the full shader. Set GOOSE_EYE_PIPE=0 to disable this selection or 1 for the default. [130 checks](../../results/fifth/eye-pipeline-tests.log) include flag collection, reset and fallback.
+
+[Image hashes](../../results/fifth/eye-pipeline-images.log) matched for all 13 completed still pairs and both replay endpoints. Use GOOSE_PASS=10 GOOSE_SKY_MS=11900 GOOSE_BATH_TICK=106 GOOSE_QUALITY=3 GOOSE_FIXED=1 GOOSE_FRAMES=120 GOOSE_AUDIO=null GOOSE_WIDTH=1920. Compare both switch values for GOOSE_SHOT 3 and 19 in GOOSE_RT modes 0 through 4 and shots 34, 44 and 48 in mode 3. The first mode 4 shot 19 control failed with [Vulkan device loss](../../results/fifth/eye-pipeline-device-loss.log). Both [control](../../results/fifth/eyeProbes10-4-19-0.log) and [selection](../../results/fifth/eyeProbes10-4-19-1.log) succeeded when repeated separately. The cause remains unknown.
+
+RTX 4070 under Xvfb, native 3840 × 2160 Ultra Path X3. Use GOOSE_GPU_WINDOWS=1 GOOSE_AUDIO=null GOOSE_WIDTH=3840 GOOSE_RT=3 GOOSE_QUALITY=3 GOOSE_FIXED=1 GOOSE_CAPTURE_LAST=1 with GOOSE_REPLAY=1 GOOSE_FRAMES=1657 for combat or GOOSE_BATH=1 GOOSE_FRAMES=420 for the baths. Rows follow launch order. Timings exclude 30 warmup frames.
+
+| Run | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Combat off](../../results/fifth/eyePipelineFight0.log) |57.48|45.88|43.58|21.285|22.973|1099|16.664|30.94|99.00|723.79|1148.22|
+| [Combat on](../../results/fifth/eyePipelineFight1.log) |57.85|46.38|44.52|21.085|22.747|1030|16.604|30.72|99.00|724.00|1148.22|
+| [Baths on](../../results/fifth/eyePipelineBath1.log) |73.37|62.51|60.37|15.695|16.562|0|12.732|120.69|99.00|727.85|1148.22|
+| [Baths off](../../results/fifth/eyePipelineBath0.log) |76.39|63.87|62.58|15.435|15.977|0|12.420|123.04|99.00|727.20|1148.22|
+
+All 1,687 combat frames including warmup selected the smaller pipeline when enabled. Both runs ended with 12 kills, zero Warden HP and 45 player HP. HDR plus rays took 13.300 ms off and 13.307 ms on. All 450 bath frames used the full shader in both runs (9.070 ms on and 8.946 ms off). The bath run with selection enabled recorded lower FPS but stayed inside the frame budget. These single pairs do not establish a consistent speedup.

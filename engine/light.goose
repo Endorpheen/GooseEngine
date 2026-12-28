@@ -176,7 +176,7 @@ fn shade()->i64{
     var wetFilm=above(inv(scale(ext(4,plus(grainID,lit(0.431))),41.0)),0.3);
     if rigidMaterials{wetFilm=above(lit(0.0),0.5);}
     var surfaceRGB=unpackRay(21);var cornea=above(lit(0.0),0.5);
-    if !plainMaterials && continuousEyes{
+    if !plainMaterials && continuousEyes && !omitIris{
         cornea=above(branchValue(inv(scale(ext(4,plus(tag,lit(1.32))),16.0)),lit(0.0),wetFilm),0.0);
         surfaceRGB=irisPigment(tag,grainID,cornea);
     }

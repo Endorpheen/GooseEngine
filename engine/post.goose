@@ -14,6 +14,11 @@ var hdrPass:i64=0;
 var hdrFrame:i64=0;
 var hdrLayout:i64=0;
 var hdrPipeline:i64=0;
+var basePipe:i64=0;var baseLayout:i64=0;var omitIris:bool=false;
+var frameEyes:bool=false;var baseFrames:i64=0;var eyeFrames:i64=0;
+fn framePipeline()->i64{
+    if basePipe!=0 && !frameEyes{return basePipe;}return hdrPipeline;
+}
 var overlayStart:i64= -1;var overlayPipe:i64=0;var overlayLayout:i64=0;
 var overlayPass:bool=false;var fastOverlay:bool=true;
 var vanePipe:i64=0;var vaneLayout:i64=0;var vaneMaterials:bool=false;var vaneVertices:i64=0;
@@ -70,6 +75,10 @@ fn preparePost(){
     post=false;shadowTarget();targets();graphics();
     hdrTarget=colorTarget;hdrDepth=depthTarget;hdrPass=renderPass;hdrFrame=framebuffer;
     hdrLayout=layoutHandle;hdrPipeline=pipeline;
+    baseFrames=0;eyeFrames=0;
+    if continuousEyes && option("GOOSE_EYE_PIPE\0",1)!=0{
+        omitIris=true;graphics();basePipe=pipeline;baseLayout=layoutHandle;omitIris=false;
+    }
     fastOverlay=option("GOOSE_FAST_OVERLAY\0",1)!=0 && (inspectPass==0 || inspectPass==10);
     if fastOverlay{
         overlayPass=true;graphics();overlayPipe=pipeline;overlayLayout=layoutHandle;overlayPass=false;
@@ -132,6 +141,7 @@ fn preparePost(){
     post=true;targets();graphics();
 }
 fn releasePost(){
+    if basePipe!=0{vkDestroyPipeline(device,basePipe,0);vkDestroyPipelineLayout(device,baseLayout,0);basePipe=0;}
     if rigidPipe!=0{vkDestroyPipeline(device,rigidPipe,0);vkDestroyPipelineLayout(device,rigidLayout,0);rigidPipe=0;}
     if overlayPipe!=0{vkDestroyPipeline(device,overlayPipe,0);vkDestroyPipelineLayout(device,overlayLayout,0);overlayPipe=0;}
     if areaVane!=0{vkDestroyPipeline(device,areaVane,0);vkDestroyPipelineLayout(device,areaVaneLayout,0);areaVane=0;}
@@ -171,8 +181,9 @@ fn renderWorld(){
         if pageDepth>0{renderPages();}
     }
     if stampCount>8{stageMark(8);}
+    if frameEyes{eyeFrames+=1;}else if basePipe!=0 && !(areaActive && areaPipe!=0){baseFrames+=1;}
     let area=areaActive && areaPipe!=0;
-    if area{vkCmdBindPipeline(commands,0,areaPipe);}else{vkCmdBindPipeline(commands,0,hdrPipeline);}
+    if area{vkCmdBindPipeline(commands,0,areaPipe);}else{vkCmdBindPipeline(commands,0,framePipeline());}
     if shadowed(){vkCmdBindDescriptorSets(commands,0,hdrLayout,0,1,addr(lightSet),0,0);}
     if rayMode!=0{vkCmdBindDescriptorSets(commands,0,hdrLayout,traceSetIndex(),1,addr(raySet),0,0);}
     vkCmdPushConstants(commands,hdrLayout,17,0,128,addr(matrix));
@@ -183,7 +194,7 @@ fn renderWorld(){
     if opaqueEnd<waterStart{
         vkCmdBindPipeline(commands,0,overlayPipe);
         vkCmdDraw(commands,waterStart-opaqueEnd,1,opaqueEnd+dynamicBase,0);
-        if area{vkCmdBindPipeline(commands,0,areaPipe);}else{vkCmdBindPipeline(commands,0,hdrPipeline);}
+        if area{vkCmdBindPipeline(commands,0,areaPipe);}else{vkCmdBindPipeline(commands,0,framePipeline());}
     }
     if stampCount>8{stageMark(9);}
     if area{staticDraw();}else{drawStaticMaterials();}

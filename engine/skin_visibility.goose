@@ -113,7 +113,7 @@ fn hiddenJob(i:i64,solar:bool)->bool{
 }
 // Emit contiguous ranges in their original order, including all unbound gaps.
 fn drawPosed(first:i64,end:i64,solar:bool,materials:bool){
-    var full=hdrPipeline;var simple=plainPipe;var fibers=vanePipe;
+    var full=framePipeline();var simple=plainPipe;var fibers=vanePipe;
     if materials && areaActive && areaPipe!=0{full=areaPipe;simple=areaPlain;fibers=areaVane;}
     var start=first+dynamicBase;let limit=end+dynamicBase;
     let clip=(solar && (clipSkin&1)!=0) || (!solar && (clipSkin&2)!=0);

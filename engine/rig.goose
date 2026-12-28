@@ -166,6 +166,14 @@ fn copyPoseVertex(stream:f32[:],id:i64,back:i64){
 // A single curved patch partitions the opening and both lids. The free
 // edges share their coordinates with the cornea at every blink phase.
 var continuousEyes:bool=true;
+// Workers own one flag each. The submitting thread collects them only
+// after the upload fences, never during parallel mesh construction.
+var poseEyes:bool[3];
+fn collectEyeMaterials(){
+    var i:i64=0;while i<poseEyes.len{
+        if poseEyes[..][i]{frameEyes=true;}poseEyes[i]=false;i+=1;
+    }
+}
 struct EyePatch {center:Joint,width:f64,height:f64,depth:f64,tilt:f64,sweep:f64}
 fn eyeLevel(row:i64,steps:i64,closure:f64)->f64{
     let low= -0.18-0.60*(1.0-closure);let high= -0.18+1.04*(1.0-closure);
@@ -201,6 +209,7 @@ fn eyeVertex(stream:f32[:],id:i64,e:EyePatch,u:f64,v:f64,look:Joint,exposed:bool
 }
 fn eyePatch(stream:f32[:],id:i64,e:EyePatch,look:Joint,blink:f64,cols:i64,steps:i64){
     let closed=clamp(blink,0.0,1.0);
+    if closed<1.0 && id>=0{poseEyes[id]=true;}
     var row:i64=0;while row<steps+8{
         let exposed=row>=4 && row<4+steps;
         if exposed && closed>=1.0{row+=1;continue;}

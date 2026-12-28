@@ -54,6 +54,7 @@ fn main(){
     testCranium();
     testPoseCorners();
     testEyePatch();
+    testEyeMaterials();
     testShadowSegment();
     testVolumeHull();
     testCanopy();
@@ -1128,4 +1129,16 @@ fn testModulePacking(){
     clearRecord(oldCursor,cursor-oldCursor);
     cursor=oldCursor;codeBase=oldBase;words=oldWords;literalCount=oldCount;
     puts(cs("PASS exact-fit SPIR-V packing, duplicate constants, overlapping body, guard and overflow checks\0"));
+}
+
+fn testEyeMaterials(){
+    let oldBase=basePipe;let oldFull=hdrPipeline;let oldFlag=frameEyes;
+    basePipe=13;hdrPipeline=17;frameEyes=false;poseEyes[0]=true;collectEyeMaterials();
+    if framePipeline()!=17{finish(174);}
+    frameEyes=false;collectEyeMaterials();if framePipeline()!=13{finish(174);}
+    poseEyes[2]=true;collectEyeMaterials();collectEyeMaterials();
+    if framePipeline()!=17 || poseEyes[..][2]{finish(174);}
+    frameEyes=false;basePipe=0;if framePipeline()!=17{finish(174);}
+    basePipe=oldBase;hdrPipeline=oldFull;frameEyes=oldFlag;
+    puts(cs("PASS eye material collection, frame reset, multiple pose groups and full pipeline fallback\0"));
 }

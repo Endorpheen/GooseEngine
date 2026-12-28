@@ -163,6 +163,7 @@ fn endRest(id:i64){
     restCount[id]=countV-restStart[id];restUsed=countV;bindingMesh=false;
 }
 fn beginSkinFrame(){
+    frameEyes=false;
     paneFirst= -1;paneEnd=0;
     beginPaneBounds(fixedBounds);
     volatileFirst= -1;

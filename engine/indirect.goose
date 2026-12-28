@@ -39,11 +39,11 @@ fn drawStaticMaterials(){
             var selected=plainPipe;if rigidPipe!=0 && rigidRun[..][i]{selected=rigidPipe;}
             vkCmdBindPipeline(commands,0,selected);
         }
-        else{stop= -end;vkCmdBindPipeline(commands,0,hdrPipeline);}
+        else{stop= -end;vkCmdBindPipeline(commands,0,framePipeline());}
         vkCmdDrawIndirect(commands,read64(commandsBuffer),16*start,stop-start,16);
         start=stop;i+=1;
     }
-    if plain{vkCmdBindPipeline(commands,0,hdrPipeline);}
+    if plain{vkCmdBindPipeline(commands,0,framePipeline());}
 }
 var packetCount:i64=0;
 var commandsBuffer:i64=0;
