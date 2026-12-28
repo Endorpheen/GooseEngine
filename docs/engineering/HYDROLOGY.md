@@ -24,7 +24,7 @@ The dedicated premultiplied pass blends the bank across 12.8 mm above a variable
 
 A bank reaches 11 mm at the maximum of both procedural fields. The coverage ramp spans another 1/78 m. If all four corners hold at least 25 mm of water, both triangles have unit coverage over their entire area. In that case the liquid shader provides the complete pixel including refraction. Its surface can own depth and the normal guide. Mixed cells still blend against the original shaded terrain. Bath geometry and spray have independent draw ranges.
 
-The old blended draw could overwrite a nearer fully covered layer with a more distant one. Compare the same 1000 × 424 region at (1940, 851) from the 140-frame Path X3 captures [before](../../screenshots/forest/grove-2-bank.png) and [after](../../screenshots/forest/prefill-1-bank.png). This changes the reference image. Remaining limitations include sorting partially covered layers and the absence of an underwater camera model for the catchment.
+The old blended draw could overwrite a nearer fully covered layer with a more distant one. Compare the same 1000 × 424 region at (1940, 851) from the 140-frame Path X3 captures [before](../../screenshots/forest/grove-2-bank.png) and [after](../../screenshots/forest/prefill-1-bank.png). This changes the reference image. Partially covered layers can still overlap. The original measurements below predate flood buoyancy.
 
 The early depth draw uses the full-coverage range only. It leaves the entire acceleration structure available to rays. Set GOOSE_WATER_PREPASS=0 to omit that draw while keeping the corrected water depth writes and guides. Leave GOOSE_PREPASS enabled. Use the remote route above with GOOSE_REENTRY=2. The first pair used 140 frames with the early draw off first. The second used 420 frames with the early draw on first, spending more time stationary beyond the threshold. Compare within each pair.
 
@@ -38,3 +38,13 @@ The early depth draw uses the full-coverage range only. It leaves the entire acc
 All four runs ended with 2,115,765 vertices and 1,969 wet samples. The GPU remained at 100% and the 420-frame runs both missed all 419 measured 16.67 ms intervals. The 0.1% low describes one frame.
 
 The [capture hashes](../../results/fifth/water-coverage.log) match within each pair. The ten surface pairs use [forest shot 51](FOREST.md#forest-floor-and-water), ticks 95 and 292 in each mode 0 through 4 at 1920 × 1080. The other two compare the last native 4K frames of each route length. The final filename digit is GOOSE_WATER_PREPASS. These are endpoint comparisons. The [59 checks](../../results/fifth/prefill-tests.log) include the coverage rule at each corner.
+
+## Flood immersion
+
+[Water column sampling](../../engine/runoff.goose) uses the same triangle diagonal, footprint and 1.5 mm lift as the surface mesh. Interpolating bed elevation and depth separately provides a surface level for swimming and splash placement, and a depth for traction. The [movement controller](../../engine/world.goose) uses the existing bath buoyancy and drag with the local level. Ledge assistance stays specific to the pool deck. A frozen fraction above 0.96 excludes swimming. This does not model the load capacity of ice.
+
+Camera immersion now controls the refraction ratio, underwater attenuation and low-pass audio in the flooded catchment. The mixer samples the listener state once per block. The [61 checks](../../results/fifth/buoyant-tests.log) exercise both triangles, negative window offsets, wrapped indices, surface crossings, freezing and flotation.
+
+Use the 140-frame command above with GOOSE_RECORD=build/hydro/buoyant-2.pcm and repeat with mode 1 and a separate output path. The [primed](../../results/fifth/buoyant-1.log) and [returning](../../results/fifth/buoyant-2.log) runs produced [identical final BMPs and identical stereo PCM](../../results/fifth/buoyant-hashes.log). At the entrance the water was 3.104 m deep. The camera ended 0.472 m above it. The [old fixed-height view](../../screenshots/forest/prefill-1-view.png) and the [floating view](../../screenshots/forest/buoyant-2-view.png) are downsampled previews. The changed viewpoint prevents a direct speed comparison with the earlier prepass runs.
+
+The regional solver still has a closed boundary. Room flooding through doorways is outside its domain.

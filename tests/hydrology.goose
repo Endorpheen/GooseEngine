@@ -44,4 +44,26 @@ fn verifyHydrology(){
     if absf(soundDelay(343.42,20.0)-1.0)>0.0001 || soundDelay(100.0,-10.0)<=soundDelay(100.0,20.0){finish(235);}
     puts(cs("PASS paired weather routes, return continuity, no replay and temperature-dependent thunder delay\0"));
     closeHydrology();resetHydrology();
+    verifyWaterColumn();resetHydrology();
+}
+fn verifyWaterColumn(){
+    catchX=24;catchZ= -24;watershed=true;wetCells=4;
+    let a=cellAddress(48,0);let b=cellAddress(49,0);
+    let c=cellAddress(48,1);let d=cellAddress(49,1);
+    waterMass[a]=2.0;waterMass[b]=3.0;waterMass[c]=4.0;waterMass[d]=6.0;
+    hydraulicBed[a]=0.0;hydraulicBed[b]=0.25;hydraulicBed[c]= -0.25;hydraulicBed[d]=0.5;
+    let near=runoffColumn(64.0+1.0/3.0,60.0+1.0/3.0);
+    let far=runoffColumn(65.0,61.0);
+    if absf(near.depth-2.75)>0.00001 || absf(far.depth-4.75)>0.00001 || absf(far.level-5.0015)>0.00001{finish(237);}
+    if absf(runoffDepth(64.0+2.0/3.0,60.0+2.0/3.0)-3.5)>0.00001{finish(238);}
+    if runoffDepth(64.0,59.999)>0.0 || runoffDepth(64.0+196.0/3.0,60.0)>0.0{finish(239);}
+    puts(cs("PASS water surface triangles, diagonal, wrapped columns and window bounds\0"));
+    eyeX=64.0+1.0/3.0;eyeZ=60.0+1.0/3.0;eyeY=near.level-0.001;
+    if !submerged(){finish(240);}
+    runoffIce=1.0;if submerged(){finish(241);}runoffIce=0.0;
+    eyeY=near.level+0.001;if submerged(){finish(242);}
+    feet=0.0;eyeY=1.72;vy=0.0;pitch=0.0;
+    var i:i64=0;while i<320{movePlayer(0.008,0.0,0.0,false);i+=1;}
+    if submerged() || absf(near.level-feet-1.28)>0.01{finish(243);}
+    puts(cs("PASS flood immersion, frozen exclusion and buoyant recovery\0"));
 }

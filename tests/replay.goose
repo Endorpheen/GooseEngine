@@ -98,6 +98,9 @@ fn returnWeather(n:i64){
     }
 }
 fn reportReentry(){
+    let water=runoffColumn(eyeX,eyeZ);
+    logNum("Local water depth mm %ld\n\0",(water.depth*1000.0) as i64);
+    logNum("Eye above surface mm %ld\n\0",((eyeY-water.level)*1000.0) as i64);
     logNum("Reentry mode %ld\n\0",reentryMode);
     logNum("Preview frame %ld\n\0",previewFrame);
     logNum("Crossing frame %ld\n\0",crossingFrame);

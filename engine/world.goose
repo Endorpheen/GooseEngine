@@ -27,7 +27,8 @@ var grounded:bool=false;
 var feet:f64=0.0;
 fn movePlayer(dt:f64,forward:f64,right:f64,jump:bool){
     driveDoors(dt);
-    let wet=overWater(eyeX,eyeZ) && feet<reservoir.level-0.45;
+    let water=swimColumn(eyeX,eyeZ);
+    let wet=water.depth>0.45 && feet<water.level-0.45;
     var speed:f64=5.6;if wet{speed=3.24;}
     let step=dt*speed/maxf(1.0,sqrt(forward*forward+right*right));
     let vx=(sin(yaw)*forward+cos(yaw)*right)*step;let vz=(cos(yaw)*forward-sin(yaw)*right)*step;
@@ -37,14 +38,14 @@ fn movePlayer(dt:f64,forward:f64,right:f64,jump:bool){
         driftX+=(vx/dt-driftX)*response;driftZ+=(vz/dt-driftZ)*response;moveX=driftX*dt;moveZ=driftZ*dt;
     }else{driftX=0.0;driftZ=0.0;}
     let x=eyeX+moveX;let z=eyeZ+moveZ;
-    if wet && jump && feet>reservoir.level-1.42{
+    if wet && jump && overWater(eyeX,eyeZ) && feet>reservoir.level-1.42{
         let rim=reservoir.level+0.15;
         if !wall(x,rim+0.01,z,0.28,1.84) && wall(x,rim-0.18,z,0.28,0.17){vy=maxf(vy,7.85);}
     }
     if !wall(x,feet+0.29,eyeZ,0.28,1.55){eyeX=x;}else{driftX=0.0;}
     if !wall(eyeX,feet+0.29,z,0.28,1.55){eyeZ=z;}else{driftZ=0.0;}
     if wet{
-        let buoyancy=clamp((reservoir.level-feet-1.28)*3.2,-2.1,1.92);
+        let buoyancy=clamp((water.level-feet-1.28)*3.2,-2.1,1.92);
         var target=buoyancy+minf(0.0,sin(pitch)*forward)*5.1;
         if jump{target=6.9;}
         vy+=(target-vy)*minf(1.0,dt*6.2);

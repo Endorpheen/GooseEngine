@@ -40,10 +40,10 @@ fn rainSplashes(t:f64){
             let x=floor(eyeX)+(i as f64);let z=floor(eyeZ)+(j as f64);j+=1;
             let source=x*0.3125+z*0.1328125;let seed=source-floor(source);
             let u=x+0.31+seed*0.38;let v=z+0.675-seed*0.35;
-            if v<60.0{continue;}let d=runoffDepth(u,v);if d<0.019{continue;}
+            if v<60.0{continue;}let water=runoffColumn(u,v);if water.depth<0.019{continue;}
             let age=t*1.25+seed-floor(t*1.25+seed);
             if age>0.21 && age<0.91{continue;}
-            let y=groundHeight(u,v)+d;
+            let y=water.level;
             material(0.68,0.826,0.96,0.23);
             if age>=0.91{
                 let h=y+(1.0-age)*8.0;

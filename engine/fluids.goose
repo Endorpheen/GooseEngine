@@ -3,7 +3,15 @@ var reservoir:Reservoir;
 fn overWater(x:f64,z:f64)->bool{
     return absf(x-reservoir.x)<reservoir.w && absf(z-reservoir.z)<reservoir.d;
 }
-fn submerged()->bool{return overWater(eyeX,eyeZ) && eyeY<reservoir.level;}
+fn swimColumn(x:f64,z:f64)->WaterColumn{
+    if overWater(x,z){return WaterColumn{depth:reservoir.level-reservoir.bed,level:reservoir.level};}
+    if runoffIce>0.96{return WaterColumn{depth:0.0,level:0.0};}
+    return runoffColumn(x,z);
+}
+fn submerged()->bool{
+    let water=swimColumn(eyeX,eyeZ);
+    return water.depth>0.025 && eyeY<water.level;
+}
 struct Ripple {x:f64,z:f64,age:f64,power:f64}
 var ringsWater:Ripple[12];var waveSlot:i64=0;var wakeTimer:f64=0.0;
 fn disturb(x:f64,z:f64,power:f64){

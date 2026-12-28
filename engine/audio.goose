@@ -108,6 +108,7 @@ fn renderSound(frames:i64){
     mixPreparedSound(frames,cuePCM[..]);
 }
 fn mixPreparedSound(frames:i64,tracks:const i16[:]){
+    let belowSurface=submerged();
     let chantLevel=clamp((eyeZ-16.0)*0.111,0.0,1.0)*clamp((eyeX-42.0)*0.1,0.0,1.0);
     let tentLevel=clamp((-eyeZ-16.0)*0.103,0.0,1.0)*clamp((eyeX-42.0)*0.1,0.0,1.0);
     let panTent=clamp(((64.0-eyeX)*cos(yaw)-(-41.0-eyeZ)*sin(yaw))*0.073,-1.0,1.0);
@@ -176,7 +177,7 @@ fn mixPreparedSound(frames:i64,tracks:const i16[:]){
             left+=air+0.013*rainRate*sin(t*17903.0+filterA*72.0);right+=air+0.013*rainRate*sin(t*14761.2+filterA*91.0);
         }
         var outL=master*(bed*(fx*(left+l)+mood)+dialogue);var outR=master*(bed*(fx*(right+r)+mood)+dialogue);
-        if submerged(){
+        if belowSurface{
             immersedL+=0.077*(outL-immersedL);immersedR+=0.077*(outR-immersedR);
             let rumble=master*fx*(0.073*filterB+0.028*sin(t*278.0+sin(t*3.1)));
             outL=immersedL+rumble;outR=immersedR+rumble;

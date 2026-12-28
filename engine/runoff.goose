@@ -7,11 +7,26 @@ var hydroClock:f64= -1.0;var hydroRemainder:f64=0.0;
 var rainRate:f64=0.0;var floodPeak:f64=0.0;var wetCells:i64=0;var runoffIce:f64=0.0;
 var forcedRain:bool=false;var waterSteps:i64=0;
 fn cellAddress(x:i64,z:i64)->i64{return ((z%49+49)%49)*49+(x%49+49)%49;}
+struct WaterColumn {depth:f64,level:f64}
+const sheetLift:f64=0.0015;
+// Match the two triangles in emitWaterCells, including the diagonal.
+fn runoffColumn(x:f64,z:f64)->WaterColumn{
+    let dry=WaterColumn{depth:0.0,level:0.0};
+    if !watershed || z<60.0 || wetCells==0{return dry;}
+    let gx=x*0.75;let gz=(z-60.0)*0.75;
+    let i=floor(gx) as i64;let j=floor(gz) as i64;
+    if i<catchX+1 || i>=catchX+47 || j<catchZ+1 || j>=catchZ+47{return dry;}
+    let u=gx-(i as f64);let v=gz-(j as f64);
+    var a=cellAddress(i,j);let b=cellAddress(i+1,j);let c=cellAddress(i,j+1);
+    var wb=u;var wc=v;
+    if u+v>1.0{a=cellAddress(i+1,j+1);wb=1.0-v;wc=1.0-u;}
+    let wa=1.0-wb-wc;
+    let depth=wa*(waterMass[..][a] as f64)+wb*(waterMass[..][b] as f64)+wc*(waterMass[..][c] as f64);
+    let bed=wa*(hydraulicBed[..][a] as f64)+wb*(hydraulicBed[..][b] as f64)+wc*(hydraulicBed[..][c] as f64);
+    return WaterColumn{depth:depth,level:bed+depth+sheetLift};
+}
 fn runoffDepth(x:f64,z:f64)->f64{
-    if !watershed{return 0.0;}
-    let i=floor(x*0.75+0.5) as i64;let j=floor((z-60.0)*0.75+0.5) as i64;
-    if i<catchX || i>=catchX+49 || j<catchZ || j>=catchZ+49{return 0.0;}
-    return waterMass[..][cellAddress(i,j)] as f64;
+    let column=runoffColumn(x,z);return column.depth;
 }
 fn downhill(i:i64,j:i64,k:f64){
     let a=waterMass[..][i] as f64;let b=waterMass[..][j] as f64;
@@ -50,7 +65,7 @@ fn wetGridPoint(x:i64,z:i64,t:f64){
     let tilt=0.13+0.87*(1.0-sat01(d*19.0));
     let ripple=0.005*sin(t*9.38+a*11.7+b*6.28)*rainRate;
     material(nx*tilt+ripple,1.0,nz*tilt-ripple,y);
-    point(a,y+d+0.0015,b,runoffIce,d,1.0);
+    point(a,y+d+sheetLift,b,runoffIce,d,1.0);
 }
 // The largest possible bank height is 11 mm. Coverage reaches one
 // after another 1/78 m. Require all four samples to clear both bounds.
