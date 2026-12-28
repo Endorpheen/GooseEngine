@@ -66,6 +66,7 @@ fn preparePost(){
     earlyTransport=rayMode>=2 && option("GOOSE_EARLY_PATH\0",1)!=0;
     receiverFilter=option("GOOSE_RECEIVER_FILTER\0",1)!=0;
     depthFootprint=option("GOOSE_DEPTH_FOOTPRINT\0",1)!=0;
+    guideFootprint=option("GOOSE_GUIDE_FOOTPRINT\0",1)!=0;
     reuseDepthQuad=option("GOOSE_REUSE_DEPTH_QUAD\0",1)!=0;
     heatOptics=option("GOOSE_HEAT\0",1)!=0;
     heatFootprint=option("GOOSE_HEAT_FOOTPRINT\0",1)!=0;

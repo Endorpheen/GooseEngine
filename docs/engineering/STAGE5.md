@@ -1538,3 +1538,37 @@ Repeat the [deadline protocol](#gpu-time-by-deadline-and-blas-operation) with au
 Grouping removed 26,986 scene copy calls per combat run and 7,201 per blizzard run. Combat uploads fell by 3–5 µs on average within the build and refit groups. The FPS and low-percentile differences changed direction between combat pairs. Both snow pairs had slightly lower average FPS with grouping. The change reduces command count without demonstrating a sustained throughput gain. All combat runs ended with 12 kills, zero Warden HP and 45 player HP. All blizzard runs drew 32 hares and recorded 31 landings.
 
 A separate preliminary skinning specialization reduced the compute module from 5,751 to 2,162 SPIR-V words for independent poses. Combat refit-frame skin time went from 254 to 256 µs, and 32-hare refit-frame skin time went from 752 to 749 µs. With strided dispatches the latter changed from 742 to 782 µs and from 782 to 753 µs on repeat. That extra pipeline was discarded. A 32-hare trial with GOOSE_REFIT=96 reduced measured builds from 18 to 5 but raised HDR and ray time from 12.314 to 12.733 ms. Automatic rebuild scheduling remains unchanged.
+
+## Normal-aware reconstruction footprints
+
+The [indirect light filter](../../engine/reconstruct.goose) used the interpolated guide to estimate agreement between a receiver and each neighboring radiance sample. A bilinear tap can mix four surfaces. A guide that looks compatible after interpolation can still conceal a sharp boundary at one corner.
+
+GOOSE_GUIDE_FOOTPRINT=1 (default) gathers the four signed guides for each tap. The largest absolute difference from the center guide leaves the tap unchanged up to 0.375, reduces its weight linearly to zero at 0.5 and rejects it beyond that point. Set the switch to 0 for the prior filter. The existing depth guard, center sample, 8 Hybrid taps and 20 Path X3 taps remain. There is no temporal history or resolution change. The additional gather costs GPU time. The scalar projection cannot distinguish every pair of normals, and rejecting neighbors can expose more sampling noise on fine silhouettes.
+
+### Coplanar boundary test
+
+[Pass 22](../../tests/floor.goose) supplies known red and green radiance with explicit signed guide values. It isolates reconstruction from stochastic lighting. Use GOOSE_SHOT=2 GOOSE_WIDTH=1280 GOOSE_PASS=22 GOOSE_FRAMES=120 GOOSE_FIXED=1 GOOSE_AUDIO=null GOOSE_QUALITY=3. Compare both switch values in modes 2 and 3. GOOSE_VOLUME_CHECK stages 54–56 place red strips of width 1, 4 and 32 pixels at the same depth as the green background. The guides are −0.37 and +0.37. The readback examines 64 × 720 pixels and checks the sum of red and green to rule out black output.
+
+| Mode | Width px | Mixed pixels before | Peak unwanted channel before | Mixed pixels after |
+|---|---:|---:|---:|---:|
+| Hybrid |1|6480|37|0|
+| Hybrid |4|8640|11|0|
+| Hybrid |32|11520|7|0|
+| Path X3 |1|7200|61|0|
+| Path X3 |4|9360|13|0|
+| Path X3 |32|12960|7|0|
+
+[All 44 GPU checks](../../results/fifth/normal-band-checks.log) include unchanged depth controls 30–33. Stages 57 and 58 have matching guides and a difference of 0.25 respectively. Both pairs matched byte for byte in each mode. Stage 59 tests partial weighting at 0.4375. Peak contamination fell from 68 to 45 in Hybrid and from 97 to 74 in Path X3. Stage 60 rejects a difference of 0.51. The [22× crops](../../screenshots/fifth/normal-band.png) show stages 54 and 57 in Path X3 at (632, 348), 17 × 5 pixels per crop, control on the left. The [138 regression checks](../../results/fifth/normal-band-tests.log) also passed. No threshold here is an angle in degrees.
+
+### Combat timing with the guide check
+
+Use the [deadline protocol](#gpu-time-by-deadline-and-blas-operation) with automatic refit, GOOSE_GPU_PREP=1 and GOOSE_GPU_EFFECTS=1. The table follows launch order on RTX 4070 under Xvfb at native 3840 × 2160 Ultra Path X3. Each run has 1,657 measured frames after 30 warmup frames.
+
+| GOOSE_GUIDE_FOOTPRINT | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Host misses | GPU post ms | CPU % | GPU % | RSS KiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [1](../../results/fifth/normalBandFight1.log) |59.80|50.04|49.22|19.795|20.400|886|1.408|35.84|99.00|772516|1148.22|
+| [0](../../results/fifth/normalBandFight0.log) |60.30|48.96|47.94|20.105|20.947|842|1.151|36.63|99.00|741268|1148.22|
+| [0 repeat](../../results/fifth/normalBandFight0b.log) |59.04|47.61|46.25|20.545|21.673|992|1.267|35.99|99.00|741632|1148.22|
+| [1 repeat](../../results/fifth/normalBandFight1b.log) |54.47|42.27|41.29|23.165|24.226|1452|1.897|34.23|99.00|741776|1148.22|
+
+All four battles ended with 12 kills, zero Warden HP and 45 player HP. GPU post time increased by 0.257 and 0.630 ms. The second pair also showed a large change in other GPU stages, so the entire FPS loss cannot be attributed to this filter. Stable 60 FPS remains unverified.

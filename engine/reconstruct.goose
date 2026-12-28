@@ -6,12 +6,13 @@ fn indirectAt(u:i64,v:i64)->i64{
     let uv=fresh();op(5,80);word(51);word(uv);word(u);word(v);
     let id=fresh();op(7,88);word(4);word(id);word(3102);word(uv);word(2);word(lit(0.0));return id;
 }
-var depthFootprint:bool=true;var reuseDepthQuad:bool=true;
+var guideFootprint:bool=true;var depthFootprint:bool=true;var reuseDepthQuad:bool=true;
 // A bilinear depth can describe a fictitious surface between two layers.
 // Check all four contributing depths before accepting filtered radiance.
-fn depthQuad(x:i64,y:i64)->i64{
+fn depthQuad(x:i64,y:i64)->i64{return alphaQuad(56,x,y);}
+fn alphaQuad(source:i64,x:i64,y:i64)->i64{
     let uv=fresh();op(5,80);word(51);word(uv);word(x);word(y);
-    let quad=fresh();op(6,96);word(4);word(quad);word(56);word(uv);word(46);
+    let quad=fresh();op(6,96);word(4);word(quad);word(source);word(uv);word(46);
     return quad;
 }
 fn depthSpread(quad:i64,depth:i64)->i64{
@@ -54,6 +55,16 @@ fn filterTransport(u:i64,v:i64,depth:i64,dx:i64,dy:i64)->Ray{
         if depthFootprint{
             let spread=depthSpread(quad,depth);
             w=branchValue(lit(0.0),w,above(subf(spread,scale(tolerance,4.0)),0.0));
+        }
+        if guideFootprint{
+            // Compare signed guides before interpolation can hide a crease.
+            let footprint=alphaQuad(3102,x,y);var mismatch=lit(0.0);var j:i64=0;
+            while j<4{
+                mismatch=ext2(40,mismatch,ext(4,subf(n,component(footprint,j))));j+=1;
+            }
+            // Taper only the outer part of the guide range to avoid an abrupt
+            // change of support as the surface turns relative to the camera.
+            w=mulf(w,sat(scale(subf(lit(0.5),mismatch),8.0)));
         }
         if receiverFilter{w=branchValue(w,lit(0.0),above(component(sample,3),-1.25));}
         result=sum3(result,times3(unpackRay(sample),w));weight=plus(weight,w);

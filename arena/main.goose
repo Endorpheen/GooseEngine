@@ -261,6 +261,7 @@ fn main(){
             if ((volumeProbe>=17 && volumeProbe<=21) || (volumeProbe>=46 && volumeProbe<=52)) && inspectPass==13{verifyPaneCamera(volumeProbe);}
             if volumeProbe>=22 && volumeProbe<=26 && inspectPass==12{verifyShadowContact(volumeProbe);}
             if volumeProbe>=27 && volumeProbe<=29 && inspectPass==13{verifyMirrorContact(volumeProbe);}
+            if volumeProbe>=54 && volumeProbe<=60 && inspectPass==22{verifyDepthStrip(volumeProbe);}
             if volumeProbe>=30 && volumeProbe<=33 && (inspectPass==22 || inspectPass==24){verifyDepthStrip(volumeProbe);}
             if inspectPass==25 && ((volumeProbe>=30 && volumeProbe<=33) || (volumeProbe>=39 && volumeProbe<=41)){verifyAxialEdge(volumeProbe);}
             if volumeProbe>=34 && volumeProbe<=38 && inspectPass==23{verifyAreaLight(volumeProbe);}

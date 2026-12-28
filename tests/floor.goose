@@ -25,6 +25,18 @@ fn markerGeometry(){
 fn volumeWall(stage:i64){
     countV=staticCount;plumeCount=0;setEmitter(0.0,121.0,0.5,0.0);
     if stage==53{vaneTranslationFixture();movingEnd=countV;return;}
+    if stage>=54 && stage<=60{
+        // Coplanar bands with opposed projected normals, then a matched control.
+        var span=1.0;if stage==55{span=4.0;}if stage==56{span=32.0;}
+        let edge=4.0*span/(1.48*(height as f64));
+        material(0.0,1.0,0.0,0.37);
+        face(-7.0,116.0,2.0,7.0,0.0,0.0,0.0,8.0,0.0,1.0);
+        face(edge,116.0,2.0,7.0,0.0,0.0,0.0,8.0,0.0,1.0);
+        var guide= -0.37;if stage==57{guide=0.37;}
+        if stage==58{guide=0.12;}if stage==59{guide= -0.0675;}if stage==60{guide= -0.14;}
+        material(1.0,0.0,0.0,guide);face(0.0,116.0,2.0,edge,0.0,0.0,0.0,8.0,0.0,1.0);
+        movingEnd=countV;return;
+    }
     if stage>=34 && stage<=38{
         material(0.65,0.65,0.65,0.0);face(-6.0,116.0,2.0,12.0,0.0,0.0,0.0,8.0,0.0,1.0);
         var sign:f64=1.0;if stage==37{sign= -1.0;}
@@ -294,7 +306,7 @@ fn verifyMirrorContact(stage:i64){
 }
 fn verifyDepthStrip(stage:i64){
     if width!=1280 || height!=720 || (rayMode<2 && inspectPass!=24){return;}
-    var span:i64=1;if stage==31{span=4;}if stage==32{span=32;}
+    var span:i64=1;if stage==31 || stage==55{span=4;}if stage==32 || stage==56{span=32;}
     var row:u32[64];var leaks:i64=0;var worst:i64=0;var y:i64=0;
     while y<height{
         memcpy(unsafe_c_bits(unsafe_c_address<c_ptr<u32>>(row[0])) as i64,pixelMap+4*(y*width+624),256);
@@ -313,6 +325,10 @@ fn verifyDepthStrip(stage:i64){
     if inspectPass==24{
         if stage==33 || !heatFootprint{if leaks==0 || worst<3{finish(232);}}
         else if leaks!=0{finish(232);}
+        return;
+    }
+    if stage>=54 && stage<=60{
+        if guideFootprint && (stage<=56 || stage==60){if leaks!=0{finish(232);}}else if leaks==0{finish(232);}
         return;
     }
     if stage==33{if leaks==0 || worst<10{finish(232);}}

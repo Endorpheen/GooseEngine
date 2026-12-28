@@ -75,8 +75,8 @@ fn shade()->i64{
         return vector(component(21,0),component(21,1),component(21,2),distance);
     }
     if inspectPass==22 && rayMode>=2{
-        // Known radiance and identical guides isolate the reconstruction stage.
-        save4(3100,vector(component(21,0),component(21,1),component(21,2),lit(0.0)));
+        // This diagnostic supplies known radiance and an explicit signed guide.
+        save4(3100,vector(component(21,0),component(21,1),component(21,2),component(22,2)));
         return vector(lit(0.0),lit(0.0),lit(0.0),distance);
     }
     // Certified opaque rigs have just three tags. Preserve the actual tag
