@@ -51,7 +51,7 @@ fn finishBoxes(id:i64){
 fn poseBox(id:i64,bones:i64,index:i64){
     let p=index*6;posedBoxes[p+3]= -1.0;
     // The terrain kernel displaces these meshes independently of their bones.
-    if natureKind==1 || natureKind==5 || boxStart[..][id]+bones>1024 || boxCount[..][id]>bones{return;}
+    if natureKind==1 || natureKind==5 || natureKind==6 || boxStart[..][id]+bones>1024 || boxCount[..][id]>bones{return;}
     var lo:f64[3];var hi:f64[3];var k:i64=0;
     while k<3{lo[k]=1000000.0;hi[k]= -1000000.0;k+=1;}
     var i:i64=0;while i<boxCount[..][id]{

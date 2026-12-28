@@ -1,4 +1,4 @@
-const bindLimit:i64=753664;
+const bindLimit:i64=819200;
 const paletteBase:i64=bindLimit*4;
 const paletteStride:i64=49152;
 const sourceBytes:i64=(paletteBase+2*paletteStride)*16;
@@ -112,6 +112,7 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
     if natureKind==2 || natureKind==3{rows[1]=branchPack as f32;}
     if natureKind==2{rows[2]=leafMass as f32;}
     if natureKind==4{rows[1]=coatPack as f32;rows[2]=furDrift as f32;}
+    if natureKind==6{rows[0]=sceneBend as f32;rows[1]=sceneTime as f32;}
     var i:i64=0;while i<bones{
         let m=transforms[..][i];let k=4+i*12;
         rows[k]=m.u.x as f32;rows[k+1]=m.v.x as f32;rows[k+2]=m.w.x as f32;rows[k+3]=m.p.x as f32;
@@ -145,6 +146,7 @@ fn skinKernel(params:i64){
     let index=integerOp(128,asIndex(component(params,0)),16);
     let src=integerOp(132,index,46);let dest=integerOp(132,integerOp(128,integerOp(132,asIndex(component(params,2)),46),16),46);
     let palette=asIndex(component(params,3));let tint=atVertex(palette);
+    if warpCache{warpKernel(src,dest,tint);}
     let bind=atVertex(integerOp(128,index,asIndex(lit((3*bindLimit) as f64))));
     let p=growAttached(atVertex(src),component(bind,3),component(tint,2));
     let rgb=atVertex(integerOp(128,src,44));let uv=atVertex(integerOp(128,src,45));
@@ -204,6 +206,7 @@ var skinLocal:i64=0;var skinDirty:bool=true;
 fn prepareSkin(){
     skinReady=false;if !skinSupported{return;}
     skinInput=buffer(sourceBytes,32|1);skinMap=bindResource(read64(skinInput),false);
+    warpCache=option("GOOSE_WARP_CACHE\0",1)!=0;
     clipSkin=option("GOOSE_SKIN_CLIP\0",3);
     bakeBirds();
     skinLocal=buffer(sourceBytes,32|2);bindStorage(read64(skinLocal),false,true);skinDirty=true;
@@ -256,4 +259,35 @@ fn closeSkin(){
     vkDestroyDescriptorPool(device,skinPool,0);vkDestroyDescriptorSetLayout(device,skinSetLayout,0);
     vkDestroyBuffer(device,read64(skinLocal),0);
     vkDestroyBuffer(device,read64(skinInput),0);skinReady=false;
+}
+
+// A rigid bind mesh can use the scene warp directly. Preserve the material
+// lanes and write the same vertex stream used by depth, shading and rays.
+var warpCache:bool=false;
+fn queueWarp(id:i64){
+    let previous=natureKind;natureKind=6;
+    worldRoot(0.0,0.0,0.0,1.0,0.0);queueSkin(id,1,0.0);natureKind=previous;
+}
+fn warpKernel(src:i64,dest:i64,tint:i64){
+    let enabled=above(component(tint,3),5.5);let active=fresh();let done=fresh();
+    op(3,247);word(done);word(0);op(4,250);word(enabled);word(active);word(done);
+    op(2,248);word(active);
+    let p=unpackRay(atVertex(src));let color=atVertex(integerOp(128,src,44));let uv=atVertex(integerOp(128,src,45));
+    let amplitude=component(tint,0);let time=component(tint,1);
+    let wave=plus(plus(scale(p.y,1.9),p.z),scale(time,1.5));
+    let sway=plus(plus(scale(p.x,1.2),scale(p.z,0.7)),scale(time,1.9));
+    let x=plus(p.x,mulf(amplitude,plus(scale(ext(13,wave),0.62),scale(p.z,0.088))));
+    let y=plus(p.y,mulf(scale(amplitude,0.52),ext(13,sway)));
+    let slope=mulf(scale(amplitude,0.62),ext(14,wave));let cross=mulf(scale(amplitude,0.52),ext(14,sway));
+    let a=scale(slope,1.9);let b=plus(slope,scale(amplitude,0.088));let c=scale(cross,1.2);let d=scale(cross,0.7);
+    let nx=component(uv,0);let ny=component(uv,1);let nz=component(color,3);
+    let u=subf(nx,mulf(c,ny));let v=subf(ny,mulf(a,nx));
+    let w=subf(subf(mulf(nz,inv(mulf(a,c))),mulf(b,u)),mulf(d,v));
+    let normal=norm(Ray{x:u,y:v,z:w});
+    let mode=component(uv,3);
+    let smooth=above(branchValue(amplitude,lit(0.0),above(scale(mode,-1.0),0.5)),0.0);
+    save4(probePtr(dest),vector(x,y,p.z,lit(1.0)));
+    save4(probePtr(integerOp(128,dest,44)),vector(component(color,0),component(color,1),component(color,2),branchValue(normal.z,nz,smooth)));
+    save4(probePtr(integerOp(128,dest,45)),vector(branchValue(normal.x,nx,smooth),branchValue(normal.y,ny,smooth),component(uv,2),mode));
+    op(1,253);op(2,248);word(done);
 }

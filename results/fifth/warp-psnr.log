@@ -1,0 +1,16 @@
+pnmpsnr: PSNR between 'build/fifth/warp0-2700.ppm' and 'build/fifth/warp1-2700.ppm':
+pnmpsnr:   Red:   95.07 dB
+pnmpsnr:   Green: 100.88 dB
+pnmpsnr:   Blue:  111.30 dB
+pnmpsnr: PSNR between 'build/fifth/warp0-9500.ppm' and 'build/fifth/warp1-9500.ppm':
+pnmpsnr:   Red:   46.35 dB
+pnmpsnr:   Green: 50.50 dB
+pnmpsnr:   Blue:  52.12 dB
+pnmpsnr: PSNR between 'build/fifth/warp0-14300.ppm' and 'build/fifth/warp1-14300.ppm':
+pnmpsnr:   Red:   42.90 dB
+pnmpsnr:   Green: 48.73 dB
+pnmpsnr:   Blue:  51.18 dB
+pnmpsnr: PSNR between 'build/fifth/warp0-8000.ppm' and 'build/fifth/warp1-8000.ppm':
+pnmpsnr:   Red:   101.76 dB
+pnmpsnr:   Green: 111.30 dB
+pnmpsnr:   Blue:  no difference

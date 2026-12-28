@@ -136,3 +136,22 @@ The [apartment](../../arena/apartment.goose) uses these primitives for the desk,
 Compare 73ba222 on the left with the new geometry on the right in [the opening](../../screenshots/fifth/room-2700.png), [the distortion](../../screenshots/fifth/room-14300.png) and [the return](../../screenshots/fifth/room-8000.png). Use GOOSE_SHOT=15, GOOSE_WIDTH=1920, GOOSE_RT=3, GOOSE_QUALITY=3, GOOSE_FIXED=1 and GOOSE_FRAMES=120. Select film 1 at 2700 and 14300 ms or film 2 at 8000 ms using GOOSE_FILM and GOOSE_CUE. Previews are reduced to 800 pixels per view.
 
 The [77 checks](../../results/fifth/city-tests.log) include panel corners, displaced emitter coordinates and normal tangency. With the [full narration protocol](../game/VOICE.md), [opening](../../results/fifth/city-1.log), [escape](../../results/fifth/city-2.log) and [captivity](../../results/fifth/city-3.log) PCM [matched the prior build](../../results/fifth/city-audio.log). In the opening the CPU geometry stage rose from 4.670 to 6.853 ms, P99 rose from 15.675 to 18.675 ms and 381 intervals exceeded 16.67 ms. Mean GPU time changed from 11.325 to 11.037 ms.
+
+## GPU deformation of rigid scenery
+
+The [compute path](../../engine/skinning.goose) reuses the bind geometry and current frame slot. A deformation job writes warped positions and inverse-transpose normals into the same output stream used for depth, rasterization, shadows and ray queries. Visibility falls back to drawing these batches because the rigid bounds omit the nonlinear warp.
+
+The [apartment](../../arena/apartment.goose) registers four batches with 56,676 vertices in total. The floor and ceiling are separate to preserve the shadow caster boundary. The changing skyline, bedding folds, clock, phone and particles still use the CPU generator. The extra bind capacity costs 4 MiB per allocated copy. GOOSE_WARP_CACHE=0 selects CPU geometry generation, which is also the fallback when compute skinning is unavailable.
+
+Compare 73ba222 on the left with the new GPU path on the right at [2.7 s](../../screenshots/fifth/gpu-room-2700.png), [14.3 s](../../screenshots/fifth/gpu-room-14300.png) and [8.0 s into the escape](../../screenshots/fifth/gpu-room-8000.png). The four original camera checks were also repeated on one build with the cache off and on. These paths differ numerically. The CPU evaluates the deformation in double precision while the GPU reads float32 positions and computes in float32. [Netpbm RGB PSNR](../../results/fifth/warp-psnr.log) on the 1920-wide images ranged from 42.90 dB in red during the distortion to an identical blue channel in the escape. This comparison checks rendered output, not a bound on geometric error.
+
+Use the [fixed cinematic protocol](../game/VOICE.md) on the RTX 4070. Each run renders the entire sequence including the 30 warmup frames and one transition frame. Late counts exclude warmup. [Regression results](../../results/fifth/warp-tests.log) cover 77 checks.
+
+| Sequence, 4K Ultra Path X3 | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Late intervals | CPU % | GPU % | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Opening, GPU](../../results/fifth/warpFilm-1.log) |81.84|62.26|61.00|15.825|16.473|0|50.67|98.41|1162.47|
+| [Escape, GPU](../../results/fifth/warpFilm-2.log) |96.04|65.07|64.14|15.185|15.588|0|59.52|99.00|1162.47|
+| [Captivity, no apartment](../../results/fifth/warpFilm-3.log) |69.09|58.99|58.06|16.705|17.220|10|15.20|99.00|1162.47|
+| [Opening, CPU control](../../results/fifth/warpOff-1.log) |71.43|50.43|48.26|19.115|20.833|579|61.77|87.83|1162.47|
+
+In the same executable the opening's CPU geometry stage fell from 6.997 to 4.502 ms while GPU command time rose from 11.078 to 11.322 ms. Both paths drew 468,723 vertices at the end of warmup. [PCM hashes](../../results/fifth/warp-audio.log) matched the previous interior build across all sequences. These are individual Xvfb runs. The opening met the frame budget on this run. Captivity and the interactive workload still require work.

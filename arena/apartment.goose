@@ -11,12 +11,15 @@ fn quiltPoint(x:f64,z:f64,t:f64){
     let v=coverHeight(x,z-0.012,t)-coverHeight(x,z+0.012,t);
     curved(2.87+x,h,z,u,0.024,v);
 }
-fn bedding(t:f64){
+fn bedFrame(){
     timber();panelBlock(2.87,30.23,-0.41,2.13,0.46,3.54,0.26);
     panelBlock(2.87,30.78,1.395,2.18,1.56,0.133,0.18);
     textile(0.91,0.86,0.78);panelBlock(2.87,30.65,-0.41,2.06,0.398,3.43,0.17);
     oval(2.39,30.976,0.96,0.46,0.164,0.32,0.024,0.0,21);
     oval(3.31,30.994,0.88,0.48,0.17,0.38,0.013,0.0,21);
+    standardSurface();
+}
+fn bedding(t:f64){
     var i:i64=0;while i<36{
         let x= -1.205+(i as f64)*0.067;
         var j:i64=0;while j<41{
@@ -65,9 +68,8 @@ fn coffee(){
     i=0;while i<10{iron();box(1.13,30.925,1.12+0.044*(i as f64),0.266,0.002,0.004);i+=1;}
     bronze();box(1.33,30.928,1.371,0.018,0.017,0.421);
 }
-fn laptop(t:f64){
+fn laptopBody(){
     iron();panelBlock(-0.34,31.318,1.71,1.341,0.864,0.052,0.054);
-    bedsideClock(t);
     steel();panelBlock(-0.34,30.883,1.29,1.339,0.04,0.842,0.072);
     iron();panelBlock(-0.34,30.904,1.435,1.201,0.009,0.431,0.072);
     var row:i64=0;while row<5{
@@ -81,6 +83,9 @@ fn laptop(t:f64){
     material(0.15,0.17,0.19,0.29);box(-0.34,30.908,1.05,0.436,0.006,0.237);
     material(0.39,0.93,1.63,0.01);box(-0.341,31.721,1.677,0.012,0.012,0.002);
     iron();box(0.37,30.917,0.806,0.214,0.046,0.409);
+}
+fn laptop(t:f64){
+    bedsideClock(t);
     if film==2{luminous(0.064,0.45,0.96);}else{material(0.059,0.171,0.31,0.069);}
     box(0.37,30.944,0.806,0.193,0.012,0.343);standardSurface();
     if film==2{
@@ -150,6 +155,17 @@ fn outside(t:f64){
 fn cityRoom(t:f64){
     sceneTime=t;sceneBend=nightmare*0.72;
     interiorPass=true;floatAt(matrix+108,-1.0);if film==2{floatAt(matrix+108,-2.0);}
+    if skinReady && warpCache{queueWarp(28);}else{roomFloor();}
+    casterSkip=countV-staticCount;
+    if skinReady && warpCache{queueWarp(29);}else{roomWalls();}
+    outside(t);
+    if skinReady && warpCache{queueWarp(30);}else{bookcase();bedFrame();}
+    bedding(t);
+    if skinReady && warpCache{queueWarp(31);}else{deskObjects();}
+    laptop(t);rugAndPrints(t);
+    roomLight(t);
+}
+fn roomFloor(){
     material(0.288,0.159,0.095,0.2);box(0.0,29.88,0.0,10.0,0.2,10.0);
     var i:i64= -13;
     while i<14{
@@ -162,19 +178,28 @@ fn cityRoom(t:f64){
     }
     standardSurface();material(0.62,0.604,0.557,0.137);
     box(0.0,33.85,0.0,10.0,0.15,10.0);
-    casterSkip=countV-staticCount;
+}
+fn roomWalls(){
+    standardSurface();material(0.62,0.604,0.557,0.137);
     box(-4.3,31.9,0.0,0.18,3.8,10.0);box(4.3,31.9,0.0,0.18,3.8,10.0);
     panelGrid(-4.3,30.0,3.61,8.6,0.727,28,5);panelGrid(-4.3,33.14,3.61,8.6,0.73,28,4);
     panelGrid(-4.3,30.727,3.61,2.16,2.413,9,13);panelGrid(2.14,30.727,3.61,2.16,2.413,9,13);
-    outside(t);bookcase();bedding(t);
-    desk();
-    standardSurface();deskLight();coffee();laptop(t);
-    rugAndPrints(t);
+}
+fn deskObjects(){
+    desk();standardSurface();deskLight();coffee();laptopBody();
+}
+fn bakeInterior(){
+    beginRest(28);bindRigid(0);roomFloor();endRest(28);
+    beginRest(29);bindRigid(0);roomWalls();endRest(29);
+    beginRest(30);bindRigid(0);bookcase();bedFrame();endRest(30);
+    beginRest(31);bindRigid(0);deskObjects();endRest(31);
+}
+fn roomLight(t:f64){
     let lamp=scenePosition(-1.42,31.495,1.115);sceneBend=0.0;
     setEmitter(lamp.x,lamp.y,lamp.z,1.95+0.63*nightmare*sin(t*5.0));
     if film==2{setEmitter(0.17,32.73,2.39,3.81);}
     if nightmare>0.38{
-        i=0;while i<3{
+        var i:i64=0;while i<3{
             let a=(i as f64)-1.0;
             flock[i]=Hunter{x:a*1.42+sin(t)*0.19,y:31.65+0.14*cos(t*4.0+a),z:5.7-3.24*nightmare,c:1.0,s:0.0,hp:3,wait:0.0,dive:0.0,cry:0.0,flash:0.0,tx:0.0,tz:0.0};
             pelican(i,t);i+=1;
