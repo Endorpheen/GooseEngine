@@ -1,11 +1,20 @@
 // Sweep the edges around the shaft. The last edge pair stops before the
 // shaft tip so the two terminal triangles retain both area and UV span.
 fn vaneRing(root:Joint,span:Joint,widthQ:f64,curl:f64,phase:f64,arch:f64,i:i64,sections:i64)->VaneRing{
-    let t=(i as f64)/(sections as f64);
+    var t=(i as f64)/(sections as f64);
     var v=t;if i==sections{v-=0.36/(sections as f64);}
+    if roundTips{
+        t=ribbonStation(t);v=t;
+        if i==sections{
+            let tangentEnd=joint(span.x,span.y-curl,span.z+arch);
+            let step=1.0-ribbonStation(1.0-1.0/(sections as f64));
+            v=1.0-ribbonCapGap(widthQ*1.46,tangentEnd,step);
+        }
+    }
     let bow=t*(1.0-t);let edgeBow=v*(1.0-v);
     let wave=sin(phase+v*5.7);
-    let bulge=sqrt(4.0*bow)*(1.12-0.39*t);
+    var bulge=sqrt(4.0*bow)*(1.12-0.39*t);
+    if roundTips{bulge=4.0*bow*(1.12-0.39*t);}
     let shaft=joint(root.x+t*span.x,root.y+t*span.y+curl*bow,root.z+t*span.z-arch*bow-widthQ*0.127*bulge);
     let center=joint(root.x+v*span.x,root.y+v*span.y+curl*edgeBow,root.z+v*span.z-arch*edgeBow);
     let tangent=span.y+curl*(1.0-2.0*v);
@@ -14,9 +23,17 @@ fn vaneRing(root:Joint,span:Joint,widthQ:f64,curl:f64,phase:f64,arch:f64,i:i64,s
     let across=joint(axis.x,axis.y,twist);
     var r=widthQ*sqrt(4.0*edgeBow)*(1.12-0.39*v);
     if i==0{r=0.14*widthQ;}
-    let split=0.11*maxf(0.0,sin(v*41.7+phase));
+    var notchA=maxf(0.0,sin(v*41.7+phase));var notchB=maxf(0.0,sin(v*31.7-phase));
+    if roundTips{
+        let h=1.0/(sections as f64);let u=(i as f64)*h;
+        let a=ribbonStation(maxf(0.0,u-h));let b=ribbonStation(minf(1.0,u+h));
+        let spacing=maxf(v-a,b-v);
+        if i>0 && i<sections{r*=ribbonWidthGain(v,a,b);}
+        notchA=ribbonScallop(notchA,41.7*spacing);notchB=ribbonScallop(notchB,31.7*spacing);
+    }
+    let split=0.11*notchA;
     let left=offsetJoint(center,across,-r*(0.84+0.056*wave-split));
-    let right=offsetJoint(center,across,r*(1.13+0.076*cos(v*9.31-phase)-0.107*maxf(0.0,sin(v*31.7-phase))));
+    let right=offsetJoint(center,across,r*(1.13+0.076*cos(v*9.31-phase)-0.107*notchB));
     return VaneRing{shaft:shaft,left:left,right:right,t:t,v:v};
 }
 fn vanePoint(worker:bool,p:Joint,n:Joint,u:f64,v:f64){

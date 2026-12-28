@@ -74,6 +74,7 @@ fn main(){
     testWoodland();
     testLeafGrowth();
     checkVanes();
+    testRibbonTips();
     testBill();
     checkStem();
     checkLoft();
@@ -1234,4 +1235,59 @@ fn testEmberExposure(){
     if countV!=24 || data[..][226]>2.5 || data[..][220]>1.19{finish(234);}
     shutterTrails=previous;countV=oldCount;buffered=oldBuffer;modelOn=attached;surfaceMode=mode;density=uv;
     puts(cs("PASS instantaneous spark radius and centroid, depth-varying exposure, birth, expiry and axial motion\0"));
+}
+
+// Compare both edge polylines to the same densely sampled profile. Use
+// physical distance to the nearest point of each chord, including the cap.
+fn edgeDistance2(p:Joint,a:Joint,b:Joint)->f64{
+    let axis=vectorTo(a,b);let distance=vectorTo(a,p);
+    let f=clamp(jdot(distance,axis)/maxf(0.000000000001,jdot(axis,axis)),0.0,1.0);
+    let error=offsetJoint(distance,axis,-f);return jdot(error,error);
+}
+fn ribbonError(span:Joint,widthQ:f64,curl:f64,n:i64,phase:f64,rounded:bool)->Joint{
+    let base=joint(0.0,0.0,0.0);let arch=minf(0.44,widthQ*1.22+0.19*jlength(span));
+    var rings:VaneRing[13];roundTips=rounded;
+    var i:i64=0;while i<=n{
+        rings[i]=vaneRing(base,span,widthQ,curl,phase,arch,i,n);
+        if i>0 && (!(rings[..][i].v>rings[..][i-1].v) || !(rings[..][i].t>rings[..][i-1].t)){finish(237);}
+        i+=1;
+    }
+    let tip=rings[..][n];
+    if tip.t!=1.0 || tip.v>=1.0 || jlength(vectorTo(tip.shaft,span))>0.000001{finish(237);}
+    roundTips=false;
+    var total=0.0;var endError=0.0;var peak=0.0;
+    i=1;while i<1024{
+        let ref=vaneRing(base,span,widthQ,curl,phase,arch,i,1024);
+        var left=edgeDistance2(ref.left,tip.left,tip.shaft);var right=edgeDistance2(ref.right,tip.right,tip.shaft);
+        var j:i64=0;while j<n{
+            let a=rings[..][j];let b=rings[..][j+1];
+            left=minf(left,edgeDistance2(ref.left,a.left,b.left));
+            right=minf(right,edgeDistance2(ref.right,a.right,b.right));j+=1;
+        }
+        total+=left+right;if i>=896{endError+=left+right;peak=maxf(peak,maxf(left,right));}
+        i+=1;
+    }
+    return joint(total,endError,peak);
+}
+fn testRibbonTips(){
+    let old=roundTips;var pass:i64=0;var control=0.0;var full=0.0;var worst=0.0;
+    while pass<2{
+        var all=0.0;var edge=0.0;var peak=0.0;var i:i64=0;while i<48{
+            let phase=(i as f64)*2.399963;
+            var span=joint(2.51,0.61,0.36);var w=0.168;var curl= -1.62;var n:i64=12;
+            if i%4==1{span=joint(-3.17,2.4,-0.3);}
+            if i%4==2{span=joint(0.62,-0.18,0.0);w=0.111;curl=0.45;n=6;}
+            if i%4==3{span=joint(0.022,-0.21,-0.032);w=0.057;curl=0.032;n=6;}
+            let delta=ribbonError(span,w,curl,n,phase,pass==1);
+            all+=delta.x;edge+=delta.y;peak=maxf(peak,delta.z);i+=1;
+        }
+        logNum("Rounded ribbon %ld\0",pass);
+        logNum(" edge RMS um %ld\0",(sqrt(all/(48.0*2046.0))*1000000.0) as i64);
+        logNum(" tip RMS um %ld\0",(sqrt(edge/(48.0*256.0))*1000000.0) as i64);
+        logNum(" tip peak um %ld\n\0",(sqrt(peak)*1000000.0) as i64);
+        if pass==0{control=edge;full=all;worst=peak;}else if !(edge<control && all<full && peak<worst){finish(237);}
+        pass+=1;
+    }
+    roundTips=old;
+    puts(cs("PASS ribbon station order, fixed endpoints, cap area and edge error across 48 profiles\0"));
 }

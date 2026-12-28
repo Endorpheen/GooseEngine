@@ -132,10 +132,15 @@ struct VaneRing {shaft:Joint,left:Joint,right:Joint,t:f64,v:f64}
 struct RibbonFrame {center:Joint,left:Joint,right:Joint}
 fn ribbonFrame(prev:VaneRing,ring:VaneRing,next:VaneRing)->RibbonFrame{
     let across=vectorTo(ring.left,ring.right);
-    let tangent=vectorTo(prev.shaft,next.shaft);
+    var tangent=vectorTo(prev.shaft,next.shaft);
+    if roundTips{tangent=ribbonAxis(prev.shaft,ring.shaft,next.shaft);}
     let center=unitJoint(jcross(tangent,across));
-    let leftAxis=vectorTo(prev.left,next.left);
-    let rightAxis=vectorTo(prev.right,next.right);
+    var leftAxis=vectorTo(prev.left,next.left);
+    var rightAxis=vectorTo(prev.right,next.right);
+    if roundTips{
+        leftAxis=ribbonAxis(prev.left,ring.left,next.left);
+        rightAxis=ribbonAxis(prev.right,ring.right,next.right);
+    }
     let a=unitJoint(jcross(leftAxis,vectorTo(ring.left,ring.shaft)));
     let b=unitJoint(jcross(rightAxis,vectorTo(ring.shaft,ring.right)));
     let left=unitJoint(offsetJoint(center,a,1.52));
@@ -239,4 +244,38 @@ fn eyePatch(stream:f32[:],id:i64,e:EyePatch,look:Joint,blink:f64,cols:i64,steps:
         }
         row+=1;
     }
+}
+
+// Redistribute fixed-budget ribbon samples toward both ends. The
+// cubic keeps a positive derivative at the poles and through the middle.
+var roundTips:bool=true;
+fn ribbonStation(u:f64)->f64{return u+0.72*u*(1.0-u)*(2.0*u-1.0);}
+// Close a square-root width profile against its axis. If the width
+// near the end is k*sqrt(gap), a fixed cap slope requires gap ~ (k/L)^2.
+fn ribbonCapGap(widthScale:f64,tangent:Joint,lastStep:f64)->f64{
+    let ratio=widthScale*0.8;
+    return clamp(ratio*ratio/maxf(0.00000001,jdot(tangent,tangent)),0.0005,lastStep*0.29);
+}
+// Bisect adjacent unit tangents so the long interval does not dominate
+// the normal at a closely sampled shoulder. Coincident ends are one-sided.
+fn ribbonAxis(a:Joint,b:Joint,c:Joint)->Joint{
+    return offsetJoint(unitJoint(vectorTo(a,b)),unitJoint(vectorTo(b,c)),1.0);
+}
+
+// Average unresolved scallops instead of sampling their peaks by chance.
+// A half-wave rectified sine has mean 1/pi. Fade toward that mean before
+// adjacent vertices are separated by half a period.
+fn ribbonScallop(sample:f64,phaseStep:f64)->f64{
+    let t=clamp(phaseStep/3.141592653589793,0.0,1.0);
+    let fade=t*t*(3.0-2.0*t);
+    return sample+(0.3183098861837907-sample)*fade;
+}
+
+// For the envelope sqrt(t*(1-t)), the leading relative chord deficit
+// averaged over an interval is h^2/(48*t^2*(1-t)^2). Bound the correction
+// near the poles where the second-order expansion becomes inaccurate.
+fn ribbonWidthGain(t:f64,before:f64,after:f64)->f64{
+    if t<=0.0 || t>=1.0{return 1.0;}
+    let bow=t*(1.0-t);
+    return 1.0+minf(0.13,(t-before)*(after-t)/(48.0*bow*bow));
 }

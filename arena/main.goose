@@ -33,6 +33,7 @@ fn main(){
     gpuRacks=option("GOOSE_RACK_GPU\0",1)!=0;rackDetail=option("GOOSE_RACK_DETAIL\0",1)!=0;
     armorLuminance=option("GOOSE_ARMOR_POWER\0",0);
     smoothVanes=option("GOOSE_SMOOTH_VANES\0",1)!=0;
+    roundTips=option("GOOSE_ROUND_TIPS\0",1)!=0;
     barkCoordinates=option("GOOSE_BARK_UV\0",1)!=0;
     shapedBill=option("GOOSE_SHAPED_BILL\0",1)!=0;
     fiberBundles=option("GOOSE_FIBER_BUNDLES\0",1)!=0;

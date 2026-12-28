@@ -1471,3 +1471,39 @@ Repeat the [deadline protocol](#gpu-time-by-deadline-and-blas-operation) with au
 | [0 repeat](../../results/fifth/plumageFight0b.log) |57.44|46.15|45.01|21.325|22.257|1079|16.666|34.25|99.00|741160|1148.22|
 
 All four runs ended with 12 kills, zero Warden HP and 45 player HP. Both pairs recorded better lows and lower P99 with the revised material, but more host frame misses. The mean FPS difference changed sign on repeat. These data do not establish a sustained speedup or stable 60 FPS.
+
+## Rounded feather tips at fixed triangle count
+
+The [ribbon sampler](../../engine/rig.goose) uses a monotone cubic to redistribute sections toward both ends. The distance between the last edge pair and the shaft tip depends on the local width and the derivative of the centerline. The cap remains inside the final interval. A bounded second-order correction compensates for the width lost when straight chords approximate a curved edge. The frame uses bisectors of unit tangents so a long segment cannot dominate a short neighboring one.
+
+[The feather generator](../../arena/goose.goose) also filters edge notches at the local sampling interval. A half-wave sine tends to its mean of 1/π as the spacing reaches half a period. The mesh still uses six or twelve sections, 24 or 48 triangles per feather. The GPU bind stream retained 876,276 vertices. Ray queries, rasterization and shadow maps use the same revised vertices. No additional tessellation or screen-space smoothing is applied.
+
+### Geometric comparison
+
+The [test](../../tests/physics.goose) samples both edges of each of 48 reference profiles at 1,023 interior parameter values. It measures the shortest 3D distance to the corresponding edge polyline, including the final segment to the tip. Tip statistics use the final eighth of the parameter range. The reference is the densely sampled original profile in bind space. These values do not measure screen-space error or accuracy against real feathers.
+
+| Set | Geometry | Edge RMS mm | Tip RMS mm | Peak tip error mm |
+|---|---|---:|---:|---:|
+| [Regression](../../results/fifth/tip-tests.log) | Original |5.594|3.884|13.322|
+| Regression | Revised |5.162|2.501|8.029|
+| [Additional profiles](../../results/fifth/tip-holdout.log) | Original |5.662|3.853|12.304|
+| Additional profiles | Revised |5.239|2.449|6.966|
+
+An earlier end-biased cubic lowered tip RMS to 2.739 mm but increased overall RMS to 6.453 mm. The final sampler was selected using the first set. The second set was run separately with the same Goose test functions after selection. To reproduce it, use phase 1.047 × i + 0.381 and replace the four span vectors in testRibbonTips in order with (2.88, −0.28, 0.23), (−2.15, 1.3, −0.27), (0.78, −0.13, 0.071) and (0.06, −0.28, −0.059). Retain the widths, curl, number of sections and sample count.
+
+All 136 regression checks passed. For the [color comparison](../../screenshots/fifth/wing-tips.png) and [normal comparison](../../screenshots/fifth/wing-tip-normals.png), use GOOSE_SHOT=3 GOOSE_WIDTH=3840 GOOSE_FRAMES=120 GOOSE_FIXED=1 GOOSE_AUDIO=null GOOSE_QUALITY=3 GOOSE_RT=3 GOOSE_BATH_TICK=106 GOOSE_SKY_MS=11900 and GOOSE_POSE_FRAME=0. The left crop uses GOOSE_ROUND_TIPS=0 and the right uses 1 (default). Crop 537 × 515 at (2788, 495) in pass 10. For pass 9 crop 282 × 326 at (2886, 590) and enlarge 2×.
+
+[Capture hashes](../../results/fifth/tip-images.log) list mode, switch, pass and pose frame for the Warden. The control image at frame 0, pass 10 matched the parent revision. Additional comparisons used frame 23 and shots 9, 19 and 34. The pelican shot changed. The bath and circus controls were byte-identical. All five modes rendered the revised Warden in 4K. The CPU fallback also rendered with GOOSE_SKIN=0 in mode 3. Individual edges still consist of straight segments and overlapping feathers can retain sharp boundaries.
+
+### Combat timing with revised ribbon geometry
+
+Use the [deadline protocol](#gpu-time-by-deadline-and-blas-operation) with automatic refit, GOOSE_GPU_PREP=1 and GOOSE_GPU_EFFECTS=1. The table follows launch order on RTX 4070 under Xvfb at native 3840 × 2160 Ultra Path X3. Each run has 1,657 measured frames after 30 warmup frames.
+
+| GOOSE_ROUND_TIPS | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Host misses | GPU command ms | CPU % | GPU % | RSS KiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [0](../../results/fifth/tipFight0.log) |57.45|45.93|43.82|21.395|23.159|1078|16.633|33.98|99.00|741820|1148.22|
+| [1](../../results/fifth/tipFight1.log) |57.26|46.65|45.20|21.075|22.225|1063|16.722|34.46|99.00|741880|1148.22|
+| [1 repeat](../../results/fifth/tipFight1b.log) |57.24|46.06|44.14|21.365|22.841|1070|16.732|33.89|99.00|742488|1148.22|
+| [0 repeat](../../results/fifth/tipFight0b.log) |57.57|45.79|44.07|21.175|22.701|1027|16.655|34.55|99.00|741368|1148.22|
+
+All four runs ended with 12 kills, zero Warden HP and 45 player HP. Mean GPU command time increased by 0.089 and 0.077 ms in the two pairs. Both pairs recorded slightly higher lows but lower average FPS with the revised geometry. P99 and host miss counts changed direction between pairs. The stable 60 FPS target remains open.
