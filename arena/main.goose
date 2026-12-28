@@ -55,6 +55,7 @@ fn main(){
     if replay || traverse || shot==9{finalReplayStart();}
     startGraphics();
     let reel=option("GOOSE_FILM\0",0);
+    filmFixed=sequence && shot==0 && reel>=1 && reel<=3;
     if reel>=1 && reel<=3{beginFilm(reel);if shot==15{filmPreview=true;filmTime=(option("GOOSE_CUE\0",1) as f64)*0.001;}}
     if shot==3{eyeX= -0.94;eyeZ= -3.27;yaw=0.165;pitch=0.235;}
     if shot==4{eyeX=27.32;eyeZ= -13.1;eyeY=5.32;yaw= -1.02;pitch= -0.238;}

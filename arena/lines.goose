@@ -10,7 +10,7 @@ fn lineAt(kind:i64,t:f64)->i64{
     var first:i64=0;var last:i64=8;
     if kind==1{if t>=39.4{return -1;}}
     else if kind==2{first=9;last=11;if t>=11.9{return -1;}}
-    else if kind==3{first=12;last=14;}
+    else if kind==3{first=12;last=14;if t>=13.0{return -1;}}
     else{return -1;}
     while last>first && cueStart(last)>t{last-=1;}return last;
 }
@@ -38,3 +38,8 @@ fn lineSpeed(i:i64)->f64{
     if i==11{return 1.0;}
     return 1.0;
 }
+fn cueEnd(line:i64)->f64{
+    if line==8{return 39.4;}if line==11{return 11.9;}if line==14{return 13.0;}
+    return cueStart(line+1);
+}
+fn dialogueFrame(t:f64)->i64{return (t*48000.0+0.5) as i64;}

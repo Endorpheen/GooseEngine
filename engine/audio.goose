@@ -206,8 +206,8 @@ fn audioTick(){
     let clock=now();
     var n=((clock-mixStart)*48000.0) as i64;
     if n<256{return;}
-    mixStart=clock;
-    if n>6144{n=6144;}
+    mixStart+=(n as f64)/48000.0;
+    if n>6144{n=6144;mixStart=clock;}
     if mixed==0 && film==0{n+=1800;}
     submitMix(n);
 }

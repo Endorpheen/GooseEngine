@@ -7,12 +7,13 @@ var filmLength:f64=42.0;
 var curtain:f64=0.0;
 var nightmare:f64=0.0;
 var filmPreview:bool=false;
+var filmFixed:bool=false;var filmFrame:i64=0;
 fn easeTime(a:f64,b:f64,t:f64)->f64{
     let f=clamp((t-a)/(b-a),0.0,1.0);return f*f*(3.0-2.0*f);
 }
 fn beginFilm(kind:i64){
     silenceVoice();
-    releaseMouse();active=false;film=kind;page=8;filmTime=0.0;filmStart=now();cueTime= -0.01;
+    releaseMouse();active=false;film=kind;filmFrame=0;page=8;filmTime=0.0;filmStart=now();cueTime= -0.01;
     filmLength=42.0;if kind!=1{filmLength=13.0;}
     logNum("Story sequence %ld\n\0",kind);
 }
@@ -32,7 +33,9 @@ fn cue(at:f64,k:i64,level:f64){
     if cueTime<at && filmTime>=at{soundAt(k,eyeX,eyeY,eyeZ,level);}
 }
 fn filmCamera(){
-    if !filmPreview{filmTime=now()-filmStart;}
+    if !filmPreview{
+        if filmFixed{filmTime=(filmFrame as f64)/60.0;filmFrame+=1;}else{filmTime=now()-filmStart;}
+    }
     if filmTime>=filmLength{finishFilm();return;}
     let t=filmTime;
     rotC=1.0;rotS=0.0;armSpan=1.0;state=0;
