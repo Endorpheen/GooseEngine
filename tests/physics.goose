@@ -64,6 +64,7 @@ fn main(){
     testJourney();
     testPortals();
     testWoodland();
+    testLeafGrowth();
     testThaw();
     testCampaign();
     testPacing();
@@ -256,4 +257,15 @@ fn testPoseBounds(){
     if posedBoxes[..][3]>=0.0 || hiddenJob(0,true){finish(253);}
     eyeX=saveX;eyeY=saveY;eyeZ=saveZ;
     puts(cs("PASS pose bounds, opposing joint transforms, clip boundaries and displaced fallback\0"));
+}
+fn testLeafGrowth(){
+    let prev=countV;countV=4094;
+    bindPair(0,1,7);beginGrowth(1.0,0.0);
+    weightVertex(0,1.0,3.0,0.0,0.0);weightVertex(4,1.8,3.2,0.3,1.0);
+    endGrowth();weightVertex(8,1.8,3.2,0.3,1.0);
+    let weights=bindWeights[..];
+    if weights[2]!=weights[6] || weights[3]!=4095.0 || weights[7]!=4095.0 || weights[11]!=0.0 || weights[6]==weights[10]{finish(255);}
+    if spraySide(0)!= -1.0 || spraySide(1)!=1.0{finish(255);}
+    countV=prev;bindRigid(0);
+    puts(cs("PASS leaf anchor, shared branch influence and independent wood weights\0"));
 }

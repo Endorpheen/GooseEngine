@@ -171,3 +171,29 @@ The shadow pass showed the clearest saving. Mask 3 skipped 4.37 million solar ve
 The [63 checks](../../results/fifth/clip-tests.log) ran with an 8192 KiB stack. [Final image hashes](../../results/fifth/clip-images.log) matched within each herd size. For the six additional paired captures use GOOSE_WIDTH=1920, GOOSE_RT=3, GOOSE_QUALITY=3, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_PASS=10 and GOOSE_BATH_TICK=106. Use shot/sky millisecond pairs 26/11900, 29/26000, 35/45000, 47/700, 48/18000 and 51/45000. Each pair matched byte for byte with masks 0 and 3. These checks cover selected images only.
 
 The same 1657-frame combat replay with [mask 0](../../results/fifth/clip-combat-0.log) and [mask 3](../../results/fifth/clip-combat-3.log) ended in victory with identical final images. The camera rejected 457,019,616 submissions across the full run including warmup. There were no orbital shadow passes. Mean FPS changed from 59.22 to 59.14 and P99 from 20.175 to 20.325 ms. These results show no measurable speedup in combat.
+
+## Branch structure and seasonal growth
+
+The [woodland](../../arena/woodland.goose) uses two branching profiles each for conifers and deciduous trees. A continuous tapered section joins each main branch at its elbow. Nearby conifers use nine shoots per spray with twelve tapered needle triangles on each shoot. Near broad leaves have a raised midrib and eight triangles. Both detail levels sample the same primary branch angles. The transition still changes the number of branches and the foliage silhouette.
+
+The [skinning kernel](../../engine/skinning.goose) supports an optional one-based attachment vertex in the fourth weight lane. All vertices of an attached leaf share the branch influence at the petiole. The kernel applies staggered growth around that pivot before the normal two-joint deformation. The wind and seasonal controls are independent. In winter the woody structure retains its span. Foliage contracts to small buds. Falling particles remain separate from the attached geometry. This is a seasonal approximation.
+
+The additional templates occupy 724,143 of 753,664 bind vertices. The preallocated buffer grew by 10 MiB per copy. The [65 checks](../../results/fifth/bough-tests.log) include the pivot index and shared weights. [Image hashes](../../results/fifth/bough-images.log) matched with default clipping and GOOSE_SKIN_CLIP=0 across five views.
+
+Use GOOSE_WIDTH=1920, GOOSE_QUALITY=3, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_PASS=10 and GOOSE_SKY_MS=11900. Previews are reduced to 860 pixels per view.
+
+- [Conifer comparison](../../screenshots/forest/conifer.png) uses shot 48, Path X3, tick 66 and season 30000 ms. The previous build is on the left.
+- [Winter comparison](../../screenshots/forest/leaf-fall.png) uses shot 45, Path X3, tick 37 and season 90000 ms. The previous build is on the left.
+- [Summer and autumn](../../screenshots/forest/seasonal-growth.png) use shot 45 and tick 37 of the new build at 30000 and 60000 ms. Set GOOSE_BATH_TICK and GOOSE_SEASON_MS respectively. The gate check uses shot 47, Hybrid, tick 15 and season 14500 ms.
+
+### Native 4K Ultra blizzard
+
+Repeat the 420-frame command above. Each run drew 162 trees. At 32 hares the additional geometry raised the final vertex count by 209,952 and GPU HDR and ray time from 16.272 to 17.307 ms. Hybrid missed 93 deadlines and Path X3 remained below 60 FPS.
+
+| Build and herd | Final vertices | FPS | 1% low | 0.1% low | P99 ms | Worst ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [024a479 Path X3, 32](../../results/fifth/priorTree-32-3.log) |5,447,763|38.55|28.76|28.34|34.285|35.280|46.90|100|1024.67|1540.29|
+| [Path X3, 8](../../results/fifth/bough-8-3.log) |2,806,443|45.52|36.94|36.43|26.735|27.445|52.32|99.31|719.91|1158.47|
+| [Path X3, 32](../../results/fifth/bough-32-3.log) |5,657,715|36.98|27.82|26.98|35.145|37.063|43.44|100|1014.50|1550.29|
+| [Path X3, 48](../../results/fifth/bough-48-3.log) |7,558,563|33.18|25.27|24.99|39.205|40.011|40.54|100|1166.88|1811.41|
+| [Hybrid, 32](../../results/fifth/bough-32-2.log) |5,657,715|72.92|45.90|45.02|21.425|22.209|81.66|98.13|987.28|1410.91|

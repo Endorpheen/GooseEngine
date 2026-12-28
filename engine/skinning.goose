@@ -1,4 +1,4 @@
-const bindLimit:i64=589824;
+const bindLimit:i64=753664;
 const paletteBase:i64=bindLimit*4;
 const paletteStride:i64=49152;
 const sourceBytes:i64=(paletteBase+2*paletteStride)*16;
@@ -16,6 +16,12 @@ var skinSupported:bool=false;var skinReady:bool=false;var bindingMesh:bool=false
 var skinInput:i64=0;var skinMap:i64=0;var skinLayout:i64=0;var skinPipe:i64=0;
 var skinSetLayout:i64=0;var skinSet:i64=0;var skinPool:i64=0;var skinSync:i64=0;var skinArgs:i64=0;
 var bindingA:i64=0;var bindingB:i64=0;var weightMode:i64=0;
+// Optional growth pivot in the bind mesh. Zero leaves the vertex unchanged.
+var growthPivot:i64=0;var pivotWeight:f64=0.0;
+fn beginGrowth(x:f64,z:f64){
+    growthPivot=countV+1;pivotWeight=clamp((sqrt(x*x+z*z)-0.37)*0.37,0.0,1.0);
+}
+fn endGrowth(){growthPivot=0;}
 var restStart:i64[32];var restCount:i64[32];var restUsed:i64=0;
 var skinnedVertices:i64=0;var peakSkinJobs:i64=0;
 fn rotateBy(m:Transform,d:Joint)->Joint{
@@ -50,9 +56,10 @@ fn weightVertex(i:i64,x:f64,y:f64,z:f64,v:f64){
     if weightMode==5{weight=clamp((z-0.12)*2.6,0.0,1.0);}
     if weightMode==6{weight=clamp((1.82-y)*9.0,0.0,1.0);}
     if weightMode==7{weight=clamp((sqrt(x*x+z*z)-0.37)*0.37,0.0,1.0);}
+    if growthPivot!=0{weight=pivotWeight;}
     if a<0 || b<0 || a>=224 || b>=224{finish(181);}
     bindWeights[i]=((a*3+1) as f32);bindWeights[i+1]=((b*3+1) as f32);
-    bindWeights[i+2]=(weight*weight*(3.0-2.0*weight)) as f32;bindWeights[i+3]=0.0;
+    bindWeights[i+2]=(weight*weight*(3.0-2.0*weight)) as f32;bindWeights[i+3]=growthPivot as f32;
 }
 fn beginRest(id:i64){
     if clipSkin!=0{beginBoxes(id);}
@@ -79,6 +86,7 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
     if natureKind>0{rows[0]=autumn as f32;rows[1]=snowDepth as f32;rows[2]=wetness as f32;rows[3]=natureKind as f32;}
     if natureKind==1 || natureKind==5{rows[0]=climate.water as f32;rows[1]=groundPack as f32;rows[2]=climate.ice as f32;}
     if natureKind==2 || natureKind==3{rows[1]=branchPack as f32;}
+    if natureKind==2{rows[2]=leafMass as f32;}
     if natureKind==4{rows[1]=coatPack as f32;rows[2]=furDrift as f32;}
     var i:i64=0;while i<bones{
         let m=transforms[..][i];let k=4+i*12;
@@ -96,12 +104,25 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
     if jobCount>peakSkinJobs{peakSkinJobs=jobCount;}
 }
 fn dot4row(a:i64,b:i64)->i64{let k=fresh();op(5,148);word(3);word(k);word(a);word(b);return k;}
+fn growAttached(vertex:i64,anchor:i64,mass:i64)->i64{
+    let original=unpackRay(vertex);
+    let done=fresh();let skip=fresh();pathBranch(above(anchor,0.5),done,skip);
+    let index=integerOp(132,asIndex(subf(anchor,lit(1.0))),46);
+    let origin=unpackRay(atVertex(index));
+    let seed=ext(10,plus(scale(origin.x,1.739),scale(origin.z,2.117)));
+    let open=ease(sat(scale(subf(mass,scale(seed,0.8)),5.0)));
+    let offset=diff3(original,origin);
+    let tip=sum3(origin,times3(offset,plus(lit(0.018),scale(open,0.982))));
+    let p=pathMerge(tip,original,done,skip);
+    return vector(p.x,p.y,p.z,lit(1.0));
+}
 fn skinKernel(params:i64){
     let index=integerOp(128,asIndex(component(params,0)),16);
     let src=integerOp(132,index,46);let dest=integerOp(132,integerOp(128,integerOp(132,asIndex(component(params,2)),46),16),46);
     let palette=asIndex(component(params,3));let tint=atVertex(palette);
     let bind=atVertex(integerOp(128,index,asIndex(lit((3*bindLimit) as f64))));
-    let p=atVertex(src);let rgb=atVertex(integerOp(128,src,44));let uv=atVertex(integerOp(128,src,45));
+    let p=growAttached(atVertex(src),component(bind,3),component(tint,2));
+    let rgb=atVertex(integerOp(128,src,44));let uv=atVertex(integerOp(128,src,45));
     let normal=vector(component(uv,0),component(uv,1),component(rgb,3),lit(0.0));
     let left=integerOp(128,palette,asIndex(component(bind,0)));let right=integerOp(128,palette,asIndex(component(bind,1)));
     let weight=component(bind,2);var xyz:i64[3];var ns:i64[3];var colors:i64[3];

@@ -9,10 +9,14 @@ fn bakeForest(){
         j+=1;
     }
     endRest(16);
-    beginRest(17);woodTree(false,false);endRest(17);
-    beginRest(18);woodTree(true,false);endRest(18);
-    beginRest(19);woodTree(false,true);endRest(19);
-    beginRest(20);woodTree(true,true);endRest(20);
+    beginRest(17);woodTree(false,false,false);endRest(17);
+    beginRest(18);woodTree(true,false,false);endRest(18);
+    beginRest(19);woodTree(false,true,false);endRest(19);
+    beginRest(20);woodTree(true,true,false);endRest(20);
+    beginRest(24);woodTree(false,false,true);endRest(24);
+    beginRest(25);woodTree(true,false,true);endRest(25);
+    beginRest(26);woodTree(false,true,true);endRest(26);
+    beginRest(27);woodTree(true,true,true);endRest(27);
     beginRest(22);brush();endRest(22);
     beginRest(23);meadowPatch();endRest(23);
     bakeHare();
@@ -40,14 +44,15 @@ fn forestWorld(t:f64){
             let key=noise(p.x,p.z);let pine=key<0.39;
             natureKind=2;var model:i64=17;if pine{model=18;natureKind=3;}
             if r<241.0{model+=2;}
-            let gust=gustAt(p.x,p.z,t);let a=key*6.283185307;
+            if noise(p.x+5.23,p.z-3.1)<0.48{model+=7;}
+            let gust=gustAt(p.x,p.z,t);let a=noise(p.z+1.6,p.x)*6.283185307;
             worldRoot(p.x,p.y,p.z,cos(a),sin(a));
             let growth=0.71+0.49*noise(p.z,p.x);
             poseJoint(0,0,joint(0.0,0.0,0.0),joint(0.0,0.0,0.0),gust*0.014,0.0,0.027*sin(a),growth,growth*1.18);
             var k:i64=0;while k<6{
-                let b=(k as f64)*1.037;
-                var scale=1.0;if !pine{scale=0.29+0.71*leafMass;}
-                poseJoint(k+1,0,joint(0.0,5.81,0.0),joint(0.0,0.0,0.0),gust*0.129*cos(b),0.062*sin(t+b),gust*0.146*sin(b),scale,1.0);
+                let b=(k as f64)*1.037+a;
+                let spread=0.88+0.24*noise(p.z,b);
+                poseJoint(k+1,0,joint(0.0,5.81,0.0),joint(0.0,0.0,0.0),gust*0.129*cos(b),0.062*sin(t+b)+0.26*sin(4.0*b+a),gust*0.146*sin(b),spread,1.0);
                 k+=1;
             }
             queueSkin(model,7,0.0);visibleTrees+=1;
@@ -106,46 +111,6 @@ fn stem(pine:bool,near:bool){
         let elbow=joint(0.84*cos(a),0.17,0.84*sin(a));
         muscle(axisAt(0.86+noise(a,6.0),pine),elbow,0.264,0.158,0.029);
         muscle(elbow,joint(1.94*cos(b),-0.32,1.94*sin(b)),0.158,0.037,0.013);
-        i+=1;
-    }
-}
-fn woodTree(pine:bool,near:bool){
-    bindRigid(0);material(0.39,0.294,0.218,-0.28);stem(pine,near);
-    var branches:i64=12;var sprays:i64=6;if near{branches=24;sprays=10;}
-    var i:i64=0;while i<branches{
-        let f=(i as f64)/(branches as f64);let a=2.399963*(i as f64);
-        let y=2.68+7.61*f;let c=cos(a);let s=sin(a);let base=axisAt(y,pine);
-        var h=1.18+0.92*noise(a,f);var r=2.69+1.24*noise(f,a);
-        if pine{r=3.76-2.67*f;h=0.28+0.6*noise(a,f);}
-        bindPair(0,1+i%6,7);material(0.376,0.254,0.166,-0.28);
-        let mid=joint(base.x+r*c*0.52-s*0.26,y+h*0.31,base.z+r*s*0.52+c*0.26);
-        let tip=joint(base.x+r*c,y+h,base.z+r*s);
-        tube(base.x,y,base.z,mid.x,mid.y,mid.z,0.132-f*0.089,5);
-        tube(mid.x,mid.y,mid.z,tip.x,tip.y,tip.z,0.071-f*0.042,4);
-        var j:i64=0;while j<sprays{
-            let u=((j as f64)+1.0)/(sprays as f64);let angle=a+1.24*sin((j as f64)*2.43);
-            var p=offsetJoint(base,vectorTo(base,mid),2.0*u);
-            if u>0.5{p=offsetJoint(mid,vectorTo(mid,tip),2.0*u-1.0);}
-            let d=0.56+0.59*noise(u,a);let b=0.244+0.28*noise(a,u);
-            if near{
-                material(0.327,0.217,0.099,-0.28);
-                tube(p.x,p.y,p.z,p.x+d*cos(angle),p.y+b,p.z+d*sin(angle),0.027,3);
-            }
-            surfaceMode=0.81;
-            var leaves:i64=2;if near{leaves=6;}
-            var k:i64=0;while k<leaves{
-                let q=(k as f64)/(leaves as f64);let v=noise(a+q,u);
-                var extent=1.44+0.29*v;var spread=0.0;
-                if near{extent=0.61+0.37*v;spread=q;}
-                let az=angle+cos(3.14*(k as f64))*(0.39+0.87*v);
-                var w=extent*0.316;if near{w=extent*0.241;}
-                material(0.178+0.14*v,0.341+0.29*v,0.084+0.036*v,0.094);
-                if pine{w*=0.74;material(0.117,0.291+0.16*v,0.154,0.05);}
-                leaflet(p.x+spread*d*cos(angle),p.y+b*spread,p.z+spread*d*sin(angle),az,extent,w,extent*(0.12+0.21*v));
-                k+=1;
-            }
-            surfaceMode=0.0;j+=1;
-        }
         i+=1;
     }
 }
@@ -215,5 +180,133 @@ fn leaflet(x:f64,y:f64,z:f64,a:f64,len:f64,r:f64,arch:f64){
         bladePoint(x,y,z,a,len,r,arch,0.83,s*0.67);
         bladePoint(x,y,z,a,len,r,arch,1.0,0.0);
         bladePoint(x,y,z,a,len,r,arch,0.53,0.0);s+=2.0;
+    }
+}
+
+// A branch has one continuous section through its elbow. Each fork carries
+// an alternating spray of leaves or a radial fan of tapered needle clusters.
+fn spraySide(i:i64)->f64{if i%2==0{return -1.0;}return 1.0;}
+fn woodTree(pine:bool,near:bool,alternate:bool){
+    bindRigid(0);material(0.39,0.294,0.218,-0.28);
+    if alternate{material(0.461,0.367,0.293,-0.28);}
+    stem(pine,near);
+    var branches:i64=12;var sprays:i64=6;var sides:i64=4;
+    if near{branches=24;sprays=10;sides=5;}
+    var seed=0.0;if alternate{seed=5.781;}
+    var i:i64=0;while i<branches{
+        let f=(i as f64)/(branches as f64);
+        let a=2.399963*(24.0*f)+seed+0.56*noise(f,seed+7.13);
+        let y=2.67+7.61*f+0.32*noise(seed,f);
+        let c=cos(a);let s=sin(a);let base=axisAt(y,pine);
+        var h=1.14+1.45*noise(a,f);var r=2.36+1.63*noise(f,a);
+        if alternate{h+=0.71;r*=0.71+0.58*sin(f*3.14);}
+        if pine{
+            r=3.98-3.13*f;h=0.76*f+0.49*noise(a,f)-0.44;
+            if alternate{r*=0.86;h+=0.48;}
+        }else{r*=1.0-0.44*f*f*f;}
+        bindPair(0,1+((24.0*f) as i64)%6,7);material(0.376,0.254,0.166,-0.28);
+        let bow=0.62*sin(a*3.07);
+        let mid=joint(base.x+r*c*0.52-s*bow,y+h*0.37-0.18,base.z+r*s*0.52+c*bow);
+        let tip=joint(base.x+r*c,y+h,base.z+r*s);
+        let radius=0.153-0.095*f;
+        skinChain(data[..0],-1,Chain{root:base,hinge:mid,tip:tip},radius,radius*0.59,0.016,0.0,0.0,1,sides);
+        var j:i64=0;while j<sprays{
+            let u=0.17+0.83*((j as f64)+1.0)/(sprays as f64);
+            let angle=a+spraySide(j)*(0.42+0.89*noise(a,u));
+            var p=offsetJoint(base,vectorTo(base,mid),2.0*u);
+            if u>0.5{p=offsetJoint(mid,vectorTo(mid,tip),2.0*u-1.0);}
+            let d=0.69+0.72*noise(u,a);var b=0.31+0.58*noise(a,u);
+            if pine{b=0.28*sin(a+u*5.31);}
+            let twig=joint(d*cos(angle),b,d*sin(angle));
+            if near{
+                material(0.327,0.217,0.099,-0.28);
+                let end=offsetJoint(p,twig,1.0);
+                tube(p.x,p.y,p.z,end.x,end.y,end.z,0.021,3);
+            }
+            surfaceMode=0.81;
+            if pine{coniferSpray(p,twig,angle,near,alternate);}
+            else{broadSpray(p,twig,angle,near,alternate);}
+            surfaceMode=0.0;j+=1;
+        }
+        i+=1;
+    }
+}
+fn broadSpray(p:Joint,twig:Joint,a:f64,near:bool,alternate:bool){
+    var count:i64=3;if near{count=9;}
+    var i:i64=0;while i<count{
+        let f=(i as f64)/(count as f64);let v=noise(a,f);
+        var q=p;var span=1.27+0.45*v;
+        if near{q=offsetJoint(p,twig,0.16+0.84*(f+1.0/9.0));span=0.37+0.31*v;}
+        let angle=a+spraySide(i)*(0.33+1.26*noise(f,a+4.0));
+        let c=cos(angle);let s=sin(angle);let tilt=0.56*sin(17.0*f+a);
+        var width=span*0.286;if alternate{width=span*0.195;}
+        let side=joint(-s*width,tilt*width,c*width);
+        let along=joint(c*span,span*(noise(a,7.0+f)*0.84-0.43),s*span);
+        let tip=offsetJoint(q,along,1.0);
+        let ridge=offsetJoint(offsetJoint(q,along,0.46),joint(0.0,1.0,0.0),0.106*span);
+        let shoulder=offsetJoint(ridge,joint(0.0,1.0,0.0),-0.044*span);
+        let hue=noise(a+f,0.67);material(0.147+0.162*hue,0.327+0.265*hue,0.078+0.071*v,0.094);
+        if alternate{material(0.194+0.17*hue,0.396+0.257*hue,0.123+0.051*v,0.094);}
+        beginGrowth(q.x,q.z);
+        var sign:f64= -1.0;while sign<=1.0{
+            let edge=offsetJoint(shoulder,side,sign);
+            point(q.x,q.y,q.z,0.0,0.0,0.62);
+            if near{
+                let foot=offsetJoint(offsetJoint(q,along,0.184),side,0.68*sign);
+                point(foot.x,foot.y+0.02*span,foot.z,sign,0.184,0.78);
+                point(ridge.x,ridge.y,ridge.z,0.0,0.46,1.0);
+                point(foot.x,foot.y+0.02*span,foot.z,sign,0.184,0.78);
+            }
+            point(edge.x,edge.y,edge.z,sign,0.46,0.91);
+            point(ridge.x,ridge.y,ridge.z,0.0,0.46,1.0);
+            point(ridge.x,ridge.y,ridge.z,0.0,0.46,1.0);
+            point(edge.x,edge.y,edge.z,sign,0.46,0.91);
+            if near{
+                let end=offsetJoint(offsetJoint(q,along,0.765),side,0.63*sign);
+                let lift=span*(0.042+0.054*sign*tilt);
+                point(end.x,end.y+lift,end.z,sign,0.765,0.88);
+                point(ridge.x,ridge.y,ridge.z,0.0,0.46,1.0);
+                point(end.x,end.y+lift,end.z,sign,0.765,0.88);
+            }
+            point(tip.x,tip.y,tip.z,0.0,1.0,0.95);
+            sign+=2.0;
+        }
+        endGrowth();i+=1;
+    }
+}
+fn coniferSpray(p:Joint,twig:Joint,a:f64,near:bool,alternate:bool){
+    var count:i64=12;if near{count=9;}
+    var i:i64=0;while i<count{
+        let f=(i as f64)/(count as f64);let v=noise(a+1.6,f);
+        var q=p;var span=1.22+0.56*v;
+        if near{q=offsetJoint(p,twig,f);span=0.29+0.39*v;}
+        let angle=a+spraySide(i)*(0.24+1.29*noise(f,a));
+        let c=cos(angle);let s=sin(angle);let w=span*(0.092+0.066*v);
+        var rise=span*(0.65*noise(a,f)-0.54);if alternate{rise+=span*0.39;}
+        material(0.093+0.066*v,0.252+0.176*v,0.134+0.062*v,0.051);
+        if near{
+            let shoot=joint(span*c,rise,span*s);
+            point(q.x-s*0.014,q.y-0.007,q.z+c*0.014,-1.0,0.0,0.59);
+            point(q.x+s*0.014,q.y+0.007,q.z-c*0.014,1.0,0.0,0.59);
+            point(q.x+shoot.x,q.y+shoot.y,q.z+shoot.z,0.0,1.0,0.82);
+            let cross=joint(-s,0.0,c);
+            var j:i64=0;while j<12{
+                let u=(j as f64)/12.0;let seed=noise(angle,u);
+                let root=offsetJoint(q,shoot,u);
+                let len=0.11+0.13*seed;
+                let fan=spraySide(j)*len*(1.0-0.62*u);
+                let reach=offsetJoint(offsetJoint(root,shoot,0.27+0.18*seed),cross,fan);
+                let spread=0.009+0.009*seed;
+                point(root.x-s*spread,root.y-spread,root.z+c*spread,-1.0,0.0,0.59);
+                point(root.x+s*spread,root.y+spread,root.z-c*spread,1.0,0.0,0.59);
+                point(reach.x,reach.y+len*(noise(u,a)-0.47),reach.z,0.0,1.0,1.0);
+                j+=1;
+            }
+            i+=1;continue;
+        }
+        point(q.x-s*w,q.y-w*0.27,q.z+c*w,-1.0,0.0,0.62);
+        point(q.x+s*w,q.y+w*0.27,q.z-c*w,1.0,0.0,0.62);
+        point(q.x+span*c,q.y+rise,q.z+span*s,0.0,1.0,1.0);
+        i+=1;
     }
 }
