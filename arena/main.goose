@@ -89,7 +89,7 @@ fn main(){
     }
     if shot==32{eyeX=64.0;eyeZ=37.0;eyeY=1.77;yaw=0.0;pitch=1.445;}
     if shot==33{eyeX=64.0;eyeZ=25.96;eyeY=1.77;yaw=0.0;pitch=0.636;}
-    if shot>=45 && shot<=49 || forestCamera!=0{
+    if shot>=45 && shot<=50 || forestCamera!=0{
         eyeX=64.0;eyeZ=91.0;yaw=0.0;pitch=0.029;
         if shot==46{eyeX=65.7;eyeZ=100.1;yaw= -0.158;pitch=0.174;}
         if shot==47{eyeZ=53.92;pitch=0.24;}
@@ -98,6 +98,8 @@ fn main(){
         feet=groundHeight(eyeX,eyeZ);eyeY=feet+1.72;
     }
     seasonOverride=option("GOOSE_SEASON_MS\0",-1);
+    thermalPreview=option("GOOSE_THAW\0",0);
+    if shot==50{eyeX=64.0;eyeZ=92.7;yaw=0.12;pitch= -0.305;feet=groundHeight(eyeX,eyeZ);eyeY=feet+1.72;}
     let fixedSky=option("GOOSE_SKY_MS\0",-1);
     stageLimit=option("GOOSE_LIGHTS\0",0);
     if stageLimit!=0 && stageLimit!=32 && stageLimit!=64 && stageLimit!=128 && stageLimit!=256{finish(190);}
@@ -118,7 +120,7 @@ fn main(){
     var n:i64=0;var interval:i64=0;
     var apex:f64=0.0;var ambient:f64=0.0;var roar:f64=0.65;var wing:f64=0.3;var bubble:f64=0.1;
     let emptyBath=shot>=17 && shot<=38 && option("GOOSE_EMPTY_BATH\0",0)!=0;
-    if shot>=17 && shot<=49{
+    if shot>=17 && shot<=50{
         if shot==49{updateWeather(0.0);pressGround(64.0,103.0,1.0);}
         if shot==47{doorSounds=false;var open:i64=0;while open<224{driveDoors(0.008);open+=1;}doorSounds=true;}
         if shot>=34 && shot<=37{
@@ -183,7 +185,7 @@ fn main(){
         if sequence && n==29 {logNum("Warmup vertices %ld\n\0",countV);}
         if (shot!=0 && shot!=9 && n==0) || (shot==9 && n==88){
             running=false;
-            if shot>=17 && shot<=49{capture("screenshots/baths.bmp\0");}
+            if shot>=17 && shot<=50{capture("screenshots/baths.bmp\0");}
             if shot==1{capture("screenshots/menu.bmp\0");}
             if shot==2{capture("screenshots/battle.bmp\0");}
             if shot==3{capture("screenshots/warden.bmp\0");}
@@ -221,6 +223,7 @@ fn main(){
         logNum("Quality %ld\n\0",settings[3]);
         logNum("Hares drawn %ld\n\0",drawnHares);logNum("Hare centers in frustum %ld\n\0",inViewHares);
         if forcedStorm{puts(cs("Storm override active\0"));}
+        logNum("Temperature milli C %ld\n\0",(temperature*1000.0) as i64);logNum("Liquid x1000 %ld\n\0",(climate.water*1000.0) as i64);logNum("Ice x1000 %ld\n\0",(climate.ice*1000.0) as i64);
         logNum("Snow coverage x1000 %ld\n\0",(snowDepth*1000.0) as i64);logNum("Hare bind vertices %ld\n\0",restCount[21]);
         logNum("Forest trees %ld\n\0",visibleTrees);logNum("Heavy landings %ld\n\0",landingCount);
         logNum("Peak projectors %ld\n\0",peakLights);logNum("Fluid impacts %ld\n\0",fluidContacts);

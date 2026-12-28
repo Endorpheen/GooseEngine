@@ -7,11 +7,14 @@ var groundShock:f64=0.0;var impactX:f64=0.0;var impactZ:f64=0.0;
 fn updateWeather(t:f64){
     var year=t/120.0;if seasonOverride>=0{year=(seasonOverride as f64)/120000.0;}
     let cycle=(year-floor(year))*6.283185307;
+    temperature=2.0+16.0*sin(cycle)+2.16*sin(t*0.237);
+    if thermalPreview==1{temperature=9.0;}if thermalPreview==2{temperature= -11.0;}
     snowDepth=sat01((-sin(cycle)-0.44)*2.1);
     autumn=sat01((-cos(cycle)-0.27)*1.44);
     leafMass=0.12+0.88*sat01(0.58+0.67*sin(cycle)+0.26*cos(cycle));
     storm=sat01(0.35+0.39*sin(t*0.179+1.63)+0.27*sin(0.331*t));
     if forcedStorm{storm=1.0;}
+    if thermalPreview!=0{snowDepth=0.0;storm=0.0;}
     wetness=storm*(1.0-snowDepth);
     breeze=(0.24+0.62*storm)*(0.58+0.42*sin(t*1.17));
     settleSnow(t);
@@ -22,6 +25,7 @@ fn baseLandscape(x:f64,z:f64)->f64{
 }
 fn groundHeight(x:f64,z:f64)->f64{
     var result=baseLandscape(x,z)*clamp((z-60.0)/23.0,0.0,1.0);
+    result=basinHeight(x,z,result);
     if snowDepth>0.0{
         var i:i64=0;var sink:f64=0.0;while i<64{
             let p=prints[..][i];let dx=x-p.x;let dz=z-p.z;let a=sat01(1.0-0.22*(dx*dx+dz*dz));

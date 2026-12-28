@@ -5,10 +5,16 @@ var previousClimate:f64= -1.0;
 fn settleSnow(t:f64){
     if previousClimate<0.0 || previousClimate>t{
         groundPack=snowDepth*0.68;branchPack=snowDepth*0.4;coatPack=snowDepth*0.17;previousClimate=t;
+        climate=SurfaceWater{snow:groundPack,water:0.0,ice:0.0};
+        if thermalPreview!=0{startThaw(thermalPreview);}
     }
     let dt=clamp(t-previousClimate,0.0,0.12);previousClimate=t;
     let deposit=storm*snowDepth;let melt=1.0-snowDepth;
-    groundPack=sat01(groundPack+dt*(deposit*0.053-melt*0.098));
+    climate.snow=sat01(climate.snow+dt*deposit*0.053);
+    climate.water=sat01(climate.water+dt*wetness*0.026);
+    climate=thermalStep(climate,temperature,dt);
+    climate.water=maxf(0.0,climate.water-dt*(0.002+maxf(0.0,temperature)*0.00041));
+    groundPack=climate.snow;
     branchPack=sat01(branchPack+dt*(deposit*0.13-melt*0.152-0.027*absf(breeze)*branchPack));
     coatPack=sat01(coatPack+dt*(deposit*0.087-coatPack*(0.127+0.078*groundShock+0.084*melt)));
 }

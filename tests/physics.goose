@@ -62,6 +62,7 @@ fn main(){
     testJourney();
     testPortals();
     testWoodland();
+    testThaw();
     testCampaign();
     testPacing();
     checkNarration();
@@ -199,4 +200,19 @@ fn testWoodland(){
     logNum("Winter herd landings %ld\n\0",landingCount);
     puts(cs("PASS snow compaction and 32 independent jump trajectories\0"));
     herdSize=8;herdReady=false;forcedStorm=false;seasonOverride= -1;doorSounds=true;
+}
+fn testThaw(){
+    let cold=SurfaceWater{snow:0.91,water:0.0,ice:0.0};
+    climate=thermalStep(cold,9.0,8.0);groundPack=climate.snow;
+    let waterGrip=gripAt(64.0,99.0);
+    if climate.water<0.90 || coverAt(64.0,99.0)<0.99{finish(226);}
+    climate=thermalStep(climate,-11.0,7.0);
+    let skate=gripAt(64.0,99.0);
+    if climate.ice<0.90 || skate>=waterGrip || waterGrip>=gripAt(72.0,99.0){finish(227);}
+    eyeX=64.0;eyeZ=99.0;feet=groundHeight(eyeX,eyeZ);vy=0.0;driftX=2.0;driftZ=0.0;
+    movePlayer(0.008,0.0,0.0,false);
+    if eyeX<64.015{finish(228);}
+    climate=thermalStep(climate,11.0,17.0);
+    if absf(climate.water+climate.snow+climate.ice-0.91)>0.000001 || climate.ice>0.00001{finish(229);}
+    puts(cs("PASS thaw, retained meltwater, freezing, sliding and water-equivalent conservation\0"));
 }

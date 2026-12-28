@@ -74,7 +74,7 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
     flushMesh();if countV+dynamicBase+n>sceneVertices || countV-staticCount+n>slotVertices{finish(11);}
     rows[0]=flash as f32;rows[1]=0.0;if silhouette{rows[1]=1.0;}rows[2]=individualPigment as f32;rows[3]=0.0;
     if natureKind>0{rows[0]=autumn as f32;rows[1]=snowDepth as f32;rows[2]=wetness as f32;rows[3]=natureKind as f32;}
-    if natureKind==1{rows[1]=groundPack as f32;}
+    if natureKind==1{rows[0]=climate.water as f32;rows[1]=groundPack as f32;rows[2]=climate.ice as f32;}
     if natureKind==2 || natureKind==3{rows[1]=branchPack as f32;}
     if natureKind==4{rows[1]=coatPack as f32;rows[2]=furDrift as f32;}
     var i:i64=0;while i<bones{
@@ -113,7 +113,7 @@ fn skinKernel(params:i64){
     let mode=component(uv,3);let flat=above(ext(4,plus(mode,lit(1.0))),0.4);
     let fieldKind=component(tint,3);
     let terrain=above(inv(ext(4,subf(fieldKind,lit(1.0)))),0.5);
-    let depression=compactSoil(palette,xyz[0],xyz[2],terrain);let soil=subf(terrainGraph(xyz[0],xyz[2]),depression);xyz[1]=branchValue(soil,xyz[1],terrain);
+    let depression=compactSoil(palette,xyz[0],xyz[2],terrain);let surface=soilPhase(xyz[0],xyz[2],terrainGraph(xyz[0],xyz[2]),tint,terrain);let soil=subf(surface.x,depression);xyz[1]=branchValue(soil,xyz[1],terrain);
     let length=sat(scale(subf(scale(component(uv,2),-1.0),lit(0.774)),23.80952));
     let tuft=above(inv(ext(4,subf(fieldKind,lit(4.0)))),0.5);
     let flex=mulf(sq(length),component(tint,2));
@@ -141,7 +141,8 @@ fn skinKernel(params:i64){
     let coatU=plus(lit(-1.0),scale(restU,0.065));let coatV=plus(lit(-0.76),scale(restV,0.009));
     let marker=plus(branchValue(lit(0.0),lit(-1.0),flat),scale(restU,0.16));
     let packed=plus(lit(-1.17),scale(restV,0.093));
-    save4(probePtr(integerOp(128,dest,45)),vector(branchValue(component(uv,0),n.x,flat),branchValue(component(uv,1),n.y,flat),branchValue(coatV,branchValue(packed,component(uv,2),scaled),underfur),branchValue(coatU,branchValue(marker,mode,scaled),underfur)));
+    let attr=vector(branchValue(component(uv,0),n.x,flat),branchValue(component(uv,1),n.y,flat),branchValue(coatV,branchValue(packed,component(uv,2),scaled),underfur),branchValue(coatU,branchValue(marker,mode,scaled),underfur));
+    save4(probePtr(integerOp(128,dest,45)),vector(branchValue(surface.y,component(attr,0),terrain),branchValue(surface.z,component(attr,1),terrain),component(attr,2),branchValue(lit(0.245),component(attr,3),terrain)));
 }
 var skinLocal:i64=0;var skinDirty:bool=true;
 fn prepareSkin(){

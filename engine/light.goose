@@ -80,6 +80,9 @@ fn shade()->i64{
     let limit=ext(32,plus(sq(area),scale(dp(slope,slope),10.0)));
     let reliefWeight=mulf(mulf(detailFade,sat(scale(bump,8.0))),limit);
     let normal=norm(diff3(times3(n,sign),times3(slope,reliefWeight)));
+    let soil=above(inv(scale(ext(4,subf(mode,lit(0.245))),92.0)),0.5);
+    let wetAmount=branchValue(sat(component(22,0)),lit(0.0),soil);
+    let frozen=mulf(wetAmount,sat(component(22,1)));
     let wetFilm=above(inv(scale(ext(4,plus(grainID,lit(0.431))),41.0)),0.3);
     let metal=sat(mulf(sat(scale(subf(amount,lit(0.2)),10.0)),subf(plus(lit(0.54),scale(tex,0.47)),scale(oxide,0.36))));
     let roughDry=ext2(40,lit(0.16),subf(plus(lit(0.183),plus(plus(scale(pattern,0.31),scale(mulf(pits,detailFade),0.116)),scale(inv(metal),0.29))),scale(scratch,0.029)));
@@ -102,7 +105,8 @@ fn shade()->i64{
     let ordinary=branchValue(mulf(ring,baseTex),branchValue(weave,branchValue(plume,baseTex,above(mode,0.5)),cloth),wood);
     let tile=above(inv(scale(ext(4,subf(mode,lit(0.46))),41.0)),0.5);
     let roughSurface=branchValue(plus(lit(0.135),scale(wear,0.12)),roughDry,tile);
-    let rough=branchValue(lit(0.102),branchValue(plus(lit(0.54),scale(scales,-0.23)),roughSurface,scutes),wetFilm);
+    let dryRough=branchValue(lit(0.102),branchValue(plus(lit(0.54),scale(scales,-0.23)),roughSurface,scutes),wetFilm);
+    let rough=blend(dryRough,plus(lit(0.081),scale(mulf(frozen,wear),0.156)),wetAmount);
     let cellU=scale(texU,2.0);let cellV=scale(texV,2.0);
     let seam=ext2(37,ext(10,cellU),ext(10,cellV));
     let pixelSpan=plus(plus(ext(4,deriv(cellU,207)),ext(4,deriv(cellU,208))),plus(ext(4,deriv(cellV,207)),ext(4,deriv(cellV,208))));
@@ -210,7 +214,8 @@ fn shade()->i64{
         if probeGI{var gi=indirect.x;if i==1{gi=indirect.y;}if i==2{gi=indirect.z;}lighting=plus(lighting,mulf(base,gi));}
         if rayMode>=2{
             var radiance=indirect.x;if i==1{radiance=indirect.y;}if i==2{radiance=indirect.z;}
-            let response=branchValue(plus(lit(0.42),scale(reflectedEnergy,0.58)),blend(blend(reflectedEnergy,sat(base),metal),sat(base),sat(scale(subf(rough,lit(0.5)),18.0))),wetFilm);
+            let responseDry=branchValue(plus(lit(0.42),scale(reflectedEnergy,0.58)),blend(blend(reflectedEnergy,sat(base),metal),sat(base),sat(scale(subf(rough,lit(0.5)),18.0))),wetFilm);
+            let response=blend(responseDry,plus(lit(0.32),scale(reflectedEnergy,0.68)),wetAmount);
             let delta=mulf(response,ext2(37,radiance,lit(4.0)));
             let filtered=mulf(delta,inv(fog));
             reflected[i]=branchValue(lit(0.0),branchValue(lit(0.0),filtered,hot),river);
@@ -254,6 +259,8 @@ fn shade()->i64{
         let spot=rayChannel(stage,i);
         lighting=branchValue(plus(scale(lighting,0.38),spot),lighting,inShow);
         lighting=plus(lighting,scale(inlay,0.32+0.93*fire+1.53*ice));
+        let crustLight=plus(scale(mulf(frozen,plus(lit(0.091),scale(fissure,0.35))),cold),scale(keyReflection,cold*2.7));
+        lighting=blend(lighting,plus(scale(lighting,0.43),crustLight),wetAmount);
         let featherLight=plus(scale(incandescence,fire*2.88),scale(mulf(featherMask,sq(shaft)),cold*0.107));
         lighting=plus(lighting,featherLight);
         let litColor=branchValue(mulf(scale(sq(src),2.5),blend(lit(1.0),patina,stencilMask)),lighting,hot);
