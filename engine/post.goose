@@ -30,7 +30,10 @@ fn preparePost(){
     }
     preparePyramid();
     prepareWaveIndices();liquidPass=true;graphics();waterLayout=layoutHandle;waterPipe=pipeline;
-    runoffPass=true;graphics();runoffLayout=layoutHandle;runoffPipe=pipeline;runoffPass=false;liquidPass=false;
+    runoffPass=true;graphics();runoffLayout=layoutHandle;runoffPipe=pipeline;
+    fullRunoff=true;graphics();fullLayout=layoutHandle;fullPipe=pipeline;
+    fullRunoff=false;runoffPass=false;liquidPass=false;
+    prefillWater=option("GOOSE_WATER_PREPASS\0",1)!=0;
     firePass=true;graphics();fireLayout=layoutHandle;firePipeline=pipeline;firePass=false;
     let out=record(0);
     let s=record(31);
@@ -55,6 +58,7 @@ fn preparePost(){
 fn releasePost(){
     if earlyPipe!=0{vkDestroyPipeline(device,earlyPipe,0);vkDestroyPipelineLayout(device,earlyLayout,0);earlyPipe=0;}
     vkDestroyBuffer(device,read64(surfaceIndices),0);
+    vkDestroyPipeline(device,fullPipe,0);vkDestroyPipelineLayout(device,fullLayout,0);
     vkDestroyPipeline(device,runoffPipe,0);vkDestroyPipelineLayout(device,runoffLayout,0);
     vkDestroyPipeline(device,waterPipe,0);vkDestroyPipelineLayout(device,waterLayout,0);
     vkDestroyPipeline(device,firePipeline,0);vkDestroyPipelineLayout(device,fireLayout,0);
@@ -73,6 +77,7 @@ fn renderWorld(){
         vkCmdBindPipeline(commands,0,earlyPipe);
         vkCmdPushConstants(commands,earlyLayout,17,0,128,addr(matrix));
         bindSceneVertices();
+        if prefillWater && shoreStart>runoffStart{vkCmdDraw(commands,shoreStart-runoffStart,1,runoffStart+dynamicBase,0);}
         vkCmdDraw(commands,waterStart-staticCount,1,staticCount+dynamicBase,0);
         staticDraw();
     }
@@ -90,10 +95,17 @@ fn renderWorld(){
             vkCmdBindIndexBuffer(commands,read64(surfaceIndices),0,1);
             vkCmdDrawIndexed(commands,30720,1,0,(waterStart+dynamicBase) as i32,0);
         }
-        let firstDrop=waterStart+surfaceCount;
-        if fireStart>firstDrop{
-            if drawingRunoff{vkCmdBindPipeline(commands,0,runoffPipe);}
-            vkCmdDraw(commands,fireStart-firstDrop,1,firstDrop+dynamicBase,0);
+        if shoreStart>runoffStart{
+            vkCmdBindPipeline(commands,0,fullPipe);
+            vkCmdDraw(commands,shoreStart-runoffStart,1,runoffStart+dynamicBase,0);
+        }
+        if runoffEnd>shoreStart{
+            vkCmdBindPipeline(commands,0,runoffPipe);
+            vkCmdDraw(commands,runoffEnd-shoreStart,1,shoreStart+dynamicBase,0);
+        }
+        if fireStart>runoffEnd{
+            vkCmdBindPipeline(commands,0,waterPipe);
+            vkCmdDraw(commands,fireStart-runoffEnd,1,runoffEnd+dynamicBase,0);
         }
     }
     vkCmdBindPipeline(commands,0,firePipeline);

@@ -52,14 +52,17 @@ fn wetGridPoint(x:i64,z:i64,t:f64){
     material(nx*tilt+ripple,1.0,nz*tilt-ripple,y);
     point(a,y+d+0.0015,b,runoffIce,d,1.0);
 }
-fn runoffMesh(t:f64){
-    if !watershed || !outdoorsVisible() || wetCells==0{return;}
-    surfaceMode=0.27;density=1.0;drawingRunoff=true;
+// The largest possible bank height is 11 mm. Coverage reaches one
+// after another 1/78 m. Require all four samples to clear both bounds.
+fn coveredCell(a:f32,b:f32,c:f32,d:f32)->bool{
+    return a>=0.025 && b>=0.025 && c>=0.025 && d>=0.025;
+}
+fn emitWaterCells(t:f64,full:bool){
     var z=catchZ+1;while z<catchZ+47{
         var x=catchX+1;while x<catchX+47{
             let a=waterMass[..][cellAddress(x,z)];let b=waterMass[..][cellAddress(x+1,z)];
             let c=waterMass[..][cellAddress(x,z+1)];let d=waterMass[..][cellAddress(x+1,z+1)];
-            if z>=0 && a+b+c+d>0.003{
+            if z>=0 && a+b+c+d>0.003 && coveredCell(a,b,c,d)==full{
                 wetGridPoint(x,z,t);wetGridPoint(x,z+1,t);wetGridPoint(x+1,z,t);
                 wetGridPoint(x+1,z,t);wetGridPoint(x,z+1,t);wetGridPoint(x+1,z+1,t);
             }
@@ -67,6 +70,12 @@ fn runoffMesh(t:f64){
         }
         z+=1;
     }
+}
+fn runoffMesh(t:f64){
+    if !watershed || !outdoorsVisible() || wetCells==0{return;}
+    surfaceMode=0.27;density=1.0;runoffStart=countV;
+    emitWaterCells(t,true);shoreStart=countV;
+    emitWaterCells(t,false);runoffEnd=countV;
     surfaceMode=0.0;density=18.0;
 }
 var hydroLane:i64=0;var hydroWorker:bool=false;

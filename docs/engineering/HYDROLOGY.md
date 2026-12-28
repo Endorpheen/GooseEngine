@@ -19,3 +19,22 @@ The weather sequence runs before timing and stays fixed for the walk. Compare bu
 ## Optics
 
 The dedicated premultiplied pass blends the bank across 12.8 mm above a variable sediment threshold. Full coverage still includes Fresnel transmission. The original 16 mm origin offset and 5 mm ray minimum missed shallow sediment. The first runoff transmission ray now uses 0.35 mm and 0.25 mm respectively. The bath retains its previous offsets. Rain rings and splash particles use the same event clock. Compare the [intermediate fault](../../screenshots/forest/bankafter.png), [corrected bank](../../screenshots/forest/snellafter.png) and [storm](../../screenshots/forest/snellflood.png).
+
+## Depth ownership and early rejection
+
+A bank reaches 11 mm at the maximum of both procedural fields. The coverage ramp spans another 1/78 m. If all four corners hold at least 25 mm of water, both triangles have unit coverage over their entire area. In that case the liquid shader provides the complete pixel including refraction. Its surface can own depth and the normal guide. Mixed cells still blend against the original shaded terrain. Bath geometry and spray have independent draw ranges.
+
+The old blended draw could overwrite a nearer fully covered layer with a more distant one. Compare the same 1000 × 424 region at (1940, 851) from the 140-frame Path X3 captures [before](../../screenshots/forest/grove-2-bank.png) and [after](../../screenshots/forest/prefill-1-bank.png). This changes the reference image. Remaining limitations include sorting partially covered layers and the absence of an underwater camera model for the catchment.
+
+The early depth draw uses the full-coverage range only. It leaves the entire acceleration structure available to rays. Set GOOSE_WATER_PREPASS=0 to omit that draw while keeping the corrected water depth writes and guides. Leave GOOSE_PREPASS enabled. Use the remote route above with GOOSE_REENTRY=2. The first pair used 140 frames with the early draw off first. The second used 420 frames with the early draw on first, spending more time stationary beyond the threshold. Compare within each pair.
+
+| Frames | Early water | FPS | 1% low | 0.1% low | P99 ms | Worst ms | GPU HDR and rays ms |
+|---|---|---:|---:|---:|---:|---:|---:|
+| [140](../../results/fifth/prefill-0.log) | Off |27.30|22.43|22.40|44.505|44.629|28.435|
+| [140](../../results/fifth/prefill-1.log) | On |32.86|27.59|27.51|36.145|36.339|21.676|
+| [420](../../results/fifth/water420-0.log) | Off |26.50|23.75|23.47|41.705|42.593|29.717|
+| [420](../../results/fifth/water420-1.log) | On |34.66|30.18|29.70|32.415|33.658|21.185|
+
+All four runs ended with 2,115,765 vertices and 1,969 wet samples. The GPU remained at 100% and the 420-frame runs both missed all 419 measured 16.67 ms intervals. The 0.1% low describes one frame.
+
+The [capture hashes](../../results/fifth/water-coverage.log) match within each pair. The ten surface pairs use [forest shot 51](FOREST.md#forest-floor-and-water), ticks 95 and 292 in each mode 0 through 4 at 1920 × 1080. The other two compare the last native 4K frames of each route length. The final filename digit is GOOSE_WATER_PREPASS. These are endpoint comparisons. The [59 checks](../../results/fifth/prefill-tests.log) include the coverage rule at each corner.

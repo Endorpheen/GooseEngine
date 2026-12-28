@@ -64,7 +64,7 @@ fn wetVertex(i:i64,j:i64,dx:f64,dz:f64){
     point(x,waterGrid[..][k],z,x,z,1.0);
 }
 fn waterMesh(t:f64){
-    waterStart=countV;surfaceCount=0;drawingRunoff=false;
+    waterStart=countV;surfaceCount=0;runoffStart=countV;shoreStart=countV;runoffEnd=countV;
     if film!=0 && !arrivalShot(){return;}
     let vx=reservoir.x-eyeX;let vz=reservoir.z-eyeZ;let vySurface=reservoir.level-eyeY;
     let forward=vx*sin(yaw)+vz*cos(yaw);let d=forward*cos(pitch)+vySurface*sin(pitch);
@@ -85,7 +85,7 @@ fn waterMesh(t:f64){
         var i:i64=0;while i<=64{wetVertex(i,j,dx,dz);i+=1;}
         j+=1;
     }
-    surfaceCount=countV-waterStart;density=18.0;
+    surfaceCount=countV-waterStart;density=18.0;runoffStart=countV;shoreStart=countV;runoffEnd=countV;
 }
 fn droplets(){
     var i:i64=0;while i<12{
@@ -193,6 +193,10 @@ fn liquidColor()->i64{
     let iceMask=branchValue(sat(component(22,0)),lit(0.0),above(component(22,3),0.25));
     let frost=plus(lit(0.34),scale(field(scale(pos.x,14.2),scale(pos.z,14.2)),0.27));
     let energy=sum3(times3(waterLayer,inv(scale(iceMask,0.63))),times3(Ray{x:lit(0.54),y:lit(0.77),z:lit(0.98)},mulf(iceMask,frost)));
+    if fullRunoff{
+        waterAlpha=plus(n.y,plus(scale(n.x,0.44),scale(n.z,0.19)));
+        return vector(energy.x,energy.y,energy.z,ext(31,dp(viewer,viewer)));
+    }
     if runoffPass{return blendShore(pos,energy,iceMask);}
     return vector(energy.x,energy.y,energy.z,ext(31,dp(viewer,viewer)));
 }

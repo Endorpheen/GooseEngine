@@ -229,7 +229,7 @@ fn graphics(){
     put(gp+20,2);linkAt(gp+24,st);linkAt(gp+32,vi);linkAt(gp+40,ia);
     linkAt(gp+56,viewport);linkAt(gp+64,raster);linkAt(gp+72,multi);linkAt(gp+80,depth);
     linkAt(gp+88,blend);wide(gp+104,layoutHandle);wide(gp+112,renderPass);
-    if firePass || runoffPass{
+    if firePass || (runoffPass && !fullRunoff){
         put(depth+24,0);put(ba,1);put(ba+4,1);put(ba+8,7);put(ba+20,1);
         copyRecord(ba+32,ba,32);
     }

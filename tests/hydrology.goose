@@ -1,4 +1,6 @@
 fn verifyHydrology(){
+    if !coveredCell(0.026,0.031,0.15,0.056) || coveredCell(0.024,0.5,0.5,0.5) || coveredCell(0.5,0.0,0.5,0.5) || coveredCell(0.5,0.5,0.014,0.5) || coveredCell(0.5,0.5,0.5,0.023){finish(236);}
+    puts(cs("PASS full water coverage requires all four cell corners above the bank transition\0"));
     openHydrology();resetHydrology();
     let a=64*128+65;let b=a+1;
     watershedHeight[a]=4.0;watershedHeight[b]=2.0;liquidMap[a]=0.28;

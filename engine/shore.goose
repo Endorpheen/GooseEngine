@@ -1,6 +1,9 @@
 // A premultiplied shallow-water pass preserves opaque depth and guide data.
 var runoffPass:bool=false;var runoffLayout:i64=0;var runoffPipe:i64=0;
-var drawingRunoff:bool=false;var waterAlpha:i64=0;
+var fullRunoff:bool=false;var fullLayout:i64=0;var fullPipe:i64=0;
+var runoffStart:i64=0;var shoreStart:i64=0;var runoffEnd:i64=0;
+var prefillWater:bool=true;
+var waterAlpha:i64=0;
 fn blendShore(p:Ray,light:Ray,ice:i64)->i64{
     let depth=component(22,1);
     let earth=field(scale(p.x,1.63),scale(p.z,1.63));let sand=field(scale(p.x,8.21),scale(p.z,8.21));
