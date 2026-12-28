@@ -89,7 +89,7 @@ fn shader(vertex:bool)->i64 {
     if heatOut{word(3191);}
     if reflectGas{word(3194);word(3188);}
     if vertex {word(14);word(15);word(16);} else {op(3,16);word(10);word(7);}
-    if !vertex && !post && !firePass{op(3,16);word(10);word(9);}
+    if !vertex && !post && (!firePass || earlyVolumes){op(3,16);word(10);word(9);}
     location(11,0);location(12,1);location(18,2);
     if ribbons{location(19,3);}
     if firePass{op(3,71);if vertex{word(15);}else{word(11);}word(14);}

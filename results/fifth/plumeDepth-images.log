@@ -1,0 +1,108 @@
+Mode 3 stage 1
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   no difference
+pnmpsnr:   Green: no difference
+pnmpsnr:   Blue:  no difference
+Mode 3 stage 2
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   no difference
+pnmpsnr:   Green: no difference
+pnmpsnr:   Blue:  no difference
+Mode 3 stage 3
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   70.31 dB
+pnmpsnr:   Green: 74.68 dB
+pnmpsnr:   Blue:  79.46 dB
+Mode 3 stage 4
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   no difference
+pnmpsnr:   Green: no difference
+pnmpsnr:   Blue:  no difference
+Mode 3 stage 5
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   74.38 dB
+pnmpsnr:   Green: 75.24 dB
+pnmpsnr:   Blue:  77.03 dB
+Pass 0 changed foreground RGB bytes
+51
+Pass 1 changed foreground RGB bytes
+0
+Pass 4 changed foreground RGB bytes
+94
+Pass 5 changed foreground RGB bytes
+0
+Mode 3 stage 6
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   78.79 dB
+pnmpsnr:   Green: 78.59 dB
+pnmpsnr:   Blue:  77.93 dB
+Pass 0 changed foreground RGB bytes
+0
+Pass 1 changed foreground RGB bytes
+0
+Pass 4 changed foreground RGB bytes
+0
+Pass 5 changed foreground RGB bytes
+0
+Mode 0 stage 1
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   no difference
+pnmpsnr:   Green: no difference
+pnmpsnr:   Blue:  no difference
+Mode 0 stage 2
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   no difference
+pnmpsnr:   Green: no difference
+pnmpsnr:   Blue:  no difference
+Mode 0 stage 3
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   70.35 dB
+pnmpsnr:   Green: 74.54 dB
+pnmpsnr:   Blue:  79.32 dB
+Mode 0 stage 4
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   no difference
+pnmpsnr:   Green: no difference
+pnmpsnr:   Blue:  no difference
+Mode 0 stage 5
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   74.53 dB
+pnmpsnr:   Green: 75.44 dB
+pnmpsnr:   Blue:  76.94 dB
+Pass 0 changed foreground RGB bytes
+51
+Pass 1 changed foreground RGB bytes
+0
+Pass 4 changed foreground RGB bytes
+94
+Pass 5 changed foreground RGB bytes
+0
+Mode 0 stage 6
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   78.87 dB
+pnmpsnr:   Green: 78.52 dB
+pnmpsnr:   Blue:  78.23 dB
+Pass 0 changed foreground RGB bytes
+0
+Pass 1 changed foreground RGB bytes
+0
+Pass 4 changed foreground RGB bytes
+0
+Pass 5 changed foreground RGB bytes
+0
+4K endpoint
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   76.76 dB
+pnmpsnr:   Green: 77.98 dB
+pnmpsnr:   Blue:  79.16 dB
+4K Warden arrival
+pnmpsnr: PSNR between 'sample0.ppm' and 'sample1.ppm':
+pnmpsnr:   Red:   73.75 dB
+pnmpsnr:   Green: 74.69 dB
+pnmpsnr:   Blue:  76.92 dB
+ab9a14e4b6a3e3a43eac134ac69e19f1f8286987ed9375ffe12f3034fa8326f9  capOnly0.bmp
+927e75c60ae24e040793aa3d18ea9aa36aac7f936dda55de7e0cfe696254f04a  capOnly1.bmp
+ab9a14e4b6a3e3a43eac134ac69e19f1f8286987ed9375ffe12f3034fa8326f9  capEarly0.bmp
+927e75c60ae24e040793aa3d18ea9aa36aac7f936dda55de7e0cfe696254f04a  capEarly1.bmp
+da423793bb55473c5bfaab66aa51453f039337386d0424a9a16b6200a0d76c63  plumeDepth0.bmp
+30f730026eca00e7ad4ca8c1f65542a0c26d3b994b34e470593d88a92e583b42  plumeDepth1.bmp

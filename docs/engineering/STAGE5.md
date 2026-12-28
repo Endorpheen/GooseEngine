@@ -693,3 +693,31 @@ The RTX 4070 runs used the native 3840 × 2160 Ultra Path X3 replay protocol wit
 | [B bundles](../../results/fifth/barbReverse1.log) |55.45|45.34|44.55|21.715|22.502|1235|13.960|37.14|99.21|718.18|1183.35|
 
 All four runs submitted 60,480,822 vane vertices, killed 12 pelicans, defeated the Warden and ended at 45 HP. The new material added 0.024 and 0.020 ms to mean HDR and ray time in these pairs. The direction of the FPS change reversed between pairs. Both new runs had more intervals over 16.67 ms than their controls. Stable 60 FPS remains unmet.
+
+## Depth rejection for fire and smoke
+
+The [camera volume pass](../../engine/volume.goose) transforms the eye into the unit sphere of each sheared ellipsoid. For local eye distance d, the tangent cone cuts the front support plane in a disk of radius sqrt((d−1)/(d+1)). A circumscribed twelve-sided polygon with a small margin bounds this disk. Its plane is no farther from the eye than any visible chord along the same ray. This lets depth reject hidden gas before integration. The [fragment shader](../../engine/shaders.goose) requests early tests with depth writes disabled for the effects pass. Near the eye or when the polygon reaches the near plane, the original hull path remains active.
+
+The camera uses the same nine midpoint samples at Ultra, the same density fields and the same scene-depth limit. Procedural ray-query bounds for reflected fire are unchanged. Extra proxy triangles and CPU work trade against fewer fragments outside the projected volume. Different interpolated ray entries can change the last bits of the image.
+
+[101 checks](../../results/fifth/plumeDepth-tests.log) at an 8192 KiB stack include 3,456 rays from 48 viewpoints with one entry per ray and a fallback check. [GPU comparisons](../../results/fifth/plumeDepth-images.log) used GOOSE_SHOT=2, GOOSE_WIDTH=1280, GOOSE_QUALITY=3, GOOSE_FIXED=1, GOOSE_FRAMES=120, GOOSE_RT=0 and 3. Switch both GOOSE_PLUME_CAPS and GOOSE_EARLY_VOLUMES from 0 to 1 (default). Run GOOSE_VOLUME_CHECK=1 through 6 in pass 0. For cases 5 and 6 also compare the 52 × 720 strip at (614,0) in passes 1, 4 and 5.
+
+The completely hidden flame matched the wall alone in both modes. Raw color and heat displacement on the foreground strip matched. For fire, 94 strip channel values differed in bloom and 51 in the final output per mode. Smoke matched on that strip in all four passes. PSNR was measured on RGB using Netpbm pnmpsnr.
+
+Use the native 3840 × 2160 Ultra Path X3 replay protocol with GPU windows, ALSA null and Xvfb on RTX 4070. For the [arrival crops](../../screenshots/fifth/plume-depth.png), use 690 measured frames after 30 warmup frames and capture the last frame. Left is the original, right is both changes. The minimum channel PSNR was 73.75 dB. Toggling early tests alone preserved each arrival BMP exactly. The effects interval includes the end of the render pass.
+
+| 690-frame variant in run order | Effects 601–660 ms | Effects 661–690 ms | Mean GPU command ms | FPS |
+|---|---:|---:|---:|---:|
+| [Caps only](../../results/fifth/capOnly1.log) |2.009|2.755|15.596|61.06|
+| [Early tests only](../../results/fifth/capEarly0.log) |2.183|3.337|15.867|59.94|
+| [Both](../../results/fifth/capEarly1.log) |2.147|2.505|15.903|59.98|
+| [Original](../../results/fifth/capOnly0.log) |2.277|2.923|15.923|59.76|
+
+The complete 1,657-frame comparison ran the control first. The revised path emitted 131,488 caps including warmup. Both runs defeated the 12 pelicans and the Warden with 45 HP remaining. The minimum channel PSNR for the endpoint was 76.76 dB.
+
+| Variant | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Original](../../results/fifth/plumeDepth0.log) |55.12|43.16|41.04|22.705|24.454|1177|17.363|35.51|99.10|718.00|1183.35|
+| [Both](../../results/fifth/plumeDepth1.log) |55.95|46.03|45.18|21.425|22.219|1182|17.137|36.98|99.14|748.14|1183.35|
+
+In this full pair the effects interval rose from 2.228 to 2.407 ms over samples 601–660 and fell from 2.881 to 2.181 ms over 661–720. The runs do not establish an independent speedup from early tests. Five more host intervals exceeded 16.67 ms with both changes enabled. The 60 FPS target remains open.

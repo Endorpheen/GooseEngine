@@ -641,6 +641,30 @@ fn testVolumeHull(){
         angle+=1;
     }
     puts(cs("PASS single entry into a sheared plume for 432 oblique rays\0"));
+    let center=offsetJoint(root,axis,0.5);
+    let oldForward=viewAxes[..][3];let savedCaps=plumeCaps;
+    angle=0;var checked:i64=0;
+    while angle<48{
+        let a=0.07+(angle as f64)*2.399963;
+        let eye=joint(4.0*cos(a),3.1*sin(1.76*a),4.0*sin(a));
+        eyeX=eye.x;eyeY=eye.y;eyeZ=eye.z;viewAxes[3]=unitJoint(vectorTo(eye,center));
+        buffered=0;countV=0;
+        if !plumeCap(center,axis,0.39) || buffered!=30{finish(234);}
+        var k:i64=0;while k<72{
+            let z=((k as f64)+0.5)/36.0-1.0;let r=sqrt(1.0-z*z);let phi=(k as f64)*2.399963;
+            let p=joint(r*cos(phi),r*sin(phi),z);
+            let target=plumeWorld(center,axis,0.39,p);
+            if volumeHits(vectorTo(eye,target))!=1{finish(235);}
+            checked+=1;k+=1;
+        }
+        angle+=1;
+    }
+    viewAxes[3]=oldForward;plumeCaps=savedCaps;
+    eyeX=center.x;eyeY=center.y;eyeZ=center.z;buffered=0;
+    if plumeCap(center,axis,0.39) || buffered!=0{finish(236);}
+    eyeZ=center.z-0.4;
+    if plumeCap(center,axis,0.39) || checked!=3456 || buffered!=0{finish(236);}
+    puts(cs("PASS tangent caps cover 3456 sheared sphere rays exactly once with near fallback\0"));
     countV=oldCount;buffered=oldBuffered;eyeX=oldX;eyeY=oldY;eyeZ=oldZ;
     puts(cs("PASS single volume entry outside, inside and across a clipped face\0"));
 }

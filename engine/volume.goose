@@ -36,6 +36,36 @@ fn plumeDrift(source:Joint,air:Joint,h:f64)->Joint{
 }
 // Proxy attributes describe the volume independently of its clipped geometry.
 var plumeZ:f64=0.0;
+// The inverse shear maps the ellipsoid to a unit sphere. Its tangent cone
+// intersects the support plane nearest the eye in a disk of radius
+// (d-1)/sqrt(d*d-1). A circumscribed dodecagon covers the disk. Its plane
+// precedes every visible chord, so opaque depth can reject it conservatively.
+var tightPlumes:bool=true;var earlyVolumes:bool=true;
+var plumeCaps:i64=0;
+fn plumeWorld(center:Joint,axis:Joint,r:f64,p:Joint)->Joint{
+    return joint(center.x+0.5*axis.x*p.y+r*p.x,center.y+0.5*axis.y*p.y,center.z+0.5*axis.z*p.y+r*p.z);
+}
+fn plumeCap(center:Joint,axis:Joint,r:f64)->bool{
+    let eye=joint(eyeX,eyeY,eyeZ);
+    let rel=vectorTo(center,eye);let f=rel.y/axis.y;
+    let local=joint((rel.x-f*axis.x)/r,2.0*f,(rel.z-f*axis.z)/r);
+    let d=jlength(local);if d<1.15{return false;}
+    let n=unitJoint(local);
+    var up=joint(0.0,1.0,0.0);if absf(n.y)>0.88{up=joint(1.0,0.0,0.0);}
+    let u=unitJoint(jcross(n,up));let v=jcross(n,u);
+    // Expand by a small guard in addition to the secant of fifteen degrees.
+    let radius=1.0364*sqrt((d-1.0)/(d+1.0));
+    var verticesCap:Joint[12];var i:i64=0;
+    var x=radius;var y=0.0;
+    while i<12{
+        let p=plumeWorld(center,axis,r,offsetJoint(offsetJoint(n,u,x),v,y));
+        if jdot(vectorTo(eye,p),viewAxes[..][3])<volumeNear+0.001{return false;}
+        verticesCap[i]=p;
+        let next=0.8660254037844386*x-0.5*y;
+        y=0.5*x+0.8660254037844386*y;x=next;i+=1;
+    }
+    volumeFan(verticesCap[..],12,r,axis.y);plumeCaps+=1;return true;
+}
 fn volumeVertex(x:f64,y:f64,z:f64,r:f64,h:f64){
     point(x,y,z,r,h,1.0);
     data[(buffered-1)*12+7]=plumeZ as f32;
@@ -55,9 +85,11 @@ fn emitPlume(x:f64,y:f64,z:f64,r:f64,h:f64,bend:f64,drift:f64,smoke:bool,seed:f6
     let centerZ=z+0.5*drift;let extentZ=r+0.5*absf(drift);
     material(mid,y+0.5*h,centerZ,bend);plumeZ=drift;
     let lo=joint(mid-w,y,centerZ-extentZ);let hi=joint(mid+w,y+h,centerZ+extentZ);
-    if h>0.0 && r>0.0 && absf(bend)+absf(drift)>0.25*r && !nearHull(lo,hi){
+    let outside=h>0.0 && r>0.0 && !nearHull(lo,hi);
+    let capped=tightPlumes && outside && plumeCap(joint(mid,y+0.5*h,centerZ),joint(bend,h,drift),r);
+    if !capped && outside && absf(bend)+absf(drift)>0.25*r{
         shearedHull(joint(x,y,z),joint(bend,h,drift),r);
-    }else{volumeBox(lo,hi,r,h);}
+    }else if !capped{volumeBox(lo,hi,r,h);}
     plumeZ=0.0;
     density=18.0;surfaceMode=0.0;
 }

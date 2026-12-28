@@ -23,6 +23,7 @@ fn memoryReport(){
 fn main(){
     smoothVanes=option("GOOSE_SMOOTH_VANES\0",1)!=0;
     fiberBundles=option("GOOSE_FIBER_BUNDLES\0",1)!=0;
+    tightPlumes=option("GOOSE_PLUME_CAPS\0",1)!=0;earlyVolumes=option("GOOSE_EARLY_VOLUMES\0",1)!=0;
     oracleRules();
     processionSize=option("GOOSE_CROWD\0",216);if processionSize<1 || processionSize>216{finish(184);}
     herdSize=option("GOOSE_HERD\0",8);if herdSize<1 || herdSize>48{finish(217);}
@@ -281,6 +282,7 @@ fn main(){
             logNum("Early pose rebuilds %ld\n\0",poseRebuilds);
         }
         logNum("Solar vertices skipped %ld\n\0",shadowSkipped);logNum("Camera vertices skipped %ld\n\0",cameraSkipped);
+        logNum("Tangent plume caps %ld\n\0",plumeCaps);
         logNum("Vane batch vertices %ld\n\0",vaneVertices);
         logNum("Coat-free batch vertices %ld\n\0",plainVertices);
         logNum("Reused pose vertices %ld\n\0",reusedVertices);
