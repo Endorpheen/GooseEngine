@@ -1,6 +1,6 @@
 # Fried Goose compiler issue register
 
-All entries below were reproduced on Linux x86-64 with Fried Goose v0.3.6-preview SnowWing, source revision `75723b0eb4012947f2cd6eb7116201145625759b`, compiler ELF SHA-256 `5af3ecbe1262e8124d1bfc60e5c8886c398aca7cbdbf23be75f32cbfa5cac29d`. The compiler was left unchanged.
+Entries FG-GE-001 through FG-GE-011 were reproduced on Linux x86-64 with Fried Goose v0.3.6-preview SnowWing, source revision `75723b0eb4012947f2cd6eb7116201145625759b`, compiler ELF SHA-256 `5af3ecbe1262e8124d1bfc60e5c8886c398aca7cbdbf23be75f32cbfa5cac29d`. The compiler was left unchanged.
 
 Run commands from the repository root with the [build environment](../../README.md) set up. Substitute the example's basename for `stack`. Only link successful native builds.
 
@@ -94,3 +94,23 @@ The diagnostic is `thread programs require fixed-size flat globals`. Rebinding a
 In a Linux x86-64 native object linked with the system startup files, resizing a global i16[>..] to 991,440 zero samples before loading libstdc++.so.6 reproduced a loader failure (out of memory, exit 127). The same failure occurred before Vulkan enumeration in a development build. A separate attempt with growth after device creation faulted in generated code. The loader backtrace included do_lookup_unique. The underlying ABI or runtime cause has not been isolated. Avoid replaying this experiment on an unrestricted machine because the failed process made progressively larger virtual memory requests. This observation does not establish a general failure of Goose data stacks.
 
 A separate attempt to emit a whole voice cue as an escaped string hit `native IR string literal resource limit` on line0.wav. The final implementation retains the executable's original PCM footer, reads it into fixed Goose arrays and requires no compiler modifications. The earlier FG-GE-001 pose allocation was removed. The main prologue now reserves 0x69a3e0 bytes, the audio worker 0x2d06b0 and each pose worker 0x300300 on separate stacks. The executable and regression binary ran with the normal 8 MiB stack limit. Reading route cells through slices in the regression suite avoids FG-GE-009.
+
+## FG-GE-012 · Native f64 value lost across a call on SnowWing 0.3.7
+
+Reproduced on Linux x86-64 with the unmodified Fried Goose 0.3.7-preview SnowWing, revision 94ac037ff4c32d2e351adc4d35ef8c6e117dcf06, executable SHA-256 a952eb08adae9c4f4ed5898df73205b58a98a90be3e4a7b9b29234337e4ec3e0. The earlier entries describe 0.3.6.
+
+Build the [reproducer](../../tests/live_float.goose) and the [control](../../tests/live_float_control.goose) separately with the environment above. These are compiler probes outside the passing engine suite.
+
+```sh
+for src in live_float live_float_control
+do
+    toolchain/fried-goose --threads 1 --emit-native-obj build/$src.o tests/$src.goose
+    gcc -no-pie build/$src.o -o build/$src
+    build/$src
+done
+objdump -d --disassemble=.ir.fn.1.launch build/live_float
+```
+
+Both time fields should read 1,206,600 µs and the velocity should truncate to 5,918 mm/s. In the reproducer the first field was correct but the second field read zero. The generated code stores xmm3 to the struct at -0x148(%rbp), calls height, then reads the divisor and remaining time from -0x28(%rbp) without a preceding store to that slot. The result is undefined and may vary. The control reads height before computing the duration. Both fields and velocity then match. See the [run log](../../results/fifth/live-float.log).
+
+The original herd launch used a computed duration across a terrain call. The first launch of the 32-animal test had 1,226,413 µs remaining and zero total duration. Counting landings alone did not catch this failure.
