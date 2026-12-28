@@ -25,6 +25,7 @@ fn bakeBirds(){
     bakePortals();
     bakeForest();
     if warpCache{bakeInterior();}
+    if forgedArmor{beginRest(32);bindRigid(0);cuirass(joint(0.0,0.0,0.0));endRest(32);}
     actors[0]=w;flock[0]=h;geometryRunning=threaded;plumeCount=0;silhouette=dark;
     vertexMap=saveMap;countV=saveCount;dynamicBase=oldBase;originX=px;originZ=pz;
     armSpan=span;state=mode;rotC=c;rotS=s;surfaceMode=0.0;

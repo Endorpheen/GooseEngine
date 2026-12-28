@@ -70,6 +70,7 @@ fn main(){
     testLeafGrowth();
     checkVanes();
     checkStem();
+    checkLoft();
     checkCoat();
     testThaw();
     checkOracles();
@@ -883,4 +884,44 @@ fn testWallIndex(){
     if rankWalls(p,joint(8.0,0.0,8.0))!=0 || rankWalls(p,joint(4.0,0.0,4.0))!= -1{finish(228);}
     wallCount=0;if rankWalls(p,joint(8.0,0.0,8.0))!= -1{finish(228);}indexWalls();
     puts(cs("PASS indexed lamp walls match full selection on 512 segments, empty ranges, ties and endpoints\0"));
+}
+
+fn checkLoft(){
+    let old=smoothVanes;let saved=countV;let before=buffered;let attached=modelOn;
+    smoothVanes=true;modelOn=false;buffered=0;countV=0;
+    armorShell(joint(0.0,0.0,0.0));
+    if buffered!=3936 || countV!=3936 || plainSurface(data[..],3,0,0.0) || transmittingMesh(data[..],buffered){finish(238);}
+    var i:i64=0;while i<buffered{
+        let p=coatPos(i);let a=vectorTo(p,coatPos(i+1));let b=vectorTo(p,coatPos(i+2));
+        if jlength(jcross(a,b))<0.0000001{finish(238);}
+        let k=i*12;
+        if data[..][k+3]< -15.0{
+            let n=joint(data[..][k+8] as f64,data[..][k+9] as f64,data[..][k+7] as f64);
+            if absf(jlength(n)-1.0)>0.00001 || jdot(n,jcross(a,b))<=0.0{finish(238);}
+        }
+        i+=3;
+    }
+    i=0;while i<20{
+        if jlength(vectorTo(coatPos(i*120),coatPos(i*120+116)))>0.000001{finish(238);}
+        i+=1;
+    }
+    i=0;while i<1000{
+        let u=(i as f64)*0.00198-0.99;let v=((i*43)%1000) as f64*0.00198-0.99;
+        let code= -((loftUV(u,v) as f32) as f64);let slotNumber=floor(code*0.5);
+        if absf((slotNumber-8.0)/2048.0-1.0-u)>0.00025 || absf(code-2.0*slotNumber-1.0-v)>0.00051{finish(238);}
+        i+=1;
+    }
+    countV=0;buffered=0;armorHardware(joint(0.0,0.0,0.0));
+    if buffered!=2808 || countV!=2808{finish(238);}
+    i=0;while i<buffered{
+        let p=coatPos(i);let a=vectorTo(p,coatPos(i+1));let b=vectorTo(p,coatPos(i+2));
+        if jlength(jcross(a,b))<0.0000001{finish(238);}i+=3;
+    }
+    i=0;while i<512{
+        let gain=armorPower(i%8,(i as f64)*0.031);
+        if gain<0.8 || gain>1.2 || gain*0.86*2.29<=1.43{finish(238);}i+=1;
+    }
+    puts(cs("PASS shoulder hardware triangles and emissive classification through the pulse cycle\0"));
+    smoothVanes=old;modelOn=attached;buffered=before;countV=saved;
+    puts(cs("PASS loft seam closure, triangle area, normals, packed coordinates and GPU surface selection\0"));
 }

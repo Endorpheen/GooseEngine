@@ -110,3 +110,48 @@ fn panelBlock(x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,spacing:f64){
 // high-intensity threshold used by existing incandescent materials.
 fn luminous(r:f64,g:f64,b:f64){surfaceMode= -0.25;material(r,g,b,0.0);}
 fn radianceSurface(mode:i64)->i64{return above(inv(scale(ext(4,plus(mode,lit(0.25))),100.0)),0.5);}
+
+// Loft two elliptical sections. The vertical drop varies continuously
+// around the ring. Different bands can meet at a hard machined edge.
+struct LoftRing {y:f64,w:f64,d:f64,drop:f64}
+fn section(y:f64,w:f64,d:f64,drop:f64)->LoftRing{
+    return LoftRing{y:y,w:w,d:d,drop:drop};
+}
+fn loftPoint(o:Joint,a:LoftRing,b:LoftRing,r:LoftRing,c:f64,s:f64,wear:f64){
+    let tangent=joint(-r.w*s,-2.0*r.drop*s*c,r.d*c);
+    let sweep=joint((b.w-a.w)*c,b.y-a.y-(b.drop-a.drop)*s*s,(b.d-a.d)*s);
+    let n=unitJoint(jcross(sweep,tangent));
+    curved(o.x+r.w*c,o.y+r.y-r.drop*s*s,o.z+r.d*s,n.x,n.y,n.z);
+    if wear>0.0{
+        let k=(buffered-1)*12;let patches=0.56+0.29*sin(27.1*c+19.3*s+63.0*r.y)+0.15*cos(33.0*s-13.6*c);
+        let amount=wear*patches;
+        var j:i64=4;while j<7{
+            let base=data[..][k+j] as f64;data[k+j]=(base+(0.78-base)*amount) as f32;j+=1;
+        }
+        data[k+10]=(grain*(1.0-0.31*amount)) as f32;
+    }
+    if smoothVanes{
+        let k=(buffered-1)*12;let u=r.w*c+0.317*r.d*s;let v=r.y-r.drop*s*s+0.619*r.d*s;
+        let size=maxf(1.0,maxf(absf(r.w)+0.317*absf(r.d),absf(r.y)+absf(r.drop)+0.619*absf(r.d))*1.02);
+        data[k+3]=loftUV(u/size,v/size) as f32;data[k+11]=0.086;
+    }
+}
+fn loftBand(o:Joint,a:LoftRing,b:LoftRing,sides:i64)->LoftRing{
+    return finishedBand(o,a,b,sides,0.0);
+}
+fn finishedBand(o:Joint,a:LoftRing,b:LoftRing,sides:i64,wear:f64)->LoftRing{
+    var i:i64=0;var c=1.0;var s=0.0;
+    while i<sides{
+        i+=1;let angle=6.283185307179586*(i as f64)/(sides as f64);
+        var u=cos(angle);var v=sin(angle);if i==sides{u=1.0;v=0.0;}
+        loftPoint(o,a,b,a,c,s,0.0);loftPoint(o,a,b,b,c,s,wear);loftPoint(o,a,b,a,u,v,0.0);
+        loftPoint(o,a,b,a,u,v,0.0);loftPoint(o,a,b,b,c,s,wear);loftPoint(o,a,b,b,u,v,wear);
+        c=u;s=v;
+    }
+    return b;
+}
+// One 12-bit fixed coordinate and a fractional ordinate share the
+// existing signed position lane. Restore both before interpolation.
+fn loftUV(u:f64,v:f64)->f64{
+    return -(2.0*(8.0+floor((u+1.0)*2048.0+0.5))+v+1.0);
+}

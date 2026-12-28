@@ -60,12 +60,18 @@ fn machines(t:f64){
             iron();box(x,armorY(i)+0.042,z,1.0,0.084,1.0);
             material(1.34,0.37,2.5,0.0);box(x,armorY(i)+0.101,z,0.76,0.035,0.76);
             originX=x;originZ=z;modelOn=true;rotC=cos(t*1.57);rotS=sin(t*1.57);
-            steel();box(x,y,z,0.61,0.61,0.28);
-            var side:f64= -1.0;
-            while side<=1.0{
-                bronze();box(x+side*0.326,y+0.24,z,0.22,0.21,0.42);
-                material(1.23,0.35,2.54,0.0);beam(x,y-0.16,z-0.167,x+side*0.24,y+0.131,z-0.167,0.044);
-                side+=2.0;
+            if forgedArmor{
+                let pulse=armorPower(i,t);
+                if skinReady{modelOn=false;worldRoot(x,y,z,rotC,rotS);queueLitSkin(32,1,0.0,pulse);}
+                else{stripScale=pulse;cuirass(joint(x,y,z));stripScale=1.0;}
+            }else{
+                steel();box(x,y,z,0.61,0.61,0.28);
+                var side:f64= -1.0;
+                while side<=1.0{
+                    bronze();box(x+side*0.326,y+0.24,z,0.22,0.21,0.42);
+                    material(1.23,0.35,2.54,0.0);beam(x,y-0.16,z-0.167,x+side*0.24,y+0.131,z-0.167,0.044);
+                    side+=2.0;
+                }
             }
             modelOn=false;
         }
@@ -75,4 +81,91 @@ fn machines(t:f64){
 fn utilityHUD(){
     labelAt(74,746,"ARMOR",2,0xd998ff);number(271,738,armor,3,0xf2daff);
     meter(74,767,219,armor,100,0xc770ff);
+}
+
+var forgedArmor:bool=true;
+var stripScale:f64=1.0;var armorLuminance:i64=0;
+fn armorPower(i:i64,t:f64)->f64{
+    if armorLuminance>=80 && armorLuminance<=120{return (armorLuminance as f64)*0.01;}
+    return 1.0+0.2*sin(3.21*t+2.399963*(i as f64));
+}
+fn violetStrip(){material(0.94*stripScale,0.326*stripScale,2.29*stripScale,0.02);}
+fn coldSteel(){material(0.56,0.59,0.68,0.49);}
+fn cuirass(o:Joint){armorShell(o);armorHardware(o);}
+fn armorShell(o:Joint){
+    let start=section(-0.253,0.202,0.135,0.044);
+    var a=start;var i:i64=0;
+    while i<3{
+        let t=i as f64;let y= -0.253+0.078*t;
+        let w=0.202+0.016*t;let d=0.135+0.011*t;
+        bronze();a=finishedBand(o,a,section(y+0.014,w+0.018,d+0.017,0.044),20,0.68);
+        coldSteel();a=finishedBand(o,a,section(y+0.064,w+0.027,d+0.022,0.044),20,0.68);
+        iron();a=loftBand(o,a,section(y+0.078,w+0.016,d+0.011,0.044),20);
+        i+=1;
+    }
+    bronze();a=finishedBand(o,a,section(0.021,0.286,0.189,0.071),20,0.68);
+    coldSteel();a=finishedBand(o,a,section(0.166,0.302,0.217,0.112),20,0.68);
+    iron();a=loftBand(o,a,section(0.175,0.294,0.208,0.112),20);
+    violetStrip();a=loftBand(o,a,section(0.198,0.294,0.208,0.112),20);
+    bronze();a=finishedBand(o,a,section(0.211,0.302,0.215,0.112),20,0.68);
+    material(0.38,0.42,0.56,0.48);a=loftBand(o,a,section(0.264,0.269,0.183,0.036),20);
+    coldSteel();a=finishedBand(o,a,section(0.283,0.161,0.122,0.024),20,0.68);
+    bronze();a=finishedBand(o,a,section(0.327,0.169,0.132,0.024),20,0.68);
+    coldSteel();a=finishedBand(o,a,section(0.327,0.146,0.109,0.024),20,0.68);
+    iron();a=loftBand(o,a,section(-0.253,0.179,0.112,0.044),20);
+    loftBand(o,a,start,20);
+    var sign:f64= -1.0;
+    while sign<=1.0{
+        let p=joint(o.x+sign*0.302,o.y,o.z);
+        let rim=section(0.123,0.142,0.18,0.018);
+        bronze();var b=finishedBand(p,rim,section(0.144,0.15,0.19,0.018),12,0.73);
+        iron();b=loftBand(p,b,section(0.159,0.14,0.18,0.018),12);
+        violetStrip();b=loftBand(p,b,section(0.175,0.14,0.18,0.018),12);
+        coldSteel();b=finishedBand(p,b,section(0.245,0.133,0.166,0.021),12,0.73);
+        bronze();b=finishedBand(p,b,section(0.311,0.095,0.128,0.017),12,0.73);
+        coldSteel();b=finishedBand(p,b,section(0.334,0.054,0.085,0.0),12,0.73);
+        iron();b=loftBand(p,b,section(0.319,0.038,0.063,0.0),12);
+        loftBand(p,b,rim,12);
+        bronze();billet(o.x,o.y+0.072,o.z+sign*0.208,0.126,0.135,0.034,0.039);
+        violetStrip();billet(o.x,o.y+0.072,o.z+sign*0.228,0.074,0.08,0.011,0.024);
+        sign+=2.0;
+    }
+}
+
+// A recessed hex drive, polished washer and dark pivot under each pauldron.
+fn armorPivot(x:f64,y:f64,z:f64,side:f64){
+    iron();sleeve(x,y,z,0.053,0.049,side*0.047,12);
+    coldSteel();sleeve(x,y,z+side*0.047,0.049,0.041,side*0.006,12);
+    bronze();sleeve(x,y,z+side*0.053,0.041,0.029,0.0,12);
+    iron();sleeve(x,y,z+side*0.053,0.029,0.029,-side*0.009,12);
+    var k:i64=0;while k<6{
+        let a=(k as f64)*1.047197551;let b=a+1.047197551;
+        let h=z+side*0.044;
+        iron();meshTriangle(x,y,h,x+0.034*cos(a),y+0.034*sin(a),h,x+0.034*cos(b),y+0.034*sin(b),h);
+        coldSteel();sleeveSegment(x,y,z+side*0.045,side,a,b);
+        k+=1;
+    }
+}
+fn sleeveSegment(x:f64,y:f64,z:f64,s:f64,a:f64,b:f64){
+    let u=cos(a);let v=sin(a);let w=cos(b);let q=sin(b);let top=z+s*0.012;
+    face(x+u*0.023,y+v*0.023,z,0.0,0.0,s*0.012,(w-u)*0.023,(q-v)*0.023,0.0,0.83);
+    meshTriangle(x+u*0.023,y+v*0.023,top,x+w*0.023,y+q*0.023,top,x+u*0.011,y+v*0.011,top);
+    meshTriangle(x+u*0.011,y+v*0.011,top,x+w*0.023,y+q*0.023,top,x+w*0.011,y+q*0.011,top);
+    iron();face(x+u*0.011,y+v*0.011,z,0.0,0.0,s*0.012,(w-u)*0.011,(q-v)*0.011,0.0,0.64);
+}
+fn armorHardware(o:Joint){
+    var side:f64= -1.0;while side<=1.0{
+        let p=joint(o.x+side*0.302,o.y,o.z);
+        let rim=section(0.054,0.121,0.15,0.017);
+        bronze();var b=finishedBand(p,rim,section(0.063,0.129,0.158,0.017),16,0.62);
+        coldSteel();b=finishedBand(p,b,section(0.105,0.123,0.156,0.015),16,0.62);
+        iron();b=loftBand(p,b,section(0.134,0.112,0.14,0.013),16);
+        loftBand(p,b,rim,16);
+        var faceSide:f64= -1.0;while faceSide<=1.0{
+            armorPivot(p.x,p.y+0.202,p.z+faceSide*0.149,faceSide);
+            bronze();billet(p.x-side*0.094,p.y+0.17,p.z+faceSide*0.129,0.048,0.158,0.044,0.013);
+            faceSide+=2.0;
+        }
+        side+=2.0;
+    }
 }

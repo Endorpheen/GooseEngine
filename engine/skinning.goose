@@ -1,4 +1,4 @@
-const bindLimit:i64=819200;
+const bindLimit:i64=827392;
 const paletteBase:i64=bindLimit*4;
 const paletteStride:i64=49152;
 const sourceBytes:i64=(paletteBase+2*paletteStride)*16;
@@ -55,7 +55,7 @@ fn beginGrowth(x:f64,z:f64){
     growthPivot=countV+1;pivotWeight=clamp((sqrt(x*x+z*z)-0.37)*0.37,0.0,1.0);
 }
 fn endGrowth(){growthPivot=0;}
-var restStart:i64[32];var restCount:i64[32];var restUsed:i64=0;
+var restStart:i64[33];var restCount:i64[33];var restUsed:i64=0;
 var skinnedVertices:i64=0;var peakSkinJobs:i64=0;
 fn rotateBy(m:Transform,d:Joint)->Joint{
     return offsetJoint(offsetJoint(joint(m.u.x*d.x,m.u.y*d.x,m.u.z*d.x),m.v,d.y),m.w,d.z);
@@ -101,8 +101,8 @@ fn weightVertex(i:i64,x:f64,y:f64,z:f64,v:f64){
     bindWeights[i]=((a*3+1) as f32);bindWeights[i+1]=((b*3+1) as f32);
     bindWeights[i+2]=(weight*weight*(3.0-2.0*weight)) as f32;bindWeights[i+3]=growthPivot as f32;
 }
-var restPlain:bool[32];var jobPlain:bool[768];var batchModel:i64=0;
-var mayTransmit:bool[32];
+var restPlain:bool[33];var jobPlain:bool[768];var batchModel:i64=0;
+var mayTransmit:bool[33];
 fn transmittingMesh(stream:const f32[:],count:i64)->bool{
     var i:i64=0;while i<count{
         let k=i*12;
@@ -121,6 +121,7 @@ fn plainSurface(stream:const f32[:],count:i64,first:i64,previous:f64)->bool{
     var last=previous;
     var i:i64=0;while i<count{
         if !(stream[i*12+10]>= -0.49){return false;}
+        if stream[i*12+3]< -15.0{return false;}
         let tag=stream[i*12+11] as f64;
         // Foliage and lava replace the feather pigment in the full shader.
         if !(tag<=0.49 || absf(tag-0.81)<0.001 || tag>=1.51){return false;}
@@ -130,7 +131,7 @@ fn plainSurface(stream:const f32[:],count:i64,first:i64,previous:f64)->bool{
     }
     return true;
 }
-var restVane:bool[32];var jobVane:bool[768];
+var restVane:bool[33];var jobVane:bool[768];
 fn vaneSurface(stream:const f32[:],count:i64,first:i64,previous:f64)->bool{
     var last=previous;var i:i64=0;while i<count{
         let tag=stream[i*12+11] as f64;
@@ -171,13 +172,15 @@ fn beginSkinFrame(){
     terrainEnd=0;poseBreak=false;jobCount=0;skinnedVertices=0;paletteOffset=paletteBase+slot*paletteStride;
     if reuseSkin{beginReuse(dynamicBase);}
 }
-fn queueSkin(id:i64,bones:i64,flash:f64){
+fn queueSkin(id:i64,bones:i64,flash:f64){queueLitSkin(id,bones,flash,1.0);}
+fn queueLitSkin(id:i64,bones:i64,flash:f64,emission:f64){
     let n=restCount[..][id];var size=bones*12+4;
     if natureKind==5{if bones!=2{finish(181);}size+=8;packTerrain();}
     if countV-staticCount+n>slotVertices{logNum("Skin range requested %ld\n\0",countV-staticCount+n);finish(11);}
     if jobCount>=768 || bones>224 || paletteOffset+size/4>paletteBase+(slot+1)*paletteStride{finish(181);}
     flushMesh();if countV+dynamicBase+n>sceneVertices || countV-staticCount+n>slotVertices{finish(11);}
     rows[0]=flash as f32;rows[1]=0.0;if silhouette{rows[1]=1.0;}rows[2]=individualPigment as f32;rows[3]=0.0;
+    if emission!=1.0{rows[3]=(-emission) as f32;}
     if natureKind>0{rows[0]=autumn as f32;rows[1]=snowDepth as f32;rows[2]=wetness as f32;rows[3]=natureKind as f32;}
     if natureKind==1{rows[0]=climate.water as f32;rows[1]=groundPack as f32;rows[2]=climate.ice as f32;}
     if natureKind==5{rows[0]=(autumn*flash) as f32;rows[1]=groundPack as f32;}
@@ -244,12 +247,15 @@ fn skinKernel(params:i64,lane:i64,row:i64){
     let left=integerOp(128,palette,asIndex(component(bind,0)));let right=integerOp(128,palette,asIndex(component(bind,1)));
     let weight=component(bind,2);var xyz:i64[3];var ns:i64[3];var colors:i64[3];
     let wild=above(component(tint,3),0.5);let shadow=above(branchValue(lit(0.0),component(tint,1),wild),0.5);
+    // Negative palette tags scale only emissive vertices before the hit cache is built.
+    let glow=above(ext2(40,component(rgb,0),component(rgb,2)),1.43);
+    let multiplier=branchValue(branchValue(scale(component(tint,3),-1.0),lit(1.0),glow),lit(1.0),above(scale(component(tint,3),-1.0),0.0));
     var i:i64=0;while i<3{
         let a=atVertex(integerOp(128,left,43+i));let b=atVertex(integerOp(128,right,43+i));
         xyz[i]=blend(dot4row(a,p),dot4row(b,p),weight);
         ns[i]=blend(dot4row(a,normal),dot4row(b,normal),weight);
         var dark:f64=0.039;if i==1{dark=0.027;}if i==2{dark=0.052;}
-        let srcColor=plus(component(rgb,i),branchValue(lit(0.0),component(tint,0),wild));
+        let srcColor=plus(mulf(component(rgb,i),multiplier),branchValue(lit(0.0),component(tint,0),wild));
         colors[i]=branchValue(branchValue(srcColor,lit(dark),above(component(rgb,0),2.6)),srcColor,shadow);i+=1;
     }
     let n=norm(Ray{x:ns[0],y:ns[1],z:ns[2]});

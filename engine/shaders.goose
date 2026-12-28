@@ -202,7 +202,9 @@ fn shader(vertex:bool)->i64 {
             vertexPos=vector(component(21,0),component(21,1),component(21,2),branchValue(lit(1.0),component(21,3),rail));
             if ribbons{
                 let slotID=ext(8,scale(code,0.5));
-                let u=scale(subf(slotID,lit(2.0)),18.0);let v=scale(subf(code,scale(slotID,2.0)),18.0);
+                let ordinate=subf(code,scale(slotID,2.0));let loft=above(code,15.0);
+                let u=branchValue(subf(scale(subf(slotID,lit(8.0)),1.0/2048.0),lit(1.0)),scale(subf(slotID,lit(2.0)),18.0),loft);
+                let v=branchValue(subf(ordinate,lit(1.0)),scale(ordinate,18.0),loft);
                 let a=component(23,0);let b=component(23,1);
                 attrib=vector(branchValue(u,a,rail),branchValue(v,b,rail),component(23,2),mode);
                 save4(19,vector(a,b,component(22,3),branchValue(lit(1.0),lit(0.0),rail)));

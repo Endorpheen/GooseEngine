@@ -1,7 +1,7 @@
 // Each joint encloses all bind positions that it can influence. A linear
 // blend remains inside the union's bounding box after the pose transforms.
 struct PoseBox {center:Joint,extent:Joint}
-var restBoxes:f32[6144];var boxStart:i64[32];var boxCount:i64[32];
+var restBoxes:f32[6144];var boxStart:i64[33];var boxCount:i64[33];
 var boxCursor:i64=0;var boxModel:i64=0;
 var posedBoxes:f32[4608];
 var clipSkin:i64=0;

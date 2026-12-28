@@ -930,3 +930,22 @@ Native 3840 × 2160 Ultra Path X3 on RTX 4070. Times below are GPU milliseconds 
 The slowest combat frame spent 8.664 ms in static draws and 5.259 ms in dynamic draws. In the first snow window, dynamic draws alone took 15.566 ms. The combined effects interval would substantially overstate the cost of the snow sprites. In the circus the beams exclude illumination of opaque surfaces.
 
 Each final BMP matched its control byte for byte. Average FPS with instrumentation off and on was 57.16 and 57.04 in [combat](../../results/fifth/effectParts0.log), 38.06 and 38.37 in the [circus](../../results/fifth/effectRing0.log), and 37.64 and 38.37 in the [blizzard](../../results/fifth/effectSnow0.log). These single pairs measure profiler behaviour and do not establish an improvement in throughput.
+
+## Forged armor pickup
+
+[Matched detail crops](../../screenshots/fifth/armor-loft.png) show the old blocks on the left and the new pickup on the right. [The armor](../../arena/utilities.goose) uses a hollow collar, split waist plates, overlapping shoulder shells, inset pivot washers and hex drives. The [loft generator](../../engine/surfaces.goose) differentiates each elliptical section and its sweep for smooth normals within a band. Separate bands preserve machined creases. Edge wear varies the metal color and relief strength. With smooth vanes enabled the signed position lane packs two local coordinates for the existing scratch and pit shader. The vertex shader restores them before interpolation. The small flat fittings still use their original material projection.
+
+One 6,744-vertex bind mesh supplies up to eight rotating GPU instances. An additional 8,192 reserved vertices cost 512 KiB per skin buffer. This reservation is shared by both variants in the same binary. A CPU fallback draws the same geometry. Each pickup modulates its emissive vertices independently from 80% to 120% before ray hit records are generated. Indirect lighting depends on ray hits. These strips do not add direct point lights. Pickup locations, respawn delay and damage absorption are unchanged.
+
+Use GOOSE_SHOT=53 GOOSE_BATH_TICK=35 GOOSE_WIDTH=1920 GOOSE_FIXED=1 GOOSE_FRAMES=120 GOOSE_AUDIO=null GOOSE_QUALITY=3 GOOSE_SKY_MS=11900 GOOSE_PASS=10 GOOSE_RT=3 and toggle GOOSE_FORGED_ARMOR between 0 and 1 (default). Crop 696 × 620 at (612, 257). For indirect radiance alone use pass 13 with forged armor and GOOSE_ARMOR_POWER=80 then 120. With identical geometry, 3,141 BMP bytes differed, including 321 RGB bytes in the bottom 182 rows below the armor. This tests the response to all pickup emitters together. Raster captures with GOOSE_SKIN=0 and 1 also showed the same silhouette. [116 checks](../../results/fifth/armor-tests.log) cover geometry, normals, packed coordinates, emission thresholds, pickup and combat.
+
+### First paired combat run
+
+Use the [static material replay](#static-material-specialization) at 3840 × 2160 Ultra Path X3 on RTX 4070, changing only GOOSE_FORGED_ARMOR. The boxes ran first. Both ended with 12 kills, zero Warden HP and 45 player HP.
+
+| Version | FPS | 1% low | 0.1% low | P99 ms | Worst ms | Misses | GPU command ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Boxes](../../results/fifth/armorFight0.log) |56.40|46.45|44.66|21.235|23.022|1198|16.967|39.39|99.11|749.16|1143.66|
+| [Cuirass](../../results/fifth/armorFight1.log) |56.65|44.65|43.52|21.855|23.066|1094|16.941|38.86|99.07|721.41|1143.66|
+
+Mean GPU time was close, while both lows declined. Reused pose vertices fell from 258,243,660 to 211,578,480 and GPU preparation rose from 1.205 to 1.280 ms. These single runs cannot establish a frame rate gain.
