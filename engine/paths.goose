@@ -125,7 +125,11 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
         let params=atVertex(integerOp(128,index,45));tex=component(params,2);mode=component(params,3);
     }
     let n=times3(raw,ext(6,scale(dp(raw,d),-1.0)));
-    let base=Ray{x:sat(sq(mat.x)),y:sat(sq(mat.y)),z:sat(sq(mat.z))};
+    var base=Ray{x:sat(sq(mat.x)),y:sat(sq(mat.y)),z:sat(sq(mat.z))};
+    if runoffPass && waterTransmission && (remaining==3 || (remaining==1 && rayMode==2)){
+        let ground=above(inv(scale(ext(4,subf(mode,lit(0.245))),92.0)),0.5);
+        let bed=forestBed(origin.x,origin.z,ground);base=product(base,product(bed,bed));
+    }
     let emission=chooseRay(above(ext2(40,mat.x,mat.z),1.43),times3(product(mat,mat),lit(1.6)),gray(lit(0.0)));
     let l=diff3(lamp,origin);
     var visibility=lit(1.0);
@@ -166,7 +170,8 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
         result=chooseRay(under,result,medium(light,t));
         if remaining==3{continuationLight=chooseRay(under,continuationLight,diff3(medium(continuationLight,t),medium(gray(lit(0.0)),t)));}
     }
-    if liquidPass && remaining==3{return waterMerge(result,env,continuationLight,end,miss);}
+    let skyMiss=runoffPass && !waterTransmission && (remaining==3 || (remaining==1 && rayMode==2));
+    if liquidPass && (remaining==3 || skyMiss){return waterMerge(result,env,continuationLight,end,miss,d,skyMiss);}
     return pathMerge(result,env,end,miss);
 }
 fn transport(position:Ray,n:Ray,geometric:Ray,view:Ray,rough:i64,mode:i64,metal:i64,lamp:Ray)->Ray{

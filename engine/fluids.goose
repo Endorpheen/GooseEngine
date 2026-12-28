@@ -179,7 +179,7 @@ fn liquidColor()->i64{
         let refracted=bouncePath(diff3(pos,times3(n,lit(bias))),transmitted,lamp,plus(seed,lit(0.672)),depth);
         waterTransmission=false;
         if rayMode==3{
-            through=waterMerge(refracted,gray(lit(0.0)),indirectWater,done,miss);
+            through=waterMerge(refracted,gray(lit(0.0)),indirectWater,done,miss,transmitted,false);
             indirectWater=sum3(times3(indirectMirror,f),times3(indirectWater,inv(f)));
         }else{through=pathMerge(refracted,gray(lit(0.0)),done,miss);}
     }else{
@@ -199,10 +199,18 @@ fn liquidColor()->i64{
 // Merge both branches at the same control-flow join so the first intersection
 // remains sharp and only stochastic continuation energy enters reconstruction.
 var indirectWater:Ray;
-fn waterMerge(directHit:Ray,background:Ray,tail:Ray,end:i64,miss:i64)->Ray{
+fn waterMerge(directHit:Ray,background:Ray,tail:Ray,end:i64,miss:i64,direction:Ray,skyMiss:bool)->Ray{
     let direct=packRay(directHit);let bounce=packRay(tail);let yes=fresh();
     op(2,249);word(yes);op(2,248);word(yes);op(2,249);word(end);
-    op(2,248);word(miss);let sky=packRay(background);let black=packRay(gray(lit(0.0)));
+    op(2,248);word(miss);
+    var radiance=background;
+    if skyMiss{
+        var dim=lit(1.0);var flash=lit(0.0);
+        if shadowed(){let weather=lightRow(43);dim=inv(scale(component(weather,2),0.76));flash=component(weather,3);}
+        let skyLight=celestialDome(direction,component(pushRow(4),3));
+        radiance=sum3(times3(skyLight,dim),times3(Ray{x:lit(1.323),y:lit(1.917),z:lit(2.7)},flash));
+    }
+    let sky=packRay(radiance);let black=packRay(gray(lit(0.0)));
     op(2,249);word(end);op(2,248);word(end);
     let primary=fresh();let secondary=fresh();
     op(7,245);word(4);word(primary);word(direct);word(yes);word(sky);word(miss);

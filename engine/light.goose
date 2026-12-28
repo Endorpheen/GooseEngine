@@ -67,10 +67,16 @@ fn shade()->i64{
     let wrinkle=falloff(scale(sq(ext(13,plus(scale(v,322.0),scale(tex,8.0)))),29.0));
     let skinRelief=subf(scale(grainA,0.00029),scale(wrinkle,0.00018));
     let scales=plates(u,v,tex);
-    let fibers=ext(13,plus(plus(scale(x,48.0),scale(z,39.7)),scale(tex,8.0)));
-    let barkHeight=plus(scale(fibers,0.0042),scale(wear,0.0028));
+    let radial=plus(scale(x,18.3),scale(z,14.7));
+    let ridged=field(plus(radial,scale(tex,1.34)),scale(y,2.1));
+    let seamWood=falloff(scale(sq(subf(ridged,lit(0.46))),324.0));
+    let fibers=subf(plus(ridged,scale(ridges,0.48)),seamWood);
+    let barkHeight=plus(scale(fibers,0.0112),scale(wear,0.0028));
     let dermis=branchValue(plus(scale(scales,0.0031),skinRelief),branchValue(scale(fibersFine,0.00087),skinRelief,underfur),scutes);
-    let otherRelief=branchValue(dermis,branchValue(barkHeight,metalRelief,bark),skin);
+    let terrainTag=above(inv(scale(ext(4,subf(mode,lit(0.245))),92.0)),0.5);
+    let bedTint=forestBed(x,z,terrainTag);
+    let gravel=plus(scale(bedTint.y,0.016),scale(wear,0.004));
+    let otherRelief=branchValue(dermis,branchValue(barkHeight,branchValue(gravel,metalRelief,terrainTag),bark),skin);
     let fissure=mulf(sat(scale(subf(wear,lit(0.42)),4.6)),falloff(scale(sq(subf(plus(tex,scale(grainA,0.072)),lit(0.539))),12341.0)));
     let fluting=ext(13,plus(scale(u,331.0),plus(scale(tex,2.81),scale(ext(13,scale(v,3.76)),1.44))));
     let relief=branchValue(plus(otherRelief,subf(branchValue(scale(fluting,0.00085),lit(0.0),carved),scale(fissure,0.0026))),otherRelief,localCoordinates);
@@ -80,7 +86,7 @@ fn shade()->i64{
     let limit=ext(32,plus(sq(area),scale(dp(slope,slope),10.0)));
     let reliefWeight=mulf(mulf(detailFade,sat(scale(bump,8.0))),limit);
     let normal=norm(diff3(times3(n,sign),times3(slope,reliefWeight)));
-    let soil=above(inv(scale(ext(4,subf(mode,lit(0.245))),92.0)),0.5);
+    let soil=terrainTag;
     let wetAmount=branchValue(sat(component(22,0)),lit(0.0),soil);
     let frozen=mulf(wetAmount,sat(component(22,1)));
     let wetFilm=above(inv(scale(ext(4,plus(grainID,lit(0.431))),41.0)),0.3);
@@ -125,7 +131,9 @@ fn shade()->i64{
     let pigment=plus(lit(0.41),plus(scale(scales,0.53),scale(tex,0.27)));
     let pigmentBase=branchValue(pigment,branchValue(plus(lit(0.82),scale(wear,0.19)),tinted,leaf),scutes);
     let carving=mulf(pigmentBase,plus(inv(scale(fissure,0.46)),branchValue(scale(fluting,0.071),lit(0.0),carved)));
-    let albedo=branchValue(plus(plus(lit(0.843),scale(tex,0.183)),scale(fibersFine,0.216)),branchValue(carving,pigmentBase,localCoordinates),underfur);
+    let coating=branchValue(plus(plus(lit(0.843),scale(tex,0.183)),scale(fibersFine,0.216)),branchValue(carving,pigmentBase,localCoordinates),underfur);
+    let barkTint=plus(lit(0.49),plus(scale(fibers,0.39),scale(wear,0.43)));
+    let albedo=branchValue(barkTint,coating,bark);
     let l=Ray{x:subf(component(lamp,0),x),y:subf(component(lamp,1),y),z:subf(component(lamp,2),z)};
     let s=Ray{x:subf(component(bolt,0),x),y:subf(component(bolt,1),y),z:subf(component(bolt,2),z)};
     let light=norm(l);let h=norm(sum3(view,light));
@@ -169,7 +177,9 @@ fn shade()->i64{
     }
     var snow=lit(0.0);var rain=lit(0.0);var flash=lit(0.0);
     if shadowed(){let climateRow=lightRow(43);snow=component(climateRow,1);rain=component(climateRow,2);flash=component(climateRow,3);}
-    let fog=inv(ext(27,mulf(distance,subf(lit(-0.026),plus(scale(snow,0.009),scale(rain,0.003))))));
+    let lowMist=ext(27,scale(ext2(40,lit(0.0),plus(y,component(param,1))),-0.096));
+    let densityAir=branchValue(plus(lit(0.009),scale(lowMist,0.013)),lit(0.026),above(component(param,2),59.7));
+    let fog=inv(ext(27,mulf(distance,subf(scale(densityAir,-1.0),plus(scale(snow,0.016),scale(rain,0.004))))));
     let hot=above(ext2(40,component(21,0),component(21,2)),1.43);
     let ui=above(mode,9.5);let river=above(mode,1.5);
     let canopy=branchValue(lit(1.0),mulf(sat(scale(subf(x,lit(39.0)),0.18)),sat(scale(subf(z,lit(17.0)),0.21))),above(z,60.0));
@@ -195,7 +205,7 @@ fn shade()->i64{
         var fire:f64=1.0;var cold:f64=0.49;var sky:f64=0.059;var ice:f64=0.14;
         if i==1{fire=0.194;cold=0.71;sky=0.073;ice=0.75;}
         if i==2{fire=0.029;cold=1.0;sky=0.108;ice=1.0;}
-        let src=component(21,i);
+        let src=mulf(component(21,i),blend(rayChannel(bedTint,i),lit(1.0),sat(scale(snow,1.45))));
         let stain=scale(mulf(oxide,metal),fire*0.115-0.037);
         let base=mulf(inv(scale(moisture,0.24)),sat(plus(sq(mulf(src,albedo)),plus(stain,scale(mulf(scratch,metal),0.029)))));
         let f0=blend(lit(0.042),base,metal);
@@ -324,4 +334,15 @@ fn smithVisibility(nv:i64,nl:i64,a2:i64)->i64{
     let gv=mulf(nl,ext(31,plus(a2,mulf(inv(a2),sq(nv)))));
     let gl=mulf(nv,ext(31,plus(a2,mulf(inv(a2),sq(nl)))));
     return divf(lit(0.5),ext2(40,lit(0.0001),plus(gv,gl)));
+}
+// Use the same sediment and moss response for visible and refracted terrain.
+fn forestBed(x:i64,z:i64,enabled:i64)->Ray{
+    let done=fresh();let skip=fresh();pathBranch(enabled,done,skip);
+    let humus=field(scale(x,0.42),scale(z,0.42));
+    let fragments=field(scale(x,9.21),scale(z,9.21));
+    let sand=field(scale(x,47.7),scale(z,47.7));
+    let moss=ease(sat(scale(subf(plus(humus,scale(fragments,0.33)),lit(0.52)),3.1)));
+    let grit=plus(lit(0.54),plus(scale(fragments,0.52),scale(sand,0.41)));
+    let pigment=Ray{x:blend(lit(0.996),lit(0.81),moss),y:blend(lit(0.69),lit(0.89),moss),z:blend(lit(0.81),lit(0.74),moss)};
+    return pathMerge(times3(pigment,grit),gray(lit(1.0)),done,skip);
 }

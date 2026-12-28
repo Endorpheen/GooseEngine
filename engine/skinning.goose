@@ -49,6 +49,7 @@ fn weightVertex(i:i64,x:f64,y:f64,z:f64,v:f64){
     if weightMode==4{weight=clamp((y-0.012)/0.38,0.0,1.0);}
     if weightMode==5{weight=clamp((z-0.12)*2.6,0.0,1.0);}
     if weightMode==6{weight=clamp((1.82-y)*9.0,0.0,1.0);}
+    if weightMode==7{weight=clamp((sqrt(x*x+z*z)-0.37)*0.37,0.0,1.0);}
     if a<0 || b<0 || a>=224 || b>=224{finish(181);}
     bindWeights[i]=((a*3+1) as f32);bindWeights[i+1]=((b*3+1) as f32);
     bindWeights[i+2]=(weight*weight*(3.0-2.0*weight)) as f32;bindWeights[i+3]=0.0;
@@ -74,7 +75,7 @@ fn queueSkin(id:i64,bones:i64,flash:f64){
     flushMesh();if countV+dynamicBase+n>sceneVertices || countV-staticCount+n>slotVertices{finish(11);}
     rows[0]=flash as f32;rows[1]=0.0;if silhouette{rows[1]=1.0;}rows[2]=individualPigment as f32;rows[3]=0.0;
     if natureKind>0{rows[0]=autumn as f32;rows[1]=snowDepth as f32;rows[2]=wetness as f32;rows[3]=natureKind as f32;}
-    if natureKind==1{rows[0]=climate.water as f32;rows[1]=groundPack as f32;rows[2]=climate.ice as f32;}
+    if natureKind==1 || natureKind==5{rows[0]=climate.water as f32;rows[1]=groundPack as f32;rows[2]=climate.ice as f32;}
     if natureKind==2 || natureKind==3{rows[1]=branchPack as f32;}
     if natureKind==4{rows[1]=coatPack as f32;rows[2]=furDrift as f32;}
     var i:i64=0;while i<bones{
@@ -113,7 +114,12 @@ fn skinKernel(params:i64){
     let mode=component(uv,3);let flat=above(ext(4,plus(mode,lit(1.0))),0.4);
     let fieldKind=component(tint,3);
     let terrain=above(inv(ext(4,subf(fieldKind,lit(1.0)))),0.5);
-    let depression=compactSoil(palette,xyz[0],xyz[2],terrain);let surface=soilPhase(xyz[0],xyz[2],terrainGraph(xyz[0],xyz[2]),tint,terrain);let soil=subf(surface.x,depression);xyz[1]=branchValue(soil,xyz[1],terrain);
+    let groundCover=above(inv(ext(4,subf(fieldKind,lit(5.0)))),0.5);
+    let follows=above(branchValue(lit(1.0),branchValue(lit(1.0),lit(0.0),terrain),groundCover),0.5);
+    let depression=compactSoil(palette,xyz[0],xyz[2],follows);
+    let surface=soilPhase(xyz[0],xyz[2],terrainGraph(xyz[0],xyz[2]),tint,follows);
+    let soil=subf(surface.x,depression);
+    xyz[1]=branchValue(plus(soil,xyz[1]),branchValue(soil,xyz[1],terrain),groundCover);
     let length=sat(scale(subf(scale(component(uv,2),-1.0),lit(0.774)),23.80952));
     let tuft=above(inv(ext(4,subf(fieldKind,lit(4.0)))),0.5);
     let flex=mulf(sq(length),component(tint,2));

@@ -62,3 +62,40 @@ The 420-frame storm workload above was repeated after the change. Every hare use
 | [Hybrid](../../results/fifth/phase-32-2.log) |63.07|52.31|48.47|18.415|72|65.75|99.00|1,012.34|1,387.47|
 | [Path X3](../../results/fifth/phase-32-3.log) |33.56|29.28|28.56|33.795|419|36.01|100|1,015.14|1,526.85|
 | [RT Probes](../../results/fifth/phase-32-4.log) |63.38|53.36|50.05|18.305|82|65.17|99.00|1,016.55|1,323.85|
+
+## Forest floor and water
+
+The near stem uses 23 intervals and 36 samples around a fluted cross section. Roots split into two tapered segments. Branch weight now follows distance from the trunk, keeping foliage and twigs on the same transform. Each 4 m ground patch contains 79 clumps of nine grass blades, fallen leaves and a seven-frond fern. Patches repeat at different rotations and heights within 15.7 m of the camera. The GPU evaluates ground elevation and snow impressions for these meshes. Moss is a material layer. The terrain mesh still uses 1.33 m spacing, so small gaps are possible on steep slopes.
+
+The visible and refracted ground share a world-space material function. The bark relief combines longitudinal channels and fine grain. A height-dependent extinction term varies the fog density. In Hybrid and Path X3 a reflected ray that escapes the forest samples the animated sky. The first transmission hit includes sediment variation. Later bounces use the compact hit material.
+
+| Shot | Before | After |
+|---|---|---|
+| Hybrid, after flash | [Bank](../../screenshots/forest/snellafter.png) | [Ground cover](../../screenshots/forest/groveafter.png) |
+| Path X3, lightning | [Bank](../../screenshots/forest/snellflood.png) | [Ground cover](../../screenshots/forest/groveflood.png) |
+| Hybrid, hillside | [Trees](../../screenshots/forest/outpost.png) | [New stems](../../screenshots/forest/groveout.png) |
+
+For the first two rows use GOOSE_SHOT=51, GOOSE_RAIN=1, GOOSE_PASS=10, GOOSE_FIXED=1, GOOSE_WIDTH=1920, GOOSE_QUALITY=3, GOOSE_SKY_MS=9000. Set GOOSE_RT=2 with GOOSE_BATH_TICK=292 or GOOSE_RT=3 with GOOSE_BATH_TICK=95. The hillside uses shot 48, Hybrid, season 30000 ms, sky 11900 ms and tick 66.
+
+All [58 checks](../../results/fifth/grove-tests.log) passed with an 8192 KiB stack. The [reentry protocol](HYDROLOGY.md) again produced byte-identical final frames for the [primed](../../results/fifth/grove-1.log) and [returning](../../results/fifth/grove-2.log) observers. These images match across routes within each build. Window preparation took 7.362 ms on frame 6 of the returning run. The crossing occurred on frame 85.
+
+| 4K Path X3, return | Final vertices | FPS | 1% low | P99 ms | GPU HDR and rays ms |
+|---|---:|---:|---:|---:|---:|
+| [Before](../../results/fifth/reentry-2.log) |1,948,905|30.58|25.37|39.105|24.753|
+| [After](../../results/fifth/grove-2.log) |2,115,765|25.89|22.39|44.365|30.010|
+
+GPU utilization reached 100% in both trials. The added cost is present even with a primed window. These runs combine changes to coverage, geometry and shading and cannot isolate a single cause.
+
+### Repeat of the 32-hare storm
+
+Use the full-geometry blizzard command above with the same five GOOSE_RT values. The previous phase-change measurements predate regional runoff.
+
+| Mode | FPS | 1% low | 0.1% low | P99 ms | Worst ms | CPU % | GPU % | Peak RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Raster](../../results/fifth/grove-32-0.log) |103.70|63.30|62.07|15.615|16.108|105.93|93.33|869.26|1112.60|
+| [RT Shadows](../../results/fifth/grove-32-1.log) |61.09|50.12|47.24|18.965|21.164|68.60|99.26|1008.73|1323.66|
+| [Hybrid](../../results/fifth/grove-32-2.log) |59.87|52.01|50.40|18.965|19.839|67.16|99.55|1010.70|1387.47|
+| [Path X3](../../results/fifth/grove-32-3.log) |33.91|29.68|28.94|33.305|34.545|39.39|100.00|978.08|1526.85|
+| [RT Probes](../../results/fifth/grove-32-4.log) |60.59|49.57|47.15|19.285|21.206|70.11|99.42|1005.64|1323.85|
+
+Each run drew 162 trees and 32 hares with 29 centres in the final frustum. Only Raster met every 16.67 ms deadline. The 0.1% low represents a single frame in this sample.
