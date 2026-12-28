@@ -1,40 +1,72 @@
-// Fixed rest-space tufts are skinned and bent before the acceleration build.
-// Each tuft follows the local ellipsoid normal and the grooming direction.
+// Use the same latitude bands and diagonal as rigOval. Project the bind
+// position onto its triangle so the ribbon root cannot hover over a chord.
+fn coatAnchor(a:f64,v:f64,u:f64,n:i64,taper:f64)->Joint{
+    let bands=ovalBands(n) as f64;
+    let col=a*(n as f64)/6.283185307;
+    let row=(atan2(v,u)+1.570796327)*bands/3.141592654;
+    let i=floor(col);let j=floor(row);
+    let s=col-i;let t=row-j;
+    let low=3.141592654*j/bands-1.570796327;
+    let high=3.141592654*(j+1.0)/bands-1.570796327;
+    let left=6.283185307*i/(n as f64);let right=6.283185307*(i+1.0)/(n as f64);
+    let y0=sin(low);let y1=sin(high);
+    let r0=cos(low)*(1.0-y0*taper);let r1=cos(high)*(1.0-y1*taper);
+    let leftRadius=r0*maxf(0.0,1.0-s-t)+r1*minf(t,1.0-s);
+    let rightRadius=r1*maxf(0.0,s+t-1.0)+r0*minf(s,1.0-t);
+    return joint(cos(left)*leftRadius+cos(right)*rightRadius,y0+(y1-y0)*t,sin(left)*leftRadius+sin(right)*rightRadius);
+}
 fn coat(x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64,clumps:i64,len:f64){
     material(0.483,0.374,0.306,-0.746);
     oval(x,y,z,w,h,d,lean,taper,n);
-    surfaceMode=0.691;
     var i:i64=0;while i<clumps{
-        let f=((i as f64)+0.5)/(clumps as f64);let v=2.0*f-1.0;let a=(i as f64)*2.399963;
+        let f=((i as f64)+0.5)/(clumps as f64);let v=2.0*f-1.0;
+        let a=(i as f64)*2.399963+(noise(v,3.8)-0.5)*0.041;
         let c=cos(a);let s=sin(a);let u=sqrt(1.0-v*v);
-        let r=u*(1.0-v*taper);
-        let p=joint(x+lean*v+w*c*r,y+v*h,z+s*d*r);
-        let normal=unitJoint(joint(c*u/w,(v-lean*c*u/w)/h,s*u/d));
-        let drift=0.173*sin(7.0*p.x+4.0*p.z)+0.029*sin(a*7.9);
-        let axis=unitJoint(joint(normal.x+drift,normal.y-0.98,normal.z+0.71));
-        let tuft=offsetJoint(p,axis,len*(0.32+noise(a,v)*0.46));
-        let strand=0.0097*sqrt(w*d);let l=0.389+0.176*noise(v,a)+0.074*v;
-        let bx=strand*s;let bz=strand*c;
-        let mid=offsetJoint(offsetJoint(p,vectorTo(p,tuft),0.53),normal,0.082*len);
-        fiberPoint(p,bx,bz,normal,l,0.0);fiberPoint(p,-bx,-bz,normal,l,0.0);
+        let anchor=coatAnchor(a,v,u,n,taper);
+        let p=joint(x+lean*anchor.y+w*anchor.x,y+h*anchor.y,z+d*anchor.z);
+        let normal=unitJoint(joint(c*u/w,(v*(1.0-v*taper)+taper*u*u-lean*c*u/w)/h,s*u/d));
+        let jitter=noise(v,a);
+        let drift=0.28*sin(7.0*p.x+4.0*p.z)+0.36*(jitter-0.5);
+        let tangent=bendPlane(normal,joint(drift,-0.98,0.71+0.22*sin(p.x*11.0)));
+        let axis=unitJoint(offsetJoint(tangent,normal,0.34+0.39*jitter));
+        let tuft=offsetJoint(p,axis,len*(0.47+noise(a,v)*0.49));
+        let strand=(0.010+0.009*jitter)*sqrt(w*d);
+        let side=jcross(normal,tangent);
+        let l=0.414+0.142*jitter+0.058*v;
+        let mid=offsetJoint(offsetJoint(p,vectorTo(p,tuft),0.53),normal,0.076*len);
+        fiberPoint(p,side,strand,normal,l,0.0);fiberPoint(p,side,-strand,normal,l,0.0);
         if i%4==0{
-            fiberPoint(mid,bx*0.62,bz*0.62,normal,l,0.5);fiberPoint(mid,bx*0.62,bz*0.62,normal,l,0.5);
-            fiberPoint(p,-bx,-bz,normal,l,0.0);fiberPoint(mid,-bx*0.62,-bz*0.62,normal,l,0.5);
-            fiberPoint(mid,bx*0.62,bz*0.62,normal,l,0.5);fiberPoint(mid,-bx*0.62,-bz*0.62,normal,l,0.5);
+            fiberPoint(mid,side,strand*0.57,normal,l,0.5);fiberPoint(mid,side,strand*0.57,normal,l,0.5);
+            fiberPoint(p,side,-strand,normal,l,0.0);fiberPoint(mid,side,-strand*0.57,normal,l,0.5);
+            fiberPoint(mid,side,strand*0.57,normal,l,0.5);fiberPoint(mid,side,-strand*0.57,normal,l,0.5);
         }
-        fiberPoint(tuft,0.0,0.0,normal,l,1.0);
-        i+=1;
+        fiberPoint(tuft,side,0.0,normal,l,1.0);i+=1;
     }
     standardSurface();
 }
-fn furScatter(u:i64,v:i64,nv:i64,key:i64,shadow:i64,base:i64,warm:f64)->i64{
-    let direction=plus(scale(u,14.4),scale(sq(v),2.3));
-    let strands=plus(lit(0.96),scale(ext(13,direction),0.17));
-    let fringe=scale(mulf(sq(inv(nv)),sat(v)),0.113*warm);
-    return plus(mulf(mulf(base,strands),plus(lit(0.35),scale(mulf(key,shadow),1.41))),fringe);
-}
-fn fiberPoint(p:Joint,dx:f64,dz:f64,n:Joint,l:f64,f:f64){
-    let shift=l*(0.89+0.29*f);
+fn fiberPoint(p:Joint,side:Joint,width:f64,n:Joint,l:f64,f:f64){
+    let shift=l*(0.91+0.21*f);
     material(shift,shift*0.791,shift*0.608,-0.774-f*0.042);
-    curved(p.x+dx,p.y,p.z-dz,n.x+dx*4.0,n.y-0.061*f,n.z+0.094*f-dz*4.0);
+    let q=offsetJoint(p,side,width);
+    let normal=offsetJoint(n,side,width*3.1);
+    curved(q.x,q.y,q.z,normal.x,normal.y-0.061*f,normal.z+0.094*f);
+}
+
+// Two decorrelated scales follow the rest-space flow. Fade each octave
+// before its frequency exceeds the fragment footprint.
+fn coatGrain(u:i64,v:i64,base:i64,enabled:i64)->i64{
+    let flow=plus(u,plus(scale(base,0.043),scale(ext(13,plus(scale(v,4.7),scale(u,6.1))),0.064)));
+    let footprint=plus(ext(4,deriv(flow,207)),ext(4,deriv(flow,208)));
+    let end=fresh();let skip=fresh();pathBranch(enabled,end,skip);
+    let coarse=field(scale(flow,64.0),scale(v,9.3));
+    let fine=field(plus(scale(flow,193.0),scale(coarse,1.6)),scale(v,24.7));
+    let a=mulf(subf(coarse,lit(0.5)),inv(sat(scale(footprint,67.0))));
+    let b=mulf(subf(fine,lit(0.5)),inv(sat(scale(footprint,199.0))));
+    return pathMerge(gray(plus(scale(a,1.27),scale(b,1.72))),gray(lit(0.0)),end,skip).x;
+}
+fn coatSheen(tangent:Ray,view:Ray,light:Ray,nv:i64)->i64{
+    let half=sum3(view,light);
+    let band=sat(inv(divf(sq(dp(tangent,half)),plus(lit(0.00000001),dp(half,half)))));
+    let axial=sq(sq(sq(band)));
+    return mulf(axial,plus(lit(0.026),scale(sq(inv(nv)),0.217)));
 }

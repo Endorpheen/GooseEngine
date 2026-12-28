@@ -65,6 +65,7 @@ fn main(){
     testPortals();
     testWoodland();
     testLeafGrowth();
+    checkCoat();
     testThaw();
     testCampaign();
     testPacing();
@@ -314,4 +315,48 @@ fn measureHerdMotion(){
     logNum("Peak height above chord mm %ld\n\0",(apex*1000.0) as i64);
     if peak>0.04 || starts<18 || apex<1.45{finish(241);}
     puts(cs("PASS bounded prelaunch turns, aligned takeoff and ballistic flight\0"));
+}
+fn coatPos(i:i64)->Joint{
+    let p=i*12;
+    return joint(data[..][p] as f64,data[..][p+1] as f64,data[..][p+2] as f64);
+}
+fn rootPlaneError(root:Joint,vertices:i64)->f64{
+    var i:i64=0;var furthest:f64= -1.0;
+    while i<vertices{
+        let a=coatPos(i);let b=coatPos(i+1);let c=coatPos(i+2);i+=3;
+        let face=jcross(vectorTo(a,b),vectorTo(a,c));
+        if jdot(face,face)<0.0000001{continue;}
+        let axis=unitJoint(face);let plane=jdot(axis,a);
+        let distance=jdot(axis,root)-plane;
+        if plane<0.0{furthest=maxf(furthest,-distance);}else{furthest=maxf(furthest,distance);}
+    }
+    return absf(furthest);
+}
+fn checkCoat(){
+    bindRamp(1,2,joint(0.0,2.0,0.0),joint(0.0,3.0,-1.0));
+    weightVertex(0,0.0,2.0,0.0,0.0);weightVertex(4,0.0,2.5,-0.5,0.0);weightVertex(8,0.0,3.0,-1.0,0.0);
+    if bindWeights[..][2]!=0.0 || bindWeights[..][6]!=0.5 || bindWeights[..][10]!=1.0{finish(235);}
+    bindRigid(0);puts(cs("PASS spatial neck blend independent of surface UVs\0"));
+    countV=0;buffered=0;
+    coat(0.0,0.0,0.0,1.0,1.0,1.0,0.0,0.0,14,640,0.16);
+    var first:i64=14*11*6;var i:i64=0;var inside:i64=0;var flat:i64=0;var invalid:i64=0;
+    var gap:f64=0.0;
+    while i<640{
+        let p=coatPos(first);let q=coatPos(first+1);let width=vectorTo(p,q);
+        let root=offsetJoint(p,width,0.5);
+        gap=maxf(gap,rootPlaneError(root,14*11*6));
+        var count:i64=3;if i%4==0{count=9;}
+        let tip=coatPos(first+count-1);let dir=vectorTo(root,tip);
+        if jdot(dir,root)<=0.0{inside+=1;}
+        if jlength(jcross(dir,width))<0.00001{flat+=1;}
+        if !(jlength(dir)>0.01 && jlength(dir)<0.2 && jlength(width)>0.001 && jlength(width)<0.1){invalid+=1;}
+        first+=count;i+=1;
+    }
+    logNum("Inward tufts %ld\n\0",inside);logNum("Degenerate ribbons %ld\n\0",flat);
+    logNum("Out of range %ld\n\0",invalid);logNum("Total vertices %ld\n\0",countV);
+    logNum("Largest tuft root gap nm %ld\n\0",(gap*1000000000.0) as i64);
+    if !(gap<0.00001){finish(236);}
+    if inside!=0 || flat!=0 || invalid!=0 || first!=countV{finish(234);}
+    puts(cs("PASS outward coat growth and finite tuft spans on a unit sphere\0"));
+    countV=0;buffered=0;
 }

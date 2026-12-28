@@ -169,7 +169,7 @@ recursive fn bouncePath(p:Ray,d:Ray,lamp:Ray,seed:i64,remaining:i64)->Ray{
         let time=component(pushRow(4),3);let surface=unpackRay(23);
         let leaf=above(inv(scale(ext(4,subf(mode,lit(0.81))),28.0)),0.5);
         let depth=ext2(40,lit(0.0),subf(surface.y,origin.y));
-        let solar=solarLighting(origin,n,d,lit(1.0),d,time,leaf,depth);
+        let solar=solarLighting(origin,n,d,lit(1.0),d,time,leaf,depth,n,0);
         var weather=gray(lit(0.0));
         if shadowed(){
             let row=lightRow(43);

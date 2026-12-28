@@ -44,6 +44,12 @@ fn bendJoint(index:i64,parent:i64,pivot:Joint,rx:f64,ry:f64,rz:f64){
     poseJoint(index,parent,pivot,joint(0.0,0.0,0.0),rx,ry,rz,1.0,1.0);
 }
 fn bindPair(a:i64,b:i64,mode:i64){bindingA=a;bindingB=b;weightMode=mode;}
+var rampOrigin:Joint;var rampDirection:Joint;
+fn bindRamp(a:i64,b:i64,start:Joint,end:Joint){
+    let axis=vectorTo(start,end);
+    rampOrigin=start;rampDirection=offsetJoint(joint(0.0,0.0,0.0),axis,1.0/maxf(0.000001,jdot(axis,axis)));
+    bindPair(a,b,8);
+}
 fn bindRigid(id:i64){bindPair(id,id,0);}
 fn weightVertex(i:i64,x:f64,y:f64,z:f64,v:f64){
     var a=bindingA;var b=bindingB;var weight:f64=0.0;
@@ -56,6 +62,7 @@ fn weightVertex(i:i64,x:f64,y:f64,z:f64,v:f64){
     if weightMode==5{weight=clamp((z-0.12)*2.6,0.0,1.0);}
     if weightMode==6{weight=clamp((1.82-y)*9.0,0.0,1.0);}
     if weightMode==7{weight=clamp((sqrt(x*x+z*z)-0.37)*0.37,0.0,1.0);}
+    if weightMode==8{weight=clamp(jdot(vectorTo(rampOrigin,joint(x,y,z)),rampDirection),0.0,1.0);}
     if growthPivot!=0{weight=pivotWeight;}
     if a<0 || b<0 || a>=224 || b>=224{finish(181);}
     bindWeights[i]=((a*3+1) as f32);bindWeights[i+1]=((b*3+1) as f32);

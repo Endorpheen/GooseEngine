@@ -35,7 +35,6 @@ fn shade()->i64{
     let scutes=above(scale(grainID,-1.0),0.84);
     let bark=above(inv(scale(ext(4,plus(grainID,lit(0.28))),24.0)),0.5);
     let leaf=above(inv(scale(ext(4,subf(mode,lit(0.81))),28.0)),0.5);
-    let fur=above(inv(scale(ext(4,subf(mode,lit(0.691))),38.0)),0.5);
     let bindU=scale(subf(mode,branchValue(lit(-1.0),lit(0.0),above(scale(mode,-1.0),0.5))),6.25);
     let bindV=scale(plus(grainID,lit(1.17)),10.752688);
     let hand=above(inv(ext(4,plus(mode,lit(2.0)))),0.6);
@@ -50,9 +49,7 @@ fn shade()->i64{
     let tex=field(scale(u,3.8),scale(v,3.8));
     let frequency=branchValue(lit(481.0),lit(37.0),skin);
     let grainA=field(mulf(u,frequency),mulf(v,frequency));
-    let groom=plus(scale(u,548.0),plus(scale(tex,2.1),scale(ext(13,plus(scale(u,23.0),scale(v,3.8))),6.41)));
-    let fiberFilter=inv(sat(scale(plus(ext(4,deriv(groom,207)),ext(4,deriv(groom,208))),0.24)));
-    let fibersFine=mulf(fiberFilter,ext(13,groom));
+    let fibersFine=coatGrain(u,v,tex,underfur);
     var wear=grainA;
     if settings[3]>0{wear=blend(grainA,field(scale(u,111.0),scale(v,111.0)),lit(0.48));}
     // Directional grain, cracked oxide and a distance-filtered scratch mask.
@@ -88,6 +85,10 @@ fn shade()->i64{
     let fluting=ext(13,plus(scale(u,331.0),plus(scale(tex,2.81),scale(ext(13,scale(v,3.76)),1.44))));
     let relief=branchValue(plus(otherRelief,subf(branchValue(scale(fluting,0.00085),lit(0.0),carved),scale(fissure,0.0026))),otherRelief,localCoordinates);
     let tx=cross3(dy,faceN);let ty=cross3(faceN,dx);
+    // Project the comb onto the smooth normal to keep highlights continuous
+    // across the facets of a skinned coat. The rest field perturbs the lay.
+    let comb=Ray{x:scale(subf(tex,lit(0.5)),0.34),y:lit(-1.0),z:lit(0.21)};
+    let hairAxis=norm(diff3(comb,times3(n,dp(comb,n))));
     let slope=sum3(times3(tx,deriv(relief,207)),times3(ty,deriv(relief,208)));
     let area=ext2(40,lit(0.000000001),dp(dx,tx));
     let limit=ext(32,plus(sq(area),scale(dp(slope,slope),10.0)));
@@ -138,7 +139,7 @@ fn shade()->i64{
     let pigment=plus(lit(0.41),plus(scale(scales,0.53),scale(tex,0.27)));
     let pigmentBase=branchValue(pigment,branchValue(plus(lit(0.82),scale(wear,0.19)),tinted,leaf),scutes);
     let carving=mulf(pigmentBase,plus(inv(scale(fissure,0.46)),branchValue(scale(fluting,0.071),lit(0.0),carved)));
-    let coating=branchValue(plus(plus(lit(0.843),scale(tex,0.183)),scale(fibersFine,0.216)),branchValue(carving,pigmentBase,localCoordinates),underfur);
+    let coating=branchValue(plus(plus(lit(0.843),scale(tex,0.183)),scale(fibersFine,0.271)),branchValue(carving,pigmentBase,localCoordinates),underfur);
     let barkTint=plus(lit(0.49),plus(scale(fibers,0.39),scale(wear,0.43)));
     let albedo=branchValue(barkTint,coating,bark);
     let l=Ray{x:subf(component(lamp,0),x),y:subf(component(lamp,1),y),z:subf(component(lamp,2),z)};
@@ -160,6 +161,7 @@ fn shade()->i64{
     let sun=Ray{x:branchValue(lit(-0.46),lit(-0.49),indoor),y:branchValue(lit(0.70),lit(0.75),indoor),z:branchValue(lit(0.54),lit(-0.43),indoor)};
     let key=sat(dp(normal,sun));
     let keyHalf=norm(sum3(view,sun));
+    let fiberLobe=coatSheen(hairAxis,view,sun,nv);
     let keyDenom=plus(mulf(sq(sat(dp(normal,keyHalf))),subf(a2,lit(1.0))),lit(1.0));
     let keySpec=mulf(smithVisibility(nv,key,a2),divf(a2,plus(lit(0.00005),scale(sq(keyDenom),3.14159))));
     let keyEdge=ext2(26,inv(sat(dp(view,keyHalf))),lit(5.0));
@@ -196,7 +198,7 @@ fn shade()->i64{
     let underSky=skyRegion(unpackRay(param));
     var stage=gray(lit(0.0));var inShow=above(lit(0.0),0.5);
     if shadowed(){inShow=above(component(lightRow(43),0),0.5);stage=stageLighting(position,normal,view,rough,inShow);}
-    let solar=evaluateSky(position,normal,view,rough,eye,t,leaf,underSky);
+    let solar=evaluateSky(position,normal,view,rough,eye,t,leaf,underSky,hairAxis,underfur);
     let skyEnd=fresh();let skySkip=fresh();pathBranch(glassRoof,skyEnd,skySkip);
     let sight=norm(diff3(times3(view,lit(-1.0)),times3(normal,lit(0.017))));
     let vault=pathMerge(celestialDome(sight,t),gray(lit(0.0)),skyEnd,skySkip);
@@ -264,6 +266,8 @@ fn shade()->i64{
         let skinKey=plus(lit(0.18*cold),scale(diffuseSkin,0.78+cold*0.23));
         let skinLight=plus(mulf(base,plus(skinKey,transmission)),plus(directLight,scale(keyReflection,cold*0.68)));
         lighting=branchValue(skinLight,lighting,skin);
+        let coatLight=plus(mulf(base,ambient),plus(directLight,mulf(mulf(base,shadow),fiberLobe)));
+        lighting=branchValue(coatLight,lighting,underfur);
         let skyBounce=plus(lit(0.21+0.087*cold),scale(sat(normal.y),0.27));
         let scaleLight=plus(mulf(base,plus(skyBounce,scale(mulf(shadow,diffuseSkin),1.53-ice*0.31))),plus(scale(mulf(shadow,keyReflection),1.58),directLight));
         lighting=branchValue(scaleLight,lighting,scutes);
@@ -274,7 +278,6 @@ fn shade()->i64{
         let illuminated=plus(plus(mulf(lighting,fill),skyLit),rayChannel(sunMist,i));
         lighting=branchValue(blend(lighting,illuminated,canopy),lighting,underSky);
         lighting=branchValue(plus(scale(lighting,0.081),rayChannel(vault,i)),lighting,glassRoof);
-        lighting=branchValue(furScatter(texU,texV,nv,key,shadow,base,0.47+fire),lighting,fur);
         let spot=rayChannel(stage,i);
         lighting=branchValue(plus(scale(lighting,0.38),spot),lighting,inShow);
         lighting=plus(lighting,scale(inlay,0.32+0.93*fire+1.53*ice));

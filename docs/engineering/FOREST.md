@@ -240,3 +240,24 @@ The 420-frame 4K Ultra Path X3 blizzard command uses the same camera and setting
 | [59cf4cd, 32](../../results/fifth/preTurn-32-3.log) |32|29|35.96|27.20|36.615|36.934|1550.29|
 | [Corrected, 32](../../results/fifth/jumpNew-32-3.log) |31|30|35.21|26.41|37.235|39.460|1550.29|
 | [Corrected, 48](../../results/fifth/jumpNew-48-3.log) |46|46|33.50|23.84|41.355|42.934|1811.41|
+
+## Coat attachment and illumination
+
+The [coat generator](../../engine/fur.goose) places ribbon roots on the rendered oval triangles using the same latitude bands and diagonal. Projecting the comb direction onto the tangent plane before adding outward lift keeps tufts on the exterior. The ribbon width follows the cross product of the normal and the tangent. The [neck](../../arena/hares.goose) now blends between the torso and head along a rest-space line. The old UV-based weight always received zero from the smooth vertex writer.
+
+The previous fur response tested a surface mode overwritten by smooth normal packing. The [material shader](../../engine/light.goose) now uses the surviving coat attribute, two footprint-filtered noise scales and a directional sheen evaluated with the [celestial lights](../../engine/sky.goose). The shading direction uses the projected comb and the rest field. Individual hairs within a ribbon and multiple scattering between hairs remain approximations.
+
+The [original unit sphere](../../results/fifth/preGroom-check.log) had 56 inward tufts out of 640. The [69 checks](../../results/fifth/silk-tests.log) found none after the change. The largest ribbon midpoint gap from the convex test hull was 54 nm in bind space. This does not measure animated character accuracy. [Control image hashes](../../results/fifth/groom-images.log) matched for shots 3, 18, 26 and 35 at 1920-wide Ultra Path X3, tick 106, sky 11900 ms and pass 10.
+
+The [close crop](../../screenshots/forest/groom-close.png) uses shot 45, tick 500 and season 30000 ms. The [winter view](../../screenshots/forest/groom-snow.png) uses shot 46, tick 111 and season 90000 ms. Use the same fixed-step settings as the jump comparison. Each pair shows 6bd808b on the left. The first is a native crop of 610 × 455 at (710, 282). The second reduces each 940 × 1020 crop at (460, 20) to 570 pixels wide.
+
+### Blizzard cost
+
+Use the full 420-frame native 4K Ultra command above. Each animal still uses 118,803 vertices. The two 32-hare Path X3 runs both ended at 5,756,931 vertices and 31 landings. The combined HDR and ray time rose from 17.960 to 20.177 ms. The geometry and material changed together, so this does not isolate a single cost.
+
+| Build and herd | FPS | 1% low | 0.1% low | P99 ms | Worst ms | CPU % | GPU % | RSS MiB | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [6bd808b Path X3, 32](../../results/fifth/preGroom-32-3.log) |36.06|27.73|25.91|34.565|38.581|44.56|99.93|1036.02|1550.29|
+| [Path X3, 32](../../results/fifth/silk-32-3.log) |33.16|25.79|25.36|38.135|39.431|39.38|100|1026.83|1550.29|
+| [Path X3, 48](../../results/fifth/silk-48-3.log) |30.48|23.34|23.11|42.495|43.263|36.73|100|1165.99|1811.41|
+| [Hybrid, 32](../../results/fifth/silk-32-2.log) |73.69|50.69|49.84|19.465|20.060|84.25|98.09|1016.23|1410.91|

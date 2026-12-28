@@ -135,9 +135,10 @@ fn curved(x:f64,y:f64,z:f64,nx:f64,ny:f64,nz:f64){
 fn oval(x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
     rigOval(data[..],-1,x,y,z,w,h,d,lean,taper,n);
 }
+fn ovalBands(n:i64)->i64{if n>=13{return 11;}return 5;}
 fn rigOval(poseData:f32[:],id:i64,x:f64,y:f64,z:f64,w:f64,h:f64,d:f64,lean:f64,taper:f64,n:i64){
     var j:i64=0;
-    var rings:i64=5;if n>=13{rings=11;}
+    let rings=ovalBands(n);
     while j<rings {
         let step=3.141592654/(rings as f64);let p=(j as f64)*step-1.570796327;let q=p+step;
         let cp=cos(p);let cq=cos(q);let s=sin(p);let t=sin(q);let r=cp*(1.0-s*taper);let k=cq*(1.0-t*taper);
