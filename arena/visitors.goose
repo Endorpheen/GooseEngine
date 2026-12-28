@@ -140,35 +140,47 @@ fn skullPoint(a:f64,p:f64,gape:f64)->Joint{
     }
     return joint(x,y-gape*clamp((-y-0.143)*18.0,0.0,1.0),z);
 }
-var skullPos:Joint[9555];var skullN:Joint[9555];
-fn skullVertex(poseData:f32[:],id:i64,x:f64,h:f64,z:f64,i:i64){
-    let p=skullPos[..][id*3185+i];let n=skullN[..][id*3185+i];smoothVertex(poseData,id,x+p.x,h+p.y,z+p.z,n.x,n.y,n.z);
+fn skullVertex(poseData:f32[:],id:i64,x:f64,h:f64,z:f64,p:Joint,n:Joint){
+    smoothVertex(poseData,id,x+p.x,h+p.y,z+p.z,n.x,n.y,n.z);
 }
 fn cranium(poseData:f32[:],id:i64,x:f64,h:f64,z:f64,gape:f64,detail:i64){
+    // The central difference needs three position rings. Only two
+    // normal rings survive until the connecting triangles are emitted.
+    if detail<2 || detail>32{finish(175);}
+    var points:Joint[195];var normals:Joint[130];
     let n=detail*2;let m=detail+detail/2;
-    var j:i64=0;while j<=m{
-        var i:i64=0;while i<=n{
-            skullPos[id*3185+j*65+i]=skullPoint(6.283185307*(i as f64)/(n as f64),3.141592654*((j as f64)/(m as f64)-0.5),gape);
-            i+=1;
+    var j:i64=0;while j<=m+1{
+        let next=(j%3)*65;
+        if j<=m{
+            var col:i64=0;while col<=n{
+                points[next+col]=skullPoint(6.283185307*(col as f64)/(n as f64),3.141592654*((j as f64)/(m as f64)-0.5),gape);
+                col+=1;
+            }
         }
+        let row=j-1;
         j+=1;
-    }
-    j=0;while j<=m{
+        if row<0{continue;}
+        let current=(row%3)*65;let prev=((row+2)%3)*65;
+        let nowN=(row%2)*65;let oldN=65-nowN;
+        let p=points[..];let v=normals[..];
         var i:i64=0;while i<=n{
-            let k=j*65+i;
-            if j==0{skullN[id*3185+k]=joint(0.0,-1.0,0.0);}
-            else if j==m{skullN[id*3185+k]=joint(0.0,1.0,0.0);}
+            let k=current+i;
+            if row==0{normals[nowN+i]=joint(0.0,-1.0,0.0);}
+            else if row==m{normals[nowN+i]=joint(0.0,1.0,0.0);}
             else{
                 var a=k-1;var b=k+1;if i==0{a=k+n-1;}if i==n{b=k-n+1;}
-                skullN[id*3185+k]=unitJoint(jcross(vectorTo(skullPos[..][id*3185+k-65],skullPos[..][id*3185+k+65]),vectorTo(skullPos[..][id*3185+a],skullPos[..][id*3185+b])));
+                normals[nowN+i]=unitJoint(jcross(vectorTo(p[prev+i],p[next+i]),vectorTo(p[a],p[b])));
             }
-            if j>0 && i>0{
-                skullVertex(poseData,id,x,h,z,k-66);skullVertex(poseData,id,x,h,z,k-65);skullVertex(poseData,id,x,h,z,k);
-                skullVertex(poseData,id,x,h,z,k);skullVertex(poseData,id,x,h,z,k-1);skullVertex(poseData,id,x,h,z,k-66);
+            if row>0 && i>0{
+                skullVertex(poseData,id,x,h,z,p[prev+i-1],v[oldN+i-1]);
+                skullVertex(poseData,id,x,h,z,p[prev+i],v[oldN+i]);
+                skullVertex(poseData,id,x,h,z,p[k],v[nowN+i]);
+                skullVertex(poseData,id,x,h,z,p[k],v[nowN+i]);
+                skullVertex(poseData,id,x,h,z,p[k-1],v[nowN+i-1]);
+                skullVertex(poseData,id,x,h,z,p[prev+i-1],v[oldN+i-1]);
             }
             i+=1;
         }
-        j+=1;
     }
 }
 fn lidPoint(poseData:f32[:],id:i64,x:f64,y:f64,z:f64,s:f64,sign:f64,closure:f64,a:f64,r:f64){

@@ -124,3 +124,11 @@ toolchain/fried-goose --threads 1 --emit-native-obj build/slice_record.o tests/s
 ```
 
 The [native backend diagnostic](../../results/fifth/slice-record.log) requires a writable scalar slice, then reports a missing target and undefined label. This is a separate compiler probe outside the passing engine suite. The volume clipper writes the intersection coordinates into a fixed local f64 array through a scalar slice and assembles the records in the owning scope.
+
+### FG-GE-001 follow-up · Skull generation and stack headroom
+
+At 92ba341 the native main prologue reserved 0x7e2470 bytes (8,266,864). This leaves at most 121,744 bytes of an 8 MiB stack before accounting for process startup data and nested calls. An earlier serial BLAS shot 34 launch received SIGSEGV after virtual geometry setup. The repeat succeeded before any storage changes. No usable stack trace established stack exhaustion as the cause.
+
+[Skull generation](../../arena/visitors.goose) now streams three rows of positions and two rows of normals in local Goose arrays. Each invocation holds 325 Joint values instead of reserving 19,110 globally across three visitors. On the unchanged compiler the main prologue now reserves 0x702410 bytes (7,349,264), down 917,600 bytes. The worker entry prologue remains 0x300300 bytes. Inspect with `objdump -d build/game.o` at main and visitorWorker. These are entry reservations, not peak stack usage.
+
+[122 checks](../../results/fifth/skull-tests.log) ran at an 8 MiB stack limit, including jaw displacement, ring order and unit normals at all three resolutions. [Image hashes](../../results/fifth/skull-images.log) compare the previous 16 MiB control (joinMore) with 8 MiB runs using GOOSE_THREADS=1 and 7 (ringSkull). Use shots 18, 21, 22 and 34, width 1920, quality 3, RT 3, pass 10, fixed 120 frames, sky 11900 and bath tick 106. Six further shot 34 runs (ringRepeat) alternated GOOSE_JOIN_BLAS=0 and 1. All matched the corresponding reference. These repeats cannot rule out an intermittent startup fault.

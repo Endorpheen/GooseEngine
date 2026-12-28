@@ -50,6 +50,7 @@ fn main(){
     logNum("Collider count %ld\n\0",total);
     testBathRoute();
     testRig();
+    testCranium();
     testShadowSegment();
     testVolumeHull();
     testCanopy();
@@ -983,4 +984,29 @@ fn checkDocks(){
     }
     countV=saved;buffered=oldBuffer;
     puts(cs("PASS seven pickup lights, chassis bounds, triangle areas, upward diffuser winding and material reset\0"));
+}
+
+fn testCranium(){
+    let oldCount=countV;let oldBuffer=buffered;let oldMap=vertexMap;vertexMap=0;
+    var level:i64=0;while level<3{
+        var detail:i64=14;if level==1{detail=22;}if level==2{detail=32;}
+        let m=detail+detail/2;let n=detail*2;let gape=0.013*(level as f64);
+        countV=0;buffered=0;cranium(data[..],-1,0.0,0.0,0.0,gape,detail);
+        if countV!=6*n*m || buffered==0{finish(175);}
+        var j:i64=0;while j<buffered{
+            let i=countV-buffered+j;let corner=i%6;
+            var col=(i/6)%n;var row=i/(6*n);
+            if corner>=1 && corner<=3{col+=1;}
+            if corner>=2 && corner<=4{row+=1;}
+            let expected=skullPoint(6.283185307*(col as f64)/(n as f64),3.141592654*((row as f64)/(m as f64)-0.5),gape);
+            if !(jlength(vectorTo(expected,coatPos(j)))<0.000001){finish(175);}
+            let k=j*12;
+            let normal=joint(data[..][k+8] as f64,data[..][k+9] as f64,data[..][k+7] as f64);
+            if !(absf(jlength(normal)-1.0)<0.00001){finish(175);}
+            j+=1;
+        }
+        level+=1;
+    }
+    vertexMap=oldMap;countV=oldCount;buffered=oldBuffer;
+    puts(cs("PASS rolling skull rings, row order, jaw displacement and unit normals at all three resolutions\0"));
 }
